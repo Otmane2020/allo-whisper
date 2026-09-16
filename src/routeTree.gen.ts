@@ -16,6 +16,7 @@ import { Route as ConfidentialiteRouteImport } from './routes/confidentialite'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as DemoRouteImport } from './routes/demo'
 import { Route as MentionsLegalesRouteImport } from './routes/mentions-legales'
+import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as DashboardIndexRouteImport } from './routes/dashboard.index'
 import { Route as DashboardAgentRouteImport } from './routes/dashboard.agent'
 import { Route as DashboardAppelsRouteImport } from './routes/dashboard.appels'
@@ -59,6 +60,11 @@ const DemoRoute = DemoRouteImport.update({
 const MentionsLegalesRoute = MentionsLegalesRouteImport.update({
   id: '/mentions-legales',
   path: '/mentions-legales',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OnboardingRoute = OnboardingRouteImport.update({
+  id: '/onboarding',
+  path: '/onboarding',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DashboardIndexRoute = DashboardIndexRouteImport.update({
@@ -115,6 +121,7 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof DashboardRouteWithChildren
   '/demo': typeof DemoRoute
   '/mentions-legales': typeof MentionsLegalesRoute
+  '/onboarding': typeof OnboardingRoute
   '/dashboard/agent': typeof DashboardAgentRoute
   '/dashboard/appels': typeof DashboardAppelsRoute
   '/dashboard/assistant': typeof DashboardAssistantRoute
@@ -132,6 +139,7 @@ export interface FileRoutesByTo {
   '/confidentialite': typeof ConfidentialiteRoute
   '/demo': typeof DemoRoute
   '/mentions-legales': typeof MentionsLegalesRoute
+  '/onboarding': typeof OnboardingRoute
   '/dashboard/agent': typeof DashboardAgentRoute
   '/dashboard/appels': typeof DashboardAppelsRoute
   '/dashboard/assistant': typeof DashboardAssistantRoute
@@ -151,6 +159,7 @@ export interface FileRoutesById {
   '/dashboard': typeof DashboardRouteWithChildren
   '/demo': typeof DemoRoute
   '/mentions-legales': typeof MentionsLegalesRoute
+  '/onboarding': typeof OnboardingRoute
   '/dashboard/agent': typeof DashboardAgentRoute
   '/dashboard/appels': typeof DashboardAppelsRoute
   '/dashboard/assistant': typeof DashboardAssistantRoute
@@ -171,6 +180,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/demo'
     | '/mentions-legales'
+    | '/onboarding'
     | '/dashboard/agent'
     | '/dashboard/appels'
     | '/dashboard/assistant'
@@ -188,6 +198,7 @@ export interface FileRouteTypes {
     | '/confidentialite'
     | '/demo'
     | '/mentions-legales'
+    | '/onboarding'
     | '/dashboard/agent'
     | '/dashboard/appels'
     | '/dashboard/assistant'
@@ -206,6 +217,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/demo'
     | '/mentions-legales'
+    | '/onboarding'
     | '/dashboard/agent'
     | '/dashboard/appels'
     | '/dashboard/assistant'
@@ -225,6 +237,7 @@ export interface RootRouteChildren {
   DashboardRoute: typeof DashboardRouteWithChildren
   DemoRoute: typeof DemoRoute
   MentionsLegalesRoute: typeof MentionsLegalesRoute
+  OnboardingRoute: typeof OnboardingRoute
   ApiPublicTwilioVoiceRoute: typeof ApiPublicTwilioVoiceRoute
 }
 
@@ -277,6 +290,13 @@ declare module '@tanstack/react-router' {
       path: '/mentions-legales'
       fullPath: '/mentions-legales'
       preLoaderRoute: typeof MentionsLegalesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/onboarding': {
+      id: '/onboarding'
+      path: '/onboarding'
+      fullPath: '/onboarding'
+      preLoaderRoute: typeof OnboardingRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/dashboard/': {
@@ -379,6 +399,7 @@ const rootRouteChildren: RootRouteChildren = {
   DashboardRoute: DashboardRouteWithChildren,
   DemoRoute: DemoRoute,
   MentionsLegalesRoute: MentionsLegalesRoute,
+  OnboardingRoute: OnboardingRoute,
   ApiPublicTwilioVoiceRoute: ApiPublicTwilioVoiceRoute,
 }
 export const routeTree = rootRouteImport

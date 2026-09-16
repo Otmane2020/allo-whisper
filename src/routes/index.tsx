@@ -107,7 +107,7 @@ function LandingPage() {
                 variant="outline"
                 className="border-white/25 bg-transparent text-ink-foreground hover:bg-white/10 hover:text-ink-foreground"
               >
-                <Link to="/dashboard">Voir la démo</Link>
+                <Link to="/onboarding">Créer mon agent depuis mon site</Link>
               </Button>
             </div>
             <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm text-ink-foreground/70">

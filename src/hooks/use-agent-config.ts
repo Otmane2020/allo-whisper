@@ -40,6 +40,14 @@ export function useAgentConfig() {
     emit();
   }, []);
 
+  const replace = useCallback((next: AgentConfig) => {
+    current = next;
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(current));
+    }
+    emit();
+  }, []);
+
   const save = useCallback(() => {
     if (typeof window !== "undefined") {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(current));
@@ -52,5 +60,5 @@ export function useAgentConfig() {
     emit();
   }, []);
 
-  return { config, update, save, reset };
+  return { config, update, replace, save, reset };
 }
