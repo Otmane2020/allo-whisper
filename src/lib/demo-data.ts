@@ -1354,3 +1354,14 @@ export function getCallsForOrder(orderId: string): CallRecord[] {
 export function getTicketsForOrder(orderId: string): SupportTicket[] {
   return tickets.filter((ticket) => ticket.orderId === orderId);
 }
+
+/** Configuration complète par défaut, modèles d'intentions inclus. */
+export function createDefaultAgentConfig(): AgentConfig {
+  return {
+    ...defaultAgentConfig,
+    hours: defaultAgentConfig.hours.map((h) => ({ ...h })),
+    knowledge: defaultAgentConfig.knowledge.map((k) => ({ ...k })),
+    transfers: defaultAgentConfig.transfers.map((t) => ({ ...t })),
+    intents: intentTemplates.map((i) => ({ ...i, keywords: [...i.keywords] })),
+  };
+}
