@@ -71,7 +71,8 @@ function OnboardingPage() {
       if (result.message) toast.info(result.message);
       setProfile(result.profile);
       setStep("apercu");
-    } catch (error) {      toast.error("Analyse impossible pour le moment. Réessayez dans un instant.");
+    } catch {
+      toast.error("Analyse impossible pour le moment. Réessayez dans un instant.");
       setStep("url");
     } finally {
       window.clearInterval(timer);
