@@ -2,6 +2,7 @@ import { Link, Outlet, createFileRoute, useNavigate, useRouterState } from "@tan
 import {
   ArrowLeft,
   Bot,
+  FlaskConical,
   LayoutDashboard,
   LogOut,
   Package,
