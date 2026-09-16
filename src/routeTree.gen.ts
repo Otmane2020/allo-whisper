@@ -16,6 +16,7 @@ import { Route as DashboardAgentRouteImport } from './routes/dashboard.agent'
 import { Route as DashboardAppelsRouteImport } from './routes/dashboard.appels'
 import { Route as DashboardCommandesRouteImport } from './routes/dashboard.commandes'
 import { Route as DashboardIntegrationsRouteImport } from './routes/dashboard.integrations'
+import { Route as DashboardTicketsRouteImport } from './routes/dashboard.tickets'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -52,6 +53,11 @@ const DashboardIntegrationsRoute = DashboardIntegrationsRouteImport.update({
   path: '/integrations',
   getParentRoute: () => DashboardRoute,
 } as any)
+const DashboardTicketsRoute = DashboardTicketsRouteImport.update({
+  id: '/tickets',
+  path: '/tickets',
+  getParentRoute: () => DashboardRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -60,6 +66,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/appels': typeof DashboardAppelsRoute
   '/dashboard/commandes': typeof DashboardCommandesRoute
   '/dashboard/integrations': typeof DashboardIntegrationsRoute
+  '/dashboard/tickets': typeof DashboardTicketsRoute
   '/dashboard/': typeof DashboardIndexRoute
 }
 export interface FileRoutesByTo {
@@ -68,6 +75,7 @@ export interface FileRoutesByTo {
   '/dashboard/appels': typeof DashboardAppelsRoute
   '/dashboard/commandes': typeof DashboardCommandesRoute
   '/dashboard/integrations': typeof DashboardIntegrationsRoute
+  '/dashboard/tickets': typeof DashboardTicketsRoute
   '/dashboard': typeof DashboardIndexRoute
 }
 export interface FileRoutesById {
@@ -78,6 +86,7 @@ export interface FileRoutesById {
   '/dashboard/appels': typeof DashboardAppelsRoute
   '/dashboard/commandes': typeof DashboardCommandesRoute
   '/dashboard/integrations': typeof DashboardIntegrationsRoute
+  '/dashboard/tickets': typeof DashboardTicketsRoute
   '/dashboard/': typeof DashboardIndexRoute
 }
 export interface FileRouteTypes {
@@ -89,6 +98,7 @@ export interface FileRouteTypes {
     | '/dashboard/appels'
     | '/dashboard/commandes'
     | '/dashboard/integrations'
+    | '/dashboard/tickets'
     | '/dashboard/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -97,6 +107,7 @@ export interface FileRouteTypes {
     | '/dashboard/appels'
     | '/dashboard/commandes'
     | '/dashboard/integrations'
+    | '/dashboard/tickets'
     | '/dashboard'
   id:
     | '__root__'
@@ -106,6 +117,7 @@ export interface FileRouteTypes {
     | '/dashboard/appels'
     | '/dashboard/commandes'
     | '/dashboard/integrations'
+    | '/dashboard/tickets'
     | '/dashboard/'
   fileRoutesById: FileRoutesById
 }
@@ -165,6 +177,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardIntegrationsRouteImport
       parentRoute: typeof DashboardRoute
     }
+    '/dashboard/tickets': {
+      id: '/dashboard/tickets'
+      path: '/tickets'
+      fullPath: '/dashboard/tickets'
+      preLoaderRoute: typeof DashboardTicketsRouteImport
+      parentRoute: typeof DashboardRoute
+    }
   }
 }
 
@@ -173,6 +192,7 @@ interface DashboardRouteChildren {
   DashboardAppelsRoute: typeof DashboardAppelsRoute
   DashboardCommandesRoute: typeof DashboardCommandesRoute
   DashboardIntegrationsRoute: typeof DashboardIntegrationsRoute
+  DashboardTicketsRoute: typeof DashboardTicketsRoute
   DashboardIndexRoute: typeof DashboardIndexRoute
 }
 
@@ -181,6 +201,7 @@ const DashboardRouteChildren: DashboardRouteChildren = {
   DashboardAppelsRoute: DashboardAppelsRoute,
   DashboardCommandesRoute: DashboardCommandesRoute,
   DashboardIntegrationsRoute: DashboardIntegrationsRoute,
+  DashboardTicketsRoute: DashboardTicketsRoute,
   DashboardIndexRoute: DashboardIndexRoute,
 }
 
