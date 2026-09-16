@@ -95,12 +95,37 @@ function AgentPage() {
                 />
               </Field>
             </div>
+            <Field label="Modèle d'agent métier" id="template" className="mt-4">
+              <Select value={config.template} onValueChange={(v) => update("template", v)}>
+                <SelectTrigger id="template">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {agentTemplates.map((template) => (
+                    <SelectItem key={template} value={template}>
+                      {template}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <p className="mt-1.5 text-xs text-muted-foreground">
+                Le modèle pré-remplit le vocabulaire, les questions fréquentes et les règles de transfert du métier.
+              </p>
+            </Field>
             <Field label="Phrase d'accueil" id="greeting" className="mt-4">
               <Textarea
                 id="greeting"
                 rows={3}
                 value={config.greeting}
                 onChange={(e) => update("greeting", e.target.value)}
+              />
+            </Field>
+            <Field label="Conditions de retour annoncées au client" id="returnPolicy" className="mt-4">
+              <Textarea
+                id="returnPolicy"
+                rows={3}
+                value={config.returnPolicy}
+                onChange={(e) => update("returnPolicy", e.target.value)}
               />
             </Field>
           </div>
