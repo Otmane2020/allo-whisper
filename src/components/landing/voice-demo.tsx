@@ -10,14 +10,14 @@ type Line = { speaker: "agent" | "client"; text: string };
 type Phase = "idle" | "ringing" | "live" | "ended";
 
 export function VoiceDemo() {
-  const [scenarioId, setScenarioId] = useState(scenarios[0].id);
+  const [scenarioId, setScenarioId] = useState(scenarios[0]!.id);
   const [phase, setPhase] = useState<Phase>("idle");
   const [lines, setLines] = useState<Line[]>([]);
   const [seconds, setSeconds] = useState(0);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const ticker = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  const scenario = scenarios.find((s) => s.id === scenarioId) ?? scenarios[0];
+  const scenario = scenarios.find((s) => s.id === scenarioId) ?? scenarios[0]!;
 
   const clearAll = () => {
     timers.current.forEach(clearTimeout);
