@@ -65,21 +65,28 @@ function AgentPage() {
             variant="outline"
             size="sm"
             onClick={() => {
-              setConfig(defaultAgentConfig);
+              reset();
               toast.success("Réglages réinitialisés.");
             }}
           >
             <RotateCcw className="mr-2 h-4 w-4" /> Réinitialiser
           </Button>
-          <Button size="sm" onClick={() => toast.success("Configuration enregistrée (démonstration).")}>
+          <Button
+            size="sm"
+            onClick={() => {
+              save();
+              toast.success("Configuration enregistrée. Le mode test l'utilise immédiatement.");
+            }}
+          >
             <Save className="mr-2 h-4 w-4" /> Enregistrer
           </Button>
         </div>
       </header>
 
       <Tabs defaultValue="accueil" className="mt-6">
-        <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4">
+        <TabsList className="grid w-full grid-cols-3 sm:grid-cols-5">
           <TabsTrigger value="accueil">Accueil</TabsTrigger>
+          <TabsTrigger value="intentions">Intentions</TabsTrigger>
           <TabsTrigger value="horaires">Horaires</TabsTrigger>
           <TabsTrigger value="faq">Connaissances</TabsTrigger>
           <TabsTrigger value="transferts">Transferts</TabsTrigger>
