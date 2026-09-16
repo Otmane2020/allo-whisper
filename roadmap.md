@@ -1,17 +1,21 @@
 # AlloClient — feuille de route
 
-## Phase 1 — démonstration (terminée)
-- [x] Données typées dans `src/lib/demo-data.ts`
-- [x] Système de design (couleurs, typographies)
-- [x] Page d'accueil : héros, démo vocale, voix, ROI, fonctionnalités, étapes, témoignages, tarifs, FAQ, pied de page
-- [x] Espace client : vue d'ensemble, journal d'appels + transcriptions, configuration de l'agent, intégrations
-- [x] Responsive mobile / desktop
-- [x] Compilation vérifiée, aucune erreur console
+## Phase 1 — démonstration SAV e-commerce (terminée)
+
+- [x] Données de démonstration typées : commandes, suivis transporteurs, appels, dossiers SAV, scénarios
+- [x] Positionnement « agent téléphonique connecté à la boutique et aux transporteurs »
+- [x] Page d'accueil : héros, démo complète en 5 étapes, capacités, secteurs, échantillons de voix, différenciation, mise en place, calculateur de gains, témoignages, tarifs (installation + abonnement + minutes), FAQ
+- [x] Espace client : vue d'ensemble, journal d'appels, commandes, dossiers SAV, configuration de l'agent, intégrations
+- [x] Toutes les interactions fonctionnent côté client (démo, filtres, recherche de commande, formulaires, bascule mensuel/annuel)
+- [x] Compilation sans erreur, toutes les routes répondent, aucune erreur console
 
 ## Phase 2 — à venir
-- [ ] Authentification et comptes réels
-- [ ] Configuration multi-entreprise
-- [ ] Telnyx Voice AI et téléphonie réelle
-- [ ] Historique d'appels réel
-- [ ] Paiements Stripe
-- [ ] Agendas et CRM connectés
+
+- [ ] Authentification et espaces multi-boutiques (Lovable Cloud)
+- [ ] Connexion réelle Shopify et WooCommerce (commandes, clients, suivis)
+- [ ] API transporteurs : Colissimo, Chronopost, DPD, GLS, livraison 2 personnes
+- [ ] Téléphonie et voix (Telnyx / Deepgram), historique d'appels réel
+- [ ] Envoi réel des récapitulatifs SMS, e-mail et WhatsApp
+- [ ] Paiement de l'installation et de l'abonnement (Stripe)
+- [ ] Helpdesk et CRM : Zendesk, Crisp, agendas de livraison
+- [ ] Cinq boutiques pilotes accompagnées
