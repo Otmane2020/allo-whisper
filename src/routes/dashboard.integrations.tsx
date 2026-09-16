@@ -3,7 +3,9 @@ import { Copy, Plug, RefreshCw } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { StoreConnections } from "@/components/dashboard/store-connections";
 import { Badge } from "@/components/ui/badge";
+
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
@@ -60,7 +62,12 @@ function IntegrationsPage() {
         </Badge>
       </header>
 
+      <div className="mt-6">
+        <StoreConnections />
+      </div>
+
       {categories.map((category) => (
+
         <section key={category} className="mt-6">
           <h2 className="font-display text-lg font-semibold">{category}</h2>
           <div className="mt-3 grid gap-3 sm:grid-cols-2">

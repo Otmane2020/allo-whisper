@@ -1,6 +1,20 @@
-import { Link, Outlet, createFileRoute, useRouterState } from "@tanstack/react-router";
-import { ArrowLeft, LayoutDashboard, Package, PhoneCall, Plug, Settings2, Ticket } from "lucide-react";
+import { Link, Outlet, createFileRoute, useNavigate, useRouterState } from "@tanstack/react-router";
+import {
+  ArrowLeft,
+  Bot,
+  LayoutDashboard,
+  LogOut,
+  Package,
+  PhoneCall,
+  Plug,
+  Settings2,
+  Ticket,
+} from "lucide-react";
+import { useEffect } from "react";
 
+import { Button } from "@/components/ui/button";
+import { useAuth } from "@/hooks/use-auth";
+import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/dashboard")({
@@ -12,12 +26,31 @@ const nav = [
   { to: "/dashboard/appels", label: "Journal d'appels", icon: PhoneCall, exact: false },
   { to: "/dashboard/commandes", label: "Commandes", icon: Package, exact: false },
   { to: "/dashboard/tickets", label: "Dossiers SAV", icon: Ticket, exact: false },
+  { to: "/dashboard/assistant", label: "Assistant IA", icon: Bot, exact: false },
   { to: "/dashboard/agent", label: "Configuration", icon: Settings2, exact: false },
   { to: "/dashboard/integrations", label: "Intégrations", icon: Plug, exact: false },
 ] as const;
 
 function DashboardLayout() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const navigate = useNavigate();
+  const { session, user, loading } = useAuth();
+
+  useEffect(() => {
+    if (!loading && !session) {
+      void navigate({ to: "/auth" });
+    }
+  }, [loading, session, navigate]);
+
+  if (loading || !session) {
+    return (
+      <div className="grid min-h-screen place-items-center bg-secondary/40 text-sm text-muted-foreground">
+        Chargement de votre espace…
+      </div>
+    );
+  }
+
+
 
   return (
     <div className="min-h-screen bg-secondary/40 lg:flex">
@@ -59,12 +92,26 @@ function DashboardLayout() {
           })}
         </nav>
 
-        <div className="hidden px-4 py-4 lg:block">
+        <div className="px-4 py-4">
           <div className="rounded-2xl bg-sidebar-accent p-4 text-sm">
-            <p className="font-display font-semibold text-sidebar-accent-foreground">Meubles Atelier</p>
+            <p className="truncate font-display font-semibold text-sidebar-accent-foreground">
+              {user?.email ?? "Mon compte"}
+            </p>
             <p className="mt-1 text-sidebar-foreground/70">Offre Boutique · 648 / 1 200 min</p>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="mt-3 w-full justify-start px-2 text-sidebar-foreground/80 hover:bg-sidebar-accent/60"
+              onClick={async () => {
+                await supabase.auth.signOut();
+                void navigate({ to: "/auth" });
+              }}
+            >
+              <LogOut className="mr-2 h-4 w-4" /> Se déconnecter
+            </Button>
           </div>
         </div>
+
       </aside>
 
       <main className="min-w-0 flex-1">
