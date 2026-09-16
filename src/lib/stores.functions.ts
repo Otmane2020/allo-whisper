@@ -1,0 +1,276 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+
+export type StorePlatform = "shopify" | "woocommerce" | "prestashop";
+
+export type StoreResource = "orders" | "products" | "pages";
+
+export type StoreRow = {
+  id: string;
+  platform: StorePlatform;
+  name: string;
+  domain: string;
+  api_key: string | null;
+  api_secret: string | null;
+  access_orders: boolean;
+  access_products: boolean;
+  access_pages: boolean;
+  status: string;
+  last_checked_at: string | null;
+  last_error: string | null;
+};
+
+export type StoreItem = {
+  id: string;
+  title: string;
+  subtitle: string;
+  detail: string;
+};
+
+const platformSchema = z.enum(["shopify", "woocommerce", "prestashop"]);
+
+function cleanDomain(domain: string) {
+  return domain.trim().replace(/^https?:\/\//, "").replace(/\/+$/, "");
+}
+
+function asText(value: unknown, fallback = "—") {
+  if (value === null || value === undefined || value === "") return fallback;
+  return String(value);
+}
+
+async function fetchJson(url: string, headers: Record<string, string> = {}) {
+  const response = await fetch(url, { headers: { Accept: "application/json", ...headers } });
+  const body = await response.text();
+  if (!response.ok) {
+    throw new Error(`La boutique a répondu ${response.status} : ${body.slice(0, 180)}`);
+  }
+  try {
+    return JSON.parse(body) as unknown;
+  } catch {
+    throw new Error("La boutique n'a pas renvoyé de données lisibles (réponse non JSON).");
+  }
+}
+
+function pickArray(payload: unknown, keys: string[]): Record<string, unknown>[] {
+  if (Array.isArray(payload)) return payload as Record<string, unknown>[];
+  if (payload && typeof payload === "object") {
+    for (const key of keys) {
+      const value = (payload as Record<string, unknown>)[key];
+      if (Array.isArray(value)) return value as Record<string, unknown>[];
+    }
+  }
+  return [];
+}
+
+async function readResource(
+  store: Pick<StoreRow, "platform" | "domain" | "api_key" | "api_secret">,
+  resource: StoreResource,
+): Promise<StoreItem[]> {
+  const domain = cleanDomain(store.domain);
+  const key = store.api_key ?? "";
+  const secret = store.api_secret ?? "";
+
+  if (store.platform === "shopify") {
+    const path = resource === "orders" ? "orders.json?limit=20&status=any" : resource === "products" ? "products.json?limit=20" : "pages.json?limit=20";
+    const payload = await fetchJson(`https://${domain}/admin/api/2024-07/${path}`, {
+      "X-Shopify-Access-Token": key,
+    });
+    const rows = pickArray(payload, [resource]);
+    return rows.map((row) => ({
+      id: asText(row['id']),
+      title:
+        resource === "orders"
+          ? `Commande ${asText(row['name'])}`
+          : asText(row['title']),
+      subtitle:
+        resource === "orders"
+          ? `${asText(row['total_price'])} ${asText(row['currency'], "")} · ${asText(row['financial_status'])}`
+          : resource === "products"
+            ? asText(row['status'])
+            : asText(row['handle']),
+      detail: asText(row['created_at'] ?? row['updated_at']),
+    }));
+  }
+
+  if (store.platform === "woocommerce") {
+    const auth = `consumer_key=${encodeURIComponent(key)}&consumer_secret=${encodeURIComponent(secret)}`;
+    const url =
+      resource === "pages"
+        ? `https://${domain}/wp-json/wp/v2/pages?per_page=20`
+        : `https://${domain}/wp-json/wc/v3/${resource}?per_page=20&${auth}`;
+    const rows = pickArray(await fetchJson(url), []);
+    return rows.map((row) => ({
+      id: asText(row['id']),
+      title:
+        resource === "orders"
+          ? `Commande #${asText(row['number'] ?? row['id'])}`
+          : resource === "products"
+            ? asText(row['name'])
+            : asText((row['title'] as Record<string, unknown> | undefined)?.['rendered']),
+      subtitle:
+        resource === "orders"
+          ? `${asText(row['total'])} ${asText(row['currency'], "")} · ${asText(row['status'])}`
+          : resource === "products"
+            ? `${asText(row['price'])} · ${asText(row['stock_status'])}`
+            : asText(row['slug']),
+      detail: asText(row['date_created'] ?? row['date'] ?? row['modified']),
+    }));
+  }
+
+  const resourcePath = resource === "pages" ? "content" : resource;
+  const display = resource === "orders" ? "[id,reference,total_paid,current_state,date_add]" : "full";
+  const payload = await fetchJson(
+    `https://${domain}/api/${resourcePath}?ws_key=${encodeURIComponent(key)}&output_format=JSON&display=${display}&limit=20`,
+  );
+  const rows = pickArray(payload, [resourcePath, resource]);
+  return rows.map((row) => ({
+    id: asText(row['id']),
+    title:
+      resource === "orders"
+        ? `Commande ${asText(row['reference'] ?? row['id'])}`
+        : asText(row['name'] ?? row['meta_title'] ?? row['title'] ?? row['id']),
+    subtitle:
+      resource === "orders"
+        ? `${asText(row['total_paid'])} € · état ${asText(row['current_state'])}`
+        : asText(row['price'] ?? row['link_rewrite'] ?? ""),
+    detail: asText(row['date_add'] ?? row['date_upd']),
+  }));
+}
+
+export const listStores = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { data, error } = await context.supabase
+      .from("stores")
+      .select("*")
+      .order("created_at", { ascending: true });
+    if (error) throw new Error(error.message);
+    return (data ?? []) as StoreRow[];
+  });
+
+export const saveStore = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) =>
+    z
+      .object({
+        id: z.string().uuid().nullable(),
+        platform: platformSchema,
+        name: z.string().min(1).max(120),
+        domain: z.string().min(3).max(200),
+        apiKey: z.string().max(500),
+        apiSecret: z.string().max(500),
+        accessOrders: z.boolean(),
+        accessProducts: z.boolean(),
+        accessPages: z.boolean(),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    const payload = {
+      user_id: context.userId,
+      platform: data.platform,
+      name: data.name,
+      domain: cleanDomain(data.domain),
+      api_key: data.apiKey || null,
+      api_secret: data.apiSecret || null,
+      access_orders: data.accessOrders,
+      access_products: data.accessProducts,
+      access_pages: data.accessPages,
+    };
+
+    if (data.id) {
+      const { error } = await context.supabase.from("stores").update(payload).eq("id", data.id);
+      if (error) throw new Error(error.message);
+      return { id: data.id };
+    }
+
+    const { data: inserted, error } = await context.supabase
+      .from("stores")
+      .insert(payload)
+      .select("id")
+      .single();
+    if (error) throw new Error(error.message);
+    return { id: inserted.id };
+  });
+
+export const deleteStore = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { error } = await context.supabase.from("stores").delete().eq("id", data.id);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+export const testStore = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { data: store, error } = await context.supabase
+      .from("stores")
+      .select("*")
+      .eq("id", data.id)
+      .single();
+    if (error || !store) throw new Error(error?.message ?? "Boutique introuvable");
+
+    const typed = store as StoreRow;
+    const resource: StoreResource = typed.access_orders
+      ? "orders"
+      : typed.access_products
+        ? "products"
+        : "pages";
+
+    try {
+      const items = await readResource(typed, resource);
+      await context.supabase
+        .from("stores")
+        .update({ status: "connected", last_checked_at: new Date().toISOString(), last_error: null })
+        .eq("id", typed.id);
+      return { ok: true as const, count: items.length, resource };
+    } catch (cause) {
+      const message = cause instanceof Error ? cause.message : "Connexion impossible";
+      await context.supabase
+        .from("stores")
+        .update({ status: "error", last_checked_at: new Date().toISOString(), last_error: message })
+        .eq("id", typed.id);
+      return { ok: false as const, message, resource };
+    }
+  });
+
+export const readStoreResource = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) =>
+    z
+      .object({
+        id: z.string().uuid(),
+        resource: z.enum(["orders", "products", "pages"]),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    const { data: store, error } = await context.supabase
+      .from("stores")
+      .select("*")
+      .eq("id", data.id)
+      .single();
+    if (error || !store) throw new Error(error?.message ?? "Boutique introuvable");
+
+    const typed = store as StoreRow;
+    const allowed =
+      (data.resource === "orders" && typed.access_orders) ||
+      (data.resource === "products" && typed.access_products) ||
+      (data.resource === "pages" && typed.access_pages);
+    if (!allowed) {
+      return { ok: false as const, message: "Accès non autorisé pour cette ressource.", items: [] as StoreItem[] };
+    }
+
+    try {
+      const items = await readResource(typed, data.resource);
+      return { ok: true as const, message: "", items };
+    } catch (cause) {
+      const message = cause instanceof Error ? cause.message : "Lecture impossible";
+      return { ok: false as const, message, items: [] as StoreItem[] };
+    }
+  });
