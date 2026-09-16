@@ -14,7 +14,81 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      profiles: {
+        Row: {
+          company_name: string | null
+          created_at: string
+          email: string | null
+          full_name: string | null
+          id: string
+        }
+        Insert: {
+          company_name?: string | null
+          created_at?: string
+          email?: string | null
+          full_name?: string | null
+          id: string
+        }
+        Update: {
+          company_name?: string | null
+          created_at?: string
+          email?: string | null
+          full_name?: string | null
+          id?: string
+        }
+        Relationships: []
+      }
+      stores: {
+        Row: {
+          access_orders: boolean
+          access_pages: boolean
+          access_products: boolean
+          api_key: string | null
+          api_secret: string | null
+          created_at: string
+          domain: string
+          id: string
+          last_checked_at: string | null
+          last_error: string | null
+          name: string
+          platform: Database["public"]["Enums"]["store_platform"]
+          status: string
+          user_id: string
+        }
+        Insert: {
+          access_orders?: boolean
+          access_pages?: boolean
+          access_products?: boolean
+          api_key?: string | null
+          api_secret?: string | null
+          created_at?: string
+          domain: string
+          id?: string
+          last_checked_at?: string | null
+          last_error?: string | null
+          name: string
+          platform: Database["public"]["Enums"]["store_platform"]
+          status?: string
+          user_id: string
+        }
+        Update: {
+          access_orders?: boolean
+          access_pages?: boolean
+          access_products?: boolean
+          api_key?: string | null
+          api_secret?: string | null
+          created_at?: string
+          domain?: string
+          id?: string
+          last_checked_at?: string | null
+          last_error?: string | null
+          name?: string
+          platform?: Database["public"]["Enums"]["store_platform"]
+          status?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -23,7 +97,7 @@ export type Database = {
       [_ in never]: never
     }
     Enums: {
-      [_ in never]: never
+      store_platform: "shopify" | "woocommerce" | "prestashop"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +224,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      store_platform: ["shopify", "woocommerce", "prestashop"],
+    },
   },
 } as const
