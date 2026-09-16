@@ -986,6 +986,13 @@ export const defaultAgentConfig: AgentConfig = {
     { id: "t2", label: "SAV avaries", number: "+33 5 56 12 34 78", condition: "Produit endommagé de plus de 800 €" },
     { id: "t3", label: "Grands comptes", number: "+33 6 12 34 56 78", condition: "Commande professionnelle supérieure à 3 000 €" },
   ],
+  intents: [],
+  tone: "Chaleureux",
+  politeness: "Vouvoiement",
+  afterHoursMode: "repondeur",
+  afterHoursMessage:
+    "Nos conseillers ne sont pas disponibles pour le moment. Je peux répondre à vos questions sur votre commande ou prendre un message pour un rappel dès l'ouverture.",
+  afterHoursNumber: "+33 5 56 12 34 56",
   voiceId: "lea",
   speed: 1,
   language: "Français",
@@ -994,6 +1001,79 @@ export const defaultAgentConfig: AgentConfig = {
   recapWhatsapp: false,
   autoTicket: true,
 };
+
+/** Modèles d'intentions pré-remplis, activables en un clic. */
+export const intentTemplates: AgentIntent[] = [
+  {
+    id: "int-rdv",
+    kind: "rendez_vous",
+    name: "Prise de rendez-vous de livraison",
+    enabled: true,
+    keywords: ["rendez-vous", "créneau", "livraison", "reprogrammer", "décaler", "date"],
+    reply:
+      "Je peux fixer ou déplacer votre rendez-vous de livraison. J'ai deux créneaux : mardi de 9h à 13h ou jeudi de 14h à 18h. Lequel vous convient ?",
+    action: "Créneau réservé et confirmation envoyée par SMS",
+  },
+  {
+    id: "int-suivi",
+    kind: "suivi",
+    name: "Suivi de commande et questions fréquentes",
+    enabled: true,
+    keywords: ["commande", "colis", "suivi", "où en est", "retard", "numéro de suivi", "retour"],
+    reply:
+      "Je retrouve votre commande avec votre numéro de téléphone ou la référence. Votre colis est chez le transporteur, la livraison est prévue sous 48 heures.",
+    action: "Fiche commande lue et lien de suivi envoyé",
+  },
+  {
+    id: "int-horaires",
+    kind: "horaires",
+    name: "Horaires et accès",
+    enabled: true,
+    keywords: ["horaires", "ouvert", "fermé", "adresse", "accès", "parking", "magasin"],
+    reply:
+      "Nous sommes ouverts du lundi au vendredi de 8h30 à 19h et le samedi de 9h à 13h. L'entrepôt se situe au 12 rue des Artisans, parking gratuit devant le bâtiment.",
+    action: "Horaires et adresse envoyés par SMS",
+  },
+  {
+    id: "int-urgence",
+    kind: "urgence",
+    name: "Transfert d'urgence",
+    enabled: true,
+    keywords: ["urgent", "responsable", "réclamation", "avocat", "remboursement immédiat", "litige"],
+    reply:
+      "Je comprends l'urgence de votre situation. Je vous mets tout de suite en relation avec un conseiller.",
+    action: "Transfert vers un conseiller humain",
+    transferNumber: "+33 5 56 12 34 56",
+  },
+];
+
+export const intentKindLabels: Record<IntentKind, string> = {
+  rendez_vous: "Prise de rendez-vous",
+  suivi: "Suivi et FAQ",
+  horaires: "Horaires et accès",
+  urgence: "Transfert d'urgence",
+  personnalise: "Personnalisée",
+};
+
+export const agentTones: AgentTone[] = ["Chaleureux", "Professionnel", "Direct", "Rassurant"];
+export const agentPoliteness: AgentPoliteness[] = ["Tutoiement", "Vouvoiement", "Vouvoiement formel"];
+export const afterHoursModes: { value: AfterHoursMode; label: string; description: string }[] = [
+  {
+    value: "repondeur",
+    label: "Répondeur IA",
+    description: "L'agent continue de répondre aux questions courantes et au suivi de commande.",
+  },
+  {
+    value: "message",
+    label: "Prise de message",
+    description: "L'agent note la demande et le numéro, puis programme un rappel à l'ouverture.",
+  },
+  {
+    value: "transfert",
+    label: "Transfert vers un numéro",
+    description: "L'appel est renvoyé vers l'astreinte ou un téléphone de garde.",
+  },
+];
 
 export const agentTemplates = [
   "Meubles et produits encombrants",
