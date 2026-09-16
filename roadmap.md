@@ -28,3 +28,6 @@
 - [x] Assistant IA connecté aux données boutique (OpenAI, repli Gemini)
 - [ ] Téléphonie réelle (Twilio) reliée à l'assistant
 - [ ] Paiements Stripe
+
+## À faire
+- [ ] Finaliser la connexion Twilio (connecteur) avec la clé API fournie
