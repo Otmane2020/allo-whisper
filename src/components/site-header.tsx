@@ -5,9 +5,10 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 
 const sections = [
-  { href: "#demo", label: "Démo vocale" },
-  { href: "#voix", label: "Voix" },
-  { href: "#roi", label: "Calculateur" },
+  { href: "#demo", label: "Démo complète" },
+  { href: "#capacites", label: "Capacités" },
+  { href: "#secteurs", label: "Secteurs" },
+  { href: "#roi", label: "Gains" },
   { href: "#tarifs", label: "Tarifs" },
   { href: "#faq", label: "Questions" },
 ];
