@@ -219,6 +219,27 @@ export interface EscalationRule {
   condition: string;
 }
 
+export type IntentKind = "rendez_vous" | "suivi" | "horaires" | "urgence" | "personnalise";
+
+export interface AgentIntent {
+  id: string;
+  kind: IntentKind;
+  name: string;
+  enabled: boolean;
+  /** Mots-clés de déclenchement (bascule) */
+  keywords: string[];
+  /** Réponse prononcée par l'agent */
+  reply: string;
+  /** Action déclenchée après la réponse */
+  action: string;
+  /** Numéro cible pour les intentions de transfert */
+  transferNumber?: string;
+}
+
+export type AgentTone = "Chaleureux" | "Professionnel" | "Direct" | "Rassurant";
+export type AgentPoliteness = "Tutoiement" | "Vouvoiement" | "Vouvoiement formel";
+export type AfterHoursMode = "repondeur" | "message" | "transfert";
+
 export interface AgentConfig {
   agentName: string;
   companyName: string;
@@ -228,6 +249,12 @@ export interface AgentConfig {
   hours: BusinessHour[];
   knowledge: FaqEntry[];
   transfers: EscalationRule[];
+  intents: AgentIntent[];
+  tone: AgentTone;
+  politeness: AgentPoliteness;
+  afterHoursMode: AfterHoursMode;
+  afterHoursMessage: string;
+  afterHoursNumber: string;
   voiceId: string;
   speed: number;
   language: string;
