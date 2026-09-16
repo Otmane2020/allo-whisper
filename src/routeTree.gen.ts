@@ -17,7 +17,7 @@ import { Route as DashboardAppelsRouteImport } from './routes/dashboard.appels'
 import { Route as DashboardCommandesRouteImport } from './routes/dashboard.commandes'
 import { Route as DashboardIntegrationsRouteImport } from './routes/dashboard.integrations'
 import { Route as DashboardTicketsRouteImport } from './routes/dashboard.tickets'
-import { Route as ApiPublicTelnyxWebhookRouteImport } from './routes/api/public/telnyx-webhook'
+import { Route as ApiPublicTwilioVoiceRouteImport } from './routes/api/public/twilio-voice'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -59,9 +59,9 @@ const DashboardTicketsRoute = DashboardTicketsRouteImport.update({
   path: '/tickets',
   getParentRoute: () => DashboardRoute,
 } as any)
-const ApiPublicTelnyxWebhookRoute = ApiPublicTelnyxWebhookRouteImport.update({
-  id: '/api/public/telnyx-webhook',
-  path: '/api/public/telnyx-webhook',
+const ApiPublicTwilioVoiceRoute = ApiPublicTwilioVoiceRouteImport.update({
+  id: '/api/public/twilio-voice',
+  path: '/api/public/twilio-voice',
   getParentRoute: () => rootRouteImport,
 } as any)
 
@@ -74,7 +74,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/integrations': typeof DashboardIntegrationsRoute
   '/dashboard/tickets': typeof DashboardTicketsRoute
   '/dashboard/': typeof DashboardIndexRoute
-  '/api/public/telnyx-webhook': typeof ApiPublicTelnyxWebhookRoute
+  '/api/public/twilio-voice': typeof ApiPublicTwilioVoiceRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -84,7 +84,7 @@ export interface FileRoutesByTo {
   '/dashboard/integrations': typeof DashboardIntegrationsRoute
   '/dashboard/tickets': typeof DashboardTicketsRoute
   '/dashboard': typeof DashboardIndexRoute
-  '/api/public/telnyx-webhook': typeof ApiPublicTelnyxWebhookRoute
+  '/api/public/twilio-voice': typeof ApiPublicTwilioVoiceRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -96,7 +96,7 @@ export interface FileRoutesById {
   '/dashboard/integrations': typeof DashboardIntegrationsRoute
   '/dashboard/tickets': typeof DashboardTicketsRoute
   '/dashboard/': typeof DashboardIndexRoute
-  '/api/public/telnyx-webhook': typeof ApiPublicTelnyxWebhookRoute
+  '/api/public/twilio-voice': typeof ApiPublicTwilioVoiceRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -109,7 +109,7 @@ export interface FileRouteTypes {
     | '/dashboard/integrations'
     | '/dashboard/tickets'
     | '/dashboard/'
-    | '/api/public/telnyx-webhook'
+    | '/api/public/twilio-voice'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -119,7 +119,7 @@ export interface FileRouteTypes {
     | '/dashboard/integrations'
     | '/dashboard/tickets'
     | '/dashboard'
-    | '/api/public/telnyx-webhook'
+    | '/api/public/twilio-voice'
   id:
     | '__root__'
     | '/'
@@ -130,13 +130,13 @@ export interface FileRouteTypes {
     | '/dashboard/integrations'
     | '/dashboard/tickets'
     | '/dashboard/'
-    | '/api/public/telnyx-webhook'
+    | '/api/public/twilio-voice'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   DashboardRoute: typeof DashboardRouteWithChildren
-  ApiPublicTelnyxWebhookRoute: typeof ApiPublicTelnyxWebhookRoute
+  ApiPublicTwilioVoiceRoute: typeof ApiPublicTwilioVoiceRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -197,11 +197,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardTicketsRouteImport
       parentRoute: typeof DashboardRoute
     }
-    '/api/public/telnyx-webhook': {
-      id: '/api/public/telnyx-webhook'
-      path: '/api/public/telnyx-webhook'
-      fullPath: '/api/public/telnyx-webhook'
-      preLoaderRoute: typeof ApiPublicTelnyxWebhookRouteImport
+    '/api/public/twilio-voice': {
+      id: '/api/public/twilio-voice'
+      path: '/api/public/twilio-voice'
+      fullPath: '/api/public/twilio-voice'
+      preLoaderRoute: typeof ApiPublicTwilioVoiceRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -232,7 +232,7 @@ const DashboardRouteWithChildren = DashboardRoute._addFileChildren(
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   DashboardRoute: DashboardRouteWithChildren,
-  ApiPublicTelnyxWebhookRoute: ApiPublicTelnyxWebhookRoute,
+  ApiPublicTwilioVoiceRoute: ApiPublicTwilioVoiceRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
