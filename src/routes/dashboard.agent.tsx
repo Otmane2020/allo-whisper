@@ -16,7 +16,20 @@ import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
-import { type AgentConfig, agentTemplates, defaultAgentConfig, voices } from "@/lib/demo-data";
+import { useAgentConfig } from "@/hooks/use-agent-config";
+import {
+  type AfterHoursMode,
+  type AgentIntent,
+  type AgentPoliteness,
+  type AgentTone,
+  afterHoursModes,
+  agentPoliteness,
+  agentTemplates,
+  agentTones,
+  intentKindLabels,
+  intentTemplates,
+  voices,
+} from "@/lib/demo-data";
 
 export const Route = createFileRoute("/dashboard/agent")({
   head: () => ({
