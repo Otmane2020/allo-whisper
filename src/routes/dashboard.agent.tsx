@@ -17,7 +17,7 @@ import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
-import { type AgentConfig, defaultAgentConfig, voices } from "@/lib/demo-data";
+import { type AgentConfig, agentTemplates, defaultAgentConfig, voices } from "@/lib/demo-data";
 
 export const Route = createFileRoute("/dashboard/agent")({
   head: () => ({
@@ -182,16 +182,28 @@ function AgentPage() {
 
             <div className="mt-5 space-y-3">
               <ToggleRow
-                label="Messagerie vocale en secours"
-                description="Si personne ne peut être joint, l'agent propose de laisser un message."
-                checked={config.fallbackToVoicemail}
-                onChange={(v) => update("fallbackToVoicemail", v)}
+                label="Récapitulatif par SMS"
+                description="Le client reçoit le statut de sa commande et la suite donnée juste après l'appel."
+                checked={config.recapSms}
+                onChange={(v) => update("recapSms", v)}
               />
               <ToggleRow
-                label="Récapitulatif SMS"
-                description="Le client reçoit un SMS de confirmation juste après l'appel."
-                checked={config.smsRecap}
-                onChange={(v) => update("smsRecap", v)}
+                label="Récapitulatif par e-mail"
+                description="Même résumé envoyé par e-mail, avec le lien de suivi transporteur."
+                checked={config.recapEmail}
+                onChange={(v) => update("recapEmail", v)}
+              />
+              <ToggleRow
+                label="Récapitulatif par WhatsApp"
+                description="Pour les clients qui préfèrent la messagerie instantanée."
+                checked={config.recapWhatsapp}
+                onChange={(v) => update("recapWhatsapp", v)}
+              />
+              <ToggleRow
+                label="Création automatique d'un dossier SAV"
+                description="Avarie, retour ou réclamation : l'agent ouvre le dossier pendant l'appel."
+                checked={config.autoTicket}
+                onChange={(v) => update("autoTicket", v)}
               />
             </div>
           </div>
