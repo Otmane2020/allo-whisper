@@ -28,6 +28,7 @@ const nav = [
   { to: "/dashboard/tickets", label: "Dossiers SAV", icon: Ticket, exact: false },
   { to: "/dashboard/assistant", label: "Assistant IA", icon: Bot, exact: false },
   { to: "/dashboard/agent", label: "Configuration", icon: Settings2, exact: false },
+  { to: "/dashboard/mode-test", label: "Mode test", icon: FlaskConical, exact: false },
   { to: "/dashboard/integrations", label: "Intégrations", icon: Plug, exact: false },
 ] as const;
 
