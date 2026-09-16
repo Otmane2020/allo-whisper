@@ -92,12 +92,26 @@ function DashboardLayout() {
           })}
         </nav>
 
-        <div className="hidden px-4 py-4 lg:block">
+        <div className="px-4 py-4">
           <div className="rounded-2xl bg-sidebar-accent p-4 text-sm">
-            <p className="font-display font-semibold text-sidebar-accent-foreground">Meubles Atelier</p>
+            <p className="truncate font-display font-semibold text-sidebar-accent-foreground">
+              {user?.email ?? "Mon compte"}
+            </p>
             <p className="mt-1 text-sidebar-foreground/70">Offre Boutique · 648 / 1 200 min</p>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="mt-3 w-full justify-start px-2 text-sidebar-foreground/80 hover:bg-sidebar-accent/60"
+              onClick={async () => {
+                await supabase.auth.signOut();
+                void navigate({ to: "/auth" });
+              }}
+            >
+              <LogOut className="mr-2 h-4 w-4" /> Se déconnecter
+            </Button>
           </div>
         </div>
+
       </aside>
 
       <main className="min-w-0 flex-1">
