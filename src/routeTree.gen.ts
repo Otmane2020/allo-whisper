@@ -17,6 +17,7 @@ import { Route as DashboardAppelsRouteImport } from './routes/dashboard.appels'
 import { Route as DashboardCommandesRouteImport } from './routes/dashboard.commandes'
 import { Route as DashboardIntegrationsRouteImport } from './routes/dashboard.integrations'
 import { Route as DashboardTicketsRouteImport } from './routes/dashboard.tickets'
+import { Route as ApiPublicTelnyxWebhookRouteImport } from './routes/api/public/telnyx-webhook'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -58,6 +59,11 @@ const DashboardTicketsRoute = DashboardTicketsRouteImport.update({
   path: '/tickets',
   getParentRoute: () => DashboardRoute,
 } as any)
+const ApiPublicTelnyxWebhookRoute = ApiPublicTelnyxWebhookRouteImport.update({
+  id: '/api/public/telnyx-webhook',
+  path: '/api/public/telnyx-webhook',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -68,6 +74,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/integrations': typeof DashboardIntegrationsRoute
   '/dashboard/tickets': typeof DashboardTicketsRoute
   '/dashboard/': typeof DashboardIndexRoute
+  '/api/public/telnyx-webhook': typeof ApiPublicTelnyxWebhookRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -77,6 +84,7 @@ export interface FileRoutesByTo {
   '/dashboard/integrations': typeof DashboardIntegrationsRoute
   '/dashboard/tickets': typeof DashboardTicketsRoute
   '/dashboard': typeof DashboardIndexRoute
+  '/api/public/telnyx-webhook': typeof ApiPublicTelnyxWebhookRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -88,6 +96,7 @@ export interface FileRoutesById {
   '/dashboard/integrations': typeof DashboardIntegrationsRoute
   '/dashboard/tickets': typeof DashboardTicketsRoute
   '/dashboard/': typeof DashboardIndexRoute
+  '/api/public/telnyx-webhook': typeof ApiPublicTelnyxWebhookRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -100,6 +109,7 @@ export interface FileRouteTypes {
     | '/dashboard/integrations'
     | '/dashboard/tickets'
     | '/dashboard/'
+    | '/api/public/telnyx-webhook'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -109,6 +119,7 @@ export interface FileRouteTypes {
     | '/dashboard/integrations'
     | '/dashboard/tickets'
     | '/dashboard'
+    | '/api/public/telnyx-webhook'
   id:
     | '__root__'
     | '/'
@@ -119,11 +130,13 @@ export interface FileRouteTypes {
     | '/dashboard/integrations'
     | '/dashboard/tickets'
     | '/dashboard/'
+    | '/api/public/telnyx-webhook'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   DashboardRoute: typeof DashboardRouteWithChildren
+  ApiPublicTelnyxWebhookRoute: typeof ApiPublicTelnyxWebhookRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -184,6 +197,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardTicketsRouteImport
       parentRoute: typeof DashboardRoute
     }
+    '/api/public/telnyx-webhook': {
+      id: '/api/public/telnyx-webhook'
+      path: '/api/public/telnyx-webhook'
+      fullPath: '/api/public/telnyx-webhook'
+      preLoaderRoute: typeof ApiPublicTelnyxWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -212,6 +232,7 @@ const DashboardRouteWithChildren = DashboardRoute._addFileChildren(
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   DashboardRoute: DashboardRouteWithChildren,
+  ApiPublicTelnyxWebhookRoute: ApiPublicTelnyxWebhookRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
