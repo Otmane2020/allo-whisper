@@ -1,14 +1,15 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
 import {
-  BrainCircuit,
-  CalendarCheck,
-  ChartNoAxesColumn,
+  CalendarClock,
   Check,
-  Phone,
+  Headset,
+  MessageSquare,
   PhoneCall,
-  Plug,
-  ShieldCheck,
+  RotateCcw,
+  Search,
   Star,
+  Ticket,
+  Truck,
 } from "lucide-react";
 
 import { SiteHeader } from "@/components/site-header";
@@ -24,21 +25,21 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import { faq, features, steps, testimonials } from "@/lib/demo-data";
+import { advantages, capabilities, faq, sectors, steps, testimonials } from "@/lib/demo-data";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "AlloClient — Vos clients appellent. Votre IA répond." },
+      { title: "AlloClient — Le SAV téléphonique IA des boutiques en ligne" },
       {
         name: "description",
         content:
-          "Standard téléphonique IA : réponse 24h/24, prise de rendez-vous, transferts intelligents, transcriptions. Testez une conversation en direct.",
+          "L'agent téléphonique connecté à votre boutique et à vos transporteurs : il retrouve la commande, explique un retard, ouvre un dossier SAV et transfère les cas sensibles.",
       },
-      { property: "og:title", content: "AlloClient — Vos clients appellent. Votre IA répond." },
+      { property: "og:title", content: "AlloClient — Le SAV téléphonique IA des boutiques en ligne" },
       {
         property: "og:description",
-        content: "Testez la démo vocale, écoutez les voix disponibles et calculez vos gains en une minute.",
+        content: "Shopify, WooCommerce et transporteurs connectés. Testez un appel complet : commande retrouvée, réponse, SMS, résumé.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -47,14 +48,25 @@ export const Route = createFileRoute("/")({
   component: LandingPage,
 });
 
-const icons = {
-  phone: Phone,
-  calendar: CalendarCheck,
-  brain: BrainCircuit,
-  shield: ShieldCheck,
-  chart: ChartNoAxesColumn,
-  plug: Plug,
+const capabilityIcons = {
+  search: Search,
+  truck: Truck,
+  undo: RotateCcw,
+  ticket: Ticket,
+  calendar: CalendarClock,
+  headset: Headset,
+  message: MessageSquare,
 };
+
+const partners = [
+  "Shopify",
+  "WooCommerce",
+  "Colissimo",
+  "Chronopost",
+  "DPD",
+  "GLS",
+  "Livraison 2 personnes",
+];
 
 function LandingPage() {
   return (
@@ -70,16 +82,15 @@ function LandingPage() {
         <div className="mx-auto grid max-w-6xl gap-10 px-4 py-16 sm:px-6 sm:py-24 lg:grid-cols-[minmax(0,1fr)_420px] lg:items-center">
           <div>
             <Badge className="bg-white/10 text-ink-foreground hover:bg-white/15">
-              Réception téléphonique par IA · 24h/24
+              Service client téléphonique pour l'e-commerce
             </Badge>
-            <h1 className="mt-5 text-4xl font-bold leading-[1.05] sm:text-6xl">
-              Vos clients appellent.
-              <br />
-              <span className="text-signal">Votre IA répond.</span>
+            <h1 className="mt-5 text-4xl font-bold leading-[1.05] sm:text-5xl">
+              Le service client téléphonique conçu pour
+              <span className="text-signal"> les boutiques en ligne.</span>
             </h1>
             <p className="mt-5 max-w-xl text-lg text-ink-foreground/75">
-              AlloClient décroche en deux sonneries, répond aux questions, prend les rendez-vous et transfère les
-              urgences à la bonne personne. Vous recevez le résumé de chaque appel.
+              AlloClient ne se contente pas de répondre : il retrouve réellement la commande, vérifie le transporteur,
+              explique un retard, ouvre un dossier SAV et transfère les situations sensibles à la bonne personne.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <Button asChild size="lg" className="bg-signal text-signal-foreground hover:bg-signal/90">
@@ -98,7 +109,7 @@ function LandingPage() {
               </Button>
             </div>
             <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm text-ink-foreground/70">
-              {["Aucun appel manqué", "Mise en service en une demi-journée", "Données hébergées en Europe"].map(
+              {["Installation en moins de 15 minutes", "Commandes lues en direct", "Données hébergées en Europe"].map(
                 (item) => (
                   <li key={item} className="flex items-center gap-2">
                     <Check className="h-4 w-4 text-signal" />
@@ -112,38 +123,52 @@ function LandingPage() {
           <div className="rounded-3xl border border-white/10 bg-white/5 p-6">
             <p className="font-display text-sm uppercase tracking-wide text-ink-foreground/60">Cette semaine</p>
             <div className="mt-4 grid grid-cols-2 gap-4">
-              <Stat value="298" label="appels traités" />
-              <Stat value="99 %" label="taux de réponse" />
-              <Stat value="106" label="rendez-vous pris" />
-              <Stat value="1,4 s" label="temps de réponse" />
+              <Stat value="415" label="appels traités" />
+              <Stat value="78 %" label="résolus sans humain" />
+              <Stat value="372" label="commandes retrouvées" />
+              <Stat value="46" label="dossiers SAV ouverts" />
             </div>
             <div className="mt-6 rounded-2xl bg-ink/60 p-4 text-sm">
-              <p className="text-ink-foreground/60">Dernier appel · il y a 4 minutes</p>
-              <p className="mt-1">« Rendez-vous confirmé jeudi 14h30, SMS envoyé. »</p>
+              <p className="text-ink-foreground/60">Dernier appel · il y a 6 minutes</p>
+              <p className="mt-1">
+                « Commande #4812 retrouvée, retard transporteur expliqué, livraison replanifiée au 19 septembre, SMS
+                envoyé. »
+              </p>
             </div>
+          </div>
+        </div>
+
+        <div className="border-t border-white/10">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-6 gap-y-3 px-4 py-5 sm:px-6">
+            <span className="text-xs uppercase tracking-wide text-ink-foreground/50">Connecté à</span>
+            {partners.map((partner) => (
+              <span key={partner} className="font-display text-sm text-ink-foreground/75">
+                {partner}
+              </span>
+            ))}
           </div>
         </div>
       </section>
 
       <VoiceDemo />
 
-      {/* Fonctionnalités */}
-      <section className="py-16 sm:py-24">
+      {/* Capacités */}
+      <section id="capacites" className="scroll-mt-24 py-16 sm:py-24">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <div className="max-w-2xl">
-            <Badge variant="secondary">Ce que fait l'agent</Badge>
-            <h2 className="mt-4 text-3xl font-bold sm:text-4xl">Une réceptionniste qui ne dort jamais</h2>
+            <Badge variant="secondary">Ce que l'agent sait faire réellement</Badge>
+            <h2 className="mt-4 text-3xl font-bold sm:text-4xl">Sept actions concrètes, pas seulement une voix</h2>
           </div>
           <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {features.map((feature) => {
-              const Icon = icons[feature.icon];
+            {capabilities.map((capability) => {
+              const Icon = capabilityIcons[capability.icon];
               return (
-                <article key={feature.id} className="rounded-2xl border bg-card p-6 shadow-sm">
+                <article key={capability.id} className="rounded-2xl border bg-card p-6 shadow-sm">
                   <span className="grid h-11 w-11 place-items-center rounded-xl bg-accent text-accent-foreground">
                     <Icon className="h-5 w-5" />
                   </span>
-                  <h3 className="mt-4 font-display text-lg font-semibold">{feature.title}</h3>
-                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{feature.description}</p>
+                  <h3 className="mt-4 font-display text-lg font-semibold">{capability.title}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{capability.description}</p>
                 </article>
               );
             })}
@@ -151,15 +176,54 @@ function LandingPage() {
         </div>
       </section>
 
+      {/* Pour qui */}
+      <section id="secteurs" className="scroll-mt-24 bg-secondary/50 py-16 sm:py-24">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6">
+          <Badge variant="secondary" className="bg-accent text-accent-foreground">
+            Pour qui
+          </Badge>
+          <h2 className="mt-4 text-3xl font-bold sm:text-4xl">Les boutiques dont la livraison fait sonner le téléphone</h2>
+          <p className="mt-3 max-w-2xl text-muted-foreground">
+            Produits lourds, créneaux de livraison, installation à domicile : ce sont les appels les plus répétitifs et
+            les plus coûteux à traiter.
+          </p>
+          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {sectors.map((sector) => (
+              <article key={sector.id} className="rounded-2xl border bg-card p-6 shadow-sm">
+                <h3 className="font-display text-lg font-semibold">{sector.name}</h3>
+                <p className="mt-2 font-display text-sm text-primary">{sector.typicalCall}</p>
+                <p className="mt-2 text-sm text-muted-foreground">{sector.detail}</p>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
       <AudioSamples />
 
-      {/* Comment ça marche */}
+      {/* Différenciation */}
+      <section className="py-16 sm:py-24">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6">
+          <Badge variant="secondary">Notre différence</Badge>
+          <h2 className="mt-4 text-3xl font-bold sm:text-4xl">Pas une voix de plus : un outil de SAV</h2>
+          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {advantages.map((advantage) => (
+              <div key={advantage.id} className="rounded-2xl border bg-card p-5 shadow-sm">
+                <h3 className="font-display text-base font-semibold">{advantage.title}</h3>
+                <p className="mt-2 text-sm text-muted-foreground">{advantage.description}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Mise en place */}
       <section className="bg-secondary/50 py-16 sm:py-24">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <Badge variant="secondary" className="bg-accent text-accent-foreground">
             Mise en place
           </Badge>
-          <h2 className="mt-4 text-3xl font-bold sm:text-4xl">Trois étapes, une demi-journée</h2>
+          <h2 className="mt-4 text-3xl font-bold sm:text-4xl">Trois étapes, moins de quinze minutes</h2>
           <div className="mt-8 grid gap-5 md:grid-cols-3">
             {steps.map((step) => (
               <div key={step.id} className="rounded-2xl border bg-card p-6">
@@ -179,8 +243,8 @@ function LandingPage() {
       {/* Témoignages */}
       <section className="py-16 sm:py-24">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <Badge variant="secondary">Ils ont arrêté de courir après le téléphone</Badge>
-          <h2 className="mt-4 text-3xl font-bold sm:text-4xl">Des équipes enfin disponibles</h2>
+          <Badge variant="secondary">Boutiques pilotes</Badge>
+          <h2 className="mt-4 text-3xl font-bold sm:text-4xl">Moins d'appels perdus, moins de questions répétitives</h2>
           <div className="mt-8 grid gap-5 md:grid-cols-3">
             {testimonials.map((item) => (
               <figure key={item.id} className="flex flex-col rounded-2xl border bg-card p-6 shadow-sm">
@@ -227,9 +291,10 @@ function LandingPage() {
       {/* Appel à l'action final */}
       <section className="bg-ink py-16 text-ink-foreground sm:py-20">
         <div className="mx-auto max-w-3xl px-4 text-center sm:px-6">
-          <h2 className="text-3xl font-bold sm:text-4xl">Prêt à ne plus rater un seul appel ?</h2>
+          <h2 className="text-3xl font-bold sm:text-4xl">Vos clients appellent pour leur commande. Répondez-leur.</h2>
           <p className="mt-3 text-ink-foreground/70">
-            Lancez la démo vocale, puis explorez l'espace client avec des appels, transcriptions et réglages complets.
+            Lancez la démonstration complète, puis explorez l'espace client : commandes, tickets SAV, transcriptions et
+            réglages de l'agent.
           </p>
           <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
             <Button asChild size="lg" className="bg-signal text-signal-foreground hover:bg-signal/90">
@@ -257,14 +322,15 @@ function LandingPage() {
               <span className="font-display text-lg font-bold">AlloClient</span>
             </div>
             <p className="mt-3 max-w-md text-sm text-muted-foreground">
-              Réception téléphonique par intelligence artificielle pour les indépendants, cabinets et PME. Version de
-              démonstration : les appels réels, les comptes et le paiement arrivent en phase 2.
+              L'agent téléphonique IA connecté à votre boutique et à vos transporteurs. Version de démonstration : la
+              connexion réelle Shopify et WooCommerce, les API transporteurs, la téléphonie et le paiement arrivent en
+              phase 2.
             </p>
           </div>
           <nav className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground md:justify-end">
-            <a href="#demo" className="hover:text-foreground">Démo vocale</a>
-            <a href="#voix" className="hover:text-foreground">Voix</a>
-            <a href="#roi" className="hover:text-foreground">Calculateur</a>
+            <a href="#demo" className="hover:text-foreground">Démo complète</a>
+            <a href="#capacites" className="hover:text-foreground">Capacités</a>
+            <a href="#secteurs" className="hover:text-foreground">Secteurs</a>
             <a href="#tarifs" className="hover:text-foreground">Tarifs</a>
             <Link to="/dashboard" className="hover:text-foreground">Espace client</Link>
           </nav>
