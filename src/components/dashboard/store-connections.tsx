@@ -1,0 +1,372 @@
+import { useServerFn } from "@tanstack/react-start";
+import { Loader2, Plug, RefreshCw, Store, Trash2 } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { toast } from "sonner";
+
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { cn } from "@/lib/utils";
+import {
+  deleteStore,
+  listStores,
+  readStoreResource,
+  saveStore,
+  testStore,
+  type StoreItem,
+  type StorePlatform,
+  type StoreResource,
+  type StoreRow,
+} from "@/lib/stores.functions";
+
+const platforms: { id: StorePlatform; label: string; domain: string; keyLabel: string; secretLabel: string; help: string }[] = [
+  {
+    id: "shopify",
+    label: "Shopify",
+    domain: "maboutique.myshopify.com",
+    keyLabel: "Jeton d'accès Admin API",
+    secretLabel: "",
+    help: "Créez une app personnalisée dans Shopify, puis copiez le jeton d'accès Admin API.",
+  },
+  {
+    id: "woocommerce",
+    label: "WooCommerce",
+    domain: "maboutique.fr",
+    keyLabel: "Consumer key",
+    secretLabel: "Consumer secret",
+    help: "WooCommerce → Réglages → Avancé → API REST → Ajouter une clé (lecture seule suffit).",
+  },
+  {
+    id: "prestashop",
+    label: "PrestaShop",
+    domain: "maboutique.fr",
+    keyLabel: "Clé webservice",
+    secretLabel: "",
+    help: "Paramètres avancés → Webservice → Ajouter une clé avec les permissions de lecture.",
+  },
+];
+
+const resources: { id: StoreResource; label: string }[] = [
+  { id: "orders", label: "Commandes" },
+  { id: "products", label: "Produits" },
+  { id: "pages", label: "Pages" },
+];
+
+const emptyForm = {
+  id: null as string | null,
+  platform: "shopify" as StorePlatform,
+  name: "",
+  domain: "",
+  apiKey: "",
+  apiSecret: "",
+  accessOrders: true,
+  accessProducts: true,
+  accessPages: true,
+};
+
+export function StoreConnections() {
+  const load = useServerFn(listStores);
+  const save = useServerFn(saveStore);
+  const remove = useServerFn(deleteStore);
+  const test = useServerFn(testStore);
+  const read = useServerFn(readStoreResource);
+
+  const [stores, setStores] = useState<StoreRow[]>([]);
+  const [form, setForm] = useState(emptyForm);
+  const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [preview, setPreview] = useState<{ storeId: string; resource: StoreResource; items: StoreItem[] } | null>(null);
+
+  const refresh = useCallback(async () => {
+    try {
+      setStores(await load({}));
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Chargement impossible.");
+    } finally {
+      setLoading(false);
+    }
+  }, [load]);
+
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
+
+  const platform = platforms.find((p) => p.id === form.platform)!;
+
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setBusy(true);
+    try {
+      await save({ data: form });
+      toast.success(form.id ? "Boutique mise à jour." : "Boutique enregistrée.");
+      setForm(emptyForm);
+      await refresh();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Enregistrement impossible.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const runTest = async (id: string) => {
+    setBusy(true);
+    try {
+      const result = await test({ data: { id } });
+      if (result.ok) toast.success(`Connexion réussie : ${result.count} ${result.resource} lues.`);
+      else toast.error(result.message);
+      await refresh();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Test impossible.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const runRead = async (id: string, resource: StoreResource) => {
+    setBusy(true);
+    try {
+      const result = await read({ data: { id, resource } });
+      if (!result.ok) {
+        toast.error(result.message);
+        setPreview(null);
+      } else {
+        setPreview({ storeId: id, resource, items: result.items });
+        toast.success(`${result.items.length} élément(s) lus.`);
+      }
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Lecture impossible.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const runDelete = async (id: string) => {
+    setBusy(true);
+    try {
+      await remove({ data: { id } });
+      if (preview?.storeId === id) setPreview(null);
+      toast.success("Connexion supprimée.");
+      await refresh();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Suppression impossible.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section className="space-y-6">
+      <div className="rounded-2xl border bg-card p-5">
+        <div className="flex items-center gap-2">
+          <Store className="h-4 w-4 text-primary" />
+          <h2 className="font-display text-lg font-semibold">Connecter une boutique</h2>
+        </div>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Shopify, WooCommerce ou PrestaShop. Vous choisissez ce que l'agent peut lire : commandes, produits, pages.
+        </p>
+
+        <form onSubmit={submit} className="mt-5 space-y-4">
+          <div className="flex flex-wrap gap-2">
+            {platforms.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setForm((f) => ({ ...f, platform: item.id }))}
+                className={cn(
+                  "rounded-lg border px-3 py-2 text-sm font-medium transition-colors",
+                  form.platform === item.id
+                    ? "border-primary bg-primary/10 text-primary"
+                    : "text-muted-foreground hover:bg-secondary",
+                )}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+          <p className="text-xs text-muted-foreground">{platform.help}</p>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="store-name">Nom de la boutique</Label>
+              <Input
+                id="store-name"
+                value={form.name}
+                onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
+                placeholder="Meubles Atelier"
+                required
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="store-domain">Domaine</Label>
+              <Input
+                id="store-domain"
+                value={form.domain}
+                onChange={(e) => setForm((f) => ({ ...f, domain: e.target.value }))}
+                placeholder={platform.domain}
+                required
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="store-key">{platform.keyLabel}</Label>
+              <Input
+                id="store-key"
+                value={form.apiKey}
+                onChange={(e) => setForm((f) => ({ ...f, apiKey: e.target.value }))}
+                placeholder="••••••••••••"
+                required
+              />
+            </div>
+            {platform.secretLabel ? (
+              <div className="space-y-1.5">
+                <Label htmlFor="store-secret">{platform.secretLabel}</Label>
+                <Input
+                  id="store-secret"
+                  value={form.apiSecret}
+                  onChange={(e) => setForm((f) => ({ ...f, apiSecret: e.target.value }))}
+                  placeholder="••••••••••••"
+                />
+              </div>
+            ) : null}
+          </div>
+
+          <div className="grid gap-3 rounded-xl border bg-secondary/40 p-4 sm:grid-cols-3">
+            <AccessToggle
+              label="Accès commandes"
+              checked={form.accessOrders}
+              onChange={(v) => setForm((f) => ({ ...f, accessOrders: v }))}
+            />
+            <AccessToggle
+              label="Accès produits"
+              checked={form.accessProducts}
+              onChange={(v) => setForm((f) => ({ ...f, accessProducts: v }))}
+            />
+            <AccessToggle
+              label="Accès pages"
+              checked={form.accessPages}
+              onChange={(v) => setForm((f) => ({ ...f, accessPages: v }))}
+            />
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            <Button type="submit" disabled={busy}>
+              {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Plug className="mr-2 h-4 w-4" />}
+              {form.id ? "Mettre à jour" : "Enregistrer la boutique"}
+            </Button>
+            {form.id ? (
+              <Button type="button" variant="ghost" onClick={() => setForm(emptyForm)}>
+                Annuler la modification
+              </Button>
+            ) : null}
+          </div>
+        </form>
+      </div>
+
+      <div className="space-y-3">
+        <h3 className="font-display text-base font-semibold">Boutiques connectées</h3>
+        {loading ? (
+          <p className="text-sm text-muted-foreground">Chargement…</p>
+        ) : stores.length === 0 ? (
+          <p className="rounded-xl border border-dashed p-6 text-sm text-muted-foreground">
+            Aucune boutique connectée pour l'instant. Renseignez le formulaire ci-dessus pour donner à l'agent l'accès à
+            vos commandes.
+          </p>
+        ) : (
+          stores.map((store) => (
+            <div key={store.id} className="rounded-2xl border bg-card p-4">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="font-display font-semibold">{store.name}</p>
+                  <p className="truncate text-sm text-muted-foreground">
+                    {platforms.find((p) => p.id === store.platform)?.label} · {store.domain}
+                  </p>
+                  {store.last_error ? (
+                    <p className="mt-1 text-xs text-destructive">{store.last_error}</p>
+                  ) : null}
+                </div>
+                <Badge variant={store.status === "connected" ? "default" : store.status === "error" ? "destructive" : "secondary"}>
+                  {store.status === "connected" ? "Connectée" : store.status === "error" ? "Erreur" : "À tester"}
+                </Badge>
+              </div>
+
+              <div className="mt-3 flex flex-wrap gap-2">
+                <Button size="sm" variant="outline" onClick={() => void runTest(store.id)} disabled={busy}>
+                  <RefreshCw className="mr-1.5 h-3.5 w-3.5" /> Tester la connexion
+                </Button>
+                {resources
+                  .filter((r) =>
+                    r.id === "orders" ? store.access_orders : r.id === "products" ? store.access_products : store.access_pages,
+                  )
+                  .map((r) => (
+                    <Button key={r.id} size="sm" variant="secondary" onClick={() => void runRead(store.id, r.id)} disabled={busy}>
+                      Lire les {r.label.toLowerCase()}
+                    </Button>
+                  ))}
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() =>
+                    setForm({
+                      id: store.id,
+                      platform: store.platform,
+                      name: store.name,
+                      domain: store.domain,
+                      apiKey: store.api_key ?? "",
+                      apiSecret: store.api_secret ?? "",
+                      accessOrders: store.access_orders,
+                      accessProducts: store.access_products,
+                      accessPages: store.access_pages,
+                    })
+                  }
+                >
+                  Modifier
+                </Button>
+                <Button size="sm" variant="ghost" className="text-destructive" onClick={() => void runDelete(store.id)} disabled={busy}>
+                  <Trash2 className="mr-1.5 h-3.5 w-3.5" /> Supprimer
+                </Button>
+              </div>
+
+              {preview && preview.storeId === store.id ? (
+                <div className="mt-4 rounded-xl border bg-secondary/40 p-3">
+                  <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                    {resources.find((r) => r.id === preview.resource)?.label} lues en direct
+                  </p>
+                  <ul className="mt-2 space-y-1.5">
+                    {preview.items.length === 0 ? (
+                      <li className="text-sm text-muted-foreground">Aucun élément renvoyé par la boutique.</li>
+                    ) : (
+                      preview.items.slice(0, 10).map((item) => (
+                        <li key={item.id} className="rounded-lg bg-background px-3 py-2 text-sm">
+                          <span className="font-medium">{item.title}</span>
+                          <span className="text-muted-foreground"> · {item.subtitle}</span>
+                        </li>
+                      ))
+                    )}
+                  </ul>
+                </div>
+              ) : null}
+            </div>
+          ))
+        )}
+      </div>
+    </section>
+  );
+}
+
+function AccessToggle({
+  label,
+  checked,
+  onChange,
+}: {
+  label: string;
+  checked: boolean;
+  onChange: (value: boolean) => void;
+}) {
+  return (
+    <label className="flex items-center justify-between gap-3 text-sm">
+      <span>{label}</span>
+      <Switch checked={checked} onCheckedChange={onChange} />
+    </label>
+  );
+}
