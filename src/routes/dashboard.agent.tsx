@@ -1,0 +1,426 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { Plus, RotateCcw, Save, Trash2 } from "lucide-react";
+import type { ReactNode } from "react";
+import { useState } from "react";
+import { toast } from "sonner";
+
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Slider } from "@/components/ui/slider";
+import { Switch } from "@/components/ui/switch";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Textarea } from "@/components/ui/textarea";
+import { type AgentConfig, defaultAgentConfig, voices } from "@/lib/demo-data";
+
+export const Route = createFileRoute("/dashboard/agent")({
+  head: () => ({
+    meta: [
+      { title: "Configuration de l'agent — Espace client AlloClient" },
+      {
+        name: "description",
+        content: "Réglez l'accueil, les horaires, la base de connaissances, les transferts et la voix de votre agent.",
+      },
+      { property: "og:title", content: "Configuration de l'agent — Espace client AlloClient" },
+      { property: "og:description", content: "Horaires, FAQ, numéros de transfert et paramètres de voix." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
+  component: AgentPage,
+});
+
+function AgentPage() {
+  const [config, setConfig] = useState<AgentConfig>(defaultAgentConfig);
+
+  const update = <K extends keyof AgentConfig>(key: K, value: AgentConfig[K]) =>
+    setConfig((prev) => ({ ...prev, [key]: value }));
+
+  return (
+    <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6">
+      <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4">
+        <div className="min-w-0">
+          <h1 className="truncate text-2xl font-bold sm:text-3xl">Configuration de l'agent</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {config.agentName} · {config.companyName}
+          </p>
+        </div>
+        <div className="flex shrink-0 gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              setConfig(defaultAgentConfig);
+              toast.success("Réglages réinitialisés.");
+            }}
+          >
+            <RotateCcw className="mr-2 h-4 w-4" /> Réinitialiser
+          </Button>
+          <Button size="sm" onClick={() => toast.success("Configuration enregistrée (démonstration).")}>
+            <Save className="mr-2 h-4 w-4" /> Enregistrer
+          </Button>
+        </div>
+      </header>
+
+      <Tabs defaultValue="accueil" className="mt-6">
+        <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4">
+          <TabsTrigger value="accueil">Accueil</TabsTrigger>
+          <TabsTrigger value="horaires">Horaires</TabsTrigger>
+          <TabsTrigger value="faq">Connaissances</TabsTrigger>
+          <TabsTrigger value="transferts">Transferts</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="accueil" className="mt-5 space-y-5">
+          <div className="rounded-2xl border bg-card p-5 shadow-sm">
+            <h2 className="font-display text-lg font-semibold">Identité</h2>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              <Field label="Nom de l'agent" id="agentName">
+                <Input
+                  id="agentName"
+                  value={config.agentName}
+                  onChange={(e) => update("agentName", e.target.value)}
+                />
+              </Field>
+              <Field label="Nom de l'entreprise" id="companyName">
+                <Input
+                  id="companyName"
+                  value={config.companyName}
+                  onChange={(e) => update("companyName", e.target.value)}
+                />
+              </Field>
+            </div>
+            <Field label="Phrase d'accueil" id="greeting" className="mt-4">
+              <Textarea
+                id="greeting"
+                rows={3}
+                value={config.greeting}
+                onChange={(e) => update("greeting", e.target.value)}
+              />
+            </Field>
+          </div>
+
+          <div className="rounded-2xl border bg-card p-5 shadow-sm">
+            <h2 className="font-display text-lg font-semibold">Voix et langue</h2>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              <Field label="Voix" id="voice">
+                <Select value={config.voiceId} onValueChange={(v) => update("voiceId", v)}>
+                  <SelectTrigger id="voice">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {voices.map((voice) => (
+                      <SelectItem key={voice.id} value={voice.id}>
+                        {voice.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <p className="mt-1.5 text-xs text-muted-foreground">
+                  {voices.find((v) => v.id === config.voiceId)?.description}
+                </p>
+              </Field>
+              <Field label="Langue principale" id="language">
+                <Select value={config.language} onValueChange={(v) => update("language", v)}>
+                  <SelectTrigger id="language">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Français">Français</SelectItem>
+                    <SelectItem value="Français + Anglais">Français + Anglais</SelectItem>
+                    <SelectItem value="Français + Espagnol">Français + Espagnol</SelectItem>
+                  </SelectContent>
+                </Select>
+              </Field>
+            </div>
+
+            <div className="mt-5">
+              <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-3">
+                <span className="text-sm font-medium">Débit de parole</span>
+                <span className="shrink-0 text-sm text-muted-foreground">{config.speed.toFixed(2)}×</span>
+              </div>
+              <Slider
+                className="mt-3"
+                value={[config.speed]}
+                min={0.75}
+                max={1.3}
+                step={0.05}
+                onValueChange={([v]) => update("speed", v ?? 1)}
+                aria-label="Débit de parole"
+              />
+            </div>
+
+            <div className="mt-5 space-y-3">
+              <ToggleRow
+                label="Messagerie vocale en secours"
+                description="Si personne ne peut être joint, l'agent propose de laisser un message."
+                checked={config.fallbackToVoicemail}
+                onChange={(v) => update("fallbackToVoicemail", v)}
+              />
+              <ToggleRow
+                label="Récapitulatif SMS"
+                description="Le client reçoit un SMS de confirmation juste après l'appel."
+                checked={config.smsRecap}
+                onChange={(v) => update("smsRecap", v)}
+              />
+            </div>
+          </div>
+        </TabsContent>
+
+        <TabsContent value="horaires" className="mt-5">
+          <div className="rounded-2xl border bg-card p-5 shadow-sm">
+            <h2 className="font-display text-lg font-semibold">Horaires d'ouverture</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              En dehors de ces plages, l'agent informe de la fermeture et propose un rappel.
+            </p>
+            <ul className="mt-4 divide-y">
+              {config.hours.map((hour, index) => (
+                <li key={hour.day} className="grid gap-3 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+                  <div className="flex items-center gap-3">
+                    <Switch
+                      checked={hour.open}
+                      aria-label={`Ouvert le ${hour.day}`}
+                      onCheckedChange={(open) =>
+                        update(
+                          "hours",
+                          config.hours.map((h, i) => (i === index ? { ...h, open } : h)),
+                        )
+                      }
+                    />
+                    <span className="text-sm font-medium">{hour.day}</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Input
+                      type="time"
+                      value={hour.from}
+                      disabled={!hour.open}
+                      aria-label={`Ouverture ${hour.day}`}
+                      className="w-32"
+                      onChange={(e) =>
+                        update(
+                          "hours",
+                          config.hours.map((h, i) => (i === index ? { ...h, from: e.target.value } : h)),
+                        )
+                      }
+                    />
+                    <span className="text-muted-foreground">→</span>
+                    <Input
+                      type="time"
+                      value={hour.to}
+                      disabled={!hour.open}
+                      aria-label={`Fermeture ${hour.day}`}
+                      className="w-32"
+                      onChange={(e) =>
+                        update(
+                          "hours",
+                          config.hours.map((h, i) => (i === index ? { ...h, to: e.target.value } : h)),
+                        )
+                      }
+                    />
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </TabsContent>
+
+        <TabsContent value="faq" className="mt-5">
+          <div className="rounded-2xl border bg-card p-5 shadow-sm">
+            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+              <h2 className="truncate font-display text-lg font-semibold">Base de connaissances</h2>
+              <Button
+                size="sm"
+                variant="outline"
+                className="shrink-0"
+                onClick={() =>
+                  update("knowledge", [
+                    ...config.knowledge,
+                    { id: `k-${Date.now()}`, question: "Nouvelle question", answer: "Réponse de l'agent…" },
+                  ])
+                }
+              >
+                <Plus className="mr-2 h-4 w-4" /> Ajouter
+              </Button>
+            </div>
+            <div className="mt-4 space-y-4">
+              {config.knowledge.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  Aucune question enregistrée. Ajoutez-en une pour guider l'agent.
+                </p>
+              ) : (
+                config.knowledge.map((entry, index) => (
+                  <div key={entry.id} className="rounded-xl border p-4">
+                    <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
+                      <Input
+                        value={entry.question}
+                        aria-label="Question"
+                        onChange={(e) =>
+                          update(
+                            "knowledge",
+                            config.knowledge.map((k, i) => (i === index ? { ...k, question: e.target.value } : k)),
+                          )
+                        }
+                      />
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        aria-label="Supprimer la question"
+                        onClick={() =>
+                          update(
+                            "knowledge",
+                            config.knowledge.filter((_, i) => i !== index),
+                          )
+                        }
+                      >
+                        <Trash2 className="h-4 w-4 text-destructive" />
+                      </Button>
+                    </div>
+                    <Textarea
+                      className="mt-2"
+                      rows={2}
+                      value={entry.answer}
+                      aria-label="Réponse"
+                      onChange={(e) =>
+                        update(
+                          "knowledge",
+                          config.knowledge.map((k, i) => (i === index ? { ...k, answer: e.target.value } : k)),
+                        )
+                      }
+                    />
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </TabsContent>
+
+        <TabsContent value="transferts" className="mt-5">
+          <div className="rounded-2xl border bg-card p-5 shadow-sm">
+            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+              <h2 className="truncate font-display text-lg font-semibold">Règles de transfert</h2>
+              <Button
+                size="sm"
+                variant="outline"
+                className="shrink-0"
+                onClick={() =>
+                  update("transfers", [
+                    ...config.transfers,
+                    { id: `t-${Date.now()}`, label: "Nouveau service", number: "+33 ", condition: "Condition de transfert" },
+                  ])
+                }
+              >
+                <Plus className="mr-2 h-4 w-4" /> Ajouter
+              </Button>
+            </div>
+            <div className="mt-4 space-y-4">
+              {config.transfers.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  Aucun transfert configuré. L'agent traitera tous les appels lui-même.
+                </p>
+              ) : (
+                config.transfers.map((rule, index) => (
+                  <div key={rule.id} className="rounded-xl border p-4">
+                    <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
+                      <Input
+                        value={rule.label}
+                        aria-label="Nom du service"
+                        onChange={(e) =>
+                          update(
+                            "transfers",
+                            config.transfers.map((t, i) => (i === index ? { ...t, label: e.target.value } : t)),
+                          )
+                        }
+                      />
+                      <Input
+                        value={rule.number}
+                        aria-label="Numéro de transfert"
+                        onChange={(e) =>
+                          update(
+                            "transfers",
+                            config.transfers.map((t, i) => (i === index ? { ...t, number: e.target.value } : t)),
+                          )
+                        }
+                      />
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        aria-label="Supprimer la règle"
+                        onClick={() =>
+                          update(
+                            "transfers",
+                            config.transfers.filter((_, i) => i !== index),
+                          )
+                        }
+                      >
+                        <Trash2 className="h-4 w-4 text-destructive" />
+                      </Button>
+                    </div>
+                    <Input
+                      className="mt-2"
+                      value={rule.condition}
+                      aria-label="Condition"
+                      onChange={(e) =>
+                        update(
+                          "transfers",
+                          config.transfers.map((t, i) => (i === index ? { ...t, condition: e.target.value } : t)),
+                        )
+                      }
+                    />
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}
+
+function Field({
+  label,
+  id,
+  className,
+  children,
+}: {
+  label: string;
+  id: string;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className={className}>
+      <label htmlFor={id} className="text-sm font-medium">
+        {label}
+      </label>
+      <div className="mt-1.5">{children}</div>
+    </div>
+  );
+}
+
+function ToggleRow({
+  label,
+  description,
+  checked,
+  onChange,
+}: {
+  label: string;
+  description: string;
+  checked: boolean;
+  onChange: (v: boolean) => void;
+}) {
+  return (
+    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 rounded-xl border p-4">
+      <div className="min-w-0">
+        <p className="text-sm font-medium">{label}</p>
+        <p className="mt-0.5 text-xs text-muted-foreground">{description}</p>
+      </div>
+      <Switch checked={checked} onCheckedChange={onChange} aria-label={label} className="shrink-0" />
+    </div>
+  );
+}

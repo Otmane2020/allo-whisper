@@ -1,0 +1,73 @@
+import { Link, Outlet, createFileRoute, useRouterState } from "@tanstack/react-router";
+import { ArrowLeft, LayoutDashboard, PhoneCall, Plug, Settings2 } from "lucide-react";
+
+import { cn } from "@/lib/utils";
+
+export const Route = createFileRoute("/dashboard")({
+  component: DashboardLayout,
+});
+
+const nav = [
+  { to: "/dashboard", label: "Vue d'ensemble", icon: LayoutDashboard, exact: true },
+  { to: "/dashboard/appels", label: "Journal d'appels", icon: PhoneCall, exact: false },
+  { to: "/dashboard/agent", label: "Configuration", icon: Settings2, exact: false },
+  { to: "/dashboard/integrations", label: "Intégrations", icon: Plug, exact: false },
+] as const;
+
+function DashboardLayout() {
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+
+  return (
+    <div className="min-h-screen bg-secondary/40 lg:flex">
+      <aside className="bg-sidebar text-sidebar-foreground lg:w-64 lg:shrink-0">
+        <div className="flex items-center justify-between px-4 py-4 lg:block">
+          <Link to="/" className="flex items-center gap-2">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-sidebar-primary text-sidebar-primary-foreground">
+              <PhoneCall className="h-5 w-5" />
+            </span>
+            <span className="font-display text-lg font-bold">AlloClient</span>
+          </Link>
+          <Link
+            to="/"
+            className="flex items-center gap-1 text-xs text-sidebar-foreground/70 hover:text-sidebar-foreground lg:mt-4"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            Retour au site
+          </Link>
+        </div>
+
+        <nav className="flex gap-1 overflow-x-auto border-t border-sidebar-border px-3 py-2 lg:mt-2 lg:flex-col lg:overflow-visible lg:px-3 lg:py-4">
+          {nav.map((item) => {
+            const active = item.exact ? pathname === item.to : pathname.startsWith(item.to);
+            return (
+              <Link
+                key={item.to}
+                to={item.to}
+                className={cn(
+                  "flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+                  active
+                    ? "bg-sidebar-accent text-sidebar-accent-foreground"
+                    : "text-sidebar-foreground/70 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground",
+                )}
+              >
+                <item.icon className="h-4 w-4 shrink-0" />
+                <span className="whitespace-nowrap">{item.label}</span>
+              </Link>
+            );
+          })}
+        </nav>
+
+        <div className="hidden px-4 py-4 lg:block">
+          <div className="rounded-2xl bg-sidebar-accent p-4 text-sm">
+            <p className="font-display font-semibold text-sidebar-accent-foreground">Cabinet Saint-Germain</p>
+            <p className="mt-1 text-sidebar-foreground/70">Offre Pro · 428 / 1 200 min</p>
+          </div>
+        </div>
+      </aside>
+
+      <main className="min-w-0 flex-1">
+        <Outlet />
+      </main>
+    </div>
+  );
+}
