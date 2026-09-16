@@ -19,3 +19,12 @@
 - [ ] Paiement de l'installation et de l'abonnement (Stripe)
 - [ ] Helpdesk et CRM : Zendesk, Crisp, agendas de livraison
 - [ ] Cinq boutiques pilotes accompagnées
+
+## Phase 2 (en cours)
+- [x] Comptes clients (e-mail/mot de passe + Google), espace client protégé
+- [x] Démo déplacée sur /demo
+- [x] Pages légales : mentions légales, confidentialité, CGV
+- [x] Connexions boutique Shopify / WooCommerce / PrestaShop (commandes, produits, pages) avec test de connexion et lecture en direct
+- [x] Assistant IA connecté aux données boutique (OpenAI, repli Gemini)
+- [ ] Téléphonie réelle (Twilio) reliée à l'assistant
+- [ ] Paiements Stripe
