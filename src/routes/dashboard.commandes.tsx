@@ -120,14 +120,29 @@ function OrdersPage() {
             <Info label="Boutique" value={`${selected.shop} · commande du ${selected.placedAt}`} />
             <Info label="Montant" value={formatEuro(selected.total)} />
             <Info label="Transporteur" value={`${selected.carrier} · ${selected.tracking}`} />
-            <Info label="Livraison prévue" value={selected.eta} />
+            <Info
+              label="Livraison"
+              value={
+                selected.newDate
+                  ? `${selected.newDate} (replanifiée, initialement ${selected.promisedDate})`
+                  : selected.promisedDate
+              }
+            />
           </div>
+
+          {selected.appointmentSlot ? (
+            <p className="mt-4 rounded-xl bg-accent px-4 py-3 text-sm text-accent-foreground">
+              Créneau de livraison : {selected.appointmentSlot}
+            </p>
+          ) : null}
 
           <div className="mt-5">
             <p className="font-display text-sm font-semibold">Articles</p>
             <ul className="mt-2 space-y-1 text-sm text-muted-foreground">
               {selected.items.map((item) => (
-                <li key={item}>· {item}</li>
+                <li key={item.label}>
+                  · {item.quantity} × {item.label} — {formatEuro(item.price)}
+                </li>
               ))}
             </ul>
           </div>
@@ -135,15 +150,15 @@ function OrdersPage() {
           <div className="mt-6">
             <p className="font-display text-sm font-semibold">Suivi transporteur</p>
             <ol className="mt-3 space-y-3">
-              {selected.tracking_events.map((event, i) => (
-                <li key={`${event.date}-${i}`} className="grid grid-cols-[auto_minmax(0,1fr)] gap-3">
+              {selected.events.map((event, i) => (
+                <li key={`${event.at}-${i}`} className="grid grid-cols-[auto_minmax(0,1fr)] gap-3">
                   <span className="mt-1 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-accent text-accent-foreground">
                     <Truck className="h-3.5 w-3.5" />
                   </span>
                   <span className="min-w-0">
                     <span className="block text-sm font-medium">{event.label}</span>
                     <span className="block text-xs text-muted-foreground">
-                      {event.date} · {event.location}
+                      {event.at} · {event.location}
                     </span>
                   </span>
                 </li>
