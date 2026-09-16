@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 
 import { SiteHeader } from "@/components/site-header";
-import { VoiceDemo } from "@/components/landing/voice-demo";
+import { AudioSamples } from "@/components/landing/audio-samples";
 import { AudioSamples } from "@/components/landing/audio-samples";
 import { RoiCalculator } from "@/components/landing/roi-calculator";
 import { Pricing } from "@/components/landing/pricing";
@@ -94,10 +94,11 @@ function LandingPage() {
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <Button asChild size="lg" className="bg-signal text-signal-foreground hover:bg-signal/90">
-                <a href="#demo">
+                <Link to="/demo">
                   <PhoneCall className="mr-2 h-5 w-5" />
                   Tester une conversation
-                </a>
+                </Link>
+
               </Button>
               <Button
                 asChild
@@ -316,7 +317,7 @@ function LandingPage() {
           </p>
           <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
             <Button asChild size="lg" className="bg-signal text-signal-foreground hover:bg-signal/90">
-              <a href="#demo">Tester une conversation</a>
+              <Link to="/demo">Tester une conversation</Link>
             </Button>
             <Button
               asChild
@@ -346,7 +347,12 @@ function LandingPage() {
             </p>
           </div>
           <nav className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground md:justify-end">
-            <a href="#demo" className="hover:text-foreground">Démo complète</a>
+            <Link to="/demo" className="hover:text-foreground">Démo complète</Link>
+            <Link to="/auth" className="hover:text-foreground">Connexion</Link>
+            <Link to="/mentions-legales" className="hover:text-foreground">Mentions légales</Link>
+            <Link to="/confidentialite" className="hover:text-foreground">Confidentialité</Link>
+            <Link to="/cgv" className="hover:text-foreground">CGV</Link>
+
             <a href="#capacites" className="hover:text-foreground">Capacités</a>
             <a href="#secteurs" className="hover:text-foreground">Secteurs</a>
             <a href="#tarifs" className="hover:text-foreground">Tarifs</a>
