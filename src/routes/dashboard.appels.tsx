@@ -1,5 +1,5 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { Download, Search, X } from "lucide-react";
+import { Link, createFileRoute } from "@tanstack/react-router";
+import { Download, Package, Search, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
@@ -15,24 +15,31 @@ import {
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import {
-  type CallRecord,
+  type CallReason,
   type CallStatus,
+  type Carrier,
   calls,
+  carriers,
   formatCallDate,
   formatDuration,
+  getOrder,
+  reasonLabels,
   statusLabels,
 } from "@/lib/demo-data";
 
 export const Route = createFileRoute("/dashboard/appels")({
+  validateSearch: (search: Record<string, unknown>): { appel?: string } =>
+    typeof search["appel"] === "string" ? { appel: search["appel"] } : {},
   head: () => ({
     meta: [
       { title: "Journal d'appels — Espace client AlloClient" },
       {
         name: "description",
-        content: "Filtrez les appels par statut, recherchez un appelant et lisez la transcription complète de chaque échange.",
+        content:
+          "Chaque appel avec sa commande, son transporteur, l'action réalisée et la transcription complète. Filtres par motif et par transporteur.",
       },
       { property: "og:title", content: "Journal d'appels — Espace client AlloClient" },
-      { property: "og:description", content: "Appels, résumés et transcriptions de votre agent vocal." },
+      { property: "og:description", content: "Appels, commandes liées, actions déclenchées et transcriptions." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -41,33 +48,44 @@ export const Route = createFileRoute("/dashboard/appels")({
 });
 
 const statusStyles: Record<CallStatus, string> = {
-  traite: "bg-primary/10 text-primary",
-  transfere: "bg-signal/15 text-signal-foreground",
-  manque: "bg-destructive/10 text-destructive",
-  rappel: "bg-accent text-accent-foreground",
+  resolu: "bg-primary/10 text-primary",
+  transfere: "bg-destructive/10 text-destructive",
+  ticket: "bg-accent text-accent-foreground",
+  rappel: "bg-secondary text-secondary-foreground",
 };
 
 function CallsPage() {
+  const { appel } = Route.useSearch();
   const [query, setQuery] = useState("");
-  const [status, setStatus] = useState<CallStatus | "tous">("tous");
-  const [sentiment, setSentiment] = useState<CallRecord["sentiment"] | "tous">("tous");
-  const [selectedId, setSelectedId] = useState<string | null>(calls[0]?.id ?? null);
+  const [reason, setReason] = useState<CallReason | "tous">("tous");
+  const [carrier, setCarrier] = useState<Carrier | "tous">("tous");
+  const [selectedId, setSelectedId] = useState<string | null>(appel ?? calls[0]?.id ?? null);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return calls.filter((call) => {
-      if (status !== "tous" && call.status !== status) return false;
-      if (sentiment !== "tous" && call.sentiment !== sentiment) return false;
+      if (reason !== "tous" && call.reason !== reason) return false;
+      if (carrier !== "tous" && call.carrier !== carrier) return false;
       if (!q) return true;
-      return [call.caller, call.callerName ?? "", call.summary, call.outcome, ...call.tags]
+      const order = getOrder(call.orderId);
+      return [
+        call.caller,
+        call.callerName ?? "",
+        call.summary,
+        call.outcome,
+        call.action,
+        order?.reference ?? "",
+        ...call.tags,
+      ]
         .join(" ")
         .toLowerCase()
         .includes(q);
     });
-  }, [query, status, sentiment]);
+  }, [query, reason, carrier]);
 
   const selected = calls.find((c) => c.id === selectedId) ?? null;
-  const hasFilters = query !== "" || status !== "tous" || sentiment !== "tous";
+  const selectedOrder = getOrder(selected?.orderId ?? null);
+  const hasFilters = query !== "" || reason !== "tous" || carrier !== "tous";
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
@@ -75,7 +93,8 @@ function CallsPage() {
         <div className="min-w-0">
           <h1 className="truncate text-2xl font-bold sm:text-3xl">Journal d'appels</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            {filtered.length} appel{filtered.length > 1 ? "s" : ""} affiché{filtered.length > 1 ? "s" : ""} sur {calls.length}
+            {filtered.length} appel{filtered.length > 1 ? "s" : ""} affiché{filtered.length > 1 ? "s" : ""} sur{" "}
+            {calls.length}
           </p>
         </div>
         <Button
@@ -88,39 +107,41 @@ function CallsPage() {
         </Button>
       </header>
 
-      <div className="mt-5 grid gap-3 sm:grid-cols-[minmax(0,1fr)_170px_170px]">
+      <div className="mt-5 grid gap-3 sm:grid-cols-[minmax(0,1fr)_190px_190px]">
         <div className="relative">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Rechercher un nom, un numéro, un motif…"
+            placeholder="Nom, numéro, commande, action…"
             className="pl-9"
             aria-label="Rechercher un appel"
           />
         </div>
-        <Select value={status} onValueChange={(v) => setStatus(v as CallStatus | "tous")}>
-          <SelectTrigger aria-label="Filtrer par statut">
+        <Select value={reason} onValueChange={(v) => setReason(v as CallReason | "tous")}>
+          <SelectTrigger aria-label="Filtrer par motif">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="tous">Tous les statuts</SelectItem>
-            {(Object.keys(statusLabels) as CallStatus[]).map((s) => (
-              <SelectItem key={s} value={s}>
-                {statusLabels[s]}
+            <SelectItem value="tous">Tous les motifs</SelectItem>
+            {(Object.keys(reasonLabels) as CallReason[]).map((r) => (
+              <SelectItem key={r} value={r}>
+                {reasonLabels[r]}
               </SelectItem>
             ))}
           </SelectContent>
         </Select>
-        <Select value={sentiment} onValueChange={(v) => setSentiment(v as CallRecord["sentiment"] | "tous")}>
-          <SelectTrigger aria-label="Filtrer par ressenti">
+        <Select value={carrier} onValueChange={(v) => setCarrier(v as Carrier | "tous")}>
+          <SelectTrigger aria-label="Filtrer par transporteur">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="tous">Tous les ressentis</SelectItem>
-            <SelectItem value="positif">Positif</SelectItem>
-            <SelectItem value="neutre">Neutre</SelectItem>
-            <SelectItem value="negatif">Négatif</SelectItem>
+            <SelectItem value="tous">Tous les transporteurs</SelectItem>
+            {carriers.map((c) => (
+              <SelectItem key={c} value={c}>
+                {c}
+              </SelectItem>
+            ))}
           </SelectContent>
         </Select>
       </div>
@@ -130,8 +151,8 @@ function CallsPage() {
           type="button"
           onClick={() => {
             setQuery("");
-            setStatus("tous");
-            setSentiment("tous");
+            setReason("tous");
+            setCarrier("tous");
           }}
           className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
         >
@@ -146,40 +167,47 @@ function CallsPage() {
               Aucun appel ne correspond à ces filtres. Essayez un autre mot-clé.
             </p>
           ) : (
-            filtered.map((call) => (
-              <button
-                key={call.id}
-                type="button"
-                onClick={() => setSelectedId(call.id)}
-                className={cn(
-                  "w-full rounded-2xl border bg-card p-4 text-left shadow-sm transition-colors hover:border-primary/50",
-                  selectedId === call.id && "border-primary ring-2 ring-primary/15",
-                )}
-              >
-                <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
-                  <div className="min-w-0">
-                    <p className="truncate font-medium">{call.callerName ?? "Appelant inconnu"}</p>
-                    <p className="truncate text-xs text-muted-foreground">{call.caller}</p>
-                  </div>
-                  <Badge className={cn("shrink-0 hover:bg-inherit", statusStyles[call.status])}>
-                    {statusLabels[call.status]}
-                  </Badge>
-                </div>
-                <p className="mt-2 text-sm text-muted-foreground">{call.summary}</p>
-                <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                  <span>{formatCallDate(call.date)}</span>
-                  <span>·</span>
-                  <span>{formatDuration(call.durationSec)}</span>
-                  <span>·</span>
-                  <span>{call.outcome}</span>
-                  {call.tags.map((tag) => (
-                    <Badge key={tag} variant="secondary" className="font-normal">
-                      {tag}
+            filtered.map((call) => {
+              const order = getOrder(call.orderId);
+              return (
+                <button
+                  key={call.id}
+                  type="button"
+                  onClick={() => setSelectedId(call.id)}
+                  className={cn(
+                    "w-full rounded-2xl border bg-card p-4 text-left shadow-sm transition-colors hover:border-primary/50",
+                    selectedId === call.id && "border-primary ring-2 ring-primary/15",
+                  )}
+                >
+                  <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
+                    <div className="min-w-0">
+                      <p className="truncate font-medium">{call.callerName ?? "Appelant inconnu"}</p>
+                      <p className="truncate text-xs text-muted-foreground">
+                        {call.caller}
+                        {order ? ` · ${order.shop} ${order.reference}` : " · aucune commande associée"}
+                      </p>
+                    </div>
+                    <Badge className={cn("shrink-0 hover:bg-inherit", statusStyles[call.status])}>
+                      {statusLabels[call.status]}
                     </Badge>
-                  ))}
-                </div>
-              </button>
-            ))
+                  </div>
+                  <p className="mt-2 text-sm text-muted-foreground">{call.summary}</p>
+                  <p className="mt-2 text-xs font-medium text-primary">{call.action}</p>
+                  <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                    <span>{formatCallDate(call.date)}</span>
+                    <span>·</span>
+                    <span>{formatDuration(call.durationSec)}</span>
+                    <span>·</span>
+                    <span>{reasonLabels[call.reason]}</span>
+                    {call.carrier ? (
+                      <Badge variant="secondary" className="font-normal">
+                        {call.carrier}
+                      </Badge>
+                    ) : null}
+                  </div>
+                </button>
+              );
+            })
           )}
         </section>
 
@@ -187,12 +215,31 @@ function CallsPage() {
           <div className="rounded-2xl border bg-card p-5 shadow-sm">
             {selected ? (
               <>
-                <h2 className="font-display text-lg font-semibold">Transcription</h2>
+                <h2 className="font-display text-lg font-semibold">Détail de l'appel</h2>
                 <p className="mt-1 text-sm text-muted-foreground">
                   {selected.callerName ?? selected.caller} · {formatCallDate(selected.date)} ·{" "}
                   {formatDuration(selected.durationSec)}
                 </p>
-                <div className="mt-4 max-h-[26rem] space-y-3 overflow-y-auto pr-1">
+
+                {selectedOrder ? (
+                  <Link
+                    to="/dashboard/commandes"
+                    search={{ commande: selectedOrder.id }}
+                    className="mt-3 flex items-start gap-2 rounded-xl border bg-secondary/50 p-3 transition-colors hover:border-primary/50"
+                  >
+                    <Package className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                    <span className="min-w-0 text-xs">
+                      <span className="block font-medium">
+                        {selectedOrder.shop} {selectedOrder.reference} · {selectedOrder.customer}
+                      </span>
+                      <span className="block text-muted-foreground">
+                        {selectedOrder.carrier} · {selectedOrder.tracking}
+                      </span>
+                    </span>
+                  </Link>
+                ) : null}
+
+                <div className="mt-4 max-h-[22rem] space-y-3 overflow-y-auto pr-1">
                   {selected.transcript.map((line, i) => (
                     <div
                       key={`${selected.id}-${i}`}
@@ -214,6 +261,7 @@ function CallsPage() {
                     </div>
                   ))}
                 </div>
+
                 <div className="mt-4 flex gap-2 border-t pt-4">
                   <Button
                     size="sm"
@@ -228,12 +276,12 @@ function CallsPage() {
                     className="flex-1"
                     onClick={() => toast.success(`Rappel programmé pour ${selected.callerName ?? selected.caller}.`)}
                   >
-                    Programmer un rappel
+                    Rappeler le client
                   </Button>
                 </div>
               </>
             ) : (
-              <p className="text-sm text-muted-foreground">Sélectionnez un appel pour lire sa transcription.</p>
+              <p className="text-sm text-muted-foreground">Sélectionnez un appel pour lire son détail.</p>
             )}
           </div>
         </aside>

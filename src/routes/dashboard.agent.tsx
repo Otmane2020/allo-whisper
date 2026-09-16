@@ -17,7 +17,7 @@ import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
-import { type AgentConfig, defaultAgentConfig, voices } from "@/lib/demo-data";
+import { type AgentConfig, agentTemplates, defaultAgentConfig, voices } from "@/lib/demo-data";
 
 export const Route = createFileRoute("/dashboard/agent")({
   head: () => ({
@@ -95,12 +95,37 @@ function AgentPage() {
                 />
               </Field>
             </div>
+            <Field label="Modèle d'agent métier" id="template" className="mt-4">
+              <Select value={config.template} onValueChange={(v) => update("template", v)}>
+                <SelectTrigger id="template">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {agentTemplates.map((template) => (
+                    <SelectItem key={template} value={template}>
+                      {template}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <p className="mt-1.5 text-xs text-muted-foreground">
+                Le modèle pré-remplit le vocabulaire, les questions fréquentes et les règles de transfert du métier.
+              </p>
+            </Field>
             <Field label="Phrase d'accueil" id="greeting" className="mt-4">
               <Textarea
                 id="greeting"
                 rows={3}
                 value={config.greeting}
                 onChange={(e) => update("greeting", e.target.value)}
+              />
+            </Field>
+            <Field label="Conditions de retour annoncées au client" id="returnPolicy" className="mt-4">
+              <Textarea
+                id="returnPolicy"
+                rows={3}
+                value={config.returnPolicy}
+                onChange={(e) => update("returnPolicy", e.target.value)}
               />
             </Field>
           </div>
@@ -157,16 +182,28 @@ function AgentPage() {
 
             <div className="mt-5 space-y-3">
               <ToggleRow
-                label="Messagerie vocale en secours"
-                description="Si personne ne peut être joint, l'agent propose de laisser un message."
-                checked={config.fallbackToVoicemail}
-                onChange={(v) => update("fallbackToVoicemail", v)}
+                label="Récapitulatif par SMS"
+                description="Le client reçoit le statut de sa commande et la suite donnée juste après l'appel."
+                checked={config.recapSms}
+                onChange={(v) => update("recapSms", v)}
               />
               <ToggleRow
-                label="Récapitulatif SMS"
-                description="Le client reçoit un SMS de confirmation juste après l'appel."
-                checked={config.smsRecap}
-                onChange={(v) => update("smsRecap", v)}
+                label="Récapitulatif par e-mail"
+                description="Même résumé envoyé par e-mail, avec le lien de suivi transporteur."
+                checked={config.recapEmail}
+                onChange={(v) => update("recapEmail", v)}
+              />
+              <ToggleRow
+                label="Récapitulatif par WhatsApp"
+                description="Pour les clients qui préfèrent la messagerie instantanée."
+                checked={config.recapWhatsapp}
+                onChange={(v) => update("recapWhatsapp", v)}
+              />
+              <ToggleRow
+                label="Création automatique d'un dossier SAV"
+                description="Avarie, retour ou réclamation : l'agent ouvre le dossier pendant l'appel."
+                checked={config.autoTicket}
+                onChange={(v) => update("autoTicket", v)}
               />
             </div>
           </div>
