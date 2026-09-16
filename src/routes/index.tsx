@@ -13,7 +13,8 @@ import {
 } from "lucide-react";
 
 import { SiteHeader } from "@/components/site-header";
-import { AudioSamples } from "@/components/landing/audio-samples";
+import { SiteHeader as _unusedHeaderAlias } from "@/components/site-header";
+
 import { AudioSamples } from "@/components/landing/audio-samples";
 import { RoiCalculator } from "@/components/landing/roi-calculator";
 import { Pricing } from "@/components/landing/pricing";
