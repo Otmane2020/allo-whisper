@@ -49,10 +49,7 @@ export const Route = createFileRoute("/dashboard/agent")({
 });
 
 function AgentPage() {
-  const [config, setConfig] = useState<AgentConfig>(defaultAgentConfig);
-
-  const update = <K extends keyof AgentConfig>(key: K, value: AgentConfig[K]) =>
-    setConfig((prev) => ({ ...prev, [key]: value }));
+  const { config, update, save, reset } = useAgentConfig();
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6">
