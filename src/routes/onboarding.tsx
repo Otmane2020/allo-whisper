@@ -64,18 +64,14 @@ function OnboardingPage() {
 
     try {
       const result = await analyze({ data: { url } });
-      if (!result.ok || !result.profile) {
-        console.log("ONB-FAIL", JSON.stringify(result));
-        toast.error(result.message || "Analyse impossible.");
+      if (!result.ok || !result.profile) {        toast.error(result.message || "Analyse impossible.");
         setStep("url");
         return;
       }
       if (result.message) toast.info(result.message);
       setProfile(result.profile);
       setStep("apercu");
-    } catch (error) {
-      console.log("ONB-ERR", String(error));
-      toast.error("Analyse impossible pour le moment. Réessayez dans un instant.");
+    } catch (error) {      toast.error("Analyse impossible pour le moment. Réessayez dans un instant.");
       setStep("url");
     } finally {
       window.clearInterval(timer);
