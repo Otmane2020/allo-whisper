@@ -147,7 +147,40 @@ function AgentPage() {
           </div>
 
           <div className="rounded-2xl border bg-card p-5 shadow-sm">
-            <h2 className="font-display text-lg font-semibold">Voix et langue</h2>
+            <h2 className="font-display text-lg font-semibold">Voix, persona et langue</h2>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              <Field label="Ton de l'agent" id="tone">
+                <Select value={config.tone} onValueChange={(v) => update("tone", v as AgentTone)}>
+                  <SelectTrigger id="tone">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {agentTones.map((tone) => (
+                      <SelectItem key={tone} value={tone}>
+                        {tone}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </Field>
+              <Field label="Niveau de politesse" id="politeness">
+                <Select
+                  value={config.politeness}
+                  onValueChange={(v) => update("politeness", v as AgentPoliteness)}
+                >
+                  <SelectTrigger id="politeness">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {agentPoliteness.map((item) => (
+                      <SelectItem key={item} value={item}>
+                        {item}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </Field>
+            </div>
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               <Field label="Voix" id="voice">
                 <Select value={config.voiceId} onValueChange={(v) => update("voiceId", v)}>
