@@ -150,7 +150,25 @@ function LandingPage() {
         </div>
       </section>
 
-      <VoiceDemo />
+      <section id="demo" className="scroll-mt-24 border-b bg-secondary/40 py-14 sm:py-20">
+        <div className="mx-auto grid max-w-6xl gap-6 px-4 sm:px-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
+          <div>
+            <Badge variant="secondary">Démonstration interactive</Badge>
+            <h2 className="mt-4 text-3xl font-bold sm:text-4xl">Écoutez un appel complet, du décroché au résumé</h2>
+            <p className="mt-3 max-w-2xl text-muted-foreground">
+              Identification de l'appelant, recherche de la commande, vérification du transporteur, action SAV et
+              récapitulatif envoyé au client : tout se déroule sur la page de démonstration.
+            </p>
+          </div>
+          <Button asChild size="lg" className="bg-signal text-signal-foreground hover:bg-signal/90">
+            <Link to="/demo">
+              <PhoneCall className="mr-2 h-5 w-5" />
+              Ouvrir la démo complète
+            </Link>
+          </Button>
+        </div>
+      </section>
+
 
       {/* Capacités */}
       <section id="capacites" className="scroll-mt-24 py-16 sm:py-24">

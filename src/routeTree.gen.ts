@@ -19,6 +19,7 @@ import { Route as MentionsLegalesRouteImport } from './routes/mentions-legales'
 import { Route as DashboardIndexRouteImport } from './routes/dashboard.index'
 import { Route as DashboardAgentRouteImport } from './routes/dashboard.agent'
 import { Route as DashboardAppelsRouteImport } from './routes/dashboard.appels'
+import { Route as DashboardAssistantRouteImport } from './routes/dashboard.assistant'
 import { Route as DashboardCommandesRouteImport } from './routes/dashboard.commandes'
 import { Route as DashboardIntegrationsRouteImport } from './routes/dashboard.integrations'
 import { Route as DashboardTicketsRouteImport } from './routes/dashboard.tickets'
@@ -74,6 +75,11 @@ const DashboardAppelsRoute = DashboardAppelsRouteImport.update({
   path: '/appels',
   getParentRoute: () => DashboardRoute,
 } as any)
+const DashboardAssistantRoute = DashboardAssistantRouteImport.update({
+  id: '/assistant',
+  path: '/assistant',
+  getParentRoute: () => DashboardRoute,
+} as any)
 const DashboardCommandesRoute = DashboardCommandesRouteImport.update({
   id: '/commandes',
   path: '/commandes',
@@ -105,6 +111,7 @@ export interface FileRoutesByFullPath {
   '/mentions-legales': typeof MentionsLegalesRoute
   '/dashboard/agent': typeof DashboardAgentRoute
   '/dashboard/appels': typeof DashboardAppelsRoute
+  '/dashboard/assistant': typeof DashboardAssistantRoute
   '/dashboard/commandes': typeof DashboardCommandesRoute
   '/dashboard/integrations': typeof DashboardIntegrationsRoute
   '/dashboard/tickets': typeof DashboardTicketsRoute
@@ -120,6 +127,7 @@ export interface FileRoutesByTo {
   '/mentions-legales': typeof MentionsLegalesRoute
   '/dashboard/agent': typeof DashboardAgentRoute
   '/dashboard/appels': typeof DashboardAppelsRoute
+  '/dashboard/assistant': typeof DashboardAssistantRoute
   '/dashboard/commandes': typeof DashboardCommandesRoute
   '/dashboard/integrations': typeof DashboardIntegrationsRoute
   '/dashboard/tickets': typeof DashboardTicketsRoute
@@ -137,6 +145,7 @@ export interface FileRoutesById {
   '/mentions-legales': typeof MentionsLegalesRoute
   '/dashboard/agent': typeof DashboardAgentRoute
   '/dashboard/appels': typeof DashboardAppelsRoute
+  '/dashboard/assistant': typeof DashboardAssistantRoute
   '/dashboard/commandes': typeof DashboardCommandesRoute
   '/dashboard/integrations': typeof DashboardIntegrationsRoute
   '/dashboard/tickets': typeof DashboardTicketsRoute
@@ -155,6 +164,7 @@ export interface FileRouteTypes {
     | '/mentions-legales'
     | '/dashboard/agent'
     | '/dashboard/appels'
+    | '/dashboard/assistant'
     | '/dashboard/commandes'
     | '/dashboard/integrations'
     | '/dashboard/tickets'
@@ -170,6 +180,7 @@ export interface FileRouteTypes {
     | '/mentions-legales'
     | '/dashboard/agent'
     | '/dashboard/appels'
+    | '/dashboard/assistant'
     | '/dashboard/commandes'
     | '/dashboard/integrations'
     | '/dashboard/tickets'
@@ -186,6 +197,7 @@ export interface FileRouteTypes {
     | '/mentions-legales'
     | '/dashboard/agent'
     | '/dashboard/appels'
+    | '/dashboard/assistant'
     | '/dashboard/commandes'
     | '/dashboard/integrations'
     | '/dashboard/tickets'
@@ -276,6 +288,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardAppelsRouteImport
       parentRoute: typeof DashboardRoute
     }
+    '/dashboard/assistant': {
+      id: '/dashboard/assistant'
+      path: '/assistant'
+      fullPath: '/dashboard/assistant'
+      preLoaderRoute: typeof DashboardAssistantRouteImport
+      parentRoute: typeof DashboardRoute
+    }
     '/dashboard/commandes': {
       id: '/dashboard/commandes'
       path: '/commandes'
@@ -310,6 +329,7 @@ declare module '@tanstack/react-router' {
 interface DashboardRouteChildren {
   DashboardAgentRoute: typeof DashboardAgentRoute
   DashboardAppelsRoute: typeof DashboardAppelsRoute
+  DashboardAssistantRoute: typeof DashboardAssistantRoute
   DashboardCommandesRoute: typeof DashboardCommandesRoute
   DashboardIntegrationsRoute: typeof DashboardIntegrationsRoute
   DashboardTicketsRoute: typeof DashboardTicketsRoute
@@ -319,6 +339,7 @@ interface DashboardRouteChildren {
 const DashboardRouteChildren: DashboardRouteChildren = {
   DashboardAgentRoute: DashboardAgentRoute,
   DashboardAppelsRoute: DashboardAppelsRoute,
+  DashboardAssistantRoute: DashboardAssistantRoute,
   DashboardCommandesRoute: DashboardCommandesRoute,
   DashboardIntegrationsRoute: DashboardIntegrationsRoute,
   DashboardTicketsRoute: DashboardTicketsRoute,

@@ -5,13 +5,14 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 
 const sections = [
-  { href: "#demo", label: "Démo complète" },
-  { href: "#capacites", label: "Capacités" },
-  { href: "#secteurs", label: "Secteurs" },
-  { href: "#roi", label: "Gains" },
-  { href: "#tarifs", label: "Tarifs" },
-  { href: "#faq", label: "Questions" },
+  { href: "/demo", label: "Démo complète", route: true },
+  { href: "/#capacites", label: "Capacités", route: false },
+  { href: "/#secteurs", label: "Secteurs", route: false },
+  { href: "/#roi", label: "Gains", route: false },
+  { href: "/#tarifs", label: "Tarifs", route: false },
+  { href: "/#faq", label: "Questions", route: false },
 ];
+
 
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
@@ -42,8 +43,9 @@ export function SiteHeader() {
             <Link to="/dashboard">Espace client</Link>
           </Button>
           <Button asChild className="hidden bg-signal text-signal-foreground hover:bg-signal/90 sm:inline-flex">
-            <a href="#demo">Tester une conversation</a>
+            <Link to="/demo">Tester une conversation</Link>
           </Button>
+
           <button
             type="button"
             aria-label={open ? "Fermer le menu" : "Ouvrir le menu"}
@@ -75,14 +77,22 @@ export function SiteHeader() {
             >
               Espace client
             </Link>
+            <Link
+              to="/auth"
+              onClick={() => setOpen(false)}
+              className="rounded-md px-3 py-2.5 text-sm text-ink-foreground/80 hover:bg-white/10"
+            >
+              Connexion
+            </Link>
             <Button asChild className="mt-2 bg-signal text-signal-foreground hover:bg-signal/90">
-              <a href="#demo" onClick={() => setOpen(false)}>
+              <Link to="/demo" onClick={() => setOpen(false)}>
                 Tester une conversation
-              </a>
+              </Link>
             </Button>
           </nav>
         </div>
       ) : null}
+
     </header>
   );
 }
