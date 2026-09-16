@@ -28,9 +28,8 @@ import {
 } from "@/lib/demo-data";
 
 export const Route = createFileRoute("/dashboard/appels")({
-  validateSearch: (search: Record<string, unknown>) => ({
-    appel: typeof search.appel === "string" ? search.appel : undefined,
-  }),
+  validateSearch: (search: Record<string, unknown>): { appel?: string } =>
+    typeof search["appel"] === "string" ? { appel: search["appel"] } : {},
   head: () => ({
     meta: [
       { title: "Journal d'appels — Espace client AlloClient" },

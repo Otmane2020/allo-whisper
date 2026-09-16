@@ -1,5 +1,5 @@
 import { Link, Outlet, createFileRoute, useRouterState } from "@tanstack/react-router";
-import { ArrowLeft, LayoutDashboard, PhoneCall, Plug, Settings2 } from "lucide-react";
+import { ArrowLeft, LayoutDashboard, Package, PhoneCall, Plug, Settings2, Ticket } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
@@ -10,6 +10,8 @@ export const Route = createFileRoute("/dashboard")({
 const nav = [
   { to: "/dashboard", label: "Vue d'ensemble", icon: LayoutDashboard, exact: true },
   { to: "/dashboard/appels", label: "Journal d'appels", icon: PhoneCall, exact: false },
+  { to: "/dashboard/commandes", label: "Commandes", icon: Package, exact: false },
+  { to: "/dashboard/tickets", label: "Dossiers SAV", icon: Ticket, exact: false },
   { to: "/dashboard/agent", label: "Configuration", icon: Settings2, exact: false },
   { to: "/dashboard/integrations", label: "Intégrations", icon: Plug, exact: false },
 ] as const;
@@ -59,8 +61,8 @@ function DashboardLayout() {
 
         <div className="hidden px-4 py-4 lg:block">
           <div className="rounded-2xl bg-sidebar-accent p-4 text-sm">
-            <p className="font-display font-semibold text-sidebar-accent-foreground">Cabinet Saint-Germain</p>
-            <p className="mt-1 text-sidebar-foreground/70">Offre Pro · 428 / 1 200 min</p>
+            <p className="font-display font-semibold text-sidebar-accent-foreground">Meubles Atelier</p>
+            <p className="mt-1 text-sidebar-foreground/70">Offre Boutique · 648 / 1 200 min</p>
           </div>
         </div>
       </aside>
