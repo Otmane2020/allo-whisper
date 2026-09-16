@@ -33,8 +33,8 @@ interface Line {
   id: string;
   speaker: "client" | "agent";
   text: string;
-  intent?: string;
-  action?: string;
+  intent?: string | undefined;
+  action?: string | undefined;
 }
 
 function politePrefix(config: AgentConfig) {
