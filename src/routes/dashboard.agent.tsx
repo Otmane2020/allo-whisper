@@ -313,7 +313,197 @@ function AgentPage() {
               ))}
             </ul>
           </div>
+
+          <div className="mt-5 rounded-2xl border bg-card p-5 shadow-sm">
+            <h2 className="font-display text-lg font-semibold">Comportement hors horaires</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Choisissez ce que fait l'agent lorsqu'un client appelle en dehors des plages ci-dessus.
+            </p>
+            <div className="mt-4 grid gap-3 sm:grid-cols-3">
+              {afterHoursModes.map((mode) => {
+                const active = config.afterHoursMode === mode.value;
+                return (
+                  <button
+                    key={mode.value}
+                    type="button"
+                    onClick={() => update("afterHoursMode", mode.value as AfterHoursMode)}
+                    className={`rounded-xl border p-4 text-left transition-colors ${
+                      active ? "border-primary bg-primary/5" : "hover:bg-muted/50"
+                    }`}
+                    aria-pressed={active}
+                  >
+                    <p className="text-sm font-semibold">{mode.label}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">{mode.description}</p>
+                  </button>
+                );
+              })}
+            </div>
+
+            <Field label="Message annoncé hors horaires" id="afterHoursMessage" className="mt-4">
+              <Textarea
+                id="afterHoursMessage"
+                rows={3}
+                value={config.afterHoursMessage}
+                onChange={(e) => update("afterHoursMessage", e.target.value)}
+              />
+            </Field>
+
+            {config.afterHoursMode === "transfert" ? (
+              <Field label="Numéro d'astreinte" id="afterHoursNumber" className="mt-4">
+                <Input
+                  id="afterHoursNumber"
+                  value={config.afterHoursNumber}
+                  onChange={(e) => update("afterHoursNumber", e.target.value)}
+                />
+              </Field>
+            ) : null}
+          </div>
         </TabsContent>
+
+        <TabsContent value="intentions" className="mt-5 space-y-5">
+          <div className="rounded-2xl border bg-card p-5 shadow-sm">
+            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+              <div className="min-w-0">
+                <h2 className="truncate font-display text-lg font-semibold">Intentions reconnues</h2>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Chaque intention se déclenche sur des mots-clés et définit la réponse puis l'action de l'agent.
+                </p>
+              </div>
+              <Button
+                size="sm"
+                variant="outline"
+                className="shrink-0"
+                onClick={() =>
+                  update("intents", [
+                    ...config.intents,
+                    {
+                      id: `int-${Date.now()}`,
+                      kind: "personnalise",
+                      name: "Nouvelle intention",
+                      enabled: true,
+                      keywords: [],
+                      reply: "Réponse de l'agent…",
+                      action: "Action déclenchée",
+                    },
+                  ])
+                }
+              >
+                <Plus className="mr-2 h-4 w-4" /> Ajouter
+              </Button>
+            </div>
+
+            <div className="mt-4 flex flex-wrap gap-2">
+              {intentTemplates.map((template) => {
+                const already = config.intents.some((i) => i.kind === template.kind);
+                return (
+                  <Button
+                    key={template.id}
+                    size="sm"
+                    variant="secondary"
+                    disabled={already}
+                    onClick={() =>
+                      update("intents", [
+                        ...config.intents,
+                        { ...template, id: `${template.id}-${Date.now()}`, keywords: [...template.keywords] },
+                      ])
+                    }
+                  >
+                    <Plus className="mr-2 h-4 w-4" /> {template.name}
+                  </Button>
+                );
+              })}
+            </div>
+
+            <div className="mt-5 space-y-4">
+              {config.intents.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  Aucune intention active. Ajoutez un modèle pré-rempli ci-dessus pour démarrer.
+                </p>
+              ) : (
+                config.intents.map((intent, index) => {
+                  const patch = (values: Partial<AgentIntent>) =>
+                    update(
+                      "intents",
+                      config.intents.map((item, i) => (i === index ? { ...item, ...values } : item)),
+                    );
+                  return (
+                    <div key={intent.id} className="rounded-xl border p-4">
+                      <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3">
+                        <Switch
+                          checked={intent.enabled}
+                          aria-label={`Activer ${intent.name}`}
+                          onCheckedChange={(enabled) => patch({ enabled })}
+                        />
+                        <Input
+                          value={intent.name}
+                          aria-label="Nom de l'intention"
+                          onChange={(e) => patch({ name: e.target.value })}
+                        />
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          aria-label="Supprimer l'intention"
+                          onClick={() =>
+                            update(
+                              "intents",
+                              config.intents.filter((_, i) => i !== index),
+                            )
+                          }
+                        >
+                          <Trash2 className="h-4 w-4 text-destructive" />
+                        </Button>
+                      </div>
+                      <p className="mt-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                        {intentKindLabels[intent.kind]}
+                      </p>
+                      <Field label="Mots-clés de bascule (séparés par des virgules)" id={`kw-${intent.id}`} className="mt-3">
+                        <Input
+                          id={`kw-${intent.id}`}
+                          value={intent.keywords.join(", ")}
+                          onChange={(e) =>
+                            patch({
+                              keywords: e.target.value
+                                .split(",")
+                                .map((k) => k.trim())
+                                .filter(Boolean),
+                            })
+                          }
+                        />
+                      </Field>
+                      <Field label="Réponse de l'agent" id={`reply-${intent.id}`} className="mt-3">
+                        <Textarea
+                          id={`reply-${intent.id}`}
+                          rows={2}
+                          value={intent.reply}
+                          onChange={(e) => patch({ reply: e.target.value })}
+                        />
+                      </Field>
+                      <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                        <Field label="Action déclenchée" id={`action-${intent.id}`}>
+                          <Input
+                            id={`action-${intent.id}`}
+                            value={intent.action}
+                            onChange={(e) => patch({ action: e.target.value })}
+                          />
+                        </Field>
+                        {intent.kind === "urgence" || intent.transferNumber !== undefined ? (
+                          <Field label="Numéro cible du transfert" id={`num-${intent.id}`}>
+                            <Input
+                              id={`num-${intent.id}`}
+                              value={intent.transferNumber ?? ""}
+                              onChange={(e) => patch({ transferNumber: e.target.value })}
+                            />
+                          </Field>
+                        ) : null}
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </div>
+        </TabsContent>
+
 
         <TabsContent value="faq" className="mt-5">
           <div className="rounded-2xl border bg-card p-5 shadow-sm">
