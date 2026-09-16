@@ -1,6 +1,20 @@
-import { Link, Outlet, createFileRoute, useRouterState } from "@tanstack/react-router";
-import { ArrowLeft, LayoutDashboard, Package, PhoneCall, Plug, Settings2, Ticket } from "lucide-react";
+import { Link, Outlet, createFileRoute, useNavigate, useRouterState } from "@tanstack/react-router";
+import {
+  ArrowLeft,
+  Bot,
+  LayoutDashboard,
+  LogOut,
+  Package,
+  PhoneCall,
+  Plug,
+  Settings2,
+  Ticket,
+} from "lucide-react";
+import { useEffect } from "react";
 
+import { Button } from "@/components/ui/button";
+import { useAuth } from "@/hooks/use-auth";
+import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/dashboard")({
@@ -12,12 +26,31 @@ const nav = [
   { to: "/dashboard/appels", label: "Journal d'appels", icon: PhoneCall, exact: false },
   { to: "/dashboard/commandes", label: "Commandes", icon: Package, exact: false },
   { to: "/dashboard/tickets", label: "Dossiers SAV", icon: Ticket, exact: false },
+  { to: "/dashboard/assistant", label: "Assistant IA", icon: Bot, exact: false },
   { to: "/dashboard/agent", label: "Configuration", icon: Settings2, exact: false },
   { to: "/dashboard/integrations", label: "Intégrations", icon: Plug, exact: false },
 ] as const;
 
 function DashboardLayout() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const navigate = useNavigate();
+  const { session, user, loading } = useAuth();
+
+  useEffect(() => {
+    if (!loading && !session) {
+      void navigate({ to: "/auth" });
+    }
+  }, [loading, session, navigate]);
+
+  if (loading || !session) {
+    return (
+      <div className="grid min-h-screen place-items-center bg-secondary/40 text-sm text-muted-foreground">
+        Chargement de votre espace…
+      </div>
+    );
+  }
+
+
 
   return (
     <div className="min-h-screen bg-secondary/40 lg:flex">
