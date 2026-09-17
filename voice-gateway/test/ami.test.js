@@ -20,7 +20,10 @@ const MODERN_CMD =
  * Retourne { port, close }.
  */
 function fakeAmi(script) {
+  const sockets = new Set();
   const server = net.createServer((socket) => {
+    sockets.add(socket);
+    socket.on("close", () => sockets.delete(socket));
     socket.write("Asterisk Call Manager/11.25.3\r\n");
     script(socket);
   });
@@ -28,7 +31,11 @@ function fakeAmi(script) {
     server.listen(0, "127.0.0.1", () => {
       resolve({
         port: server.address().port,
-        close: () => new Promise((r) => server.close(r)),
+        close: () =>
+          new Promise((r) => {
+            for (const s of sockets) s.destroy();
+            server.close(r);
+          }),
       });
     });
   });

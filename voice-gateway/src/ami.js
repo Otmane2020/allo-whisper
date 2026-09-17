@@ -42,6 +42,7 @@ export function amiCommand({ host, port, user, password, command, timeoutMs = 50
     let buffer = "";
     let stage = "banner"; // banner -> login -> command
     let commandOutput = [];
+    let followsMode = false; // ancien style : Response: Follows reçu
     let settled = false;
 
     const timer = setTimeout(() => {
@@ -91,25 +92,40 @@ export function amiCommand({ host, port, user, password, command, timeoutMs = 50
         return;
       }
 
-      if (stage !== "command" || actionId !== COMMAND_ACTION_ID) return;
+      if (stage !== "command") return;
 
       const response = (frame.headers.response || "").toLowerCase();
-      if (response === "error") {
-        return fail(new Error(`AMI : commande refusée (${frame.headers.message || "Response: Error"})`));
+
+      if (actionId === COMMAND_ACTION_ID) {
+        if (response === "error") {
+          return fail(new Error(`AMI : commande refusée (${frame.headers.message || "Response: Error"})`));
+        }
+
+        commandOutput.push(...frame.output);
+
+        // Ancien style : Response: Follows, la sortie arrive ensuite dans des
+        // trames sans ActionID et la fin est marquée par --END COMMAND--.
+        if (response === "follows") followsMode = true;
+        if (frame.raw.includes("--END COMMAND--")) {
+          return done(commandOutput.join("\n"));
+        }
+
+        // Style moderne : Response: Success + "Command output follows", la fin
+        // est marquée par une ligne Output vide en fin de trame.
+        const message = (frame.headers.message || "").toLowerCase();
+        if (response === "success" && message.includes("command output follows")) {
+          if (/Output:[ \t]*$/.test(frame.raw)) {
+            return done(commandOutput.join("\n"));
+          }
+        }
+        return;
       }
 
-      commandOutput.push(...frame.output);
-
-      // Ancien style : Response: Follows, fin marquée par --END COMMAND--.
-      if (frame.raw.includes("--END COMMAND--")) {
-        return done(commandOutput.join("\n"));
-      }
-
-      // Style moderne : Response: Success + "Command output follows", la fin
-      // est marquée par une ligne Output vide en fin de trame.
-      const message = (frame.headers.message || "").toLowerCase();
-      if (response === "success" && message.includes("command output follows")) {
-        if (/Output:[ \t]*$/.test(frame.raw)) {
+      // Trames de sortie ancien style, sans ActionID : lignes brutes.
+      if (followsMode) {
+        const lines = frame.raw.split("\r\n").filter((l) => l !== "--END COMMAND--");
+        commandOutput.push(...lines);
+        if (frame.raw.includes("--END COMMAND--")) {
           return done(commandOutput.join("\n"));
         }
       }
