@@ -319,3 +319,83 @@ export const readStoreResource = createServerFn({ method: "POST" })
       return { ok: false as const, message, items: [] as StoreItem[] };
     }
   });
+
+/**
+ * Écrit un commentaire (note interne) sur une commande de la boutique.
+ * Shopify : mutation GraphQL orderUpdate. WooCommerce : note de commande.
+ * PrestaShop : non pris en charge (webservice en lecture).
+ */
+export const addOrderComment = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) =>
+    z
+      .object({
+        id: z.string().uuid(),
+        orderId: z.string().min(1).max(200),
+        comment: z.string().min(1).max(2000),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    const { data: store, error } = await context.supabase
+      .from("stores")
+      .select("*")
+      .eq("id", data.id)
+      .single();
+    if (error || !store) throw new Error(error?.message ?? "Boutique introuvable");
+
+    const typed = store as StoreRow;
+    if (!typed.access_write) {
+      return { ok: false as const, message: "L'écriture est désactivée pour cette boutique." };
+    }
+    if (!typed.access_orders) {
+      return { ok: false as const, message: "L'accès aux commandes est désactivé pour cette boutique." };
+    }
+
+    try {
+      if (typed.platform === "shopify") {
+        const gid = data.orderId.startsWith("gid://") ? data.orderId : `gid://shopify/Order/${data.orderId}`;
+        const current = await shopifyGraphql(
+          typed,
+          `query($id: ID!) { order(id: $id) { id note } }`,
+          { id: gid },
+        );
+        const previous = (current['order']?.note as string | null) ?? "";
+        const note = previous ? `${previous}\n${data.comment}` : data.comment;
+        const result = await shopifyGraphql(
+          typed,
+          `mutation($input: OrderInput!) { orderUpdate(input: $input) { order { id note } userErrors { field message } } }`,
+          { input: { id: gid, note } },
+        );
+        const errors = (result['orderUpdate']?.userErrors ?? []) as { message: string }[];
+        if (errors.length) return { ok: false as const, message: errors.map((e) => e.message).join(" · ") };
+        return { ok: true as const, message: "Commentaire ajouté à la commande Shopify." };
+      }
+
+      if (typed.platform === "woocommerce") {
+        const domain = cleanDomain(typed.domain);
+        const auth = `consumer_key=${encodeURIComponent(typed.api_key ?? "")}&consumer_secret=${encodeURIComponent(typed.api_secret ?? "")}`;
+        const response = await fetch(
+          `https://${domain}/wp-json/wc/v3/orders/${encodeURIComponent(data.orderId)}/notes?${auth}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Accept: "application/json" },
+            body: JSON.stringify({ note: data.comment, customer_note: false }),
+          },
+        );
+        const body = await response.text();
+        if (!response.ok) {
+          return { ok: false as const, message: `La boutique a répondu ${response.status} : ${body.slice(0, 180)}` };
+        }
+        return { ok: true as const, message: "Note ajoutée à la commande WooCommerce." };
+      }
+
+      return {
+        ok: false as const,
+        message: "PrestaShop : l'ajout de commentaire n'est pas pris en charge pour le moment.",
+      };
+    } catch (cause) {
+      const message = cause instanceof Error ? cause.message : "Écriture impossible";
+      return { ok: false as const, message };
+    }
+  });
