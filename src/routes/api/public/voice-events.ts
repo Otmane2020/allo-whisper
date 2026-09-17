@@ -17,6 +17,7 @@ const eventSchema = z.discriminatedUnion("event", [
   z.object({
     event: z.literal("call_started"),
     call_id: z.string().min(3).max(128),
+    business_id: z.string().uuid().optional(),
     from: z.string().max(32).optional(),
     to: z.string().max(32).optional(),
     direction: z.enum(["inbound", "outbound"]).default("inbound"),
@@ -24,15 +25,27 @@ const eventSchema = z.discriminatedUnion("event", [
   z.object({
     event: z.literal("call_ended"),
     call_id: z.string().min(3).max(128),
+    business_id: z.string().uuid().optional(),
     duration_seconds: z.number().int().nonnegative().max(86400).optional(),
     summary: z.string().max(2000).optional(),
   }),
   z.object({
     event: z.literal("message"),
     call_id: z.string().min(3).max(128),
+    business_id: z.string().uuid().optional(),
     role: z.enum(["caller", "assistant"]),
     content: z.string().min(1).max(4000),
     confidence: z.number().min(0).max(1).optional(),
+  }),
+  z.object({
+    event: z.literal("gateway_status"),
+    business_id: z.string().uuid(),
+    asterisk_ok: z.boolean(),
+    ovh_registered: z.boolean(),
+    deepgram_ok: z.boolean(),
+    last_call_id: z.string().max(128).optional(),
+    last_call_at: z.string().max(64).optional(),
+    diagnostics: z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null()])).optional(),
   }),
 ]);
 
@@ -81,10 +94,26 @@ export const Route = createFileRoute("/api/public/voice-events")({
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
         try {
-          if (event.event === "call_started") {
+          if (event.event === "gateway_status") {
+            const { error } = await supabaseAdmin.from("gateway_status").upsert(
+              {
+                business_id: event.business_id,
+                asterisk_ok: event.asterisk_ok,
+                ovh_registered: event.ovh_registered,
+                deepgram_ok: event.deepgram_ok,
+                last_call_id: event.last_call_id ?? null,
+                last_call_at: event.last_call_at ?? null,
+                diagnostics: event.diagnostics ?? {},
+                updated_at: new Date().toISOString(),
+              },
+              { onConflict: "business_id" },
+            );
+            if (error) throw error;
+          } else if (event.event === "call_started") {
             const { error } = await supabaseAdmin.from("calls").upsert(
               {
                 call_sid: event.call_id,
+                business_id: event.business_id ?? null,
                 from_number: event.from ?? null,
                 to_number: event.to ?? null,
                 direction: event.direction,
@@ -114,11 +143,16 @@ export const Route = createFileRoute("/api/public/voice-events")({
             if (error) throw error;
           }
         } catch (error) {
-          console.error("[voice-events] écriture impossible", event.event, event.call_id, error);
+          console.error(
+            "[voice-events] écriture impossible",
+            event.event,
+            event.event === "gateway_status" ? event.business_id : event.call_id,
+            error,
+          );
           return Response.json({ ok: false, error: "Enregistrement impossible." }, { status: 500 });
         }
 
-        console.log("[voice-events]", event.event, event.call_id);
+        console.log("[voice-events]", event.event, event.event === "gateway_status" ? event.business_id : event.call_id);
         return Response.json({ ok: true });
       },
       GET: async () =>

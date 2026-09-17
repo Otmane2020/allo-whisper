@@ -4,6 +4,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 export type TelephonyConfig = {
+  ovhNumber: string;
   greetingMessage: string;
   voiceGender: "femme" | "homme";
   language: string;
@@ -21,6 +22,7 @@ export type TelephonyConfig = {
 };
 
 export const defaultTelephonyConfig: TelephonyConfig = {
+  ovhNumber: "",
   greetingMessage:
     "Bonjour et bienvenue. Je suis votre assistante virtuelle. Comment puis-je vous aider aujourd'hui ?",
   voiceGender: "femme",
@@ -45,6 +47,7 @@ export const holdMusicLibrary = [
 ] as const;
 
 type Row = {
+  ovh_number: string | null;
   greeting_message: string;
   voice_gender: string;
   language: string;
@@ -63,6 +66,7 @@ type Row = {
 
 function toConfig(row: Row): TelephonyConfig {
   return {
+    ovhNumber: row.ovh_number ?? "",
     greetingMessage: row.greeting_message,
     voiceGender: row.voice_gender === "homme" ? "homme" : "femme",
     language: row.language,
@@ -98,6 +102,7 @@ export const getTelephonyConfig = createServerFn({ method: "POST" })
   });
 
 const configSchema = z.object({
+  ovhNumber: z.string().max(32),
   greetingMessage: z.string().min(5).max(500),
   voiceGender: z.enum(["femme", "homme"]),
   language: z.string().min(2).max(10),
@@ -121,6 +126,7 @@ export const saveTelephonyConfig = createServerFn({ method: "POST" })
     const { error } = await context.supabase.from("telephony_configs").upsert(
       {
         business_id: context.userId,
+        ovh_number: data.ovhNumber || null,
         greeting_message: data.greetingMessage,
         voice_gender: data.voiceGender,
         language: data.language,

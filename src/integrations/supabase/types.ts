@@ -51,6 +51,7 @@ export type Database = {
       }
       calls: {
         Row: {
+          business_id: string | null
           call_sid: string
           created_at: string
           direction: string
@@ -64,6 +65,7 @@ export type Database = {
           to_number: string | null
         }
         Insert: {
+          business_id?: string | null
           call_sid: string
           created_at?: string
           direction?: string
@@ -77,6 +79,7 @@ export type Database = {
           to_number?: string | null
         }
         Update: {
+          business_id?: string | null
           call_sid?: string
           created_at?: string
           direction?: string
@@ -88,6 +91,39 @@ export type Database = {
           status?: string
           summary?: string | null
           to_number?: string | null
+        }
+        Relationships: []
+      }
+      gateway_status: {
+        Row: {
+          asterisk_ok: boolean
+          business_id: string
+          deepgram_ok: boolean
+          diagnostics: Json
+          last_call_at: string | null
+          last_call_id: string | null
+          ovh_registered: boolean
+          updated_at: string
+        }
+        Insert: {
+          asterisk_ok?: boolean
+          business_id: string
+          deepgram_ok?: boolean
+          diagnostics?: Json
+          last_call_at?: string | null
+          last_call_id?: string | null
+          ovh_registered?: boolean
+          updated_at?: string
+        }
+        Update: {
+          asterisk_ok?: boolean
+          business_id?: string
+          deepgram_ok?: boolean
+          diagnostics?: Json
+          last_call_at?: string | null
+          last_call_id?: string | null
+          ovh_registered?: boolean
+          updated_at?: string
         }
         Relationships: []
       }
@@ -179,6 +215,7 @@ export type Database = {
           hold_music_type: string
           hold_music_volume: number
           language: string
+          ovh_number: string | null
           response_delay_seconds: number
           speech_rate: number
           transfer_number: string | null
@@ -198,6 +235,7 @@ export type Database = {
           hold_music_type?: string
           hold_music_volume?: number
           language?: string
+          ovh_number?: string | null
           response_delay_seconds?: number
           speech_rate?: number
           transfer_number?: string | null
@@ -217,6 +255,7 @@ export type Database = {
           hold_music_type?: string
           hold_music_volume?: number
           language?: string
+          ovh_number?: string | null
           response_delay_seconds?: number
           speech_rate?: number
           transfer_number?: string | null

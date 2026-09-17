@@ -24,12 +24,14 @@ import { Route as DashboardAssistantRouteImport } from './routes/dashboard.assis
 import { Route as DashboardCommandesRouteImport } from './routes/dashboard.commandes'
 import { Route as DashboardIntegrationsRouteImport } from './routes/dashboard.integrations'
 import { Route as DashboardModeTestRouteImport } from './routes/dashboard.mode-test'
+import { Route as DashboardPasserelleRouteImport } from './routes/dashboard.passerelle'
 import { Route as DashboardTelephoneRouteImport } from './routes/dashboard.telephone'
 import { Route as DashboardTicketsRouteImport } from './routes/dashboard.tickets'
 import { Route as ApiPublicTwilioProcessRouteImport } from './routes/api/public/twilio-process'
 import { Route as ApiPublicTwilioTestRouteImport } from './routes/api/public/twilio-test'
 import { Route as ApiPublicTwilioVoiceRouteImport } from './routes/api/public/twilio-voice'
 import { Route as ApiPublicVoiceEventsRouteImport } from './routes/api/public/voice-events'
+import { Route as ApiPublicTelephonyLookupRouteImport } from './routes/api/public/telephony/lookup'
 import { Route as ApiTelephonyConfigBusinessIdRouteImport } from './routes/api/telephony/config.$businessId'
 
 const IndexRoute = IndexRouteImport.update({
@@ -107,6 +109,11 @@ const DashboardModeTestRoute = DashboardModeTestRouteImport.update({
   path: '/mode-test',
   getParentRoute: () => DashboardRoute,
 } as any)
+const DashboardPasserelleRoute = DashboardPasserelleRouteImport.update({
+  id: '/passerelle',
+  path: '/passerelle',
+  getParentRoute: () => DashboardRoute,
+} as any)
 const DashboardTelephoneRoute = DashboardTelephoneRouteImport.update({
   id: '/telephone',
   path: '/telephone',
@@ -137,6 +144,12 @@ const ApiPublicVoiceEventsRoute = ApiPublicVoiceEventsRouteImport.update({
   path: '/api/public/voice-events',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicTelephonyLookupRoute =
+  ApiPublicTelephonyLookupRouteImport.update({
+    id: '/api/public/telephony/lookup',
+    path: '/api/public/telephony/lookup',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiTelephonyConfigBusinessIdRoute =
   ApiTelephonyConfigBusinessIdRouteImport.update({
     id: '/api/telephony/config/$businessId',
@@ -159,6 +172,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/commandes': typeof DashboardCommandesRoute
   '/dashboard/integrations': typeof DashboardIntegrationsRoute
   '/dashboard/mode-test': typeof DashboardModeTestRoute
+  '/dashboard/passerelle': typeof DashboardPasserelleRoute
   '/dashboard/telephone': typeof DashboardTelephoneRoute
   '/dashboard/tickets': typeof DashboardTicketsRoute
   '/dashboard/': typeof DashboardIndexRoute
@@ -166,6 +180,7 @@ export interface FileRoutesByFullPath {
   '/api/public/twilio-test': typeof ApiPublicTwilioTestRoute
   '/api/public/twilio-voice': typeof ApiPublicTwilioVoiceRoute
   '/api/public/voice-events': typeof ApiPublicVoiceEventsRoute
+  '/api/public/telephony/lookup': typeof ApiPublicTelephonyLookupRoute
   '/api/telephony/config/$businessId': typeof ApiTelephonyConfigBusinessIdRoute
 }
 export interface FileRoutesByTo {
@@ -182,6 +197,7 @@ export interface FileRoutesByTo {
   '/dashboard/commandes': typeof DashboardCommandesRoute
   '/dashboard/integrations': typeof DashboardIntegrationsRoute
   '/dashboard/mode-test': typeof DashboardModeTestRoute
+  '/dashboard/passerelle': typeof DashboardPasserelleRoute
   '/dashboard/telephone': typeof DashboardTelephoneRoute
   '/dashboard/tickets': typeof DashboardTicketsRoute
   '/dashboard': typeof DashboardIndexRoute
@@ -189,6 +205,7 @@ export interface FileRoutesByTo {
   '/api/public/twilio-test': typeof ApiPublicTwilioTestRoute
   '/api/public/twilio-voice': typeof ApiPublicTwilioVoiceRoute
   '/api/public/voice-events': typeof ApiPublicVoiceEventsRoute
+  '/api/public/telephony/lookup': typeof ApiPublicTelephonyLookupRoute
   '/api/telephony/config/$businessId': typeof ApiTelephonyConfigBusinessIdRoute
 }
 export interface FileRoutesById {
@@ -207,6 +224,7 @@ export interface FileRoutesById {
   '/dashboard/commandes': typeof DashboardCommandesRoute
   '/dashboard/integrations': typeof DashboardIntegrationsRoute
   '/dashboard/mode-test': typeof DashboardModeTestRoute
+  '/dashboard/passerelle': typeof DashboardPasserelleRoute
   '/dashboard/telephone': typeof DashboardTelephoneRoute
   '/dashboard/tickets': typeof DashboardTicketsRoute
   '/dashboard/': typeof DashboardIndexRoute
@@ -214,6 +232,7 @@ export interface FileRoutesById {
   '/api/public/twilio-test': typeof ApiPublicTwilioTestRoute
   '/api/public/twilio-voice': typeof ApiPublicTwilioVoiceRoute
   '/api/public/voice-events': typeof ApiPublicVoiceEventsRoute
+  '/api/public/telephony/lookup': typeof ApiPublicTelephonyLookupRoute
   '/api/telephony/config/$businessId': typeof ApiTelephonyConfigBusinessIdRoute
 }
 export interface FileRouteTypes {
@@ -233,6 +252,7 @@ export interface FileRouteTypes {
     | '/dashboard/commandes'
     | '/dashboard/integrations'
     | '/dashboard/mode-test'
+    | '/dashboard/passerelle'
     | '/dashboard/telephone'
     | '/dashboard/tickets'
     | '/dashboard/'
@@ -240,6 +260,7 @@ export interface FileRouteTypes {
     | '/api/public/twilio-test'
     | '/api/public/twilio-voice'
     | '/api/public/voice-events'
+    | '/api/public/telephony/lookup'
     | '/api/telephony/config/$businessId'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -256,6 +277,7 @@ export interface FileRouteTypes {
     | '/dashboard/commandes'
     | '/dashboard/integrations'
     | '/dashboard/mode-test'
+    | '/dashboard/passerelle'
     | '/dashboard/telephone'
     | '/dashboard/tickets'
     | '/dashboard'
@@ -263,6 +285,7 @@ export interface FileRouteTypes {
     | '/api/public/twilio-test'
     | '/api/public/twilio-voice'
     | '/api/public/voice-events'
+    | '/api/public/telephony/lookup'
     | '/api/telephony/config/$businessId'
   id:
     | '__root__'
@@ -280,6 +303,7 @@ export interface FileRouteTypes {
     | '/dashboard/commandes'
     | '/dashboard/integrations'
     | '/dashboard/mode-test'
+    | '/dashboard/passerelle'
     | '/dashboard/telephone'
     | '/dashboard/tickets'
     | '/dashboard/'
@@ -287,6 +311,7 @@ export interface FileRouteTypes {
     | '/api/public/twilio-test'
     | '/api/public/twilio-voice'
     | '/api/public/voice-events'
+    | '/api/public/telephony/lookup'
     | '/api/telephony/config/$businessId'
   fileRoutesById: FileRoutesById
 }
@@ -303,6 +328,7 @@ export interface RootRouteChildren {
   ApiPublicTwilioTestRoute: typeof ApiPublicTwilioTestRoute
   ApiPublicTwilioVoiceRoute: typeof ApiPublicTwilioVoiceRoute
   ApiPublicVoiceEventsRoute: typeof ApiPublicVoiceEventsRoute
+  ApiPublicTelephonyLookupRoute: typeof ApiPublicTelephonyLookupRoute
   ApiTelephonyConfigBusinessIdRoute: typeof ApiTelephonyConfigBusinessIdRoute
 }
 
@@ -413,6 +439,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardModeTestRouteImport
       parentRoute: typeof DashboardRoute
     }
+    '/dashboard/passerelle': {
+      id: '/dashboard/passerelle'
+      path: '/passerelle'
+      fullPath: '/dashboard/passerelle'
+      preLoaderRoute: typeof DashboardPasserelleRouteImport
+      parentRoute: typeof DashboardRoute
+    }
     '/dashboard/telephone': {
       id: '/dashboard/telephone'
       path: '/telephone'
@@ -455,6 +488,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicVoiceEventsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/telephony/lookup': {
+      id: '/api/public/telephony/lookup'
+      path: '/api/public/telephony/lookup'
+      fullPath: '/api/public/telephony/lookup'
+      preLoaderRoute: typeof ApiPublicTelephonyLookupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/telephony/config/$businessId': {
       id: '/api/telephony/config/$businessId'
       path: '/api/telephony/config/$businessId'
@@ -472,6 +512,7 @@ interface DashboardRouteChildren {
   DashboardCommandesRoute: typeof DashboardCommandesRoute
   DashboardIntegrationsRoute: typeof DashboardIntegrationsRoute
   DashboardModeTestRoute: typeof DashboardModeTestRoute
+  DashboardPasserelleRoute: typeof DashboardPasserelleRoute
   DashboardTelephoneRoute: typeof DashboardTelephoneRoute
   DashboardTicketsRoute: typeof DashboardTicketsRoute
   DashboardIndexRoute: typeof DashboardIndexRoute
@@ -484,6 +525,7 @@ const DashboardRouteChildren: DashboardRouteChildren = {
   DashboardCommandesRoute: DashboardCommandesRoute,
   DashboardIntegrationsRoute: DashboardIntegrationsRoute,
   DashboardModeTestRoute: DashboardModeTestRoute,
+  DashboardPasserelleRoute: DashboardPasserelleRoute,
   DashboardTelephoneRoute: DashboardTelephoneRoute,
   DashboardTicketsRoute: DashboardTicketsRoute,
   DashboardIndexRoute: DashboardIndexRoute,
@@ -506,6 +548,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicTwilioTestRoute: ApiPublicTwilioTestRoute,
   ApiPublicTwilioVoiceRoute: ApiPublicTwilioVoiceRoute,
   ApiPublicVoiceEventsRoute: ApiPublicVoiceEventsRoute,
+  ApiPublicTelephonyLookupRoute: ApiPublicTelephonyLookupRoute,
   ApiTelephonyConfigBusinessIdRoute: ApiTelephonyConfigBusinessIdRoute,
 }
 export const routeTree = rootRouteImport

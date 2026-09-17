@@ -405,6 +405,31 @@ export function TelephonySettings() {
         </div>
       </div>
 
+      {/* Ligne OVH */}
+      <div className="rounded-2xl border bg-card p-5 shadow-sm">
+        <h2 className="font-display text-lg font-semibold">Ligne OVH</h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Le numéro que vos clients composent. Il permet à la passerelle vocale de retrouver votre entreprise et
+          d'appliquer vos réglages à chaque appel.
+        </p>
+        <div className="mt-4">
+          <label htmlFor="tel-ovh" className="text-sm font-medium">
+            Numéro OVH de la ligne
+          </label>
+          <div className="mt-1.5">
+            <Input
+              id="tel-ovh"
+              placeholder="01 85 09 91 15"
+              value={config.ovhNumber}
+              onChange={(e) => patch("ovhNumber", e.target.value)}
+            />
+          </div>
+          <p className="mt-1.5 text-xs text-muted-foreground">
+            Format libre : 01 85 09 91 15, +33 1 85 09 91 15 ou 0033 1 85 09 91 15 sont acceptés.
+          </p>
+        </div>
+      </div>
+
       {/* Transfert et hors horaires */}
       <div className="rounded-2xl border bg-card p-5 shadow-sm">
         <h2 className="font-display text-lg font-semibold">Transfert et indisponibilité</h2>

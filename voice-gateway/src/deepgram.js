@@ -1,0 +1,130 @@
+import WebSocket from "ws";
+
+import { error as logError, info } from "./logger.js";
+
+/**
+ * Session Deepgram Voice Agent : WebSocket bidirectionnel.
+ * - On envoie : Settings (au démarrage), audio PCM 16 bits 8 kHz, KeepAlive.
+ * - On reçoit : audio agent (binaire), transcriptions, début de parole du
+ *   client (interruption naturelle), demandes de fonction, erreurs.
+ */
+export class DeepgramAgentSession {
+  constructor({ apiKey, settings }) {
+    this.apiKey = apiKey;
+    this.settings = settings;
+    this.ws = null;
+    this.keepAlive = null;
+    this.healthy = false;
+    this.handlers = {
+      audio: [],
+      text: [],
+      speechStarted: [],
+      audioDone: [],
+      functionCall: [],
+      close: [],
+      error: [],
+    };
+  }
+
+  on(event, handler) {
+    this.handlers[event].push(handler);
+    return this;
+  }
+
+  emit(event, ...args) {
+    for (const handler of this.handlers[event]) handler(...args);
+  }
+
+  connect() {
+    return new Promise((resolve, reject) => {
+      const ws = new WebSocket("wss://agent.deepgram.com/v1/agent/converse", {
+        headers: { Authorization: `Token ${this.apiKey}` },
+      });
+      this.ws = ws;
+      const timeout = setTimeout(() => {
+        reject(new Error("Deepgram : délai de connexion dépassé"));
+      }, 10000);
+
+      ws.on("open", () => {
+        ws.send(JSON.stringify(this.settings));
+        this.keepAlive = setInterval(() => {
+          if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: "KeepAlive" }));
+        }, 5000);
+      });
+
+      ws.on("message", (data, isBinary) => {
+        if (isBinary) {
+          this.emit("audio", data);
+          return;
+        }
+        let msg;
+        try {
+          msg = JSON.parse(data.toString());
+        } catch {
+          return;
+        }
+        switch (msg.type) {
+          case "SettingsApplied":
+            clearTimeout(timeout);
+            this.healthy = true;
+            info("Session Deepgram prête");
+            resolve();
+            break;
+          case "ConversationText":
+            this.emit("text", msg.role, msg.content);
+            break;
+          case "UserStartedSpeaking":
+            this.emit("speechStarted");
+            break;
+          case "AgentAudioDone":
+            this.emit("audioDone");
+            break;
+          case "FunctionCallRequest":
+            for (const fn of msg.functions ?? []) {
+              this.emit("functionCall", fn.name, fn.id, fn.arguments);
+            }
+            break;
+          case "Error":
+            logError("Erreur Deepgram", { description: msg.description });
+            this.emit("error", new Error(msg.description ?? "erreur Deepgram"));
+            break;
+          default:
+            break;
+        }
+      });
+
+      ws.on("close", (code) => {
+        clearTimeout(timeout);
+        clearInterval(this.keepAlive);
+        this.emit("close", code);
+      });
+
+      ws.on("error", (err) => {
+        clearTimeout(timeout);
+        logError("WebSocket Deepgram", { message: err.message });
+        reject(err);
+      });
+    });
+  }
+
+  sendAudio(pcm) {
+    if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(pcm);
+  }
+
+  sendFunctionResponse(id, output) {
+    if (this.ws?.readyState === WebSocket.OPEN) {
+      this.ws.send(JSON.stringify({ type: "FunctionCallResponse", id, output }));
+    }
+  }
+
+  injectAgentMessage(message) {
+    if (this.ws?.readyState === WebSocket.OPEN) {
+      this.ws.send(JSON.stringify({ type: "InjectAgentMessage", message }));
+    }
+  }
+
+  close() {
+    clearInterval(this.keepAlive);
+    if (this.ws && this.ws.readyState === WebSocket.OPEN) this.ws.close();
+  }
+}

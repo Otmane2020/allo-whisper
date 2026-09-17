@@ -1,0 +1,31 @@
+# Passerelle vocale AlloClient — VPS avec adresse IP publique.
+# network_mode: host est requis : le SIP (5060/udp) et le RTP (10000-10199/udp)
+# doivent être exposés sans NAT pour que l'enregistrement OVH et l'audio
+# fonctionnent de manière fiable.
+services:
+  asterisk:
+    build: ./asterisk
+    network_mode: host
+    restart: unless-stopped
+    environment:
+      OVH_SIP_USERNAME: ${OVH_SIP_USERNAME}
+      OVH_SIP_PASSWORD: ${OVH_SIP_PASSWORD}
+      OVH_SIP_SERVER: ${OVH_SIP_SERVER:-sip.ovh.fr}
+      PUBLIC_IP: ${PUBLIC_IP}
+      ARI_PASSWORD: ${ARI_PASSWORD}
+      AMI_PASSWORD: ${AMI_PASSWORD}
+    volumes:
+      - sounds:/var/lib/asterisk/sounds/alloclient
+
+  gateway:
+    build: .
+    network_mode: host
+    restart: unless-stopped
+    env_file: .env
+    depends_on:
+      - asterisk
+    volumes:
+      - sounds:/sounds
+
+volumes:
+  sounds:
