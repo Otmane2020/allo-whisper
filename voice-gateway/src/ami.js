@@ -17,7 +17,7 @@ export function amiCommand({ host, port, user, password, command, timeoutMs = 50
 
     socket.on("data", (chunk) => {
       buffer += chunk.toString();
-      if (stage === 0 && buffer.includes("\r\n\r\n")) {
+      if (stage === 0 && buffer.includes("\r\n")) {
         stage = 1;
         buffer = "";
         socket.write(`Action: Login\r\nUsername: ${user}\r\nSecret: ${password}\r\nActionID: login\r\n\r\n`);
