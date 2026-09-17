@@ -79,7 +79,9 @@ export function StoreConnections() {
   const remove = useServerFn(deleteStore);
   const test = useServerFn(testStore);
   const read = useServerFn(readStoreResource);
+  const comment_fn = useServerFn(addOrderComment);
 
+  const [comments, setComments] = useState<Record<string, string>>({});
   const [stores, setStores] = useState<StoreRow[]>([]);
   const [form, setForm] = useState(emptyForm);
   const [busy, setBusy] = useState(false);
