@@ -16,6 +16,7 @@ import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
+import { TelephonySettings } from "@/components/dashboard/telephony-settings";
 import { useAgentConfig } from "@/hooks/use-agent-config";
 import {
   type AfterHoursMode,
@@ -84,13 +85,18 @@ function AgentPage() {
       </header>
 
       <Tabs defaultValue="accueil" className="mt-6">
-        <TabsList className="grid w-full grid-cols-3 sm:grid-cols-5">
+        <TabsList className="grid w-full grid-cols-3 sm:grid-cols-6">
           <TabsTrigger value="accueil">Accueil</TabsTrigger>
+          <TabsTrigger value="telephonie">Téléphonie</TabsTrigger>
           <TabsTrigger value="intentions">Intentions</TabsTrigger>
           <TabsTrigger value="horaires">Horaires</TabsTrigger>
           <TabsTrigger value="faq">Connaissances</TabsTrigger>
           <TabsTrigger value="transferts">Transferts</TabsTrigger>
         </TabsList>
+
+        <TabsContent value="telephonie" className="mt-5">
+          <TelephonySettings />
+        </TabsContent>
 
         <TabsContent value="accueil" className="mt-5 space-y-5">
           <div className="rounded-2xl border bg-card p-5 shadow-sm">
