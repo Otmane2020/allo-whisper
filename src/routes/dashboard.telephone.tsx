@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { listLiveCalls, startTestCall } from "@/lib/twilio.functions";
+import { getTwilioNumbers, listLiveCalls, startTestCall } from "@/lib/twilio.functions";
 
 export const Route = createFileRoute("/dashboard/telephone")({
   head: () => ({
