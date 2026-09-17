@@ -49,7 +49,7 @@ export const startTestCall = createServerFn({ method: "POST" })
           method: "POST",
           headers: {
             "Content-Type": "application/x-www-form-urlencoded",
-            Authorization: `Basic ${Buffer.from(`${keySid}:${keySecret}`).toString("base64")}`,
+            Authorization: `Basic ${Buffer.from(`${basicUser}:${basicPass}`).toString("base64")}`,
           },
           body,
         },
