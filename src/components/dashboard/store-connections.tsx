@@ -69,6 +69,8 @@ const emptyForm = {
   accessOrders: true,
   accessProducts: true,
   accessPages: true,
+  accessWrite: false,
+  apiVersion: SHOPIFY_API_VERSION,
 };
 
 export function StoreConnections() {
