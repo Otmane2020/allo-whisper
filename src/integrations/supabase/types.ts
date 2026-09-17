@@ -166,6 +166,66 @@ export type Database = {
         }
         Relationships: []
       }
+      telephony_configs: {
+        Row: {
+          after_hours_message: string
+          business_id: string
+          created_at: string
+          greeting_message: string
+          hold_message: string
+          hold_music_library_id: string
+          hold_music_loop: boolean
+          hold_music_path: string | null
+          hold_music_type: string
+          hold_music_volume: number
+          language: string
+          response_delay_seconds: number
+          speech_rate: number
+          transfer_number: string | null
+          updated_at: string
+          voice_gender: string
+          voicemail_message: string
+        }
+        Insert: {
+          after_hours_message?: string
+          business_id: string
+          created_at?: string
+          greeting_message?: string
+          hold_message?: string
+          hold_music_library_id?: string
+          hold_music_loop?: boolean
+          hold_music_path?: string | null
+          hold_music_type?: string
+          hold_music_volume?: number
+          language?: string
+          response_delay_seconds?: number
+          speech_rate?: number
+          transfer_number?: string | null
+          updated_at?: string
+          voice_gender?: string
+          voicemail_message?: string
+        }
+        Update: {
+          after_hours_message?: string
+          business_id?: string
+          created_at?: string
+          greeting_message?: string
+          hold_message?: string
+          hold_music_library_id?: string
+          hold_music_loop?: boolean
+          hold_music_path?: string | null
+          hold_music_type?: string
+          hold_music_volume?: number
+          language?: string
+          response_delay_seconds?: number
+          speech_rate?: number
+          transfer_number?: string | null
+          updated_at?: string
+          voice_gender?: string
+          voicemail_message?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
