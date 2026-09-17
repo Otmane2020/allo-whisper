@@ -1,31 +1,13 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
-import { Download, Package, Search, X } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { PhoneOutgoing, Search } from "lucide-react";
 import { useMemo, useState } from "react";
-import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { cn } from "@/lib/utils";
-import {
-  type CallReason,
-  type CallStatus,
-  type Carrier,
-  calls,
-  carriers,
-  formatCallDate,
-  formatDuration,
-  getOrder,
-  reasonLabels,
-  statusLabels,
-} from "@/lib/demo-data";
+import { listLiveCalls } from "@/lib/twilio.functions";
 
 export const Route = createFileRoute("/dashboard/appels")({
   validateSearch: (search: Record<string, unknown>): { appel?: string } =>
@@ -36,10 +18,10 @@ export const Route = createFileRoute("/dashboard/appels")({
       {
         name: "description",
         content:
-          "Chaque appel avec sa commande, son transporteur, l'action réalisée et la transcription complète. Filtres par motif et par transporteur.",
+          "Tous les appels reçus et passés par votre agent, avec la transcription complète, la durée et le résumé.",
       },
       { property: "og:title", content: "Journal d'appels — Espace client AlloClient" },
-      { property: "og:description", content: "Appels, commandes liées, actions déclenchées et transcriptions." },
+      { property: "og:description", content: "Appels réels de votre agent, transcriptions et résumés." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -47,45 +29,44 @@ export const Route = createFileRoute("/dashboard/appels")({
   component: CallsPage,
 });
 
-const statusStyles: Record<CallStatus, string> = {
-  resolu: "bg-primary/10 text-primary",
-  transfere: "bg-destructive/10 text-destructive",
-  ticket: "bg-accent text-accent-foreground",
-  rappel: "bg-secondary text-secondary-foreground",
-};
+function formatDate(value: string) {
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return "—";
+  return d.toLocaleString("fr-FR", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+}
+
+function formatDuration(seconds: number | null) {
+  if (!seconds) return "—";
+  const m = Math.floor(seconds / 60);
+  const s = seconds % 60;
+  return `${m} min ${String(s).padStart(2, "0")}`;
+}
 
 function CallsPage() {
   const { appel } = Route.useSearch();
   const [query, setQuery] = useState("");
-  const [reason, setReason] = useState<CallReason | "tous">("tous");
-  const [carrier, setCarrier] = useState<Carrier | "tous">("tous");
-  const [selectedId, setSelectedId] = useState<string | null>(appel ?? calls[0]?.id ?? null);
+  const [selectedId, setSelectedId] = useState<string | null>(appel ?? null);
+
+  const { data, isLoading } = useQuery({
+    queryKey: ["live-calls"],
+    queryFn: () => listLiveCalls(),
+    refetchInterval: 15000,
+  });
+
+  const calls = data?.calls ?? [];
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return calls.filter((call) => {
-      if (reason !== "tous" && call.reason !== reason) return false;
-      if (carrier !== "tous" && call.carrier !== carrier) return false;
-      if (!q) return true;
-      const order = getOrder(call.orderId);
-      return [
-        call.caller,
-        call.callerName ?? "",
-        call.summary,
-        call.outcome,
-        call.action,
-        order?.reference ?? "",
-        ...call.tags,
-      ]
+    if (!q) return calls;
+    return calls.filter((call) =>
+      [call.from, call.to, call.summary ?? "", ...call.transcript.map((t) => t.content)]
         .join(" ")
         .toLowerCase()
-        .includes(q);
-    });
-  }, [query, reason, carrier]);
+        .includes(q),
+    );
+  }, [calls, query]);
 
-  const selected = calls.find((c) => c.id === selectedId) ?? null;
-  const selectedOrder = getOrder(selected?.orderId ?? null);
-  const hasFilters = query !== "" || reason !== "tous" || carrier !== "tous";
+  const selected = calls.find((c) => c.callSid === selectedId) ?? filtered[0] ?? null;
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
@@ -93,121 +74,76 @@ function CallsPage() {
         <div className="min-w-0">
           <h1 className="truncate text-2xl font-bold sm:text-3xl">Journal d'appels</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            {filtered.length} appel{filtered.length > 1 ? "s" : ""} affiché{filtered.length > 1 ? "s" : ""} sur{" "}
-            {calls.length}
+            {calls.length} appel{calls.length > 1 ? "s" : ""} enregistré{calls.length > 1 ? "s" : ""}
           </p>
         </div>
-        <Button
-          variant="outline"
-          size="sm"
-          className="shrink-0"
-          onClick={() => toast.success(`${filtered.length} appels exportés au format CSV (démonstration).`)}
-        >
-          <Download className="mr-2 h-4 w-4" /> Exporter
+        <Button asChild size="sm" variant="outline" className="shrink-0">
+          <Link to="/dashboard/telephone">
+            <PhoneOutgoing className="mr-2 h-4 w-4" /> Lancer un appel test
+          </Link>
         </Button>
       </header>
 
-      <div className="mt-5 grid gap-3 sm:grid-cols-[minmax(0,1fr)_190px_190px]">
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Nom, numéro, commande, action…"
-            className="pl-9"
-            aria-label="Rechercher un appel"
-          />
-        </div>
-        <Select value={reason} onValueChange={(v) => setReason(v as CallReason | "tous")}>
-          <SelectTrigger aria-label="Filtrer par motif">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="tous">Tous les motifs</SelectItem>
-            {(Object.keys(reasonLabels) as CallReason[]).map((r) => (
-              <SelectItem key={r} value={r}>
-                {reasonLabels[r]}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <Select value={carrier} onValueChange={(v) => setCarrier(v as Carrier | "tous")}>
-          <SelectTrigger aria-label="Filtrer par transporteur">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="tous">Tous les transporteurs</SelectItem>
-            {carriers.map((c) => (
-              <SelectItem key={c} value={c}>
-                {c}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+      <div className="relative mt-5 max-w-md">
+        <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+        <Input
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Numéro, mot de la conversation…"
+          className="pl-9"
+          aria-label="Rechercher un appel"
+        />
       </div>
-
-      {hasFilters ? (
-        <button
-          type="button"
-          onClick={() => {
-            setQuery("");
-            setReason("tous");
-            setCarrier("tous");
-          }}
-          className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
-        >
-          <X className="h-3.5 w-3.5" /> Réinitialiser les filtres
-        </button>
-      ) : null}
 
       <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_380px]">
         <section className="space-y-3">
-          {filtered.length === 0 ? (
-            <p className="rounded-2xl border bg-card p-8 text-center text-sm text-muted-foreground">
-              Aucun appel ne correspond à ces filtres. Essayez un autre mot-clé.
-            </p>
+          {isLoading ? (
+            <p className="rounded-2xl border bg-card p-8 text-center text-sm text-muted-foreground">Chargement…</p>
+          ) : filtered.length === 0 ? (
+            <div className="rounded-2xl border bg-card p-8 text-center">
+              <p className="text-sm font-medium">Aucun appel pour le moment</p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Dès que votre agent recevra ou passera un appel, il apparaîtra ici avec sa transcription.
+              </p>
+              <Button asChild size="sm" className="mt-4">
+                <Link to="/dashboard/telephone">Tester sur mon téléphone</Link>
+              </Button>
+            </div>
           ) : (
-            filtered.map((call) => {
-              const order = getOrder(call.orderId);
-              return (
-                <button
-                  key={call.id}
-                  type="button"
-                  onClick={() => setSelectedId(call.id)}
-                  className={cn(
-                    "w-full rounded-2xl border bg-card p-4 text-left shadow-sm transition-colors hover:border-primary/50",
-                    selectedId === call.id && "border-primary ring-2 ring-primary/15",
-                  )}
-                >
-                  <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
-                    <div className="min-w-0">
-                      <p className="truncate font-medium">{call.callerName ?? "Appelant inconnu"}</p>
-                      <p className="truncate text-xs text-muted-foreground">
-                        {call.caller}
-                        {order ? ` · ${order.shop} ${order.reference}` : " · aucune commande associée"}
-                      </p>
-                    </div>
-                    <Badge className={cn("shrink-0 hover:bg-inherit", statusStyles[call.status])}>
-                      {statusLabels[call.status]}
-                    </Badge>
+            filtered.map((call) => (
+              <button
+                key={call.callSid}
+                type="button"
+                onClick={() => setSelectedId(call.callSid)}
+                className={cn(
+                  "w-full rounded-2xl border bg-card p-4 text-left shadow-sm transition-colors hover:border-primary/50",
+                  selected?.callSid === call.callSid && "border-primary ring-2 ring-primary/15",
+                )}
+              >
+                <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
+                  <div className="min-w-0">
+                    <p className="truncate font-medium">{call.from}</p>
+                    <p className="truncate text-xs text-muted-foreground">vers {call.to}</p>
                   </div>
-                  <p className="mt-2 text-sm text-muted-foreground">{call.summary}</p>
-                  <p className="mt-2 text-xs font-medium text-primary">{call.action}</p>
-                  <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                    <span>{formatCallDate(call.date)}</span>
-                    <span>·</span>
-                    <span>{formatDuration(call.durationSec)}</span>
-                    <span>·</span>
-                    <span>{reasonLabels[call.reason]}</span>
-                    {call.carrier ? (
-                      <Badge variant="secondary" className="font-normal">
-                        {call.carrier}
-                      </Badge>
-                    ) : null}
-                  </div>
-                </button>
-              );
-            })
+                  <Badge
+                    className={cn(
+                      "shrink-0 hover:bg-inherit",
+                      call.status === "termine" ? "bg-primary/10 text-primary" : "bg-accent text-accent-foreground",
+                    )}
+                  >
+                    {call.status === "termine" ? "Terminé" : "En cours"}
+                  </Badge>
+                </div>
+                {call.summary ? <p className="mt-2 text-sm text-muted-foreground">{call.summary}</p> : null}
+                <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                  <span>{formatDate(call.startedAt)}</span>
+                  <span>·</span>
+                  <span>{formatDuration(call.durationSeconds)}</span>
+                  <span>·</span>
+                  <span>{call.direction === "outbound" ? "Sortant" : "Entrant"}</span>
+                </div>
+              </button>
+            ))
           )}
         </section>
 
@@ -217,71 +153,37 @@ function CallsPage() {
               <>
                 <h2 className="font-display text-lg font-semibold">Détail de l'appel</h2>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  {selected.callerName ?? selected.caller} · {formatCallDate(selected.date)} ·{" "}
-                  {formatDuration(selected.durationSec)}
+                  {selected.from} · {formatDate(selected.startedAt)} · {formatDuration(selected.durationSeconds)}
                 </p>
-
-                {selectedOrder ? (
-                  <Link
-                    to="/dashboard/commandes"
-                    search={{ commande: selectedOrder.id }}
-                    className="mt-3 flex items-start gap-2 rounded-xl border bg-secondary/50 p-3 transition-colors hover:border-primary/50"
-                  >
-                    <Package className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-                    <span className="min-w-0 text-xs">
-                      <span className="block font-medium">
-                        {selectedOrder.shop} {selectedOrder.reference} · {selectedOrder.customer}
-                      </span>
-                      <span className="block text-muted-foreground">
-                        {selectedOrder.carrier} · {selectedOrder.tracking}
-                      </span>
-                    </span>
-                  </Link>
-                ) : null}
-
                 <div className="mt-4 max-h-[22rem] space-y-3 overflow-y-auto pr-1">
-                  {selected.transcript.map((line, i) => (
-                    <div
-                      key={`${selected.id}-${i}`}
-                      className={cn("flex", line.speaker === "agent" ? "justify-start" : "justify-end")}
-                    >
+                  {selected.transcript.length === 0 ? (
+                    <p className="text-sm text-muted-foreground">Transcription en cours…</p>
+                  ) : (
+                    selected.transcript.map((line, i) => (
                       <div
-                        className={cn(
-                          "max-w-[85%] rounded-2xl px-3.5 py-2 text-sm",
-                          line.speaker === "agent"
-                            ? "rounded-tl-sm bg-secondary text-secondary-foreground"
-                            : "rounded-tr-sm bg-primary text-primary-foreground",
-                        )}
+                        key={`${selected.callSid}-${i}`}
+                        className={cn("flex", line.role === "assistant" ? "justify-start" : "justify-end")}
                       >
-                        <p className="text-[10px] uppercase tracking-wide opacity-70">
-                          {line.speaker === "agent" ? "Agent" : "Client"} · {line.at}
-                        </p>
-                        <p className="mt-0.5">{line.text}</p>
+                        <div
+                          className={cn(
+                            "max-w-[85%] rounded-2xl px-3.5 py-2 text-sm",
+                            line.role === "assistant"
+                              ? "rounded-tl-sm bg-secondary text-secondary-foreground"
+                              : "rounded-tr-sm bg-primary text-primary-foreground",
+                          )}
+                        >
+                          <p className="text-[10px] uppercase tracking-wide opacity-70">
+                            {line.role === "assistant" ? "Agent" : "Client"}
+                          </p>
+                          <p className="mt-0.5">{line.content}</p>
+                        </div>
                       </div>
-                    </div>
-                  ))}
-                </div>
-
-                <div className="mt-4 flex gap-2 border-t pt-4">
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="flex-1"
-                    onClick={() => toast.success("Transcription copiée (démonstration).")}
-                  >
-                    Copier
-                  </Button>
-                  <Button
-                    size="sm"
-                    className="flex-1"
-                    onClick={() => toast.success(`Rappel programmé pour ${selected.callerName ?? selected.caller}.`)}
-                  >
-                    Rappeler le client
-                  </Button>
+                    ))
+                  )}
                 </div>
               </>
             ) : (
-              <p className="text-sm text-muted-foreground">Sélectionnez un appel pour lire son détail.</p>
+              <p className="text-sm text-muted-foreground">Sélectionnez un appel pour lire sa transcription.</p>
             )}
           </div>
         </aside>
