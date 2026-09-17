@@ -4,7 +4,7 @@ import { ArrowRight, Clock, PhoneCall, PhoneForwarded, Sparkles } from "lucide-r
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { listLiveCalls } from "@/lib/twilio.functions";
+import { listLiveCalls } from "@/lib/calls.functions";
 
 export const Route = createFileRoute("/dashboard/")({
   head: () => ({

@@ -1,14 +1,18 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
-import { PhoneOutgoing, RefreshCw } from "lucide-react";
-import { useState } from "react";
+import { Copy, PhoneCall, RefreshCw, Server, ShieldCheck, Smartphone } from "lucide-react";
 import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { getTwilioNumbers, listLiveCalls, startTestCall } from "@/lib/twilio.functions";
+import { listLiveCalls } from "@/lib/calls.functions";
+
+const OVH_NUMBER_FR = "01 85 09 91 15";
+const OVH_NUMBER_E164 = "+33185099115";
+const SIP_SERVER = "sip.ovh.fr";
+const SIP_USER = "0033185099115";
+const GATEWAY_URL = "https://allo-whisper.lovable.app/api/public/voice-events";
 
 export const Route = createFileRoute("/dashboard/telephone")({
   head: () => ({
@@ -17,12 +21,12 @@ export const Route = createFileRoute("/dashboard/telephone")({
       {
         name: "description",
         content:
-          "Lancez un appel test sur votre téléphone et consultez les appels réels traités par l'agent vocal AlloClient : numéro, durée, transcription et statut.",
+          "Votre ligne OVH SIP 01 85 09 91 15 branchée sur l'agent vocal AlloClient : passerelle Asterisk, Deepgram, transcriptions et historique des appels.",
       },
       { property: "og:title", content: "Téléphonie en direct — AlloClient" },
       {
         property: "og:description",
-        content: "Appel test sur votre téléphone, transcriptions et statuts des appels réels.",
+        content: "Ligne OVH SIP, passerelle vocale et historique des appels traités par l'agent.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -32,11 +36,7 @@ export const Route = createFileRoute("/dashboard/telephone")({
 });
 
 function PhonePage() {
-  const call = useServerFn(startTestCall);
   const fetchCalls = useServerFn(listLiveCalls);
-  const fetchNumbers = useServerFn(getTwilioNumbers);
-  const [number, setNumber] = useState("");
-  const [sending, setSending] = useState(false);
 
   const calls = useQuery({
     queryKey: ["live-calls"],
@@ -44,106 +44,118 @@ function PhonePage() {
     refetchInterval: 10000,
   });
 
-  const numbers = useQuery({
-    queryKey: ["twilio-numbers"],
-    queryFn: () => fetchNumbers({ data: undefined }),
-  });
-
-  async function launch() {
-    if (!number.trim()) {
-      toast.error("Indiquez le numéro à appeler.");
-      return;
-    }
-    setSending(true);
-    try {
-      const result = await call({ data: { to: number.trim() } });
-      if (result.ok) {
-        toast.success(result.message);
-        void calls.refetch();
-      } else {
-        toast.error(result.message);
-      }
-    } catch {
-      toast.error("L'appel n'a pas pu être lancé.");
-    } finally {
-      setSending(false);
-    }
-  }
-
   const rows = calls.data?.ok ? calls.data.calls : [];
-  const twilioNumbers = numbers.data?.ok ? numbers.data.numbers : [];
-  const hasPurchasedNumber = twilioNumbers.some((n) => !n.friendly.toLowerCase().includes("trial"));
-  const trialNumber = twilioNumbers.find((n) => n.friendly.toLowerCase().includes("trial"));
+  const lastCallAt = rows[0]?.startedAt ?? null;
+
+  const copyGatewayUrl = async () => {
+    try {
+      await navigator.clipboard.writeText(GATEWAY_URL);
+      toast.success("URL du webhook copiée.");
+    } catch {
+      toast.error("Copie impossible, sélectionnez l'URL manuellement.");
+    }
+  };
 
   return (
     <div className="space-y-8">
       <header className="space-y-2">
         <h1 className="font-display text-3xl">Téléphonie en direct</h1>
         <p className="max-w-2xl text-muted-foreground">
-          Emma répond au téléphone, écoute le client, interroge le modèle et répond à voix haute. Lancez un
-          appel sur votre téléphone pour l'entendre.
+          Votre ligne OVH reçoit les appels, la passerelle vocale les transmet à l'agent, et AlloClient
+          garde la transcription et l'historique de chaque conversation.
         </p>
       </header>
 
       <section className="rounded-2xl border bg-card p-6 shadow-sm">
-        <h2 className="font-display text-xl">Tester sur mon téléphone</h2>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Numéro au format 07XXXXXXXX ou +337XXXXXXXX. En compte d'essai, le numéro doit être vérifié chez
-          l'opérateur.
-        </p>
-        <div className="mt-4 flex flex-col gap-3 sm:flex-row">
-          <Input
-            value={number}
-            onChange={(event) => setNumber(event.target.value)}
-            placeholder="07 59 70 37 78"
-            className="sm:max-w-xs"
-          />
-          <Button onClick={() => void launch()} disabled={sending}>
-            <PhoneOutgoing className="mr-2 size-4" />
-            {sending ? "Appel en cours…" : "Tester sur mon téléphone"}
-          </Button>
+        <div className="flex flex-wrap items-center gap-3">
+          <PhoneCall className="size-5 text-primary" />
+          <h2 className="font-display text-xl">Votre ligne OVH SIP</h2>
+          <Badge variant={lastCallAt ? "default" : "secondary"} className="ml-auto">
+            {lastCallAt ? "Passerelle active" : "En attente de la passerelle"}
+          </Badge>
         </div>
-
-        {!numbers.isLoading && numbers.data?.ok ? (
-          <div className="mt-4 rounded-xl bg-secondary/50 p-4 text-sm">
-            {twilioNumbers.length === 0 ? (
-              <p className="text-muted-foreground">
-                Aucun numéro Twilio acheté sur ce compte. Le bouton ci-dessus utilisera le numéro d'essai par
-                défaut (+49 158 88620339). En compte d'essai, Twilio autorise souvent les appels sortants via
-                la console « Try it out » uniquement.
-              </p>
-            ) : (
-              <div className="space-y-1 text-muted-foreground">
-                <p>Numéros Twilio détectés :</p>
-                <ul className="list-disc pl-4">
-                  {twilioNumbers.map((n) => (
-                    <li key={n.sid}>
-                      {n.number} ({n.friendly})
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-            {!hasPurchasedNumber && trialNumber ? (
-              <p className="mt-2 text-muted-foreground">
-                Ce compte est en mode essai. Pour entendre Emma dès maintenant, testez depuis la console Twilio
-                « Try out Voice » → onglet Custom → URL :{" "}
-                <code className="rounded bg-background px-1 py-0.5 text-xs">
-                  https://allo-whisper.lovable.app/api/public/twilio-voice
-                </code>
-                . Pour activer le bouton, passez un compte payant ou ajoutez un numéro français acheté sur
-                Twilio.
-              </p>
-            ) : null}
+        <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
+          <div className="rounded-xl bg-secondary/50 p-4">
+            <dt className="text-muted-foreground">Numéro affiché aux clients</dt>
+            <dd className="mt-1 font-medium">{OVH_NUMBER_FR} ({OVH_NUMBER_E164})</dd>
           </div>
+          <div className="rounded-xl bg-secondary/50 p-4">
+            <dt className="text-muted-foreground">Serveur SIP</dt>
+            <dd className="mt-1 font-medium">{SIP_SERVER}</dd>
+          </div>
+          <div className="rounded-xl bg-secondary/50 p-4">
+            <dt className="text-muted-foreground">Identifiant SIP</dt>
+            <dd className="mt-1 font-medium">{SIP_USER}</dd>
+          </div>
+          <div className="rounded-xl bg-secondary/50 p-4">
+            <dt className="text-muted-foreground">Mot de passe SIP</dt>
+            <dd className="mt-1 flex items-center gap-2 font-medium">
+              <ShieldCheck className="size-4 text-primary" />
+              Jamais stocké ici — il reste sur votre serveur.
+            </dd>
+          </div>
+        </dl>
+        {lastCallAt ? (
+          <p className="mt-3 text-sm text-muted-foreground">
+            Dernier appel reçu le {new Date(lastCallAt).toLocaleString("fr-FR")}.
+          </p>
         ) : null}
       </section>
 
-      {numbers.data && !numbers.data.ok ? (
-        <div className="rounded-2xl border border-dashed bg-card p-6 text-sm text-muted-foreground">
-          Diagnostic Twilio : {numbers.data.message}
+      <section className="rounded-2xl border bg-card p-6 shadow-sm">
+        <div className="flex items-center gap-3">
+          <Smartphone className="size-5 text-primary" />
+          <h2 className="font-display text-xl">Test gratuit avec Linphone</h2>
         </div>
-      ) : null}
+        <ol className="mt-4 list-decimal space-y-2 pl-5 text-sm text-muted-foreground">
+          <li>Dans votre espace OVH, définissez le mot de passe SIP de la ligne.</li>
+          <li>
+            Installez Linphone (gratuit) et configurez-le avec l'utilisateur{" "}
+            <code className="rounded bg-secondary px-1 py-0.5 text-xs">{SIP_USER}</code>, le mot de passe OVH
+            et le serveur <code className="rounded bg-secondary px-1 py-0.5 text-xs">{SIP_SERVER}</code>.
+          </li>
+          <li>
+            Appelez le {OVH_NUMBER_FR} depuis votre mobile : si Linphone sonne, la ligne OVH est
+            opérationnelle.
+          </li>
+          <li>Ensuite seulement, branchez la passerelle Asterisk ci-dessous.</li>
+        </ol>
+      </section>
+
+      <section className="rounded-2xl border bg-card p-6 shadow-sm">
+        <div className="flex items-center gap-3">
+          <Server className="size-5 text-primary" />
+          <h2 className="font-display text-xl">Brancher la passerelle vocale</h2>
+        </div>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Sur votre VPS, Asterisk reçoit la ligne OVH, un service Node.js envoie l'audio à Deepgram Voice
+          Agent, puis notifie AlloClient à chaque étape de l'appel :
+        </p>
+        <p className="mt-3 rounded-xl bg-secondary/50 p-4 text-sm font-medium">
+          Appel entrant → OVH SIP → Asterisk (VPS) → Deepgram Voice Agent → AlloClient (transcription et
+          historique)
+        </p>
+        <div className="mt-4 space-y-3 text-sm">
+          <div>
+            <p className="font-medium">URL du webhook (POST JSON)</p>
+            <div className="mt-1.5 flex flex-wrap items-center gap-2">
+              <code className="rounded bg-secondary px-2 py-1 text-xs break-all">{GATEWAY_URL}</code>
+              <Button variant="outline" size="sm" onClick={() => void copyGatewayUrl()}>
+                <Copy className="mr-2 size-4" />
+                Copier
+              </Button>
+            </div>
+          </div>
+          <p className="text-muted-foreground">
+            Chaque requête doit porter l'en-tête{" "}
+            <code className="rounded bg-secondary px-1 py-0.5 text-xs">Authorization: Bearer …</code> avec le
+            secret partagé de la passerelle (événements acceptés :{" "}
+            <code className="rounded bg-secondary px-1 py-0.5 text-xs">call_started</code>,{" "}
+            <code className="rounded bg-secondary px-1 py-0.5 text-xs">message</code>,{" "}
+            <code className="rounded bg-secondary px-1 py-0.5 text-xs">call_ended</code>).
+          </p>
+        </div>
+      </section>
 
       <section className="space-y-4">
         <div className="flex items-center justify-between">
@@ -156,8 +168,8 @@ function PhonePage() {
 
         {rows.length === 0 ? (
           <p className="rounded-2xl border border-dashed bg-card p-6 text-sm text-muted-foreground">
-            Aucun appel enregistré pour l'instant. Lancez un appel test ci-dessus, ou appelez votre numéro
-            branché sur AlloClient.
+            Aucun appel enregistré pour l'instant. Faites le test Linphone ci-dessus, puis branchez la
+            passerelle : chaque appel apparaîtra ici avec sa transcription.
           </p>
         ) : (
           <ul className="space-y-4">

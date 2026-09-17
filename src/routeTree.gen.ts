@@ -29,6 +29,7 @@ import { Route as DashboardTicketsRouteImport } from './routes/dashboard.tickets
 import { Route as ApiPublicTwilioProcessRouteImport } from './routes/api/public/twilio-process'
 import { Route as ApiPublicTwilioTestRouteImport } from './routes/api/public/twilio-test'
 import { Route as ApiPublicTwilioVoiceRouteImport } from './routes/api/public/twilio-voice'
+import { Route as ApiPublicVoiceEventsRouteImport } from './routes/api/public/voice-events'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -130,6 +131,11 @@ const ApiPublicTwilioVoiceRoute = ApiPublicTwilioVoiceRouteImport.update({
   path: '/api/public/twilio-voice',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicVoiceEventsRoute = ApiPublicVoiceEventsRouteImport.update({
+  id: '/api/public/voice-events',
+  path: '/api/public/voice-events',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -152,6 +158,7 @@ export interface FileRoutesByFullPath {
   '/api/public/twilio-process': typeof ApiPublicTwilioProcessRoute
   '/api/public/twilio-test': typeof ApiPublicTwilioTestRoute
   '/api/public/twilio-voice': typeof ApiPublicTwilioVoiceRoute
+  '/api/public/voice-events': typeof ApiPublicVoiceEventsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -173,6 +180,7 @@ export interface FileRoutesByTo {
   '/api/public/twilio-process': typeof ApiPublicTwilioProcessRoute
   '/api/public/twilio-test': typeof ApiPublicTwilioTestRoute
   '/api/public/twilio-voice': typeof ApiPublicTwilioVoiceRoute
+  '/api/public/voice-events': typeof ApiPublicVoiceEventsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -196,6 +204,7 @@ export interface FileRoutesById {
   '/api/public/twilio-process': typeof ApiPublicTwilioProcessRoute
   '/api/public/twilio-test': typeof ApiPublicTwilioTestRoute
   '/api/public/twilio-voice': typeof ApiPublicTwilioVoiceRoute
+  '/api/public/voice-events': typeof ApiPublicVoiceEventsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -220,6 +229,7 @@ export interface FileRouteTypes {
     | '/api/public/twilio-process'
     | '/api/public/twilio-test'
     | '/api/public/twilio-voice'
+    | '/api/public/voice-events'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -241,6 +251,7 @@ export interface FileRouteTypes {
     | '/api/public/twilio-process'
     | '/api/public/twilio-test'
     | '/api/public/twilio-voice'
+    | '/api/public/voice-events'
   id:
     | '__root__'
     | '/'
@@ -263,6 +274,7 @@ export interface FileRouteTypes {
     | '/api/public/twilio-process'
     | '/api/public/twilio-test'
     | '/api/public/twilio-voice'
+    | '/api/public/voice-events'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -277,6 +289,7 @@ export interface RootRouteChildren {
   ApiPublicTwilioProcessRoute: typeof ApiPublicTwilioProcessRoute
   ApiPublicTwilioTestRoute: typeof ApiPublicTwilioTestRoute
   ApiPublicTwilioVoiceRoute: typeof ApiPublicTwilioVoiceRoute
+  ApiPublicVoiceEventsRoute: typeof ApiPublicVoiceEventsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -421,6 +434,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicTwilioVoiceRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/voice-events': {
+      id: '/api/public/voice-events'
+      path: '/api/public/voice-events'
+      fullPath: '/api/public/voice-events'
+      preLoaderRoute: typeof ApiPublicVoiceEventsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -464,6 +484,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicTwilioProcessRoute: ApiPublicTwilioProcessRoute,
   ApiPublicTwilioTestRoute: ApiPublicTwilioTestRoute,
   ApiPublicTwilioVoiceRoute: ApiPublicTwilioVoiceRoute,
+  ApiPublicVoiceEventsRoute: ApiPublicVoiceEventsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
