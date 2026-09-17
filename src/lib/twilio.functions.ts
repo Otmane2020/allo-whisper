@@ -35,11 +35,12 @@ export const startTestCall = createServerFn({ method: "POST" })
       };
     }
 
+    // Appel minimal : aucun paramètre réservé aux comptes payants
+    // (pas de record, machineDetection, statusCallback, sendDigits, byoc, sip...).
     const body = new URLSearchParams({
       To: to,
       From: from,
       Url: `${PUBLIC_BASE}${VOICE_PATH}`,
-      Method: "POST",
     });
 
     try {
