@@ -21,7 +21,7 @@ test("buildAgentSettings configure l'audio 8 kHz des deux côtés", () => {
 });
 
 test("buildAgentSettings choisit la voix selon le genre", () => {
-  assert.equal(buildAgentSettings(config).agent.speak.provider.model, "aura-2-thalia-fr");
+  assert.equal(buildAgentSettings(config).agent.speak.provider.model, "aura-2-agathe-fr");
   assert.equal(
     buildAgentSettings({ ...config, voice_gender: "homme" }).agent.speak.provider.model,
     "aura-2-hector-fr",
