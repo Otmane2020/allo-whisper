@@ -1,0 +1,42 @@
+const REQUIRED = [
+  "OVH_SIP_USERNAME",
+  "OVH_SIP_PASSWORD",
+  "OVH_SIP_SERVER",
+  "DEEPGRAM_API_KEY",
+  "ALLOCLIENT_API_URL",
+  "VOICE_GATEWAY_SECRET",
+];
+
+// Le mot de passe SIP n'est volontairement pas recopié dans l'objet retourné :
+// il reste dans l'environnement du conteneur Asterisk et ne doit jamais
+// apparaître dans les journaux de la passerelle.
+export function loadConfig(env = process.env) {
+  const missing = REQUIRED.filter((key) => !env[key]);
+  if (missing.length > 0) {
+    throw new Error(`Variables d'environnement manquantes : ${missing.join(", ")}`);
+  }
+  return {
+    ovhSipUsername: env.OVH_SIP_USERNAME,
+    ovhSipServer: env.OVH_SIP_SERVER,
+    deepgramApiKey: env.DEEPGRAM_API_KEY,
+    alloClientUrl: env.ALLOCLIENT_API_URL.replace(/\/+$/, ""),
+    gatewaySecret: env.VOICE_GATEWAY_SECRET,
+    ari: {
+      url: env.ASTERISK_ARI_URL ?? "http://127.0.0.1:8088/ari",
+      wsUrl: env.ASTERISK_ARI_WS_URL ?? "ws://127.0.0.1:8088/ari/events",
+      user: env.ARI_USER ?? "alloclient",
+      password: env.ARI_PASSWORD ?? "",
+      app: "alloclient",
+    },
+    ami: {
+      host: env.AMI_HOST ?? "127.0.0.1",
+      port: Number(env.AMI_PORT ?? 5038),
+      user: env.AMI_USER ?? "alloclient",
+      password: env.AMI_PASSWORD ?? "",
+    },
+    rtp: { host: env.RTP_HOST ?? "127.0.0.1", port: Number(env.RTP_PORT ?? 12000) },
+    soundsDir: env.SOUNDS_DIR ?? "/sounds",
+    healthPort: Number(env.HEALTH_PORT ?? 3000),
+    heartbeatSeconds: Number(env.HEARTBEAT_SECONDS ?? 60),
+  };
+}

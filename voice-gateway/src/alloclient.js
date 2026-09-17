@@ -1,0 +1,63 @@
+import { createWriteStream } from "node:fs";
+import { Readable } from "node:stream";
+import { pipeline } from "node:stream/promises";
+
+import { warn } from "./logger.js";
+
+/**
+ * Échanges avec AlloClient : identification de l'entreprise, récupération de
+ * sa configuration téléphonique et remontée des événements d'appel. Toutes
+ * les requêtes sont authentifiées par le secret partagé VOICE_GATEWAY_SECRET,
+ * qui ne quitte jamais ce serveur.
+ */
+export function lookupUrl(base, to) {
+  return `${base}/api/public/telephony/lookup?to=${encodeURIComponent(to)}`;
+}
+
+export function configUrl(base, businessId) {
+  return `${base}/api/telephony/config/${businessId}`;
+}
+
+export function eventsUrl(base) {
+  return `${base}/api/public/voice-events`;
+}
+
+function authHeaders(cfg) {
+  return { Authorization: `Bearer ${cfg.gatewaySecret}` };
+}
+
+export async function lookupBusiness(cfg, to) {
+  const response = await fetch(lookupUrl(cfg.alloClientUrl, to), { headers: authHeaders(cfg) });
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error(`identification entreprise : HTTP ${response.status}`);
+  const body = await response.json();
+  return body.businessId ?? null;
+}
+
+export async function fetchTelephonyConfig(cfg, businessId) {
+  const response = await fetch(configUrl(cfg.alloClientUrl, businessId), { headers: authHeaders(cfg) });
+  if (!response.ok) throw new Error(`configuration téléphonique : HTTP ${response.status}`);
+  const body = await response.json();
+  return body.config;
+}
+
+export async function postVoiceEvent(cfg, payload) {
+  try {
+    const response = await fetch(eventsUrl(cfg.alloClientUrl), {
+      method: "POST",
+      headers: { ...authHeaders(cfg), "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    if (!response.ok) warn("voice-events refusé", { status: response.status });
+    return response.ok;
+  } catch (err) {
+    warn("voice-events injoignable", { message: err.message });
+    return false;
+  }
+}
+
+export async function downloadToFile(url, dest) {
+  const response = await fetch(url);
+  if (!response.ok || !response.body) throw new Error(`téléchargement : HTTP ${response.status}`);
+  await pipeline(Readable.fromWeb(response.body), createWriteStream(dest));
+}

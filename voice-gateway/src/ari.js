@@ -1,0 +1,130 @@
+import WebSocket from "ws";
+
+import { error as logError, info, warn } from "./logger.js";
+
+/**
+ * Client ARI (Asterisk REST Interface) : REST pour les actions (décrocher,
+ * pont, canal RTP externe, transfert) et WebSocket pour les événements
+ * Stasis. Reconnexion automatique en cas de perte d'Asterisk.
+ */
+export class AriClient {
+  constructor({ url, wsUrl, user, password, app }) {
+    this.url = url;
+    this.wsUrl = wsUrl;
+    this.user = user;
+    this.password = password;
+    this.app = app;
+    this.auth = Buffer.from(`${user}:${password}`).toString("base64");
+    this.ws = null;
+    this.connected = false;
+    this.listeners = { StasisStart: [], StasisEnd: [], ChannelHangupRequest: [] };
+  }
+
+  on(event, handler) {
+    this.listeners[event]?.push(handler);
+    return this;
+  }
+
+  async request(method, path, body) {
+    const response = await fetch(`${this.url}${path}`, {
+      method,
+      headers: {
+        Authorization: `Basic ${this.auth}`,
+        "Content-Type": "application/json",
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    if (!response.ok) {
+      const text = await response.text().catch(() => "");
+      throw new Error(`ARI ${method} ${path} -> ${response.status} ${text}`);
+    }
+    if (response.status === 204) return null;
+    return response.json().catch(() => null);
+  }
+
+  answer(channelId) {
+    return this.request("POST", `/channels/${channelId}/answer`);
+  }
+
+  hangup(channelId) {
+    return this.request("DELETE", `/channels/${channelId}`).catch(() => null);
+  }
+
+  createBridge() {
+    return this.request("POST", "/bridges", { type: "mixing" });
+  }
+
+  destroyBridge(bridgeId) {
+    return this.request("DELETE", `/bridges/${bridgeId}`).catch(() => null);
+  }
+
+  addToBridge(bridgeId, channelId) {
+    return this.request("POST", `/bridges/${bridgeId}/channel`, { channel: channelId });
+  }
+
+  // Canal RTP externe : l'audio de l'appel transite par le socket UDP de la
+  // passerelle (format slin = PCM 16 bits 8 kHz, compatible Deepgram).
+  externalMedia(externalHost) {
+    return this.request("POST", "/channels/externalMedia", {
+      app: this.app,
+      external_host: externalHost,
+      format: "slin",
+      encapsulation: "rtp",
+      transport: "udp",
+      connection_type: "client",
+      direction: "both",
+    });
+  }
+
+  playOnBridge(bridgeId, media) {
+    return this.request("POST", `/bridges/${bridgeId}/playback`, { media });
+  }
+
+  stopPlayback(playbackId) {
+    return this.request("DELETE", `/playbacks/${playbackId}`).catch(() => null);
+  }
+
+  // Appel sortant vers le numéro humain via la ligne OVH. L'appel entre dans
+  // Stasis avec les appArgs "transfer,<bridgeId>".
+  originateTransfer(number, appArgs) {
+    return this.request("POST", "/channels", {
+      endpoint: `PJSIP/${number}@ovh`,
+      app: this.app,
+      appArgs,
+      timeout: 30,
+    });
+  }
+
+  connect() {
+    const credentials = `${encodeURIComponent(this.user)}:${encodeURIComponent(this.password)}`;
+    const ws = new WebSocket(`${this.wsUrl}?app=${this.app}&api_key=${credentials}`);
+    this.ws = ws;
+
+    ws.on("open", () => {
+      this.connected = true;
+      info("ARI connecté");
+    });
+
+    ws.on("message", (data) => {
+      let msg;
+      try {
+        msg = JSON.parse(data.toString());
+      } catch {
+        return;
+      }
+      const handlers = this.listeners[msg.type];
+      if (handlers) for (const handler of handlers) handler(msg);
+    });
+
+    ws.on("close", () => {
+      this.connected = false;
+      warn("ARI déconnecté, nouvelle tentative dans 5 s");
+      setTimeout(() => this.connect(), 5000);
+    });
+
+    ws.on("error", (err) => {
+      logError("Erreur ARI", { message: err.message });
+      ws.close();
+    });
+  }
+}
