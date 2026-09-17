@@ -5,6 +5,7 @@ import { CallSession } from "./call.js";
 import { loadConfig } from "./config.js";
 import { startHealthServer } from "./health.js";
 import { info, warn } from "./logger.js";
+import { normalizePhone } from "./phone.js";
 import { RtpBridge } from "./media-bridge.js";
 
 const cfg = loadConfig();
@@ -95,8 +96,25 @@ lookupBusiness(cfg, cfg.ovhSipUsername)
 
 setInterval(() => void heartbeat(), cfg.heartbeatSeconds * 1000);
 
+// Appel sortant de test demandé depuis AlloClient : on compose le numéro du
+// client via la ligne OVH, puis l'appel suit le parcours entrant classique
+// (décroché, pont RTP, agent Deepgram).
+const originate = async ({ to, ovhNumber }) => {
+  if (!ari.connected) throw new Error("Asterisk injoignable");
+  if (state.activeCalls >= 1) throw new Error("Un appel est déjà en cours, réessayez dans un instant");
+  if (!state.ovhRegistered) throw new Error("La ligne OVH n'est pas enregistrée");
+  const number = normalizePhone(to ?? "");
+  if (!number) throw new Error("Numéro de téléphone invalide");
+  const calledNumber = normalizePhone(ovhNumber ?? "") || cfg.ovhSipUsername;
+  await ari.originateCall(number, `inbound,${calledNumber}`, calledNumber);
+  info("Appel sortant de test lancé", { to: number });
+  return { to: number };
+};
+
 startHealthServer({
   port: cfg.healthPort,
+  secret: cfg.gatewaySecret,
+  onOriginate: originate,
   getStatus: () => ({
     ok: true,
     uptime_seconds: Math.round((Date.now() - state.startedAt) / 1000),

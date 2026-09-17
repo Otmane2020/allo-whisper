@@ -95,6 +95,19 @@ export class AriClient {
     });
   }
 
+  // Appel sortant de test (bouton « Être rappelé ») : la ligne OVH appelle le
+  // numéro du client, qui entre dans Stasis avec les appArgs
+  // "inbound,<numéro OVH>" — il est ensuite traité comme un appel entrant.
+  originateCall(number, appArgs, callerId) {
+    return this.request("POST", "/channels", {
+      endpoint: `PJSIP/${number}@ovh`,
+      app: this.app,
+      appArgs,
+      timeout: 45,
+      callerId,
+    });
+  }
+
   connect() {
     const credentials = `${encodeURIComponent(this.user)}:${encodeURIComponent(this.password)}`;
     const ws = new WebSocket(`${this.wsUrl}?app=${this.app}&api_key=${credentials}`);
