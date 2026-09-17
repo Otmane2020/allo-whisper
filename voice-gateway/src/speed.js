@@ -53,9 +53,9 @@ export class VoiceSpeedUp {
       this.pending = all;
       return Buffer.alloc(0);
     }
-    const { out, outLen, consumed } = this.stretch(all, safe);
+    const { pcm, consumed } = this.stretch(all, safe);
     this.pending = all.subarray(consumed);
-    return toPcm(out, outLen);
+    return pcm;
   }
 
   // Fin de réplique : émet tout ce qui reste, sans réserve.
@@ -69,19 +69,20 @@ export class VoiceSpeedUp {
       this.pending = new Int16Array(0);
       return Buffer.alloc(0);
     }
-    const { out, outLen } = this.stretch(this.pending, this.pending.length - WIN);
+    const { pcm } = this.stretch(this.pending, this.pending.length - WIN);
     this.pending = new Int16Array(0);
-    return toPcm(out, outLen);
+    return pcm;
   }
 
   // Time-stretch WSOLA des `limit` premiers échantillons de `samples`.
+  // Renvoie le PCM produit et le nombre d'échantillons d'entrée consommés.
   stretch(samples, limit) {
     const outLen = Math.ceil(limit / this.factor) + WIN;
     const out = new Float32Array(outLen);
     const norm = new Float32Array(outLen);
     let inPos = 0;
     let outPos = 0;
-    while (inPos + WIN <= limit + WIN && inPos + WIN <= samples.length && outPos + WIN <= outLen) {
+    while (inPos < limit && inPos + WIN <= samples.length && outPos + WIN <= outLen) {
       // Meilleur alignement autour de la position attendue : corrélation
       // avec les 10 ms déjà écrites (this.tail) sur la zone de recouvrement.
       let best = inPos;
@@ -100,28 +101,21 @@ export class VoiceSpeedUp {
         out[outPos + i] += samples[best + i] * HANN[i];
         norm[outPos + i] += HANN[i];
       }
-      // Mémorise la fin écrite (non normalisée) pour la corrélation suivante.
+      // Mémorise la fin écrite (brute) pour la corrélation du pas suivant.
       for (let i = 0; i < HOP_OUT; i++) this.tail[i] = out[outPos + HOP_OUT + i];
       inPos = best + this.hopIn;
       outPos += HOP_OUT;
-      if (inPos >= limit) break;
     }
-    return { out, outLen: outPos + WIN <= outLen ? Math.min(outPos + HOP_OUT, outLen) : outLen, consumed: Math.min(inPos, samples.length) };
-  }
-}
 
-function toPcm(out, outLen) {
-  const pcm = Buffer.alloc(outLen * 2);
-  for (let i = 0; i < outLen; i++) {
-    // La fenêtre de Hann à recouvrement 50 % somme à 1 ; on ne divise que si
-    // le décalage WSOLA a fait chevaucher davantage, pour éviter l'écrêtage.
-    const v = out[i] * (norm0(out, i) > 1 ? 1 / norm0(out, i) : 1);
-    pcm.writeInt16LE(Math.max(-32768, Math.min(32767, Math.round(v))), i * 2);
+    const usable = Math.min(outPos + WIN, outLen);
+    const pcm = Buffer.alloc(usable * 2);
+    for (let i = 0; i < usable; i++) {
+      // La fenêtre de Hann à recouvrement 50 % somme à 1 ; on ne divise que
+      // si le décalage WSOLA a fait chevaucher davantage (anti-écrêtage).
+      const n = norm[i];
+      const v = out[i] * (n > 1 ? 1 / n : 1);
+      pcm.writeInt16LE(Math.max(-32768, Math.min(32767, Math.round(v))), i * 2);
+    }
+    return { pcm, consumed: Math.min(inPos, samples.length) };
   }
-  return pcm;
-}
-
-// norm est propre à chaque appel de stretch ; on la stocke sur l'objet out.
-function norm0(out, i) {
-  return out.norm ? out.norm[i] : 1;
 }
