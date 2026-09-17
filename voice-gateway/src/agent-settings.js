@@ -1,4 +1,5 @@
-const SPEAK_VOICES = { femme: "aura-2-thalia-fr", homme: "aura-2-hector-fr" };
+// Voix françaises réellement disponibles chez Deepgram (vérifié via /v1/models).
+const SPEAK_VOICES = { femme: "aura-2-agathe-fr", homme: "aura-2-hector-fr" };
 
 export const ECOMMERCE_PROMPT = `Tu es l'agent téléphonique d'une boutique en ligne française.
 Tu traites le service client : suivi de commande et de livraison, retours et remboursements, prise de rendez-vous de livraison, réclamations.
