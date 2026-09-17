@@ -12,11 +12,17 @@ export const startTestCall = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => z.object({ to: z.string().min(6).max(25) }).parse(input))
   .handler(async ({ data }) => {
     const accountSid = process.env["TWILIO_ACCOUNT_SID"];
+    const authToken = process.env["TWILIO_AUTH_TOKEN"];
     const keySid = process.env["TWILIO_API_KEY_SID"];
     const keySecret = process.env["TWILIO_API_KEY_SECRET"];
     const from = process.env["TWILIO_FROM_NUMBER"] ?? "+4915888620339";
 
-    if (!accountSid || !keySid || !keySecret) {
+    // Les comptes d'essai refusent parfois l'authentification par clé API :
+    // on privilégie l'Auth Token du compte, avec la clé API en repli.
+    const basicUser = authToken ? accountSid : keySid;
+    const basicPass = authToken ? authToken : keySecret;
+
+    if (!accountSid || !basicUser || !basicPass) {
       return { ok: false as const, callSid: "", message: "Les identifiants Twilio ne sont pas configurés." };
     }
 
@@ -43,7 +49,7 @@ export const startTestCall = createServerFn({ method: "POST" })
           method: "POST",
           headers: {
             "Content-Type": "application/x-www-form-urlencoded",
-            Authorization: `Basic ${Buffer.from(`${keySid}:${keySecret}`).toString("base64")}`,
+            Authorization: `Basic ${Buffer.from(`${basicUser}:${basicPass}`).toString("base64")}`,
           },
           body,
         },
