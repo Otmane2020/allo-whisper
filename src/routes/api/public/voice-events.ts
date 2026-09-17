@@ -143,7 +143,12 @@ export const Route = createFileRoute("/api/public/voice-events")({
             if (error) throw error;
           }
         } catch (error) {
-          console.error("[voice-events] écriture impossible", event.event, event.call_id, error);
+          console.error(
+            "[voice-events] écriture impossible",
+            event.event,
+            event.event === "gateway_status" ? event.business_id : event.call_id,
+            error,
+          );
           return Response.json({ ok: false, error: "Enregistrement impossible." }, { status: 500 });
         }
 
