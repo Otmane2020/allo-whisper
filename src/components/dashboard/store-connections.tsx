@@ -372,6 +372,8 @@ export function StoreConnections() {
                       accessOrders: store.access_orders,
                       accessProducts: store.access_products,
                       accessPages: store.access_pages,
+                      accessWrite: store.access_write,
+                      apiVersion: store.api_version || SHOPIFY_API_VERSION,
                     })
                   }
                 >
