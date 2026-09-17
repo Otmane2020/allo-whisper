@@ -430,6 +430,67 @@ export function TelephonySettings() {
         </div>
       </div>
 
+      {/* Mode d'accueil */}
+      <div className="rounded-2xl border bg-card p-5 shadow-sm">
+        <h2 className="font-display text-lg font-semibold">Mode d'accueil</h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Quand l'agent IA décroche sur votre ligne dédiée. Ce numéro peut devenir votre standard, ou recevoir
+          les appels de votre standard existant grâce à un renvoi configuré chez votre opérateur actuel.
+        </p>
+
+        <div className="mt-4 grid gap-2 sm:grid-cols-3">
+          {(
+            [
+              { value: "always", label: "Toujours", description: "L'IA décroche à chaque appel." },
+              { value: "overflow", label: "Débordement", description: "L'IA décroche seulement si personne ne répond." },
+              { value: "off_hours", label: "Hors horaires", description: "L'IA décroche uniquement en dehors des horaires." },
+            ] as const
+          ).map((mode) => (
+            <button
+              key={mode.value}
+              type="button"
+              onClick={() => patch("answerMode", mode.value)}
+              className={`rounded-xl border p-3 text-left ${
+                config.answerMode === mode.value ? "border-primary bg-primary/5" : ""
+              }`}
+            >
+              <p className="text-sm font-semibold">{mode.label}</p>
+              <p className="mt-0.5 text-xs text-muted-foreground">{mode.description}</p>
+            </button>
+          ))}
+        </div>
+
+        {config.answerMode === "overflow" ? (
+          <div className="mt-4">
+            <span className="text-sm font-medium">Délai avant débordement</span>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {[10, 20, 30, 45].map((seconds) => (
+                <Button
+                  key={seconds}
+                  type="button"
+                  size="sm"
+                  variant={config.overflowSeconds === seconds ? "default" : "outline"}
+                  onClick={() => patch("overflowSeconds", seconds)}
+                >
+                  {seconds} s
+                </Button>
+              ))}
+            </div>
+            <p className="mt-1.5 text-xs text-muted-foreground">
+              Votre ligne habituelle sonne pendant cette durée avant que l'appel soit renvoyé vers l'IA. Le
+              renvoi se configure chez votre opérateur actuel (renvoi sur non-réponse).
+            </p>
+          </div>
+        ) : null}
+
+        {config.answerMode === "off_hours" ? (
+          <p className="mt-4 rounded-xl bg-secondary/50 p-3 text-xs text-muted-foreground">
+            Les horaires d'ouverture se règlent dans l'onglet Horaires. Chez votre opérateur actuel,
+            configurez un renvoi conditionnel vers votre numéro AlloClient en dehors de ces horaires.
+          </p>
+        ) : null}
+      </div>
+
       {/* Transfert et hors horaires */}
       <div className="rounded-2xl border bg-card p-5 shadow-sm">
         <h2 className="font-display text-lg font-semibold">Transfert et indisponibilité</h2>
@@ -448,6 +509,28 @@ export function TelephonySettings() {
           </div>
           <p className="mt-1.5 text-xs text-muted-foreground">
             Les réclamations sensibles et les demandes explicites sont transférées vers ce numéro.
+          </p>
+          <p className="mt-1.5 rounded-xl bg-secondary/50 p-3 text-xs text-muted-foreground">
+            Attention : ce numéro ne doit pas être renvoyé lui-même vers votre ligne AlloClient, sinon
+            l'appel tournerait en boucle entre l'IA et le transfert.
+          </p>
+        </div>
+
+        <div className="mt-4">
+          <label htmlFor="tel-fallback" className="text-sm font-medium">
+            Numéro de secours si l'IA est indisponible
+          </label>
+          <div className="mt-1.5">
+            <Input
+              id="tel-fallback"
+              placeholder="+33 6 12 34 56 78"
+              value={config.fallbackNumber}
+              onChange={(e) => patch("fallbackNumber", e.target.value)}
+            />
+          </div>
+          <p className="mt-1.5 text-xs text-muted-foreground">
+            Si la passerelle ou l'IA ne répond pas, l'appel est renvoyé vers ce numéro (mobile du
+            responsable, par exemple). Laissez vide pour basculer sur la messagerie vocale.
           </p>
         </div>
 
