@@ -280,6 +280,30 @@ export function StoreConnections() {
             />
           </div>
 
+          <div className="grid gap-3 rounded-xl border bg-secondary/40 p-4 sm:grid-cols-2">
+            <AccessToggle
+              label="Écriture (commenter une commande)"
+              checked={form.accessWrite}
+              onChange={(v) => setForm((f) => ({ ...f, accessWrite: v }))}
+            />
+            {form.platform === "shopify" ? (
+              <div className="space-y-1.5">
+                <Label htmlFor="store-version">Version de l'API Shopify</Label>
+                <Input
+                  id="store-version"
+                  value={form.apiVersion}
+                  onChange={(e) => setForm((f) => ({ ...f, apiVersion: e.target.value }))}
+                  placeholder={SHOPIFY_API_VERSION}
+                />
+              </div>
+            ) : null}
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Sans écriture, l'agent lit seulement. Avec l'écriture, il peut ajouter un commentaire interne sur une commande
+            (Shopify et WooCommerce ; PrestaShop reste en lecture).
+          </p>
+
+
           <div className="flex flex-wrap gap-2">
             <Button type="submit" disabled={busy}>
               {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Plug className="mr-2 h-4 w-4" />}
