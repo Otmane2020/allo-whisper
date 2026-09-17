@@ -17,6 +17,9 @@ const FALLBACK_CONFIG = {
   hold_message: "Un instant, je consulte votre dossier.",
   hold_music: { type: "none", url: null, volume: 0.5, loop: true },
   transfer_number: null,
+  answer_mode: "always",
+  overflow_seconds: 20,
+  fallback_number: null,
   response_delay_seconds: 0,
 };
 
@@ -105,7 +108,33 @@ export class CallSession {
     } catch (err) {
       logError("Échec de l'appel", { call: callId, message: err.message });
       this.state.deepgramOk = false;
+      // IA indisponible : si un numéro de secours est configuré, l'appel est
+      // transféré vers un humain au lieu d'être raccroché.
+      if (await this.failToFallback()) return;
       await this.end("erreur");
+    }
+  }
+
+  // Bascule l'appel vers le numéro de secours du client quand l'IA ne répond
+  // plus. Renvoie true si le transfert a été initié (l'appel reste en vie).
+  async failToFallback() {
+    const number = (this.config.fallback_number ?? "").replace(/\s/g, "");
+    if (!number || !this.bridgeId) return false;
+    try {
+      if (this.agentChannelId) await this.ari.hangup(this.agentChannelId).catch(() => null);
+      await this.ari.originateTransfer(number, `transfer,${this.bridgeId}`);
+      info("Bascule vers le numéro de secours", { call: this.channelId });
+      await postVoiceEvent(this.cfg, {
+        event: "message",
+        call_id: this.channelId,
+        business_id: this.businessId ?? undefined,
+        role: "assistant",
+        content: "Agent indisponible : appel basculé vers le numéro de secours.",
+      }).catch(() => null);
+      return true;
+    } catch (err) {
+      logError("Bascule de secours impossible", { message: err.message });
+      return false;
     }
   }
 
@@ -140,7 +169,12 @@ export class CallSession {
       this.state.deepgramOk = false;
     });
     this.dg.on("close", () => {
-      if (!this.finished) void this.end("deepgram_ferme");
+      if (!this.finished) {
+        void (async () => {
+          this.state.deepgramOk = false;
+          if (!(await this.failToFallback())) await this.end("deepgram_ferme");
+        })();
+      }
     });
   }
 
