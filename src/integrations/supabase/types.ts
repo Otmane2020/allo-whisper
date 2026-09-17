@@ -156,8 +156,10 @@ export type Database = {
           access_orders: boolean
           access_pages: boolean
           access_products: boolean
+          access_write: boolean
           api_key: string | null
           api_secret: string | null
+          api_version: string
           created_at: string
           domain: string
           id: string
@@ -172,8 +174,10 @@ export type Database = {
           access_orders?: boolean
           access_pages?: boolean
           access_products?: boolean
+          access_write?: boolean
           api_key?: string | null
           api_secret?: string | null
+          api_version?: string
           created_at?: string
           domain: string
           id?: string
@@ -188,8 +192,10 @@ export type Database = {
           access_orders?: boolean
           access_pages?: boolean
           access_products?: boolean
+          access_write?: boolean
           api_key?: string | null
           api_secret?: string | null
+          api_version?: string
           created_at?: string
           domain?: string
           id?: string

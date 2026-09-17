@@ -1,5 +1,5 @@
 import { useServerFn } from "@tanstack/react-start";
-import { Loader2, Plug, RefreshCw, Store, Trash2 } from "lucide-react";
+import { Loader2, MessageSquarePlus, Plug, RefreshCw, Store, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 
@@ -10,10 +10,12 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import {
+  addOrderComment,
   deleteStore,
   listStores,
   readStoreResource,
   saveStore,
+  SHOPIFY_API_VERSION,
   testStore,
   type StoreItem,
   type StorePlatform,
@@ -28,7 +30,10 @@ const platforms: { id: StorePlatform; label: string; domain: string; keyLabel: s
     domain: "maboutique.myshopify.com",
     keyLabel: "Jeton d'accès Admin API",
     secretLabel: "",
-    help: "Créez une app personnalisée dans Shopify, puis copiez le jeton d'accès Admin API.",
+    help:
+      "Shopify 2026 : Réglages → Applications et canaux de vente → Développer des applications → créez une app personnalisée, " +
+      "cochez les accès Admin API read_orders / write_orders (et read_products, read_content), installez-la puis copiez le jeton " +
+      "shpat_… La lecture et l'écriture passent par l'API GraphQL Admin (l'API REST est héritée).",
   },
   {
     id: "woocommerce",
@@ -36,7 +41,7 @@ const platforms: { id: StorePlatform; label: string; domain: string; keyLabel: s
     domain: "maboutique.fr",
     keyLabel: "Consumer key",
     secretLabel: "Consumer secret",
-    help: "WooCommerce → Réglages → Avancé → API REST → Ajouter une clé (lecture seule suffit).",
+    help: "WooCommerce → Réglages → Avancé → API REST → Ajouter une clé (lecture/écriture pour laisser l'agent commenter une commande).",
   },
   {
     id: "prestashop",
@@ -64,6 +69,8 @@ const emptyForm = {
   accessOrders: true,
   accessProducts: true,
   accessPages: true,
+  accessWrite: false,
+  apiVersion: SHOPIFY_API_VERSION,
 };
 
 export function StoreConnections() {
@@ -72,7 +79,9 @@ export function StoreConnections() {
   const remove = useServerFn(deleteStore);
   const test = useServerFn(testStore);
   const read = useServerFn(readStoreResource);
+  const comment_fn = useServerFn(addOrderComment);
 
+  const [comments, setComments] = useState<Record<string, string>>({});
   const [stores, setStores] = useState<StoreRow[]>([]);
   const [form, setForm] = useState(emptyForm);
   const [busy, setBusy] = useState(false);
@@ -142,6 +151,28 @@ export function StoreConnections() {
     }
   };
 
+  const runComment = async (id: string, orderId: string) => {
+    const comment = (comments[orderId] ?? "").trim();
+    if (!comment) {
+      toast.error("Écrivez d'abord le commentaire à ajouter.");
+      return;
+    }
+    setBusy(true);
+    try {
+      const result = await comment_fn({ data: { id, orderId, comment } });
+      if (result.ok) {
+        toast.success(result.message);
+        setComments((c) => ({ ...c, [orderId]: "" }));
+      } else {
+        toast.error(result.message);
+      }
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Écriture impossible.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const runDelete = async (id: string) => {
     setBusy(true);
     try {
@@ -164,7 +195,8 @@ export function StoreConnections() {
           <h2 className="font-display text-lg font-semibold">Connecter une boutique</h2>
         </div>
         <p className="mt-1 text-sm text-muted-foreground">
-          Shopify, WooCommerce ou PrestaShop. Vous choisissez ce que l'agent peut lire : commandes, produits, pages.
+          Shopify (API GraphQL Admin 2026), WooCommerce ou PrestaShop. Vous choisissez ce que l'agent peut lire —
+          commandes, produits, pages — et s'il peut écrire, par exemple ajouter un commentaire sur une commande.
         </p>
 
         <form onSubmit={submit} className="mt-5 space-y-4">
@@ -249,6 +281,30 @@ export function StoreConnections() {
             />
           </div>
 
+          <div className="grid gap-3 rounded-xl border bg-secondary/40 p-4 sm:grid-cols-2">
+            <AccessToggle
+              label="Écriture (commenter une commande)"
+              checked={form.accessWrite}
+              onChange={(v) => setForm((f) => ({ ...f, accessWrite: v }))}
+            />
+            {form.platform === "shopify" ? (
+              <div className="space-y-1.5">
+                <Label htmlFor="store-version">Version de l'API Shopify</Label>
+                <Input
+                  id="store-version"
+                  value={form.apiVersion}
+                  onChange={(e) => setForm((f) => ({ ...f, apiVersion: e.target.value }))}
+                  placeholder={SHOPIFY_API_VERSION}
+                />
+              </div>
+            ) : null}
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Sans écriture, l'agent lit seulement. Avec l'écriture, il peut ajouter un commentaire interne sur une commande
+            (Shopify et WooCommerce ; PrestaShop reste en lecture).
+          </p>
+
+
           <div className="flex flex-wrap gap-2">
             <Button type="submit" disabled={busy}>
               {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Plug className="mr-2 h-4 w-4" />}
@@ -317,6 +373,8 @@ export function StoreConnections() {
                       accessOrders: store.access_orders,
                       accessProducts: store.access_products,
                       accessPages: store.access_pages,
+                      accessWrite: store.access_write,
+                      apiVersion: store.api_version || SHOPIFY_API_VERSION,
                     })
                   }
                 >
@@ -340,6 +398,23 @@ export function StoreConnections() {
                         <li key={item.id} className="rounded-lg bg-background px-3 py-2 text-sm">
                           <span className="font-medium">{item.title}</span>
                           <span className="text-muted-foreground"> · {item.subtitle}</span>
+                          {preview.resource === "orders" && store.access_write ? (
+                            <div className="mt-2 flex flex-wrap gap-2">
+                              <Input
+                                value={comments[item.id] ?? ""}
+                                onChange={(e) => setComments((c) => ({ ...c, [item.id]: e.target.value }))}
+                                placeholder="Commentaire à ajouter à la commande"
+                                className="h-9 min-w-[200px] flex-1"
+                              />
+                              <Button
+                                size="sm"
+                                onClick={() => void runComment(store.id, item.id)}
+                                disabled={busy}
+                              >
+                                <MessageSquarePlus className="mr-1.5 h-3.5 w-3.5" /> Commenter
+                              </Button>
+                            </div>
+                          ) : null}
                         </li>
                       ))
                     )}

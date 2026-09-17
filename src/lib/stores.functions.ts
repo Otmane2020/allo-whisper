@@ -17,10 +17,15 @@ export type StoreRow = {
   access_orders: boolean;
   access_products: boolean;
   access_pages: boolean;
+  access_write: boolean;
+  api_version: string;
   status: string;
   last_checked_at: string | null;
   last_error: string | null;
 };
+
+/** Version de l'API Admin Shopify utilisée par défaut (GraphQL, cycle 2026). */
+export const SHOPIFY_API_VERSION = "2026-01";
 
 export type StoreItem = {
   id: string;
@@ -64,8 +69,50 @@ function pickArray(payload: unknown, keys: string[]): Record<string, unknown>[] 
   return [];
 }
 
+/**
+ * Appel de l'API Admin Shopify en GraphQL (l'API REST Admin est héritée depuis
+ * 2025 : les nouvelles apps doivent utiliser GraphQL).
+ */
+async function shopifyGraphql(
+  store: Pick<StoreRow, "domain" | "api_key" | "api_version">,
+  query: string,
+  variables: Record<string, unknown> = {},
+) {
+  const domain = cleanDomain(store.domain);
+  const version = store.api_version || SHOPIFY_API_VERSION;
+  const response = await fetch(`https://${domain}/admin/api/${version}/graphql.json`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Accept: "application/json",
+      "X-Shopify-Access-Token": store.api_key ?? "",
+    },
+    body: JSON.stringify({ query, variables }),
+  });
+  const body = await response.text();
+  if (!response.ok) {
+    throw new Error(`Shopify a répondu ${response.status} : ${body.slice(0, 180)}`);
+  }
+  let payload: { data?: Record<string, any>; errors?: { message: string }[] };
+  try {
+    payload = JSON.parse(body);
+  } catch {
+    throw new Error("Shopify n'a pas renvoyé de données lisibles (réponse non JSON).");
+  }
+  if (payload.errors?.length) {
+    throw new Error(payload.errors.map((e) => e.message).join(" · ").slice(0, 300));
+  }
+  return payload.data ?? {};
+}
+
+const SHOPIFY_QUERIES: Record<StoreResource, string> = {
+  orders: `query { orders(first: 20, reverse: true) { nodes { id name createdAt displayFinancialStatus displayFulfillmentStatus totalPriceSet { shopMoney { amount currencyCode } } } } }`,
+  products: `query { products(first: 20, sortKey: UPDATED_AT, reverse: true) { nodes { id title status handle updatedAt } } }`,
+  pages: `query { pages(first: 20) { nodes { id title handle updatedAt } } }`,
+};
+
 async function readResource(
-  store: Pick<StoreRow, "platform" | "domain" | "api_key" | "api_secret">,
+  store: Pick<StoreRow, "platform" | "domain" | "api_key" | "api_secret" | "api_version">,
   resource: StoreResource,
 ): Promise<StoreItem[]> {
   const domain = cleanDomain(store.domain);
@@ -73,24 +120,18 @@ async function readResource(
   const secret = store.api_secret ?? "";
 
   if (store.platform === "shopify") {
-    const path = resource === "orders" ? "orders.json?limit=20&status=any" : resource === "products" ? "products.json?limit=20" : "pages.json?limit=20";
-    const payload = await fetchJson(`https://${domain}/admin/api/2024-07/${path}`, {
-      "X-Shopify-Access-Token": key,
-    });
-    const rows = pickArray(payload, [resource]);
-    return rows.map((row) => ({
+    const data = await shopifyGraphql(store, SHOPIFY_QUERIES[resource]);
+    const nodes = ((data[resource] as { nodes?: Record<string, any>[] } | undefined)?.nodes ?? []) as Record<string, any>[];
+    return nodes.map((row) => ({
       id: asText(row['id']),
-      title:
-        resource === "orders"
-          ? `Commande ${asText(row['name'])}`
-          : asText(row['title']),
+      title: resource === "orders" ? `Commande ${asText(row['name'])}` : asText(row['title']),
       subtitle:
         resource === "orders"
-          ? `${asText(row['total_price'])} ${asText(row['currency'], "")} · ${asText(row['financial_status'])}`
+          ? `${asText(row['totalPriceSet']?.shopMoney?.amount)} ${asText(row['totalPriceSet']?.shopMoney?.currencyCode, "")} · ${asText(row['displayFinancialStatus'])} · ${asText(row['displayFulfillmentStatus'])}`
           : resource === "products"
             ? asText(row['status'])
             : asText(row['handle']),
-      detail: asText(row['created_at'] ?? row['updated_at']),
+      detail: asText(row['createdAt'] ?? row['updatedAt']),
     }));
   }
 
@@ -164,6 +205,8 @@ export const saveStore = createServerFn({ method: "POST" })
         accessOrders: z.boolean(),
         accessProducts: z.boolean(),
         accessPages: z.boolean(),
+        accessWrite: z.boolean().optional(),
+        apiVersion: z.string().max(20).optional(),
       })
       .parse(input),
   )
@@ -178,6 +221,8 @@ export const saveStore = createServerFn({ method: "POST" })
       access_orders: data.accessOrders,
       access_products: data.accessProducts,
       access_pages: data.accessPages,
+      access_write: data.accessWrite ?? false,
+      api_version: data.apiVersion || SHOPIFY_API_VERSION,
     };
 
     if (data.id) {
@@ -272,5 +317,85 @@ export const readStoreResource = createServerFn({ method: "POST" })
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : "Lecture impossible";
       return { ok: false as const, message, items: [] as StoreItem[] };
+    }
+  });
+
+/**
+ * Écrit un commentaire (note interne) sur une commande de la boutique.
+ * Shopify : mutation GraphQL orderUpdate. WooCommerce : note de commande.
+ * PrestaShop : non pris en charge (webservice en lecture).
+ */
+export const addOrderComment = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) =>
+    z
+      .object({
+        id: z.string().uuid(),
+        orderId: z.string().min(1).max(200),
+        comment: z.string().min(1).max(2000),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    const { data: store, error } = await context.supabase
+      .from("stores")
+      .select("*")
+      .eq("id", data.id)
+      .single();
+    if (error || !store) throw new Error(error?.message ?? "Boutique introuvable");
+
+    const typed = store as StoreRow;
+    if (!typed.access_write) {
+      return { ok: false as const, message: "L'écriture est désactivée pour cette boutique." };
+    }
+    if (!typed.access_orders) {
+      return { ok: false as const, message: "L'accès aux commandes est désactivé pour cette boutique." };
+    }
+
+    try {
+      if (typed.platform === "shopify") {
+        const gid = data.orderId.startsWith("gid://") ? data.orderId : `gid://shopify/Order/${data.orderId}`;
+        const current = await shopifyGraphql(
+          typed,
+          `query($id: ID!) { order(id: $id) { id note } }`,
+          { id: gid },
+        );
+        const previous = (current['order']?.note as string | null) ?? "";
+        const note = previous ? `${previous}\n${data.comment}` : data.comment;
+        const result = await shopifyGraphql(
+          typed,
+          `mutation($input: OrderInput!) { orderUpdate(input: $input) { order { id note } userErrors { field message } } }`,
+          { input: { id: gid, note } },
+        );
+        const errors = (result['orderUpdate']?.userErrors ?? []) as { message: string }[];
+        if (errors.length) return { ok: false as const, message: errors.map((e) => e.message).join(" · ") };
+        return { ok: true as const, message: "Commentaire ajouté à la commande Shopify." };
+      }
+
+      if (typed.platform === "woocommerce") {
+        const domain = cleanDomain(typed.domain);
+        const auth = `consumer_key=${encodeURIComponent(typed.api_key ?? "")}&consumer_secret=${encodeURIComponent(typed.api_secret ?? "")}`;
+        const response = await fetch(
+          `https://${domain}/wp-json/wc/v3/orders/${encodeURIComponent(data.orderId)}/notes?${auth}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Accept: "application/json" },
+            body: JSON.stringify({ note: data.comment, customer_note: false }),
+          },
+        );
+        const body = await response.text();
+        if (!response.ok) {
+          return { ok: false as const, message: `La boutique a répondu ${response.status} : ${body.slice(0, 180)}` };
+        }
+        return { ok: true as const, message: "Note ajoutée à la commande WooCommerce." };
+      }
+
+      return {
+        ok: false as const,
+        message: "PrestaShop : l'ajout de commentaire n'est pas pris en charge pour le moment.",
+      };
+    } catch (cause) {
+      const message = cause instanceof Error ? cause.message : "Écriture impossible";
+      return { ok: false as const, message };
     }
   });
