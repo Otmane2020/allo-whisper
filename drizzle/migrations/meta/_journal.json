@@ -15,6 +15,13 @@
       "when": 1789644635225,
       "tag": "0001_create_calls_and_call_messages",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1789650632731,
+      "tag": "0002_create_telephony_configs_and_hold_music_policies",
+      "breakpoints": true
     }
   ]
 }
