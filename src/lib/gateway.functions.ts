@@ -104,6 +104,74 @@ export const getGatewayStatus = createServerFn({ method: "POST" })
     return { ok: true as const, heartbeat, lastCall, ovhNumber, diagnostics };
   });
 
+// Normalisation française : 07XXXXXXXX, 00337XXXXXXXX et +337XXXXXXXX
+// donnent tous +337XXXXXXXX (E.164).
+const normalizeFrPhone = (value: string): string => {
+  const digits = value.replace(/\D/g, "");
+  if (digits.startsWith("0033")) return `+33${digits.slice(4)}`;
+  if (digits.startsWith("33") && digits.length === 11) return `+${digits}`;
+  if (digits.startsWith("0") && digits.length === 10) return `+33${digits.slice(1)}`;
+  return digits ? `+${digits}` : "";
+};
+
+/**
+ * Bouton « Être rappelé » : AlloClient demande à la passerelle (endpoint
+ * /originate, protégé par le secret partagé) de composer le téléphone de
+ * l'utilisateur via la ligne OVH. Une fois décroché, l'appel suit le parcours
+ * d'un appel entrant classique : l'agent IA accueille et converse.
+ */
+export const requestTestCall = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data) => z.object({ phone: z.string().min(6).max(20) }).parse(data))
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    const gatewayUrl = process.env["VOICE_GATEWAY_URL"];
+    const secret = process.env["VOICE_GATEWAY_SECRET"];
+    if (!gatewayUrl || !secret) {
+      return {
+        ok: false as const,
+        message: "L'adresse de la passerelle n'est pas configurée côté AlloClient.",
+      };
+    }
+
+    const phone = normalizeFrPhone(data.phone);
+    if (!/^\+\d{10,14}$/.test(phone)) {
+      return { ok: false as const, message: "Numéro invalide. Exemple : 07 12 34 56 78." };
+    }
+
+    const configResult = await supabase
+      .from("telephony_configs")
+      .select("ovh_number")
+      .eq("business_id", userId)
+      .maybeSingle();
+    const ovhNumber = configResult.data?.ovh_number ?? null;
+
+    try {
+      const response = await fetch(`${gatewayUrl.replace(/\/+$/, "")}/originate`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${secret}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ to: phone, ovhNumber }),
+        signal: AbortSignal.timeout(10000),
+      });
+      const payload = (await response.json().catch(() => ({}))) as { message?: string };
+      if (!response.ok) {
+        return {
+          ok: false as const,
+          message: payload.message ?? "La passerelle a refusé l'appel. Vérifiez son état ci-dessus.",
+        };
+      }
+      return {
+        ok: true as const,
+        message: `Appel en cours vers ${phone} : décrochez, l'agent IA vous accueillera.`,
+      };
+    } catch {
+      return {
+        ok: false as const,
+        message: "Passerelle injoignable : vérifiez qu'elle est démarrée sur votre serveur.",
+      };
+    }
+  });
+
 /**
  * Test vocal Deepgram immédiat depuis le navigateur : le micro est enregistré
  * quelques secondes, l'audio est transcrit côté serveur (STT nova-3, français)
