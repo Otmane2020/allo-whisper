@@ -45,7 +45,7 @@ const eventSchema = z.discriminatedUnion("event", [
     deepgram_ok: z.boolean(),
     last_call_id: z.string().max(128).optional(),
     last_call_at: z.string().max(64).optional(),
-    diagnostics: z.record(z.string(), z.unknown()).optional(),
+    diagnostics: z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null()])).optional(),
   }),
 ]);
 
@@ -147,7 +147,7 @@ export const Route = createFileRoute("/api/public/voice-events")({
           return Response.json({ ok: false, error: "Enregistrement impossible." }, { status: 500 });
         }
 
-        console.log("[voice-events]", event.event, "call_id" in event ? event.call_id : event.business_id);
+        console.log("[voice-events]", event.event, event.event === "gateway_status" ? event.business_id : event.call_id);
         return Response.json({ ok: true });
       },
       GET: async () =>

@@ -10,7 +10,7 @@ export type GatewayHeartbeat = {
   lastCallId: string | null;
   lastCallAt: string | null;
   updatedAt: string;
-  diagnostics: Record<string, unknown>;
+  diagnostics: Record<string, string | number | boolean | null>;
 };
 
 export type GatewayDiagnostic = { label: string; ok: boolean | null; detail: string };
@@ -54,7 +54,7 @@ export const getGatewayStatus = createServerFn({ method: "POST" })
           lastCallId: row.last_call_id,
           lastCallAt: row.last_call_at,
           updatedAt: row.updated_at,
-          diagnostics: (row.diagnostics ?? {}) as Record<string, unknown>,
+          diagnostics: (row.diagnostics ?? {}) as Record<string, string | number | boolean | null>,
         }
       : null;
 
