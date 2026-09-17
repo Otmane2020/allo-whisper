@@ -103,6 +103,40 @@ function PhonePage() {
             {sending ? "Appel en cours…" : "Tester sur mon téléphone"}
           </Button>
         </div>
+
+        {!numbers.isLoading && numbers.data?.ok ? (
+          <div className="mt-4 rounded-xl bg-secondary/50 p-4 text-sm">
+            {twilioNumbers.length === 0 ? (
+              <p className="text-muted-foreground">
+                Aucun numéro Twilio acheté sur ce compte. Le bouton ci-dessus utilisera le numéro d'essai par
+                défaut (+49 158 88620339). En compte d'essai, Twilio autorise souvent les appels sortants via
+                la console « Try it out » uniquement.
+              </p>
+            ) : (
+              <div className="space-y-1 text-muted-foreground">
+                <p>Numéros Twilio détectés :</p>
+                <ul className="list-disc pl-4">
+                  {twilioNumbers.map((n) => (
+                    <li key={n.sid}>
+                      {n.number} ({n.friendly})
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {!hasPurchasedNumber && trialNumber ? (
+              <p className="mt-2 text-muted-foreground">
+                Ce compte est en mode essai. Pour entendre Emma dès maintenant, testez depuis la console Twilio
+                « Try out Voice » → onglet Custom → URL :{" "}
+                <code className="rounded bg-background px-1 py-0.5 text-xs">
+                  https://allo-whisper.lovable.app/api/public/twilio-voice
+                </code>
+                . Pour activer le bouton, passez un compte payant ou ajoutez un numéro français acheté sur
+                Twilio.
+              </p>
+            ) : null}
+          </div>
+        ) : null}
       </section>
 
       {numbers.data && !numbers.data.ok ? (
