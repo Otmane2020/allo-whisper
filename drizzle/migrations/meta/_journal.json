@@ -36,6 +36,13 @@
       "when": 1789679692926,
       "tag": "0004_add_answer_mode_and_fallback_to_telephony_configs",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1789680520992,
+      "tag": "0005_stores_write_access",
+      "breakpoints": true
     }
   ]
 }
