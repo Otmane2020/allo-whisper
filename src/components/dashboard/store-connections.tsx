@@ -397,6 +397,23 @@ export function StoreConnections() {
                         <li key={item.id} className="rounded-lg bg-background px-3 py-2 text-sm">
                           <span className="font-medium">{item.title}</span>
                           <span className="text-muted-foreground"> · {item.subtitle}</span>
+                          {preview.resource === "orders" && store.access_write ? (
+                            <div className="mt-2 flex flex-wrap gap-2">
+                              <Input
+                                value={comments[item.id] ?? ""}
+                                onChange={(e) => setComments((c) => ({ ...c, [item.id]: e.target.value }))}
+                                placeholder="Commentaire à ajouter à la commande"
+                                className="h-9 min-w-[200px] flex-1"
+                              />
+                              <Button
+                                size="sm"
+                                onClick={() => void runComment(store.id, item.id)}
+                                disabled={busy}
+                              >
+                                <MessageSquarePlus className="mr-1.5 h-3.5 w-3.5" /> Commenter
+                              </Button>
+                            </div>
+                          ) : null}
                         </li>
                       ))
                     )}
