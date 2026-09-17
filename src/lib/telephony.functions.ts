@@ -3,8 +3,13 @@ import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
+export type AnswerMode = "always" | "overflow" | "off_hours";
+
 export type TelephonyConfig = {
   ovhNumber: string;
+  answerMode: AnswerMode;
+  overflowSeconds: number;
+  fallbackNumber: string;
   greetingMessage: string;
   voiceGender: "femme" | "homme";
   language: string;
@@ -23,6 +28,9 @@ export type TelephonyConfig = {
 
 export const defaultTelephonyConfig: TelephonyConfig = {
   ovhNumber: "",
+  answerMode: "always",
+  overflowSeconds: 20,
+  fallbackNumber: "",
   greetingMessage:
     "Bonjour et bienvenue. Je suis votre assistante virtuelle. Comment puis-je vous aider aujourd'hui ?",
   voiceGender: "femme",
@@ -48,6 +56,9 @@ export const holdMusicLibrary = [
 
 type Row = {
   ovh_number: string | null;
+  answer_mode: string;
+  overflow_seconds: number;
+  fallback_number: string | null;
   greeting_message: string;
   voice_gender: string;
   language: string;
@@ -67,6 +78,11 @@ type Row = {
 function toConfig(row: Row): TelephonyConfig {
   return {
     ovhNumber: row.ovh_number ?? "",
+    answerMode: (["always", "overflow", "off_hours"].includes(row.answer_mode)
+      ? row.answer_mode
+      : "always") as AnswerMode,
+    overflowSeconds: Number(row.overflow_seconds),
+    fallbackNumber: row.fallback_number ?? "",
     greetingMessage: row.greeting_message,
     voiceGender: row.voice_gender === "homme" ? "homme" : "femme",
     language: row.language,
@@ -103,6 +119,9 @@ export const getTelephonyConfig = createServerFn({ method: "POST" })
 
 const configSchema = z.object({
   ovhNumber: z.string().max(32),
+  answerMode: z.enum(["always", "overflow", "off_hours"]),
+  overflowSeconds: z.number().int().min(5).max(120),
+  fallbackNumber: z.string().max(32),
   greetingMessage: z.string().min(5).max(500),
   voiceGender: z.enum(["femme", "homme"]),
   language: z.string().min(2).max(10),
@@ -127,6 +146,9 @@ export const saveTelephonyConfig = createServerFn({ method: "POST" })
       {
         business_id: context.userId,
         ovh_number: data.ovhNumber || null,
+        answer_mode: data.answerMode,
+        overflow_seconds: data.overflowSeconds,
+        fallback_number: data.fallbackNumber || null,
         greeting_message: data.greetingMessage,
         voice_gender: data.voiceGender,
         language: data.language,
