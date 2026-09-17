@@ -26,7 +26,7 @@
 - [x] Pages légales : mentions légales, confidentialité, CGV
 - [x] Connexions boutique Shopify / WooCommerce / PrestaShop (commandes, produits, pages) avec test de connexion et lecture en direct
 - [x] Assistant IA connecté aux données boutique (OpenAI, repli Gemini)
-- [ ] Téléphonie réelle (Twilio) reliée à l'assistant
+- [x] Téléphonie réelle (Twilio) reliée à l'assistant : webhooks twilio-voice + twilio-process (Gather/Say), tables calls & call_messages, page Téléphonie avec appel test
 - [ ] Paiements Stripe
 
 ## À faire
