@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { listLiveCalls, startTestCall } from "@/lib/twilio.functions";
+import { getTwilioNumbers, listLiveCalls, startTestCall } from "@/lib/twilio.functions";
 
 export const Route = createFileRoute("/dashboard/telephone")({
   head: () => ({
@@ -34,6 +34,7 @@ export const Route = createFileRoute("/dashboard/telephone")({
 function PhonePage() {
   const call = useServerFn(startTestCall);
   const fetchCalls = useServerFn(listLiveCalls);
+  const fetchNumbers = useServerFn(getTwilioNumbers);
   const [number, setNumber] = useState("");
   const [sending, setSending] = useState(false);
 
@@ -41,6 +42,11 @@ function PhonePage() {
     queryKey: ["live-calls"],
     queryFn: () => fetchCalls({ data: undefined }),
     refetchInterval: 10000,
+  });
+
+  const numbers = useQuery({
+    queryKey: ["twilio-numbers"],
+    queryFn: () => fetchNumbers({ data: undefined }),
   });
 
   async function launch() {
@@ -65,6 +71,9 @@ function PhonePage() {
   }
 
   const rows = calls.data?.ok ? calls.data.calls : [];
+  const twilioNumbers = numbers.data?.ok ? numbers.data.numbers : [];
+  const hasPurchasedNumber = twilioNumbers.some((n) => !n.friendly.toLowerCase().includes("trial"));
+  const trialNumber = twilioNumbers.find((n) => n.friendly.toLowerCase().includes("trial"));
 
   return (
     <div className="space-y-8">
@@ -94,7 +103,47 @@ function PhonePage() {
             {sending ? "Appel en cours…" : "Tester sur mon téléphone"}
           </Button>
         </div>
+
+        {!numbers.isLoading && numbers.data?.ok ? (
+          <div className="mt-4 rounded-xl bg-secondary/50 p-4 text-sm">
+            {twilioNumbers.length === 0 ? (
+              <p className="text-muted-foreground">
+                Aucun numéro Twilio acheté sur ce compte. Le bouton ci-dessus utilisera le numéro d'essai par
+                défaut (+49 158 88620339). En compte d'essai, Twilio autorise souvent les appels sortants via
+                la console « Try it out » uniquement.
+              </p>
+            ) : (
+              <div className="space-y-1 text-muted-foreground">
+                <p>Numéros Twilio détectés :</p>
+                <ul className="list-disc pl-4">
+                  {twilioNumbers.map((n) => (
+                    <li key={n.sid}>
+                      {n.number} ({n.friendly})
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {!hasPurchasedNumber && trialNumber ? (
+              <p className="mt-2 text-muted-foreground">
+                Ce compte est en mode essai. Pour entendre Emma dès maintenant, testez depuis la console Twilio
+                « Try out Voice » → onglet Custom → URL :{" "}
+                <code className="rounded bg-background px-1 py-0.5 text-xs">
+                  https://allo-whisper.lovable.app/api/public/twilio-voice
+                </code>
+                . Pour activer le bouton, passez un compte payant ou ajoutez un numéro français acheté sur
+                Twilio.
+              </p>
+            ) : null}
+          </div>
+        ) : null}
       </section>
+
+      {numbers.data && !numbers.data.ok ? (
+        <div className="rounded-2xl border border-dashed bg-card p-6 text-sm text-muted-foreground">
+          Diagnostic Twilio : {numbers.data.message}
+        </div>
+      ) : null}
 
       <section className="space-y-4">
         <div className="flex items-center justify-between">

@@ -78,6 +78,55 @@ export const startTestCall = createServerFn({ method: "POST" })
     }
   });
 
+/** Liste les numéros Twilio disponibles sur le compte (utile pour diagnostiquer les essais). */
+export const getTwilioNumbers = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async () => {
+    const accountSid = process.env["TWILIO_ACCOUNT_SID"];
+    const authToken = process.env["TWILIO_AUTH_TOKEN"];
+
+    if (!accountSid || !authToken) {
+      return { ok: false as const, numbers: [] as { sid: string; number: string; friendly: string }[], message: "Identifiants Twilio non configurés." };
+    }
+
+    try {
+      const response = await fetch(
+        `https://api.twilio.com/2010-04-01/Accounts/${accountSid}/IncomingPhoneNumbers.json`,
+        {
+          headers: {
+            Authorization: `Basic ${Buffer.from(`${accountSid}:${authToken}`).toString("base64")}`,
+          },
+        },
+      );
+      const payload = (await response.json()) as {
+        incoming_phone_numbers?: { sid: string; phone_number: string; friendly_name: string }[];
+        message?: string;
+        code?: number;
+      };
+
+      if (!response.ok) {
+        return {
+          ok: false as const,
+          numbers: [] as { sid: string; number: string; friendly: string }[],
+          message: `Twilio a refusé la lecture des numéros (${payload.code ?? response.status}) : ${payload.message ?? "erreur inconnue"}`,
+        };
+      }
+
+      return {
+        ok: true as const,
+        numbers: (payload.incoming_phone_numbers ?? []).map((n) => ({
+          sid: n.sid,
+          number: n.phone_number,
+          friendly: n.friendly_name,
+        })),
+        message: "",
+      };
+    } catch (error) {
+      console.error("[twilio] erreur réseau lecture numéros", error);
+      return { ok: false as const, numbers: [] as { sid: string; number: string; friendly: string }[], message: "Impossible de joindre Twilio." };
+    }
+  });
+
 export type LiveCall = {
   callSid: string;
   from: string;
