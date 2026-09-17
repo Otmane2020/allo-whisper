@@ -31,3 +31,4 @@
 
 ## À faire
 - [ ] Finaliser la connexion Twilio (connecteur) avec la clé API fournie
+- [ ] Secrets Twilio : ACCOUNT_SID, API_KEY_SID (SK...), API_KEY_SECRET
