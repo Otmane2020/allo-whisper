@@ -149,6 +149,28 @@ export function StoreConnections() {
     }
   };
 
+  const runComment = async (id: string, orderId: string) => {
+    const comment = (comments[orderId] ?? "").trim();
+    if (!comment) {
+      toast.error("Écrivez d'abord le commentaire à ajouter.");
+      return;
+    }
+    setBusy(true);
+    try {
+      const result = await comment_fn({ data: { id, orderId, comment } });
+      if (result.ok) {
+        toast.success(result.message);
+        setComments((c) => ({ ...c, [orderId]: "" }));
+      } else {
+        toast.error(result.message);
+      }
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Écriture impossible.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const runDelete = async (id: string) => {
     setBusy(true);
     try {
