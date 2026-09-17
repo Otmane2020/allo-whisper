@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   Mic,
   PhoneCall,
+  PhoneOutgoing,
   Radio,
   RefreshCw,
   Server,
@@ -18,7 +19,8 @@ import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { getGatewayStatus, testDeepgramVoice } from "@/lib/gateway.functions";
+import { Input } from "@/components/ui/input";
+import { getGatewayStatus, requestTestCall, testDeepgramVoice } from "@/lib/gateway.functions";
 
 export const Route = createFileRoute("/dashboard/passerelle")({
   head: () => ({
@@ -84,8 +86,22 @@ function GatewayPage() {
   const [recording, setRecording] = useState(false);
   const [testing, setTesting] = useState(false);
   const [transcript, setTranscript] = useState<string | null>(null);
+  const [phone, setPhone] = useState("");
+  const [calling, setCalling] = useState(false);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
+  const runTestCall = useServerFn(requestTestCall);
+
+  const onTestCall = async () => {
+    setCalling(true);
+    try {
+      const result = await runTestCall({ data: { phone } });
+      if (result.ok) toast.success(result.message);
+      else toast.error(result.message);
+    } finally {
+      setCalling(false);
+    }
+  };
 
   const data = status.data?.ok ? status.data : null;
   const heartbeat = data?.heartbeat ?? null;
