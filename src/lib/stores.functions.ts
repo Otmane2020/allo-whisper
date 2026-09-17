@@ -17,10 +17,15 @@ export type StoreRow = {
   access_orders: boolean;
   access_products: boolean;
   access_pages: boolean;
+  access_write: boolean;
+  api_version: string;
   status: string;
   last_checked_at: string | null;
   last_error: string | null;
 };
+
+/** Version de l'API Admin Shopify utilisée par défaut (GraphQL, cycle 2026). */
+export const SHOPIFY_API_VERSION = "2026-01";
 
 export type StoreItem = {
   id: string;
