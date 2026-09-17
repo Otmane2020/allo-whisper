@@ -105,6 +105,12 @@ function PhonePage() {
         </div>
       </section>
 
+      {numbers.data && !numbers.data.ok ? (
+        <div className="rounded-2xl border border-dashed bg-card p-6 text-sm text-muted-foreground">
+          Diagnostic Twilio : {numbers.data.message}
+        </div>
+      ) : null}
+
       <section className="space-y-4">
         <div className="flex items-center justify-between">
           <h2 className="font-display text-xl">Appels réels</h2>
