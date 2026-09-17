@@ -205,8 +205,10 @@ export type Database = {
       telephony_configs: {
         Row: {
           after_hours_message: string
+          answer_mode: string
           business_id: string
           created_at: string
+          fallback_number: string | null
           greeting_message: string
           hold_message: string
           hold_music_library_id: string
@@ -215,6 +217,7 @@ export type Database = {
           hold_music_type: string
           hold_music_volume: number
           language: string
+          overflow_seconds: number
           ovh_number: string | null
           response_delay_seconds: number
           speech_rate: number
@@ -225,8 +228,10 @@ export type Database = {
         }
         Insert: {
           after_hours_message?: string
+          answer_mode?: string
           business_id: string
           created_at?: string
+          fallback_number?: string | null
           greeting_message?: string
           hold_message?: string
           hold_music_library_id?: string
@@ -235,6 +240,7 @@ export type Database = {
           hold_music_type?: string
           hold_music_volume?: number
           language?: string
+          overflow_seconds?: number
           ovh_number?: string | null
           response_delay_seconds?: number
           speech_rate?: number
@@ -245,8 +251,10 @@ export type Database = {
         }
         Update: {
           after_hours_message?: string
+          answer_mode?: string
           business_id?: string
           created_at?: string
+          fallback_number?: string | null
           greeting_message?: string
           hold_message?: string
           hold_music_library_id?: string
@@ -255,6 +263,7 @@ export type Database = {
           hold_music_type?: string
           hold_music_volume?: number
           language?: string
+          overflow_seconds?: number
           ovh_number?: string | null
           response_delay_seconds?: number
           speech_rate?: number

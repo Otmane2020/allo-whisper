@@ -1,0 +1,79 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import { CallSession } from "../src/call.js";
+
+function makeSession({ config, bridgeId = "bridge-1" } = {}) {
+  const calls = { hangup: [], transfers: [] };
+  const ari = {
+    hangup: async (id) => {
+      calls.hangup.push(id);
+    },
+    originateTransfer: async (number, args) => {
+      calls.transfers.push({ number, args });
+    },
+  };
+  const session = new CallSession({
+    ari,
+    cfg: { apiUrl: "http://127.0.0.1:1", sharedSecret: "test", soundsDir: "/tmp" },
+    rtp: {},
+    channel: { id: "chan-1", caller: { number: "0600000000" } },
+    calledNumber: "0185099115",
+    state: { activeCalls: 0, deepgramOk: true, lastCall: null },
+  });
+  session.config = config;
+  session.bridgeId = bridgeId;
+  session.agentChannelId = "agent-1";
+  return { session, calls };
+}
+
+test("failToFallback transfère vers le numéro de secours configuré", async () => {
+  const { session, calls } = makeSession({
+    config: { fallback_number: "+33 6 12 34 56 78" },
+  });
+  const rescued = await session.failToFallback();
+  assert.equal(rescued, true);
+  assert.deepEqual(calls.transfers, [{ number: "+33612345678", args: "transfer,bridge-1" }]);
+  // Le canal RTP de l'IA est raccroché pour laisser la place à l'humain.
+  assert.deepEqual(calls.hangup, ["agent-1"]);
+});
+
+test("failToFallback ne fait rien sans numéro de secours", async () => {
+  const { session, calls } = makeSession({ config: { fallback_number: null } });
+  assert.equal(await session.failToFallback(), false);
+  assert.equal(calls.transfers.length, 0);
+  assert.equal(calls.hangup.length, 0);
+});
+
+test("failToFallback ne fait rien sans pont actif", async () => {
+  const { session, calls } = makeSession({
+    config: { fallback_number: "0612345678" },
+    bridgeId: null,
+  });
+  assert.equal(await session.failToFallback(), false);
+  assert.equal(calls.transfers.length, 0);
+});
+
+test("failToFallback renvoie false si le transfert échoue", async () => {
+  const { session } = makeSession({ config: { fallback_number: "0612345678" } });
+  session.ari.originateTransfer = async () => {
+    throw new Error("rejeté");
+  };
+  assert.equal(await session.failToFallback(), false);
+});
+
+test("la configuration de secours embarque les nouveaux champs multi-client", async () => {
+  const { session } = makeSession({ config: undefined });
+  // FALLBACK_CONFIG est la valeur par défaut du constructeur.
+  assert.equal(session.config === undefined, true); // écrasée par le test
+  const fresh = new CallSession({
+    ari: {},
+    cfg: {},
+    rtp: {},
+    channel: { id: "c", caller: {} },
+    calledNumber: "0185099115",
+    state: {},
+  });
+  assert.equal(fresh.config.answer_mode, "always");
+  assert.equal(fresh.config.fallback_number, null);
+});
