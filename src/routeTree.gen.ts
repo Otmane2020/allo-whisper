@@ -24,6 +24,7 @@ import { Route as DashboardAssistantRouteImport } from './routes/dashboard.assis
 import { Route as DashboardCommandesRouteImport } from './routes/dashboard.commandes'
 import { Route as DashboardIntegrationsRouteImport } from './routes/dashboard.integrations'
 import { Route as DashboardModeTestRouteImport } from './routes/dashboard.mode-test'
+import { Route as DashboardTelephoneRouteImport } from './routes/dashboard.telephone'
 import { Route as DashboardTicketsRouteImport } from './routes/dashboard.tickets'
 import { Route as ApiPublicTwilioProcessRouteImport } from './routes/api/public/twilio-process'
 import { Route as ApiPublicTwilioVoiceRouteImport } from './routes/api/public/twilio-voice'
@@ -103,6 +104,11 @@ const DashboardModeTestRoute = DashboardModeTestRouteImport.update({
   path: '/mode-test',
   getParentRoute: () => DashboardRoute,
 } as any)
+const DashboardTelephoneRoute = DashboardTelephoneRouteImport.update({
+  id: '/telephone',
+  path: '/telephone',
+  getParentRoute: () => DashboardRoute,
+} as any)
 const DashboardTicketsRoute = DashboardTicketsRouteImport.update({
   id: '/tickets',
   path: '/tickets',
@@ -134,6 +140,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/commandes': typeof DashboardCommandesRoute
   '/dashboard/integrations': typeof DashboardIntegrationsRoute
   '/dashboard/mode-test': typeof DashboardModeTestRoute
+  '/dashboard/telephone': typeof DashboardTelephoneRoute
   '/dashboard/tickets': typeof DashboardTicketsRoute
   '/dashboard/': typeof DashboardIndexRoute
   '/api/public/twilio-process': typeof ApiPublicTwilioProcessRoute
@@ -153,6 +160,7 @@ export interface FileRoutesByTo {
   '/dashboard/commandes': typeof DashboardCommandesRoute
   '/dashboard/integrations': typeof DashboardIntegrationsRoute
   '/dashboard/mode-test': typeof DashboardModeTestRoute
+  '/dashboard/telephone': typeof DashboardTelephoneRoute
   '/dashboard/tickets': typeof DashboardTicketsRoute
   '/dashboard': typeof DashboardIndexRoute
   '/api/public/twilio-process': typeof ApiPublicTwilioProcessRoute
@@ -174,6 +182,7 @@ export interface FileRoutesById {
   '/dashboard/commandes': typeof DashboardCommandesRoute
   '/dashboard/integrations': typeof DashboardIntegrationsRoute
   '/dashboard/mode-test': typeof DashboardModeTestRoute
+  '/dashboard/telephone': typeof DashboardTelephoneRoute
   '/dashboard/tickets': typeof DashboardTicketsRoute
   '/dashboard/': typeof DashboardIndexRoute
   '/api/public/twilio-process': typeof ApiPublicTwilioProcessRoute
@@ -196,6 +205,7 @@ export interface FileRouteTypes {
     | '/dashboard/commandes'
     | '/dashboard/integrations'
     | '/dashboard/mode-test'
+    | '/dashboard/telephone'
     | '/dashboard/tickets'
     | '/dashboard/'
     | '/api/public/twilio-process'
@@ -215,6 +225,7 @@ export interface FileRouteTypes {
     | '/dashboard/commandes'
     | '/dashboard/integrations'
     | '/dashboard/mode-test'
+    | '/dashboard/telephone'
     | '/dashboard/tickets'
     | '/dashboard'
     | '/api/public/twilio-process'
@@ -235,6 +246,7 @@ export interface FileRouteTypes {
     | '/dashboard/commandes'
     | '/dashboard/integrations'
     | '/dashboard/mode-test'
+    | '/dashboard/telephone'
     | '/dashboard/tickets'
     | '/dashboard/'
     | '/api/public/twilio-process'
@@ -361,6 +373,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardModeTestRouteImport
       parentRoute: typeof DashboardRoute
     }
+    '/dashboard/telephone': {
+      id: '/dashboard/telephone'
+      path: '/telephone'
+      fullPath: '/dashboard/telephone'
+      preLoaderRoute: typeof DashboardTelephoneRouteImport
+      parentRoute: typeof DashboardRoute
+    }
     '/dashboard/tickets': {
       id: '/dashboard/tickets'
       path: '/tickets'
@@ -392,6 +411,7 @@ interface DashboardRouteChildren {
   DashboardCommandesRoute: typeof DashboardCommandesRoute
   DashboardIntegrationsRoute: typeof DashboardIntegrationsRoute
   DashboardModeTestRoute: typeof DashboardModeTestRoute
+  DashboardTelephoneRoute: typeof DashboardTelephoneRoute
   DashboardTicketsRoute: typeof DashboardTicketsRoute
   DashboardIndexRoute: typeof DashboardIndexRoute
 }
@@ -403,6 +423,7 @@ const DashboardRouteChildren: DashboardRouteChildren = {
   DashboardCommandesRoute: DashboardCommandesRoute,
   DashboardIntegrationsRoute: DashboardIntegrationsRoute,
   DashboardModeTestRoute: DashboardModeTestRoute,
+  DashboardTelephoneRoute: DashboardTelephoneRoute,
   DashboardTicketsRoute: DashboardTicketsRoute,
   DashboardIndexRoute: DashboardIndexRoute,
 }
