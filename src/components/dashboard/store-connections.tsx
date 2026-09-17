@@ -1,5 +1,5 @@
 import { useServerFn } from "@tanstack/react-start";
-import { Loader2, Plug, RefreshCw, Store, Trash2 } from "lucide-react";
+import { Loader2, MessageSquarePlus, Plug, RefreshCw, Store, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 
