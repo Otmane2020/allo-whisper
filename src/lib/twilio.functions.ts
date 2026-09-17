@@ -65,10 +65,13 @@ export const startTestCall = createServerFn({ method: "POST" })
 
       if (!response.ok) {
         console.error("[twilio] appel refusé", response.status, payload.code, payload.message);
+        const trialBlocked = payload.code === 573002 || payload.code === 21219;
         return {
           ok: false as const,
           callSid: "",
-          message: `Twilio a refusé l'appel (${payload.code ?? response.status}) : ${payload.message ?? "erreur inconnue"}`,
+          message: trialBlocked
+            ? `Compte Twilio en mode essai (erreur ${payload.code}) : le numéro ${to} doit être ajouté comme destinataire vérifié, ou le compte doit passer en payant avec un numéro acheté.`
+            : `Twilio a refusé l'appel (${payload.code ?? response.status}) : ${payload.message ?? "erreur inconnue"}`,
         };
       }
 
