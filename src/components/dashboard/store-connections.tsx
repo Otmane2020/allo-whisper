@@ -195,7 +195,8 @@ export function StoreConnections() {
           <h2 className="font-display text-lg font-semibold">Connecter une boutique</h2>
         </div>
         <p className="mt-1 text-sm text-muted-foreground">
-          Shopify, WooCommerce ou PrestaShop. Vous choisissez ce que l'agent peut lire : commandes, produits, pages.
+          Shopify (API GraphQL Admin 2026), WooCommerce ou PrestaShop. Vous choisissez ce que l'agent peut lire —
+          commandes, produits, pages — et s'il peut écrire, par exemple ajouter un commentaire sur une commande.
         </p>
 
         <form onSubmit={submit} className="mt-5 space-y-4">
