@@ -27,6 +27,7 @@ import { Route as DashboardModeTestRouteImport } from './routes/dashboard.mode-t
 import { Route as DashboardTelephoneRouteImport } from './routes/dashboard.telephone'
 import { Route as DashboardTicketsRouteImport } from './routes/dashboard.tickets'
 import { Route as ApiPublicTwilioProcessRouteImport } from './routes/api/public/twilio-process'
+import { Route as ApiPublicTwilioTestRouteImport } from './routes/api/public/twilio-test'
 import { Route as ApiPublicTwilioVoiceRouteImport } from './routes/api/public/twilio-voice'
 
 const IndexRoute = IndexRouteImport.update({
@@ -119,6 +120,11 @@ const ApiPublicTwilioProcessRoute = ApiPublicTwilioProcessRouteImport.update({
   path: '/api/public/twilio-process',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicTwilioTestRoute = ApiPublicTwilioTestRouteImport.update({
+  id: '/api/public/twilio-test',
+  path: '/api/public/twilio-test',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicTwilioVoiceRoute = ApiPublicTwilioVoiceRouteImport.update({
   id: '/api/public/twilio-voice',
   path: '/api/public/twilio-voice',
@@ -144,6 +150,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/tickets': typeof DashboardTicketsRoute
   '/dashboard/': typeof DashboardIndexRoute
   '/api/public/twilio-process': typeof ApiPublicTwilioProcessRoute
+  '/api/public/twilio-test': typeof ApiPublicTwilioTestRoute
   '/api/public/twilio-voice': typeof ApiPublicTwilioVoiceRoute
 }
 export interface FileRoutesByTo {
@@ -164,6 +171,7 @@ export interface FileRoutesByTo {
   '/dashboard/tickets': typeof DashboardTicketsRoute
   '/dashboard': typeof DashboardIndexRoute
   '/api/public/twilio-process': typeof ApiPublicTwilioProcessRoute
+  '/api/public/twilio-test': typeof ApiPublicTwilioTestRoute
   '/api/public/twilio-voice': typeof ApiPublicTwilioVoiceRoute
 }
 export interface FileRoutesById {
@@ -186,6 +194,7 @@ export interface FileRoutesById {
   '/dashboard/tickets': typeof DashboardTicketsRoute
   '/dashboard/': typeof DashboardIndexRoute
   '/api/public/twilio-process': typeof ApiPublicTwilioProcessRoute
+  '/api/public/twilio-test': typeof ApiPublicTwilioTestRoute
   '/api/public/twilio-voice': typeof ApiPublicTwilioVoiceRoute
 }
 export interface FileRouteTypes {
@@ -209,6 +218,7 @@ export interface FileRouteTypes {
     | '/dashboard/tickets'
     | '/dashboard/'
     | '/api/public/twilio-process'
+    | '/api/public/twilio-test'
     | '/api/public/twilio-voice'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -229,6 +239,7 @@ export interface FileRouteTypes {
     | '/dashboard/tickets'
     | '/dashboard'
     | '/api/public/twilio-process'
+    | '/api/public/twilio-test'
     | '/api/public/twilio-voice'
   id:
     | '__root__'
@@ -250,6 +261,7 @@ export interface FileRouteTypes {
     | '/dashboard/tickets'
     | '/dashboard/'
     | '/api/public/twilio-process'
+    | '/api/public/twilio-test'
     | '/api/public/twilio-voice'
   fileRoutesById: FileRoutesById
 }
@@ -263,6 +275,7 @@ export interface RootRouteChildren {
   MentionsLegalesRoute: typeof MentionsLegalesRoute
   OnboardingRoute: typeof OnboardingRoute
   ApiPublicTwilioProcessRoute: typeof ApiPublicTwilioProcessRoute
+  ApiPublicTwilioTestRoute: typeof ApiPublicTwilioTestRoute
   ApiPublicTwilioVoiceRoute: typeof ApiPublicTwilioVoiceRoute
 }
 
@@ -394,6 +407,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicTwilioProcessRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/twilio-test': {
+      id: '/api/public/twilio-test'
+      path: '/api/public/twilio-test'
+      fullPath: '/api/public/twilio-test'
+      preLoaderRoute: typeof ApiPublicTwilioTestRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/twilio-voice': {
       id: '/api/public/twilio-voice'
       path: '/api/public/twilio-voice'
@@ -442,6 +462,7 @@ const rootRouteChildren: RootRouteChildren = {
   MentionsLegalesRoute: MentionsLegalesRoute,
   OnboardingRoute: OnboardingRoute,
   ApiPublicTwilioProcessRoute: ApiPublicTwilioProcessRoute,
+  ApiPublicTwilioTestRoute: ApiPublicTwilioTestRoute,
   ApiPublicTwilioVoiceRoute: ApiPublicTwilioVoiceRoute,
 }
 export const routeTree = rootRouteImport
