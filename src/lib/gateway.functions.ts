@@ -1,0 +1,182 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+
+export type GatewayHeartbeat = {
+  asteriskOk: boolean;
+  ovhRegistered: boolean;
+  deepgramOk: boolean;
+  lastCallId: string | null;
+  lastCallAt: string | null;
+  updatedAt: string;
+  diagnostics: Record<string, unknown>;
+};
+
+export type GatewayDiagnostic = { label: string; ok: boolean | null; detail: string };
+
+/**
+ * État de la passerelle vocale de l'entreprise connectée : dernier signal reçu
+ * via le webhook voice-events (événement gateway_status), dernier appel et
+ * diagnostic détaillé des prérequis.
+ */
+export const getGatewayStatus = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { supabase, userId } = context;
+
+    const [statusResult, callResult, configResult] = await Promise.all([
+      supabase.from("gateway_status").select("*").eq("business_id", userId).maybeSingle(),
+      supabase
+        .from("calls")
+        .select("call_sid, from_number, status, duration_seconds, started_at, summary")
+        .order("started_at", { ascending: false })
+        .limit(1)
+        .maybeSingle(),
+      supabase.from("telephony_configs").select("ovh_number").eq("business_id", userId).maybeSingle(),
+    ]);
+
+    if (statusResult.error || callResult.error || configResult.error) {
+      console.error(
+        "[gateway] lecture partielle",
+        statusResult.error?.message ?? "",
+        callResult.error?.message ?? "",
+        configResult.error?.message ?? "",
+      );
+    }
+
+    const row = statusResult.data;
+    const heartbeat: GatewayHeartbeat | null = row
+      ? {
+          asteriskOk: row.asterisk_ok,
+          ovhRegistered: row.ovh_registered,
+          deepgramOk: row.deepgram_ok,
+          lastCallId: row.last_call_id,
+          lastCallAt: row.last_call_at,
+          updatedAt: row.updated_at,
+          diagnostics: (row.diagnostics ?? {}) as Record<string, unknown>,
+        }
+      : null;
+
+    const lastCall = callResult.data
+      ? {
+          callSid: callResult.data.call_sid,
+          from: callResult.data.from_number ?? "—",
+          status: callResult.data.status,
+          startedAt: callResult.data.started_at,
+          durationSeconds: callResult.data.duration_seconds,
+          summary: callResult.data.summary ?? "",
+        }
+      : null;
+
+    const ovhNumber = configResult.data?.ovh_number ?? null;
+    const secretConfigured = Boolean(process.env["VOICE_GATEWAY_SECRET"]);
+    const heartbeatFresh =
+      heartbeat !== null && Date.now() - new Date(heartbeat.updatedAt).getTime() < 3 * 60 * 1000;
+
+    const diagnostics: GatewayDiagnostic[] = [
+      {
+        label: "Secret partagé de la passerelle",
+        ok: secretConfigured,
+        detail: secretConfigured
+          ? "Le secret VOICE_GATEWAY_SECRET est enregistré côté AlloClient."
+          : "Secret VOICE_GATEWAY_SECRET manquant : les appels de la passerelle seront refusés (401).",
+      },
+      {
+        label: "Numéro OVH rattaché à votre entreprise",
+        ok: Boolean(ovhNumber),
+        detail: ovhNumber
+          ? `Les appels vers ${ovhNumber} seront associés à votre entreprise.`
+          : "Renseignez votre numéro OVH dans Configuration → Téléphonie pour que la passerelle identifie votre entreprise.",
+      },
+      {
+        label: "Signal de la passerelle",
+        ok: heartbeat === null ? null : heartbeatFresh,
+        detail:
+          heartbeat === null
+            ? "Aucun signal reçu pour le moment : la passerelle n'est pas encore déployée ou n'a pas encore contacté AlloClient."
+            : heartbeatFresh
+              ? `Dernier signal il y a moins de 3 minutes (${new Date(heartbeat.updatedAt).toLocaleString("fr-FR")}).`
+              : `Dernier signal le ${new Date(heartbeat.updatedAt).toLocaleString("fr-FR")} : la passerelle semble arrêtée.`,
+      },
+    ];
+
+    return { ok: true as const, heartbeat, lastCall, ovhNumber, diagnostics };
+  });
+
+/**
+ * Test vocal Deepgram immédiat depuis le navigateur : le micro est enregistré
+ * quelques secondes, l'audio est transcrit côté serveur (STT nova-3, français)
+ * puis une réponse parlée est synthétisée (TTS aura). La clé Deepgram ne
+ * quitte jamais le serveur.
+ */
+export const testDeepgramVoice = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data) =>
+    z
+      .object({
+        audio: z.string().min(50).max(8_000_000),
+        mimeType: z.string().min(3).max(100),
+      })
+      .parse(data),
+  )
+  .handler(async ({ data }) => {
+    const apiKey = process.env["DEEPGRAM_API_KEY"];
+    if (!apiKey) {
+      return { ok: false as const, transcript: "", audio: "", message: "La clé Deepgram n'est pas configurée." };
+    }
+
+    let transcript = "";
+    try {
+      const sttResponse = await fetch(
+        "https://api.deepgram.com/v1/listen?model=nova-3&language=fr&smart_format=true",
+        {
+          method: "POST",
+          headers: { Authorization: `Token ${apiKey}`, "Content-Type": data.mimeType },
+          body: Buffer.from(data.audio, "base64"),
+        },
+      );
+      if (!sttResponse.ok) {
+        console.error("[gateway-test] transcription refusée", sttResponse.status);
+        return { ok: false as const, transcript: "", audio: "", message: "Deepgram n'a pas pu transcrire l'audio." };
+      }
+      const sttJson = (await sttResponse.json()) as {
+        results?: { channels?: { alternatives?: { transcript?: string }[] }[] };
+      };
+      transcript = sttJson.results?.channels?.[0]?.alternatives?.[0]?.transcript?.trim() ?? "";
+    } catch (error) {
+      console.error("[gateway-test] transcription impossible", error instanceof Error ? error.message : error);
+      return { ok: false as const, transcript: "", audio: "", message: "Deepgram est injoignable. Réessayez." };
+    }
+
+    const replyText = transcript
+      ? `Test réussi. Je vous ai entendu dire : ${transcript}`
+      : "La connexion Deepgram fonctionne, mais je n'ai rien entendu. Parlez plus près du micro.";
+
+    try {
+      const ttsResponse = await fetch("https://api.deepgram.com/v1/speak?model=aura-2-thalia-fr", {
+        method: "POST",
+        headers: { Authorization: `Token ${apiKey}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ text: replyText }),
+      });
+      if (!ttsResponse.ok) {
+        console.error("[gateway-test] synthèse refusée", ttsResponse.status);
+        return {
+          ok: true as const,
+          transcript,
+          audio: "",
+          message: "Transcription réussie, mais la synthèse vocale a échoué.",
+        };
+      }
+      const buffer = Buffer.from(await ttsResponse.arrayBuffer());
+      return {
+        ok: true as const,
+        transcript,
+        audio: `data:audio/mpeg;base64,${buffer.toString("base64")}`,
+        message: "",
+      };
+    } catch (error) {
+      console.error("[gateway-test] synthèse impossible", error instanceof Error ? error.message : error);
+      return { ok: true as const, transcript, audio: "", message: "Transcription réussie, synthèse vocale indisponible." };
+    }
+  });
