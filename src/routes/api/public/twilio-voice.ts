@@ -1,72 +1,88 @@
-import { createFileRoute } from '@tanstack/react-router'
-import { createHmac, timingSafeEqual } from 'crypto'
+import { createFileRoute } from "@tanstack/react-router";
+
+import {
+  PROCESS_PATH,
+  gather,
+  isValidTwilioSignature,
+  origin,
+  publicUrl,
+  say,
+  twiml,
+} from "@/lib/twilio-core";
 
 /**
- * Webhook vocal Twilio.
+ * Webhook vocal Twilio (accueil).
  * URL à renseigner dans Twilio (Phone Numbers > Voice > A call comes in, méthode POST) :
  *   https://allo-whisper.lovable.app/api/public/twilio-voice
- *
- * Phase 1 : accueil vocal en français + journalisation de l'appel.
- * Phase 2 : transcription Deepgram, recherche de commande, ticket SAV, transfert humain.
  */
 
-function twiml(body: string) {
-  return new Response(`<?xml version="1.0" encoding="UTF-8"?><Response>${body}</Response>`, {
-    status: 200,
-    headers: { 'Content-Type': 'text/xml; charset=utf-8' },
-  })
-}
+const GREETING =
+  "Bonjour, bienvenue chez AlloClient. Je suis Emma, votre assistante virtuelle. Comment puis-je vous aider ?";
 
-function isValidTwilioSignature(
-  authToken: string,
-  signature: string | null,
-  url: string,
-  params: Record<string, string>,
-) {
-  if (!signature) return false
-  const data =
-    url +
-    Object.keys(params)
-      .sort()
-      .map((key) => key + params[key])
-      .join('')
-  const expected = createHmac('sha1', authToken).update(Buffer.from(data, 'utf-8')).digest('base64')
-  const a = Buffer.from(signature)
-  const b = Buffer.from(expected)
-  return a.length === b.length && timingSafeEqual(a, b)
-}
-
-export const Route = createFileRoute('/api/public/twilio-voice')({
+export const Route = createFileRoute("/api/public/twilio-voice")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        const authToken = process.env['TWILIO_AUTH_TOKEN']
-        const raw = await request.text()
-        const params = Object.fromEntries(new URLSearchParams(raw)) as Record<string, string>
+        const raw = await request.text();
+        const params = Object.fromEntries(new URLSearchParams(raw)) as Record<string, string>;
+        const authToken = process.env["TWILIO_AUTH_TOKEN"];
 
         if (authToken) {
-          const signature = request.headers.get('x-twilio-signature')
-          const url = request.headers.get('x-forwarded-proto')
-            ? `${request.headers.get('x-forwarded-proto')}://${request.headers.get('host')}${new URL(request.url).pathname}`
-            : request.url
-          if (!isValidTwilioSignature(authToken, signature, url, params)) {
-            console.warn('[twilio-voice] signature invalide pour', params['CallSid'] ?? 'inconnu')
-            return new Response('Invalid signature', { status: 403 })
+          const signature = request.headers.get("x-twilio-signature");
+          if (!isValidTwilioSignature(authToken, signature, publicUrl(request), params)) {
+            console.warn("[twilio-voice] signature invalide", params["CallSid"] ?? "inconnu");
+            return new Response("Invalid signature", { status: 403 });
           }
         }
 
-        console.log('[twilio-voice] appel entrant', {
-          callSid: params['CallSid'],
-          from: params['From'],
-          to: params['To'],
-          status: params['CallStatus'],
-        })
+        const callSid = params["CallSid"] ?? "";
+        const retry = new URL(request.url).searchParams.get("retry") === "1";
+
+        console.log("[twilio-voice] appel", {
+          callSid,
+          from: params["From"],
+          to: params["To"],
+          status: params["CallStatus"],
+          retry,
+        });
+
+        if (callSid) {
+          try {
+            const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+            await supabaseAdmin.from("calls").upsert(
+              {
+                call_sid: callSid,
+                from_number: params["From"] ?? null,
+                to_number: params["To"] ?? null,
+                direction: params["Direction"]?.startsWith("outbound") ? "outbound" : "inbound",
+                status: "en_cours",
+              },
+              { onConflict: "call_sid" },
+            );
+            if (!retry) {
+              await supabaseAdmin
+                .from("call_messages")
+                .insert({ call_sid: callSid, role: "assistant", content: GREETING });
+            }
+          } catch (error) {
+            console.error("[twilio-voice] journalisation impossible", error);
+          }
+        }
+
+        const base = origin(request);
+        const action = `${base}${PROCESS_PATH}`;
+        const prompt = retry
+          ? "Je n'ai pas bien entendu. Pouvez-vous reformuler votre demande ?"
+          : GREETING;
 
         return twiml(
-          `<Say language="fr-FR" voice="Polly.Lea">Bonjour, vous êtes bien chez Meubles Atelier. Je suis Léa, l'assistante du service client. Merci de patienter, un conseiller va vous répondre.</Say><Pause length="1"/>`,
-        )
+          gather(action, say(prompt)) +
+            (retry
+              ? say("Je n'ai rien entendu. Je vous souhaite une bonne journée, au revoir.") + "<Hangup/>"
+              : `<Redirect method="POST">${base}/api/public/twilio-voice?retry=1</Redirect>`),
+        );
       },
-      GET: async () => new Response('Twilio voice webhook endpoint', { status: 200 }),
+      GET: async () => new Response("Twilio voice webhook endpoint", { status: 200 }),
     },
   },
-})
+});

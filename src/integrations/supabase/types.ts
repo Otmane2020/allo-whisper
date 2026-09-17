@@ -14,6 +14,83 @@ export type Database = {
   }
   public: {
     Tables: {
+      call_messages: {
+        Row: {
+          call_sid: string
+          confidence: number | null
+          content: string
+          created_at: string
+          id: string
+          role: string
+        }
+        Insert: {
+          call_sid: string
+          confidence?: number | null
+          content: string
+          created_at?: string
+          id?: string
+          role: string
+        }
+        Update: {
+          call_sid?: string
+          confidence?: number | null
+          content?: string
+          created_at?: string
+          id?: string
+          role?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "call_messages_call_sid_fkey"
+            columns: ["call_sid"]
+            isOneToOne: false
+            referencedRelation: "calls"
+            referencedColumns: ["call_sid"]
+          },
+        ]
+      }
+      calls: {
+        Row: {
+          call_sid: string
+          created_at: string
+          direction: string
+          duration_seconds: number | null
+          ended_at: string | null
+          from_number: string | null
+          id: string
+          started_at: string
+          status: string
+          summary: string | null
+          to_number: string | null
+        }
+        Insert: {
+          call_sid: string
+          created_at?: string
+          direction?: string
+          duration_seconds?: number | null
+          ended_at?: string | null
+          from_number?: string | null
+          id?: string
+          started_at?: string
+          status?: string
+          summary?: string | null
+          to_number?: string | null
+        }
+        Update: {
+          call_sid?: string
+          created_at?: string
+          direction?: string
+          duration_seconds?: number | null
+          ended_at?: string | null
+          from_number?: string | null
+          id?: string
+          started_at?: string
+          status?: string
+          summary?: string | null
+          to_number?: string | null
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           company_name: string | null

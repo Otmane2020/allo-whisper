@@ -7,6 +7,7 @@ import {
   LogOut,
   Package,
   PhoneCall,
+  PhoneOutgoing,
   Plug,
   Settings2,
   Ticket,
@@ -25,6 +26,7 @@ export const Route = createFileRoute("/dashboard")({
 const nav = [
   { to: "/dashboard", label: "Vue d'ensemble", icon: LayoutDashboard, exact: true },
   { to: "/dashboard/appels", label: "Journal d'appels", icon: PhoneCall, exact: false },
+  { to: "/dashboard/telephone", label: "Téléphonie", icon: PhoneOutgoing, exact: false },
   { to: "/dashboard/commandes", label: "Commandes", icon: Package, exact: false },
   { to: "/dashboard/tickets", label: "Dossiers SAV", icon: Ticket, exact: false },
   { to: "/dashboard/assistant", label: "Assistant IA", icon: Bot, exact: false },
