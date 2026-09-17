@@ -293,6 +293,33 @@ function GatewayPage() {
         </p>
       </div>
 
+      {/* Appel de test sortant */}
+      <div className="rounded-2xl border bg-card p-5 shadow-sm">
+        <h2 className="flex items-center gap-2 font-display text-lg font-semibold">
+          <PhoneOutgoing className="h-5 w-5" /> Être rappelé par l'agent
+        </h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Saisissez votre numéro : la passerelle appelle votre téléphone via la ligne OVH, puis l'agent IA vous
+          accueille comme un appelant classique. Pratique pour tester sans composer vous-même.
+        </p>
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <Input
+            type="tel"
+            value={phone}
+            onChange={(event) => setPhone(event.target.value)}
+            placeholder="07 12 34 56 78"
+            className="w-56"
+          />
+          <Button onClick={() => void onTestCall()} disabled={calling || phone.trim().length < 6}>
+            <PhoneOutgoing className="mr-2 h-4 w-4" /> {calling ? "Appel en cours…" : "M'appeler maintenant"}
+          </Button>
+        </div>
+        <p className="mt-3 text-xs text-muted-foreground">
+          Nécessite la passerelle en ligne (signal récent ci-dessus) et la ligne OVH enregistrée. L'appel sortant
+          est facturé par votre opérateur SIP selon votre offre.
+        </p>
+      </div>
+
       {/* Test vocal Deepgram */}
       <div className="rounded-2xl border bg-card p-5 shadow-sm">
         <h2 className="flex items-center gap-2 font-display text-lg font-semibold">
