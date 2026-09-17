@@ -7,6 +7,7 @@ import {
   LogOut,
   Package,
   PhoneCall,
+  PhoneOutgoing,
   Plug,
   Settings2,
   Ticket,
