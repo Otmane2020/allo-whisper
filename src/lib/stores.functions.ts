@@ -205,6 +205,8 @@ export const saveStore = createServerFn({ method: "POST" })
         accessOrders: z.boolean(),
         accessProducts: z.boolean(),
         accessPages: z.boolean(),
+        accessWrite: z.boolean().optional(),
+        apiVersion: z.string().max(20).optional(),
       })
       .parse(input),
   )
@@ -219,6 +221,8 @@ export const saveStore = createServerFn({ method: "POST" })
       access_orders: data.accessOrders,
       access_products: data.accessProducts,
       access_pages: data.accessPages,
+      access_write: data.accessWrite ?? false,
+      api_version: data.apiVersion || SHOPIFY_API_VERSION,
     };
 
     if (data.id) {
