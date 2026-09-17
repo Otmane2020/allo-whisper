@@ -1,0 +1,95 @@
+import { timingSafeEqual } from "crypto";
+
+import { createFileRoute } from "@tanstack/react-router";
+
+/**
+ * Endpoint appelé par la passerelle Asterisk/Node.js lors d'un appel entrant
+ * sur la ligne OVH SIP : elle récupère la configuration téléphonique du client
+ * (accueil, voix, attente, musique, transfert, hors horaires).
+ *
+ * Authentification : en-tête `Authorization: Bearer <VOICE_GATEWAY_SECRET>`
+ * (le même secret que pour /api/public/voice-events).
+ *
+ * GET /api/telephony/config/{businessId}
+ */
+function bearerToken(request: Request) {
+  const header = request.headers.get("authorization") ?? "";
+  return header.startsWith("Bearer ") ? header.slice(7).trim() : "";
+}
+
+export const Route = createFileRoute("/api/telephony/config/$businessId")({
+  server: {
+    handlers: {
+      GET: async ({ request, params }) => {
+        const secret = process.env["VOICE_GATEWAY_SECRET"];
+        if (!secret) {
+          return Response.json(
+            { ok: false, error: "Passerelle non configurée (secret manquant côté AlloClient)." },
+            { status: 503 },
+          );
+        }
+        const token = bearerToken(request);
+        const left = Buffer.from(token);
+        const right = Buffer.from(secret);
+        if (left.length !== right.length || !timingSafeEqual(left, right)) {
+          return Response.json({ ok: false, error: "Signature invalide." }, { status: 401 });
+        }
+
+        const businessId = params.businessId;
+        if (!/^[0-9a-fA-F-]{36}$/.test(businessId)) {
+          return Response.json({ ok: false, error: "Identifiant d'entreprise invalide." }, { status: 400 });
+        }
+
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const { data, error } = await supabaseAdmin
+          .from("telephony_configs")
+          .select("*")
+          .eq("business_id", businessId)
+          .maybeSingle();
+        if (error) {
+          console.error("[telephony-config] lecture impossible", error.message);
+          return Response.json({ ok: false, error: "Lecture impossible." }, { status: 500 });
+        }
+        if (!data) {
+          return Response.json({ ok: false, error: "Aucune configuration pour cette entreprise." }, { status: 404 });
+        }
+
+        let holdMusicUrl: string | null = null;
+        if (data.hold_music_type === "custom" && data.hold_music_path) {
+          const { data: signed, error: signError } = await supabaseAdmin.storage
+            .from("hold-music")
+            .createSignedUrl(data.hold_music_path, 3600);
+          if (signError) {
+            console.error("[telephony-config] signature musique impossible", signError.message);
+          } else {
+            holdMusicUrl = signed.signedUrl;
+          }
+        } else if (data.hold_music_type === "library") {
+          const origin = new URL(request.url).origin;
+          holdMusicUrl = `${origin}/audio/hold/${data.hold_music_library_id}.wav`;
+        }
+
+        return Response.json({
+          ok: true,
+          config: {
+            greeting_message: data.greeting_message,
+            voice_gender: data.voice_gender,
+            language: data.language,
+            speech_rate: Number(data.speech_rate),
+            response_delay_seconds: data.response_delay_seconds,
+            hold_message: data.hold_message,
+            hold_music: {
+              type: data.hold_music_type,
+              url: holdMusicUrl,
+              volume: Number(data.hold_music_volume),
+              loop: data.hold_music_loop,
+            },
+            transfer_number: data.transfer_number,
+            after_hours_message: data.after_hours_message,
+            voicemail_message: data.voicemail_message,
+          },
+        });
+      },
+    },
+  },
+});
