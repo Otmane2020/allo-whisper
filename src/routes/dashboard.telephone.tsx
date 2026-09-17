@@ -34,6 +34,7 @@ export const Route = createFileRoute("/dashboard/telephone")({
 function PhonePage() {
   const call = useServerFn(startTestCall);
   const fetchCalls = useServerFn(listLiveCalls);
+  const fetchNumbers = useServerFn(getTwilioNumbers);
   const [number, setNumber] = useState("");
   const [sending, setSending] = useState(false);
 
@@ -41,6 +42,11 @@ function PhonePage() {
     queryKey: ["live-calls"],
     queryFn: () => fetchCalls({ data: undefined }),
     refetchInterval: 10000,
+  });
+
+  const numbers = useQuery({
+    queryKey: ["twilio-numbers"],
+    queryFn: () => fetchNumbers({ data: undefined }),
   });
 
   async function launch() {
@@ -65,6 +71,9 @@ function PhonePage() {
   }
 
   const rows = calls.data?.ok ? calls.data.calls : [];
+  const twilioNumbers = numbers.data?.ok ? numbers.data.numbers : [];
+  const hasPurchasedNumber = twilioNumbers.some((n) => !n.friendly.toLowerCase().includes("trial"));
+  const trialNumber = twilioNumbers.find((n) => n.friendly.toLowerCase().includes("trial"));
 
   return (
     <div className="space-y-8">
