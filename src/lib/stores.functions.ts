@@ -69,8 +69,50 @@ function pickArray(payload: unknown, keys: string[]): Record<string, unknown>[] 
   return [];
 }
 
+/**
+ * Appel de l'API Admin Shopify en GraphQL (l'API REST Admin est héritée depuis
+ * 2025 : les nouvelles apps doivent utiliser GraphQL).
+ */
+async function shopifyGraphql(
+  store: Pick<StoreRow, "domain" | "api_key" | "api_version">,
+  query: string,
+  variables: Record<string, unknown> = {},
+) {
+  const domain = cleanDomain(store.domain);
+  const version = store.api_version || SHOPIFY_API_VERSION;
+  const response = await fetch(`https://${domain}/admin/api/${version}/graphql.json`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Accept: "application/json",
+      "X-Shopify-Access-Token": store.api_key ?? "",
+    },
+    body: JSON.stringify({ query, variables }),
+  });
+  const body = await response.text();
+  if (!response.ok) {
+    throw new Error(`Shopify a répondu ${response.status} : ${body.slice(0, 180)}`);
+  }
+  let payload: { data?: Record<string, any>; errors?: { message: string }[] };
+  try {
+    payload = JSON.parse(body);
+  } catch {
+    throw new Error("Shopify n'a pas renvoyé de données lisibles (réponse non JSON).");
+  }
+  if (payload.errors?.length) {
+    throw new Error(payload.errors.map((e) => e.message).join(" · ").slice(0, 300));
+  }
+  return payload.data ?? {};
+}
+
+const SHOPIFY_QUERIES: Record<StoreResource, string> = {
+  orders: `query { orders(first: 20, reverse: true) { nodes { id name createdAt displayFinancialStatus displayFulfillmentStatus totalPriceSet { shopMoney { amount currencyCode } } } } }`,
+  products: `query { products(first: 20, sortKey: UPDATED_AT, reverse: true) { nodes { id title status handle updatedAt } } }`,
+  pages: `query { pages(first: 20) { nodes { id title handle updatedAt } } }`,
+};
+
 async function readResource(
-  store: Pick<StoreRow, "platform" | "domain" | "api_key" | "api_secret">,
+  store: Pick<StoreRow, "platform" | "domain" | "api_key" | "api_secret" | "api_version">,
   resource: StoreResource,
 ): Promise<StoreItem[]> {
   const domain = cleanDomain(store.domain);
@@ -78,24 +120,18 @@ async function readResource(
   const secret = store.api_secret ?? "";
 
   if (store.platform === "shopify") {
-    const path = resource === "orders" ? "orders.json?limit=20&status=any" : resource === "products" ? "products.json?limit=20" : "pages.json?limit=20";
-    const payload = await fetchJson(`https://${domain}/admin/api/2024-07/${path}`, {
-      "X-Shopify-Access-Token": key,
-    });
-    const rows = pickArray(payload, [resource]);
-    return rows.map((row) => ({
+    const data = await shopifyGraphql(store, SHOPIFY_QUERIES[resource]);
+    const nodes = ((data[resource] as { nodes?: Record<string, any>[] } | undefined)?.nodes ?? []) as Record<string, any>[];
+    return nodes.map((row) => ({
       id: asText(row['id']),
-      title:
-        resource === "orders"
-          ? `Commande ${asText(row['name'])}`
-          : asText(row['title']),
+      title: resource === "orders" ? `Commande ${asText(row['name'])}` : asText(row['title']),
       subtitle:
         resource === "orders"
-          ? `${asText(row['total_price'])} ${asText(row['currency'], "")} · ${asText(row['financial_status'])}`
+          ? `${asText(row['totalPriceSet']?.shopMoney?.amount)} ${asText(row['totalPriceSet']?.shopMoney?.currencyCode, "")} · ${asText(row['displayFinancialStatus'])} · ${asText(row['displayFulfillmentStatus'])}`
           : resource === "products"
             ? asText(row['status'])
             : asText(row['handle']),
-      detail: asText(row['created_at'] ?? row['updated_at']),
+      detail: asText(row['createdAt'] ?? row['updatedAt']),
     }));
   }
 
