@@ -41,7 +41,7 @@ const platforms: { id: StorePlatform; label: string; domain: string; keyLabel: s
     domain: "maboutique.fr",
     keyLabel: "Consumer key",
     secretLabel: "Consumer secret",
-    help: "WooCommerce → Réglages → Avancé → API REST → Ajouter une clé (lecture seule suffit).",
+    help: "WooCommerce → Réglages → Avancé → API REST → Ajouter une clé (lecture/écriture pour laisser l'agent commenter une commande).",
   },
   {
     id: "prestashop",
