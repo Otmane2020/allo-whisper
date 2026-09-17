@@ -30,7 +30,10 @@ const platforms: { id: StorePlatform; label: string; domain: string; keyLabel: s
     domain: "maboutique.myshopify.com",
     keyLabel: "Jeton d'accès Admin API",
     secretLabel: "",
-    help: "Créez une app personnalisée dans Shopify, puis copiez le jeton d'accès Admin API.",
+    help:
+      "Shopify 2026 : Réglages → Applications et canaux de vente → Développer des applications → créez une app personnalisée, " +
+      "cochez les accès Admin API read_orders / write_orders (et read_products, read_content), installez-la puis copiez le jeton " +
+      "shpat_… La lecture et l'écriture passent par l'API GraphQL Admin (l'API REST est héritée).",
   },
   {
     id: "woocommerce",
