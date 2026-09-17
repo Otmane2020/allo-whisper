@@ -1,0 +1,130 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { VOICE_PATH, normalizeFrenchNumber } from "@/lib/twilio-core";
+
+const PUBLIC_BASE = "https://allo-whisper.lovable.app";
+
+/** Lance un appel sortant de démonstration vers un numéro vérifié. */
+export const startTestCall = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ to: z.string().min(6).max(25) }).parse(input))
+  .handler(async ({ data }) => {
+    const accountSid = process.env["TWILIO_ACCOUNT_SID"];
+    const keySid = process.env["TWILIO_API_KEY_SID"];
+    const keySecret = process.env["TWILIO_API_KEY_SECRET"];
+    const from = process.env["TWILIO_FROM_NUMBER"] ?? "+4915888620339";
+
+    if (!accountSid || !keySid || !keySecret) {
+      return { ok: false as const, callSid: "", message: "Les identifiants Twilio ne sont pas configurés." };
+    }
+
+    const to = normalizeFrenchNumber(data.to);
+    if (!to) {
+      return {
+        ok: false as const,
+        callSid: "",
+        message: "Numéro invalide. Utilisez le format 07XXXXXXXX ou +337XXXXXXXX.",
+      };
+    }
+
+    const body = new URLSearchParams({
+      To: to,
+      From: from,
+      Url: `${PUBLIC_BASE}${VOICE_PATH}`,
+      Method: "POST",
+    });
+
+    try {
+      const response = await fetch(
+        `https://api.twilio.com/2010-04-01/Accounts/${accountSid}/Calls.json`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/x-www-form-urlencoded",
+            Authorization: `Basic ${Buffer.from(`${keySid}:${keySecret}`).toString("base64")}`,
+          },
+          body,
+        },
+      );
+
+      const payload = (await response.json()) as {
+        sid?: string;
+        message?: string;
+        code?: number;
+        more_info?: string;
+      };
+
+      if (!response.ok) {
+        console.error("[twilio] appel refusé", response.status, payload.code, payload.message);
+        return {
+          ok: false as const,
+          callSid: "",
+          message: `Twilio a refusé l'appel (${payload.code ?? response.status}) : ${payload.message ?? "erreur inconnue"}`,
+        };
+      }
+
+      return { ok: true as const, callSid: payload.sid ?? "", message: `Appel lancé vers ${to}.` };
+    } catch (error) {
+      console.error("[twilio] erreur réseau", error);
+      return { ok: false as const, callSid: "", message: "Impossible de joindre Twilio pour le moment." };
+    }
+  });
+
+export type LiveCall = {
+  callSid: string;
+  from: string;
+  to: string;
+  direction: string;
+  status: string;
+  summary: string;
+  startedAt: string;
+  durationSeconds: number | null;
+  transcript: { role: string; content: string; createdAt: string }[];
+};
+
+/** Journal des appels téléphoniques réels enregistrés par les webhooks Twilio. */
+export const listLiveCalls = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { data: rows, error } = await context.supabase
+      .from("calls")
+      .select("call_sid, from_number, to_number, direction, status, summary, started_at, duration_seconds")
+      .order("started_at", { ascending: false })
+      .limit(25);
+
+    if (error) {
+      console.error("[twilio] lecture des appels impossible", error.message);
+      return { ok: false as const, calls: [] as LiveCall[], message: "Lecture des appels impossible." };
+    }
+
+    const sids = (rows ?? []).map((row) => row.call_sid);
+    const { data: messages } = sids.length
+      ? await context.supabase
+          .from("call_messages")
+          .select("call_sid, role, content, created_at")
+          .in("call_sid", sids)
+          .order("created_at", { ascending: true })
+      : { data: [] };
+
+    const calls: LiveCall[] = (rows ?? []).map((row) => ({
+      callSid: row.call_sid,
+      from: row.from_number ?? "—",
+      to: row.to_number ?? "—",
+      direction: row.direction,
+      status: row.status,
+      summary: row.summary ?? "",
+      startedAt: row.started_at,
+      durationSeconds: row.duration_seconds,
+      transcript: (messages ?? [])
+        .filter((message) => message.call_sid === row.call_sid)
+        .map((message) => ({
+          role: message.role,
+          content: message.content,
+          createdAt: message.created_at,
+        })),
+    }));
+
+    return { ok: true as const, calls, message: "" };
+  });
