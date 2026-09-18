@@ -1158,7 +1158,7 @@ export const faq: FaqItem[] = [
     id: "f3",
     question: "Faut-il changer de numéro de téléphone ?",
     answer:
-      "Non. Vous redirigez votre numéro actuel vers AlloClient, en permanence ou seulement en dehors des heures d'ouverture et en cas de débordement.",
+      "Un nouveau numéro français est attribué à votre boutique lors de l’activation. Vous pouvez le communiquer directement ou rediriger votre numéro actuel vers AlloClient, en permanence, hors horaires ou en cas de débordement.",
   },
   {
     id: "f4",

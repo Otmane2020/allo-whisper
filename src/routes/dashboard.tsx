@@ -1,6 +1,7 @@
 import { Link, Outlet, createFileRoute, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
   Bot,
+  CreditCard,
   Boxes,
   LayoutDashboard,
   LogOut,
@@ -33,6 +34,7 @@ const mainNav = [
 
 const secondaryNav = [
   { to: "/dashboard/integrations", label: "Ma boutique et mes outils", icon: Plug, exact: false },
+  { to: "/dashboard/abonnement", label: "Forfait et paiement", icon: CreditCard, exact: false },
 ] as const;
 
 function DashboardLayout() {
@@ -57,7 +59,7 @@ function DashboardLayout() {
 
   return (
     <div className="min-h-screen bg-secondary/30 lg:flex">
-      <aside className="hidden w-64 shrink-0 flex-col border-r bg-sidebar text-sidebar-foreground lg:flex">
+      <aside className="hidden w-64 shrink-0 flex-col border-r bg-sidebar text-sidebar-foreground lg:sticky lg:top-0 lg:flex lg:h-screen">
         <div className="border-b border-sidebar-border px-5 py-5">
           <Link to="/" className="flex items-center gap-3">
             <span className="grid h-10 w-10 place-items-center rounded-2xl bg-sidebar-primary text-sidebar-primary-foreground shadow-sm">
@@ -90,6 +92,7 @@ function DashboardLayout() {
               Léa est prête
             </div>
             <p className="mt-1 truncate text-xs text-sidebar-foreground/55">{user?.email ?? "Mon compte"}</p>
+            <div className="mt-3 flex items-center justify-between rounded-xl bg-sidebar-background/25 px-3 py-2 text-xs"><span>Mode découverte</span><Link to="/dashboard/abonnement" className="font-semibold text-sidebar-primary">Choisir un plan</Link></div>
             <Button
               variant="ghost"
               size="sm"
