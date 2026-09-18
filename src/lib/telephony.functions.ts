@@ -44,8 +44,10 @@ export const defaultTelephonyConfig: TelephonyConfig = {
   holdMusicVolume: 0.5,
   holdMusicLoop: true,
   transferNumber: "",
-  afterHoursMessage: "Nos bureaux sont actuellement fermés. Laissez-nous un message, nous vous rappelons.",
-  voicemailMessage: "Personne ne peut prendre votre appel pour le moment. Laissez un message après le signal.",
+  afterHoursMessage:
+    "Nos bureaux sont actuellement fermés. Laissez-nous un message, nous vous rappelons.",
+  voicemailMessage:
+    "Personne ne peut prendre votre appel pour le moment. Laissez un message après le signal.",
 };
 
 export const holdMusicLibrary = [
@@ -112,9 +114,17 @@ export const getTelephonyConfig = createServerFn({ method: "POST" })
       .maybeSingle();
     if (error) {
       console.error("[telephony] lecture config", error.message);
-      return { ok: false as const, config: defaultTelephonyConfig, message: "Lecture de la configuration impossible." };
+      return {
+        ok: false as const,
+        config: defaultTelephonyConfig,
+        message: "Lecture de la configuration impossible.",
+      };
     }
-    return { ok: true as const, config: data ? toConfig(data as Row) : defaultTelephonyConfig, message: "" };
+    return {
+      ok: true as const,
+      config: data ? toConfig(data as Row) : defaultTelephonyConfig,
+      message: "",
+    };
   });
 
 const configSchema = z.object({
@@ -209,12 +219,15 @@ export const previewTelephonyMessage = createServerFn({ method: "POST" })
     let lastError = "";
     for (const voice of PREVIEW_VOICES[data.voiceGender]) {
       try {
-        const response = await fetch(`https://api.deepgram.com/v1/speak?model=${voice}&encoding=mp3`, {
-          method: "POST",
-          headers: { Authorization: `Token ${apiKey}`, "Content-Type": "application/json" },
-          body: JSON.stringify({ text: data.text }),
-          signal: AbortSignal.timeout(15000),
-        });
+        const response = await fetch(
+          `https://api.deepgram.com/v1/speak?model=${voice}&encoding=mp3`,
+          {
+            method: "POST",
+            headers: { Authorization: `Token ${apiKey}`, "Content-Type": "application/json" },
+            body: JSON.stringify({ text: data.text }),
+            signal: AbortSignal.timeout(15000),
+          },
+        );
         if (!response.ok) {
           lastError = `${voice}: ${response.status}`;
           continue;

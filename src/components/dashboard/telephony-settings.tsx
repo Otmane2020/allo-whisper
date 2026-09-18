@@ -248,7 +248,9 @@ export function TelephonySettings() {
         <div className="mt-5">
           <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-3">
             <span className="text-sm font-medium">Vitesse de parole</span>
-            <span className="shrink-0 text-sm text-muted-foreground">{config.speechRate.toFixed(2)}×</span>
+            <span className="shrink-0 text-sm text-muted-foreground">
+              {config.speechRate.toFixed(2)}×
+            </span>
           </div>
           <Slider
             className="mt-3"
@@ -270,14 +272,17 @@ export function TelephonySettings() {
                 type="button"
                 size="sm"
                 variant={config.responseDelaySeconds === delay ? "default" : "outline"}
-                onClick={() => patch("responseDelaySeconds", delay as TelephonyConfig["responseDelaySeconds"])}
+                onClick={() =>
+                  patch("responseDelaySeconds", delay as TelephonyConfig["responseDelaySeconds"])
+                }
               >
                 {delay === 0 ? "Immédiat" : `${delay} s`}
               </Button>
             ))}
           </div>
           <p className="mt-1.5 text-xs text-muted-foreground">
-            Choisissez Immédiat pour éviter un silence au démarrage. Ce réglage ne contrôle pas le délai entre les répliques.
+            Choisissez Immédiat pour éviter un silence au démarrage. Ce réglage ne contrôle pas le
+            délai entre les répliques.
           </p>
         </div>
       </div>
@@ -286,7 +291,8 @@ export function TelephonySettings() {
       <div className="rounded-2xl border bg-card p-5 shadow-sm">
         <h2 className="font-display text-lg font-semibold">Attente et musique</h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Pendant une recherche ou un transfert, l'agent annonce le message d'attente puis diffuse la musique.
+          Pendant une recherche ou un transfert, l'agent annonce le message d'attente puis diffuse
+          la musique.
         </p>
 
         <MessageField
@@ -325,7 +331,9 @@ export function TelephonySettings() {
                   }}
                 >
                   <p className="truncate text-sm font-semibold">{track.label}</p>
-                  <p className="text-xs text-muted-foreground">Bibliothèque AlloClient, libre de droits</p>
+                  <p className="text-xs text-muted-foreground">
+                    Bibliothèque AlloClient, libre de droits
+                  </p>
                 </button>
                 <Button
                   variant="ghost"
@@ -333,7 +341,11 @@ export function TelephonySettings() {
                   aria-label={`Écouter ${track.label}`}
                   onClick={() => toggleLibraryTrack(track.id, track.url)}
                 >
-                  {playingLibrary === track.id ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
+                  {playingLibrary === track.id ? (
+                    <Pause className="h-4 w-4" />
+                  ) : (
+                    <Play className="h-4 w-4" />
+                  )}
                 </Button>
               </div>
             ))}
@@ -345,8 +357,15 @@ export function TelephonySettings() {
               {config.holdMusicType === "custom" && config.holdMusicPath ? (
                 <div className="mt-2 flex items-center gap-2">
                   <Music className="h-4 w-4 shrink-0 text-muted-foreground" />
-                  <span className="min-w-0 flex-1 truncate text-xs">{config.holdMusicPath.split("/").pop()}</span>
-                  <Button variant="ghost" size="icon" aria-label="Supprimer la musique" onClick={() => void onDeleteCustom()}>
+                  <span className="min-w-0 flex-1 truncate text-xs">
+                    {config.holdMusicPath.split("/").pop()}
+                  </span>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label="Supprimer la musique"
+                    onClick={() => void onDeleteCustom()}
+                  >
                     <Trash2 className="h-4 w-4 text-destructive" />
                   </Button>
                 </div>
@@ -358,7 +377,8 @@ export function TelephonySettings() {
                   disabled={uploading}
                   onClick={() => fileInputRef.current?.click()}
                 >
-                  <Upload className="mr-2 h-4 w-4" /> {uploading ? "Import…" : "Importer un fichier"}
+                  <Upload className="mr-2 h-4 w-4" />{" "}
+                  {uploading ? "Import…" : "Importer un fichier"}
                 </Button>
               )}
               <input
@@ -380,7 +400,9 @@ export function TelephonySettings() {
               <span className="flex items-center gap-2 text-sm font-medium">
                 <Volume2 className="h-4 w-4" /> Volume de la musique
               </span>
-              <span className="shrink-0 text-sm text-muted-foreground">{Math.round(config.holdMusicVolume * 100)} %</span>
+              <span className="shrink-0 text-sm text-muted-foreground">
+                {Math.round(config.holdMusicVolume * 100)} %
+              </span>
             </div>
             <Slider
               className="mt-3"
@@ -395,7 +417,9 @@ export function TelephonySettings() {
           <div className="mt-3 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 rounded-xl border p-4">
             <div className="min-w-0">
               <p className="text-sm font-medium">Lecture en boucle</p>
-              <p className="mt-0.5 text-xs text-muted-foreground">La musique recommence jusqu'à la reprise de l'appel.</p>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                La musique recommence jusqu'à la reprise de l'appel.
+              </p>
             </div>
             <Switch
               checked={config.holdMusicLoop}
@@ -411,8 +435,8 @@ export function TelephonySettings() {
       <div className="rounded-2xl border bg-card p-5 shadow-sm">
         <h2 className="font-display text-lg font-semibold">Ligne OVH</h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Le numéro que vos clients composent. Il permet à la passerelle vocale de retrouver votre entreprise et
-          d'appliquer vos réglages à chaque appel.
+          Le numéro que vos clients composent. Il permet à la passerelle vocale de retrouver votre
+          entreprise et d'appliquer vos réglages à chaque appel.
         </p>
         <div className="mt-4">
           <label htmlFor="tel-ovh" className="text-sm font-medium">
@@ -436,16 +460,25 @@ export function TelephonySettings() {
       <div className="rounded-2xl border bg-card p-5 shadow-sm">
         <h2 className="font-display text-lg font-semibold">Mode d'accueil</h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Quand l'agent IA décroche sur votre ligne dédiée. Ce numéro peut devenir votre standard, ou recevoir
-          les appels de votre standard existant grâce à un renvoi configuré chez votre opérateur actuel.
+          Quand l'agent IA décroche sur votre ligne dédiée. Ce numéro peut devenir votre standard,
+          ou recevoir les appels de votre standard existant grâce à un renvoi configuré chez votre
+          opérateur actuel.
         </p>
 
         <div className="mt-4 grid gap-2 sm:grid-cols-3">
           {(
             [
               { value: "always", label: "Toujours", description: "L'IA décroche à chaque appel." },
-              { value: "overflow", label: "Débordement", description: "L'IA décroche seulement si personne ne répond." },
-              { value: "off_hours", label: "Hors horaires", description: "L'IA décroche uniquement en dehors des horaires." },
+              {
+                value: "overflow",
+                label: "Débordement",
+                description: "L'IA décroche seulement si personne ne répond.",
+              },
+              {
+                value: "off_hours",
+                label: "Hors horaires",
+                description: "L'IA décroche uniquement en dehors des horaires.",
+              },
             ] as const
           ).map((mode) => (
             <button
@@ -479,8 +512,8 @@ export function TelephonySettings() {
               ))}
             </div>
             <p className="mt-1.5 text-xs text-muted-foreground">
-              Votre ligne habituelle sonne pendant cette durée avant que l'appel soit renvoyé vers l'IA. Le
-              renvoi se configure chez votre opérateur actuel (renvoi sur non-réponse).
+              Votre ligne habituelle sonne pendant cette durée avant que l'appel soit renvoyé vers
+              l'IA. Le renvoi se configure chez votre opérateur actuel (renvoi sur non-réponse).
             </p>
           </div>
         ) : null}
@@ -488,7 +521,8 @@ export function TelephonySettings() {
         {config.answerMode === "off_hours" ? (
           <p className="mt-4 rounded-xl bg-secondary/50 p-3 text-xs text-muted-foreground">
             Les horaires d'ouverture se règlent dans l'onglet Horaires. Chez votre opérateur actuel,
-            configurez un renvoi conditionnel vers votre numéro AlloClient en dehors de ces horaires.
+            configurez un renvoi conditionnel vers votre numéro AlloClient en dehors de ces
+            horaires.
           </p>
         ) : null}
       </div>
@@ -513,8 +547,8 @@ export function TelephonySettings() {
             Les réclamations sensibles et les demandes explicites sont transférées vers ce numéro.
           </p>
           <p className="mt-1.5 rounded-xl bg-secondary/50 p-3 text-xs text-muted-foreground">
-            Attention : ce numéro ne doit pas être renvoyé lui-même vers votre ligne AlloClient, sinon
-            l'appel tournerait en boucle entre l'IA et le transfert.
+            Attention : ce numéro ne doit pas être renvoyé lui-même vers votre ligne AlloClient,
+            sinon l'appel tournerait en boucle entre l'IA et le transfert.
           </p>
         </div>
 

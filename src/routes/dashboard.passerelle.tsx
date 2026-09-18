@@ -108,14 +108,24 @@ function GatewayPage() {
   const heartbeatFresh =
     heartbeat !== null && Date.now() - new Date(heartbeat.updatedAt).getTime() < 3 * 60 * 1000;
 
-  const asteriskState = heartbeat === null ? "unknown" : heartbeatFresh && heartbeat.asteriskOk ? "ok" : "ko";
-  const ovhState = heartbeat === null ? "unknown" : heartbeatFresh && heartbeat.ovhRegistered ? "ok" : "ko";
-  const deepgramState = heartbeat === null || (!heartbeat.deepgramOk && !heartbeat.lastCallId)
-    ? "unknown" : heartbeatFresh && heartbeat.deepgramOk ? "ok" : "ko";
+  const asteriskState =
+    heartbeat === null ? "unknown" : heartbeatFresh && heartbeat.asteriskOk ? "ok" : "ko";
+  const ovhState =
+    heartbeat === null ? "unknown" : heartbeatFresh && heartbeat.ovhRegistered ? "ok" : "ko";
+  const deepgramState =
+    heartbeat === null || (!heartbeat.deepgramOk && !heartbeat.lastCallId)
+      ? "unknown"
+      : heartbeatFresh && heartbeat.deepgramOk
+        ? "ok"
+        : "ko";
   const metrics = heartbeat?.diagnostics;
-  const hasMetrics = Boolean(metrics?.["metrics_call_id"] && metrics["metrics_call_id"] === data?.lastCall?.callSid);
-  const formatLatency = (value: unknown) => typeof value === "number" && Number.isFinite(value)
-    ? `${(value / 1000).toFixed(2)} s` : "Non mesuré";
+  const hasMetrics = Boolean(
+    metrics?.["metrics_call_id"] && metrics["metrics_call_id"] === data?.lastCall?.callSid,
+  );
+  const formatLatency = (value: unknown) =>
+    typeof value === "number" && Number.isFinite(value)
+      ? `${(value / 1000).toFixed(2)} s`
+      : "Non mesuré";
 
   const onVoiceTest = async () => {
     if (recording) {
@@ -179,11 +189,16 @@ function GatewayPage() {
         <div>
           <h1 className="font-display text-2xl font-bold">Passerelle vocale</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Chaîne OVH SIP → Asterisk → Deepgram → AlloClient. L'état est remonté par la passerelle toutes les
-            minutes une fois celle-ci déployée sur votre serveur.
+            Chaîne OVH SIP → Asterisk → Deepgram → AlloClient. L'état est remonté par la passerelle
+            toutes les minutes une fois celle-ci déployée sur votre serveur.
           </p>
         </div>
-        <Button variant="outline" size="sm" onClick={() => void status.refetch()} disabled={status.isFetching}>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => void status.refetch()}
+          disabled={status.isFetching}
+        >
           <RefreshCw className={`mr-2 h-4 w-4 ${status.isFetching ? "animate-spin" : ""}`} />
           Actualiser
         </Button>
@@ -193,15 +208,42 @@ function GatewayPage() {
         <h2 className="font-display text-lg font-semibold">Qualité du dernier appel</h2>
         {hasMetrics ? (
           <dl className="mt-3 grid gap-4 sm:grid-cols-3">
-            <div><dt className="text-sm text-muted-foreground">Premier audio transmis</dt><dd>{formatLatency(metrics?.["first_audio_sent_ms"])}</dd></div>
-            <div><dt className="text-sm text-muted-foreground">Réponse moyenne Deepgram</dt><dd>{formatLatency(metrics?.["response_avg_ms"])}</dd></div>
-            <div><dt className="text-sm text-muted-foreground">Réponse lente (95e percentile)</dt><dd>{formatLatency(metrics?.["response_p95_ms"])}</dd></div>
-            <div><dt className="text-sm text-muted-foreground">Interruptions détectées</dt><dd>{metrics?.["interruptions"] ?? "Non mesuré"}</dd></div>
-            <div><dt className="text-sm text-muted-foreground">File audio maximale</dt><dd>{formatLatency(metrics?.["audio_queue_max_ms"])}</dd></div>
-            <div><dt className="text-sm text-muted-foreground">Motif de fin</dt><dd>{String(metrics?.["end_reason"] ?? "Non mesuré")}</dd></div>
+            <div>
+              <dt className="text-sm text-muted-foreground">Premier audio transmis</dt>
+              <dd>{formatLatency(metrics?.["first_audio_sent_ms"])}</dd>
+            </div>
+            <div>
+              <dt className="text-sm text-muted-foreground">Réponse moyenne Deepgram</dt>
+              <dd>{formatLatency(metrics?.["response_avg_ms"])}</dd>
+            </div>
+            <div>
+              <dt className="text-sm text-muted-foreground">Réponse lente (95e percentile)</dt>
+              <dd>{formatLatency(metrics?.["response_p95_ms"])}</dd>
+            </div>
+            <div>
+              <dt className="text-sm text-muted-foreground">Interruptions détectées</dt>
+              <dd>{metrics?.["interruptions"] ?? "Non mesuré"}</dd>
+            </div>
+            <div>
+              <dt className="text-sm text-muted-foreground">File audio maximale</dt>
+              <dd>{formatLatency(metrics?.["audio_queue_max_ms"])}</dd>
+            </div>
+            <div>
+              <dt className="text-sm text-muted-foreground">Motif de fin</dt>
+              <dd>{String(metrics?.["end_reason"] ?? "Non mesuré")}</dd>
+            </div>
           </dl>
-        ) : <p className="mt-2 text-sm">Aucune mesure disponible pour cet appel. Faites un rappel après déploiement de la passerelle mise à jour.</p>}
-        <p className="mt-3 text-xs text-muted-foreground">Le premier audio est mesuré depuis la prise en charge par Asterisk, hors sonnerie. Sa transmission ne garantit pas qu'il était audible sur le téléphone. Les réglages d'accueil et de voix enregistrés sont récupérés à chaque nouvel appel.</p>
+        ) : (
+          <p className="mt-2 text-sm">
+            Aucune mesure disponible pour cet appel. Faites un rappel après déploiement de la
+            passerelle mise à jour.
+          </p>
+        )}
+        <p className="mt-3 text-xs text-muted-foreground">
+          Le premier audio est mesuré depuis la prise en charge par Asterisk, hors sonnerie. Sa
+          transmission ne garantit pas qu'il était audible sur le téléphone. Les réglages d'accueil
+          et de voix enregistrés sont récupérés à chaque nouvel appel.
+        </p>
       </section>
 
       <div className="grid gap-4 sm:grid-cols-3">
@@ -280,8 +322,8 @@ function GatewayPage() {
           </div>
         ) : (
           <p className="mt-3 text-sm text-muted-foreground">
-            Aucun appel enregistré pour le moment. Les appels apparaîtront ici dès que la passerelle traitera un
-            appel entrant.
+            Aucun appel enregistré pour le moment. Les appels apparaîtront ici dès que la passerelle
+            traitera un appel entrant.
           </p>
         )}
       </div>
@@ -310,8 +352,8 @@ function GatewayPage() {
           Branchement de la passerelle : webhook événements{" "}
           <code className="break-all">/api/public/voice-events</code>, identification{" "}
           <code className="break-all">/api/public/telephony/lookup</code>, configuration{" "}
-          <code className="break-all">/api/telephony/config/{"{businessId}"}</code> — toutes protégées par le
-          secret partagé VOICE_GATEWAY_SECRET.
+          <code className="break-all">/api/telephony/config/{"{businessId}"}</code> — toutes
+          protégées par le secret partagé VOICE_GATEWAY_SECRET.
         </p>
       </div>
 
@@ -321,8 +363,9 @@ function GatewayPage() {
           <PhoneOutgoing className="h-5 w-5" /> Être rappelé par l'agent
         </h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Saisissez votre numéro : la passerelle appelle votre téléphone via la ligne OVH, puis l'agent IA vous
-          accueille comme un appelant classique. Pratique pour tester sans composer vous-même.
+          Saisissez votre numéro : la passerelle appelle votre téléphone via la ligne OVH, puis
+          l'agent IA vous accueille comme un appelant classique. Pratique pour tester sans composer
+          vous-même.
         </p>
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <Input
@@ -333,12 +376,13 @@ function GatewayPage() {
             className="w-56"
           />
           <Button onClick={() => void onTestCall()} disabled={calling || phone.trim().length < 6}>
-            <PhoneOutgoing className="mr-2 h-4 w-4" /> {calling ? "Appel en cours…" : "M'appeler maintenant"}
+            <PhoneOutgoing className="mr-2 h-4 w-4" />{" "}
+            {calling ? "Appel en cours…" : "M'appeler maintenant"}
           </Button>
         </div>
         <p className="mt-3 text-xs text-muted-foreground">
-          Nécessite la passerelle en ligne (signal récent ci-dessus) et la ligne OVH enregistrée. L'appel sortant
-          est facturé par votre opérateur SIP selon votre offre.
+          Nécessite la passerelle en ligne (signal récent ci-dessus) et la ligne OVH enregistrée.
+          L'appel sortant est facturé par votre opérateur SIP selon votre offre.
         </p>
       </div>
 
@@ -348,8 +392,8 @@ function GatewayPage() {
           <Mic className="h-5 w-5" /> Test vocal Deepgram
         </h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Parlez quelques secondes : votre voix est transcrite par Deepgram, puis une réponse parlée vous est
-          rejouée. Ce test fonctionne immédiatement, sans passerelle déployée.
+          Parlez quelques secondes : votre voix est transcrite par Deepgram, puis une réponse parlée
+          vous est rejouée. Ce test fonctionne immédiatement, sans passerelle déployée.
         </p>
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <Button onClick={() => void onVoiceTest()} disabled={testing}>
@@ -359,7 +403,8 @@ function GatewayPage() {
               </>
             ) : (
               <>
-                <Mic className="mr-2 h-4 w-4" /> {testing ? "Analyse en cours…" : "Parler à Deepgram"}
+                <Mic className="mr-2 h-4 w-4" />{" "}
+                {testing ? "Analyse en cours…" : "Parler à Deepgram"}
               </>
             )}
           </Button>

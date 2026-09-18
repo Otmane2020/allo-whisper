@@ -37,7 +37,10 @@ export const Route = createFileRoute("/api/telephony/config/$businessId")({
 
         const businessId = params.businessId;
         if (!/^[0-9a-fA-F-]{36}$/.test(businessId)) {
-          return Response.json({ ok: false, error: "Identifiant d'entreprise invalide." }, { status: 400 });
+          return Response.json(
+            { ok: false, error: "Identifiant d'entreprise invalide." },
+            { status: 400 },
+          );
         }
 
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -51,11 +54,17 @@ export const Route = createFileRoute("/api/telephony/config/$businessId")({
           return Response.json({ ok: false, error: "Lecture impossible." }, { status: 500 });
         }
         if (!data) {
-          return Response.json({ ok: false, error: "Aucune configuration pour cette entreprise." }, { status: 404 });
+          return Response.json(
+            { ok: false, error: "Aucune configuration pour cette entreprise." },
+            { status: 404 },
+          );
         }
 
-        const { data: profile } = await supabaseAdmin.from("profiles")
-          .select("company_name").eq("id", businessId).maybeSingle();
+        const { data: profile } = await supabaseAdmin
+          .from("profiles")
+          .select("company_name")
+          .eq("id", businessId)
+          .maybeSingle();
         let holdMusicUrl: string | null = null;
         if (data.hold_music_type === "custom" && data.hold_music_path) {
           const { data: signed, error: signError } = await supabaseAdmin.storage

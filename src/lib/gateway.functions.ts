@@ -34,7 +34,11 @@ export const getGatewayStatus = createServerFn({ method: "POST" })
         .order("started_at", { ascending: false })
         .limit(1)
         .maybeSingle(),
-      supabase.from("telephony_configs").select("ovh_number").eq("business_id", userId).maybeSingle(),
+      supabase
+        .from("telephony_configs")
+        .select("ovh_number")
+        .eq("business_id", userId)
+        .maybeSingle(),
     ]);
 
     if (statusResult.error || callResult.error || configResult.error) {
@@ -158,7 +162,8 @@ export const requestTestCall = createServerFn({ method: "POST" })
       if (!response.ok) {
         return {
           ok: false as const,
-          message: payload.message ?? "La passerelle a refusé l'appel. Vérifiez son état ci-dessus.",
+          message:
+            payload.message ?? "La passerelle a refusé l'appel. Vérifiez son état ci-dessus.",
         };
       }
       return {
@@ -192,7 +197,12 @@ export const testDeepgramVoice = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const apiKey = process.env["DEEPGRAM_API_KEY"];
     if (!apiKey) {
-      return { ok: false as const, transcript: "", audio: "", message: "La clé Deepgram n'est pas configurée." };
+      return {
+        ok: false as const,
+        transcript: "",
+        audio: "",
+        message: "La clé Deepgram n'est pas configurée.",
+      };
     }
 
     let transcript = "";
@@ -207,15 +217,28 @@ export const testDeepgramVoice = createServerFn({ method: "POST" })
       );
       if (!sttResponse.ok) {
         console.error("[gateway-test] transcription refusée", sttResponse.status);
-        return { ok: false as const, transcript: "", audio: "", message: "Deepgram n'a pas pu transcrire l'audio." };
+        return {
+          ok: false as const,
+          transcript: "",
+          audio: "",
+          message: "Deepgram n'a pas pu transcrire l'audio.",
+        };
       }
       const sttJson = (await sttResponse.json()) as {
         results?: { channels?: { alternatives?: { transcript?: string }[] }[] };
       };
       transcript = sttJson.results?.channels?.[0]?.alternatives?.[0]?.transcript?.trim() ?? "";
     } catch (error) {
-      console.error("[gateway-test] transcription impossible", error instanceof Error ? error.message : error);
-      return { ok: false as const, transcript: "", audio: "", message: "Deepgram est injoignable. Réessayez." };
+      console.error(
+        "[gateway-test] transcription impossible",
+        error instanceof Error ? error.message : error,
+      );
+      return {
+        ok: false as const,
+        transcript: "",
+        audio: "",
+        message: "Deepgram est injoignable. Réessayez.",
+      };
     }
 
     const replyText = transcript
@@ -223,11 +246,14 @@ export const testDeepgramVoice = createServerFn({ method: "POST" })
       : "La connexion Deepgram fonctionne, mais je n'ai rien entendu. Parlez plus près du micro.";
 
     try {
-      const ttsResponse = await fetch("https://api.deepgram.com/v1/speak?model=aura-2-agathe-fr&encoding=mp3", {
-        method: "POST",
-        headers: { Authorization: `Token ${apiKey}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ text: replyText }),
-      });
+      const ttsResponse = await fetch(
+        "https://api.deepgram.com/v1/speak?model=aura-2-agathe-fr&encoding=mp3",
+        {
+          method: "POST",
+          headers: { Authorization: `Token ${apiKey}`, "Content-Type": "application/json" },
+          body: JSON.stringify({ text: replyText }),
+        },
+      );
       if (!ttsResponse.ok) {
         console.error("[gateway-test] synthèse refusée", ttsResponse.status);
         return {
@@ -245,7 +271,15 @@ export const testDeepgramVoice = createServerFn({ method: "POST" })
         message: "",
       };
     } catch (error) {
-      console.error("[gateway-test] synthèse impossible", error instanceof Error ? error.message : error);
-      return { ok: true as const, transcript, audio: "", message: "Transcription réussie, synthèse vocale indisponible." };
+      console.error(
+        "[gateway-test] synthèse impossible",
+        error instanceof Error ? error.message : error,
+      );
+      return {
+        ok: true as const,
+        transcript,
+        audio: "",
+        message: "Transcription réussie, synthèse vocale indisponible.",
+      };
     }
   });
