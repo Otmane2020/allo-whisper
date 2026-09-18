@@ -23,13 +23,20 @@ export const listLiveCalls = createServerFn({ method: "POST" })
   .handler(async ({ context }) => {
     const { data: rows, error } = await context.supabase
       .from("calls")
-      .select("call_sid, from_number, to_number, direction, status, summary, started_at, duration_seconds")
+      .select(
+        "call_sid, from_number, to_number, direction, status, summary, started_at, duration_seconds",
+      )
+      .eq("business_id", context.userId)
       .order("started_at", { ascending: false })
       .limit(25);
 
     if (error) {
       console.error("[calls] lecture des appels impossible", error.message);
-      return { ok: false as const, calls: [] as LiveCall[], message: "Lecture des appels impossible." };
+      return {
+        ok: false as const,
+        calls: [] as LiveCall[],
+        message: "Lecture des appels impossible.",
+      };
     }
 
     const sids = (rows ?? []).map((row) => row.call_sid);

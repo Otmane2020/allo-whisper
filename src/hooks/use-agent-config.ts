@@ -1,64 +1,49 @@
 import { useCallback, useEffect, useState } from "react";
-
-import { type AgentConfig, createDefaultAgentConfig } from "@/lib/demo-data";
-
-const STORAGE_KEY = "alloclient.agent-config.v1";
-
-let current: AgentConfig = createDefaultAgentConfig();
-let hydrated = false;
-const listeners = new Set<(config: AgentConfig) => void>();
-
-function hydrate() {
-  if (hydrated || typeof window === "undefined") return;
-  hydrated = true;
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (raw) current = { ...createDefaultAgentConfig(), ...(JSON.parse(raw) as Partial<AgentConfig>) };
-  } catch {
-    /* configuration illisible : on garde les valeurs par défaut */
-  }
-}
-
-function emit() {
-  listeners.forEach((listener) => listener(current));
-}
-
+import { useServerFn } from "@tanstack/react-start";
+import { toast } from "sonner";
+import { type AgentConfig } from "@/lib/demo-data";
+import { emptyAgentConfig, getAgentSettings, saveAgentSettings } from "@/lib/agent.functions";
 export function useAgentConfig() {
-  const [config, setConfig] = useState<AgentConfig>(current);
-
+  const load = useServerFn(getAgentSettings);
+  const persist = useServerFn(saveAgentSettings);
+  const [config, setConfig] = useState<AgentConfig>(emptyAgentConfig);
+  const [loaded, setLoaded] = useState(false);
+  const [saving, setSaving] = useState(false);
   useEffect(() => {
-    hydrate();
-    setConfig(current);
-    listeners.add(setConfig);
+    let live = true;
+    void load({ data: undefined })
+      .then((value) => {
+        if (live) {
+          setConfig(value);
+          setLoaded(true);
+        }
+      })
+      .catch(() => {
+        if (live)
+          toast.error("Impossible de charger l'agent. Aucun réglage local n'a été importé.");
+      });
     return () => {
-      listeners.delete(setConfig);
+      live = false;
     };
-  }, []);
-
+  }, [load]);
   const update = useCallback(<K extends keyof AgentConfig>(key: K, value: AgentConfig[K]) => {
-    current = { ...current, [key]: value };
-    emit();
+    setConfig((current) => ({ ...current, [key]: value }));
   }, []);
-
-  const replace = useCallback((next: AgentConfig) => {
-    current = next;
-    if (typeof window !== "undefined") {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(current));
-    }
-    emit();
-  }, []);
-
-  const save = useCallback(() => {
-    if (typeof window !== "undefined") {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(current));
-    }
-  }, []);
-
-  const reset = useCallback(() => {
-    current = createDefaultAgentConfig();
-    if (typeof window !== "undefined") window.localStorage.removeItem(STORAGE_KEY);
-    emit();
-  }, []);
-
-  return { config, update, replace, save, reset };
+  const write = useCallback(
+    async (next: AgentConfig) => {
+      if (!loaded) throw new Error("Attendez le chargement des réglages.");
+      setSaving(true);
+      try {
+        const result = await persist({ data: next });
+        setConfig(result);
+      } finally {
+        setSaving(false);
+      }
+    },
+    [loaded, persist],
+  );
+  const save = useCallback(() => write(config), [config, write]);
+  const reset = useCallback(() => write(emptyAgentConfig()), [write]);
+  const replace = useCallback((next: AgentConfig) => write(next), [write]);
+  return { config, update, replace, save, reset, loaded, saving };
 }

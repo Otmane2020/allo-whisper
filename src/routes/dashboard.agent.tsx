@@ -38,10 +38,14 @@ export const Route = createFileRoute("/dashboard/agent")({
       { title: "Configuration de l'agent — Espace client AlloClient" },
       {
         name: "description",
-        content: "Réglez l'accueil, les horaires, la base de connaissances, les transferts et la voix de votre agent.",
+        content:
+          "Réglez l'accueil, les horaires, la base de connaissances, les transferts et la voix de votre agent.",
       },
       { property: "og:title", content: "Configuration de l'agent — Espace client AlloClient" },
-      { property: "og:description", content: "Horaires, FAQ, numéros de transfert et paramètres de voix." },
+      {
+        property: "og:description",
+        content: "Horaires, FAQ, numéros de transfert et paramètres de voix.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -50,7 +54,7 @@ export const Route = createFileRoute("/dashboard/agent")({
 });
 
 function AgentPage() {
-  const { config, update, save, reset } = useAgentConfig();
+  const { config, update, save, reset, loaded, saving } = useAgentConfig();
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6">
@@ -65,19 +69,25 @@ function AgentPage() {
           <Button
             variant="outline"
             size="sm"
-            onClick={() => {
-              reset();
-              toast.success("Réglages réinitialisés.");
-            }}
+            disabled={!loaded || saving}
+            onClick={() =>
+              void reset()
+                .then(() => toast.success("Réglages réinitialisés."))
+                .catch((error) => toast.error(String(error.message)))
+            }
           >
             <RotateCcw className="mr-2 h-4 w-4" /> Réinitialiser
           </Button>
           <Button
             size="sm"
-            onClick={() => {
-              save();
-              toast.success("Configuration enregistrée. Le mode test l'utilise immédiatement.");
-            }}
+            disabled={!loaded || saving}
+            onClick={() =>
+              void save()
+                .then(() =>
+                  toast.success("Agent enregistré sur le serveur. Appliqué au prochain appel."),
+                )
+                .catch((error) => toast.error(String(error.message)))
+            }
           >
             <Save className="mr-2 h-4 w-4" /> Enregistrer
           </Button>
@@ -131,7 +141,8 @@ function AgentPage() {
                 </SelectContent>
               </Select>
               <p className="mt-1.5 text-xs text-muted-foreground">
-                Le modèle pré-remplit le vocabulaire, les questions fréquentes et les règles de transfert du métier.
+                Le modèle pré-remplit le vocabulaire, les questions fréquentes et les règles de
+                transfert du métier.
               </p>
             </Field>
             <Field label="Phrase d'accueil" id="greeting" className="mt-4">
@@ -142,7 +153,11 @@ function AgentPage() {
                 onChange={(e) => update("greeting", e.target.value)}
               />
             </Field>
-            <Field label="Conditions de retour annoncées au client" id="returnPolicy" className="mt-4">
+            <Field
+              label="Conditions de retour annoncées au client"
+              id="returnPolicy"
+              className="mt-4"
+            >
               <Textarea
                 id="returnPolicy"
                 rows={3}
@@ -222,12 +237,14 @@ function AgentPage() {
             <div className="mt-5">
               <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-3">
                 <span className="text-sm font-medium">Débit de parole</span>
-                <span className="shrink-0 text-sm text-muted-foreground">{config.speed.toFixed(2)}×</span>
+                <span className="shrink-0 text-sm text-muted-foreground">
+                  {config.speed.toFixed(2)}×
+                </span>
               </div>
               <Slider
                 className="mt-3"
                 value={[config.speed]}
-                min={0.75}
+                min={1}
                 max={1.3}
                 step={0.05}
                 onValueChange={([v]) => update("speed", v ?? 1)}
@@ -236,6 +253,10 @@ function AgentPage() {
             </div>
 
             <div className="mt-5 space-y-3">
+              <p className="text-sm text-muted-foreground">
+                Les envois automatiques et dossiers SAV ci-dessous ne sont pas encore raccordés à un
+                service. Ils sont désactivés ; aucun envoi ni création n'est promis par l'agent.
+              </p>
               <ToggleRow
                 label="Récapitulatif par SMS"
                 description="Le client reçoit le statut de sa commande et la suite donnée juste après l'appel."
@@ -272,7 +293,10 @@ function AgentPage() {
             </p>
             <ul className="mt-4 divide-y">
               {config.hours.map((hour, index) => (
-                <li key={hour.day} className="grid gap-3 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+                <li
+                  key={hour.day}
+                  className="grid gap-3 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"
+                >
                   <div className="flex items-center gap-3">
                     <Switch
                       checked={hour.open}
@@ -296,7 +320,9 @@ function AgentPage() {
                       onChange={(e) =>
                         update(
                           "hours",
-                          config.hours.map((h, i) => (i === index ? { ...h, from: e.target.value } : h)),
+                          config.hours.map((h, i) =>
+                            i === index ? { ...h, from: e.target.value } : h,
+                          ),
                         )
                       }
                     />
@@ -310,7 +336,9 @@ function AgentPage() {
                       onChange={(e) =>
                         update(
                           "hours",
-                          config.hours.map((h, i) => (i === index ? { ...h, to: e.target.value } : h)),
+                          config.hours.map((h, i) =>
+                            i === index ? { ...h, to: e.target.value } : h,
+                          ),
                         )
                       }
                     />
@@ -323,7 +351,8 @@ function AgentPage() {
           <div className="mt-5 rounded-2xl border bg-card p-5 shadow-sm">
             <h2 className="font-display text-lg font-semibold">Comportement hors horaires</h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              Choisissez ce que fait l'agent lorsqu'un client appelle en dehors des plages ci-dessus.
+              Choisissez ce que fait l'agent lorsqu'un client appelle en dehors des plages
+              ci-dessus.
             </p>
             <div className="mt-4 grid gap-3 sm:grid-cols-3">
               {afterHoursModes.map((mode) => {
@@ -370,9 +399,12 @@ function AgentPage() {
           <div className="rounded-2xl border bg-card p-5 shadow-sm">
             <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
               <div className="min-w-0">
-                <h2 className="truncate font-display text-lg font-semibold">Intentions reconnues</h2>
+                <h2 className="truncate font-display text-lg font-semibold">
+                  Intentions reconnues
+                </h2>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  Chaque intention se déclenche sur des mots-clés et définit la réponse puis l'action de l'agent.
+                  Chaque intention se déclenche sur des mots-clés et définit la réponse puis
+                  l'action de l'agent.
                 </p>
               </div>
               <Button
@@ -410,7 +442,11 @@ function AgentPage() {
                     onClick={() =>
                       update("intents", [
                         ...config.intents,
-                        { ...template, id: `${template.id}-${Date.now()}`, keywords: [...template.keywords] },
+                        {
+                          ...template,
+                          id: `${template.id}-${Date.now()}`,
+                          keywords: [...template.keywords],
+                        },
                       ])
                     }
                   >
@@ -430,7 +466,9 @@ function AgentPage() {
                   const patch = (values: Partial<AgentIntent>) =>
                     update(
                       "intents",
-                      config.intents.map((item, i) => (i === index ? { ...item, ...values } : item)),
+                      config.intents.map((item, i) =>
+                        i === index ? { ...item, ...values } : item,
+                      ),
                     );
                   return (
                     <div key={intent.id} className="rounded-xl border p-4">
@@ -462,7 +500,11 @@ function AgentPage() {
                       <p className="mt-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
                         {intentKindLabels[intent.kind]}
                       </p>
-                      <Field label="Mots-clés de bascule (séparés par des virgules)" id={`kw-${intent.id}`} className="mt-3">
+                      <Field
+                        label="Mots-clés de bascule (séparés par des virgules)"
+                        id={`kw-${intent.id}`}
+                        className="mt-3"
+                      >
                         <Input
                           id={`kw-${intent.id}`}
                           value={intent.keywords.join(", ")}
@@ -510,7 +552,6 @@ function AgentPage() {
           </div>
         </TabsContent>
 
-
         <TabsContent value="faq" className="mt-5">
           <div className="rounded-2xl border bg-card p-5 shadow-sm">
             <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
@@ -522,7 +563,11 @@ function AgentPage() {
                 onClick={() =>
                   update("knowledge", [
                     ...config.knowledge,
-                    { id: `k-${Date.now()}`, question: "Nouvelle question", answer: "Réponse de l'agent…" },
+                    {
+                      id: `k-${Date.now()}`,
+                      question: "Nouvelle question",
+                      answer: "Réponse de l'agent…",
+                    },
                   ])
                 }
               >
@@ -544,7 +589,9 @@ function AgentPage() {
                         onChange={(e) =>
                           update(
                             "knowledge",
-                            config.knowledge.map((k, i) => (i === index ? { ...k, question: e.target.value } : k)),
+                            config.knowledge.map((k, i) =>
+                              i === index ? { ...k, question: e.target.value } : k,
+                            ),
                           )
                         }
                       />
@@ -570,7 +617,9 @@ function AgentPage() {
                       onChange={(e) =>
                         update(
                           "knowledge",
-                          config.knowledge.map((k, i) => (i === index ? { ...k, answer: e.target.value } : k)),
+                          config.knowledge.map((k, i) =>
+                            i === index ? { ...k, answer: e.target.value } : k,
+                          ),
                         )
                       }
                     />
@@ -592,7 +641,12 @@ function AgentPage() {
                 onClick={() =>
                   update("transfers", [
                     ...config.transfers,
-                    { id: `t-${Date.now()}`, label: "Nouveau service", number: "+33 ", condition: "Condition de transfert" },
+                    {
+                      id: `t-${Date.now()}`,
+                      label: "Nouveau service",
+                      number: "+33 ",
+                      condition: "Condition de transfert",
+                    },
                   ])
                 }
               >
@@ -614,7 +668,9 @@ function AgentPage() {
                         onChange={(e) =>
                           update(
                             "transfers",
-                            config.transfers.map((t, i) => (i === index ? { ...t, label: e.target.value } : t)),
+                            config.transfers.map((t, i) =>
+                              i === index ? { ...t, label: e.target.value } : t,
+                            ),
                           )
                         }
                       />
@@ -624,7 +680,9 @@ function AgentPage() {
                         onChange={(e) =>
                           update(
                             "transfers",
-                            config.transfers.map((t, i) => (i === index ? { ...t, number: e.target.value } : t)),
+                            config.transfers.map((t, i) =>
+                              i === index ? { ...t, number: e.target.value } : t,
+                            ),
                           )
                         }
                       />
@@ -649,7 +707,9 @@ function AgentPage() {
                       onChange={(e) =>
                         update(
                           "transfers",
-                          config.transfers.map((t, i) => (i === index ? { ...t, condition: e.target.value } : t)),
+                          config.transfers.map((t, i) =>
+                            i === index ? { ...t, condition: e.target.value } : t,
+                          ),
                         )
                       }
                     />
@@ -702,7 +762,13 @@ function ToggleRow({
         <p className="text-sm font-medium">{label}</p>
         <p className="mt-0.5 text-xs text-muted-foreground">{description}</p>
       </div>
-      <Switch checked={checked} onCheckedChange={onChange} aria-label={label} className="shrink-0" />
+      <Switch
+        disabled
+        checked={checked}
+        onCheckedChange={onChange}
+        aria-label={label}
+        className="shrink-0"
+      />
     </div>
   );
 }

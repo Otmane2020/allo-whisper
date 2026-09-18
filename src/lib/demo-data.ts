@@ -8,29 +8,12 @@
 
 export type CallStatus = "resolu" | "transfere" | "ticket" | "rappel";
 
-export type CallReason =
-  | "suivi"
-  | "rdv"
-  | "avarie"
-  | "retour"
-  | "reclamation"
-  | "produit";
+export type CallReason = "suivi" | "rdv" | "avarie" | "retour" | "reclamation" | "produit";
 
-export type Carrier =
-  | "Colissimo"
-  | "Chronopost"
-  | "DPD"
-  | "GLS"
-  | "Livraison 2 personnes";
+export type Carrier = "Colissimo" | "Chronopost" | "DPD" | "GLS" | "Livraison 2 personnes";
 
 export type OrderStatus =
-  | "preparation"
-  | "expediee"
-  | "en_transit"
-  | "rdv_planifie"
-  | "livree"
-  | "retard"
-  | "litige";
+  "preparation" | "expediee" | "en_transit" | "rdv_planifie" | "livree" | "retard" | "litige";
 
 export interface TranscriptLine {
   at: string;
@@ -101,12 +84,7 @@ export interface CallRecord {
   transcript: TranscriptLine[];
 }
 
-export type DemoStepKind =
-  | "identification"
-  | "recherche"
-  | "transporteur"
-  | "action"
-  | "resume";
+export type DemoStepKind = "identification" | "recherche" | "transporteur" | "action" | "resume";
 
 export interface DemoStep {
   kind: DemoStepKind;
@@ -185,11 +163,7 @@ export interface FaqItem {
 }
 
 export type IntegrationCategory =
-  | "Boutique"
-  | "Transporteurs"
-  | "Messagerie"
-  | "Helpdesk"
-  | "Développeur";
+  "Boutique" | "Transporteurs" | "Messagerie" | "Helpdesk" | "Développeur";
 
 export interface Integration {
   id: string;
@@ -233,7 +207,7 @@ export interface AgentIntent {
   /** Action déclenchée après la réponse */
   action: string;
   /** Numéro cible pour les intentions de transfert */
-  transferNumber?: string;
+  transferNumber?: string | undefined;
 }
 
 export type AgentTone = "Chaleureux" | "Professionnel" | "Direct" | "Rassurant";
@@ -341,9 +315,21 @@ export const orders: Order[] = [
     appointmentSlot: "19 septembre, 9h–12h",
     events: [
       { at: "2026-09-03T08:20:00.000Z", label: "Commande préparée", location: "Entrepôt Mérignac" },
-      { at: "2026-09-10T07:05:00.000Z", label: "Prise en charge transporteur", location: "Mérignac" },
-      { at: "2026-09-14T16:40:00.000Z", label: "Retard signalé — tournée saturée", location: "Bordeaux Nord" },
-      { at: "2026-09-16T08:10:00.000Z", label: "Nouveau créneau proposé", location: "Bordeaux Nord" },
+      {
+        at: "2026-09-10T07:05:00.000Z",
+        label: "Prise en charge transporteur",
+        location: "Mérignac",
+      },
+      {
+        at: "2026-09-14T16:40:00.000Z",
+        label: "Retard signalé — tournée saturée",
+        location: "Bordeaux Nord",
+      },
+      {
+        at: "2026-09-16T08:10:00.000Z",
+        label: "Nouveau créneau proposé",
+        location: "Bordeaux Nord",
+      },
     ],
   },
   {
@@ -366,7 +352,11 @@ export const orders: Order[] = [
     events: [
       { at: "2026-09-09T06:50:00.000Z", label: "Expédiée", location: "Entrepôt Toulouse Sud" },
       { at: "2026-09-12T11:20:00.000Z", label: "Livrée au domicile", location: "Toulouse" },
-      { at: "2026-09-15T17:58:00.000Z", label: "Avarie déclarée par le client", location: "Toulouse" },
+      {
+        at: "2026-09-15T17:58:00.000Z",
+        label: "Avarie déclarée par le client",
+        location: "Toulouse",
+      },
     ],
   },
   {
@@ -390,9 +380,17 @@ export const orders: Order[] = [
     newDate: "2026-09-22",
     appointmentSlot: "22 septembre, 14h–17h",
     events: [
-      { at: "2026-09-10T09:30:00.000Z", label: "Préparation terminée", location: "Entrepôt Carquefou" },
+      {
+        at: "2026-09-10T09:30:00.000Z",
+        label: "Préparation terminée",
+        location: "Entrepôt Carquefou",
+      },
       { at: "2026-09-15T07:15:00.000Z", label: "Rendez-vous initial fixé", location: "Nantes" },
-      { at: "2026-09-16T10:05:00.000Z", label: "Rendez-vous déplacé par le client", location: "Nantes" },
+      {
+        at: "2026-09-16T10:05:00.000Z",
+        label: "Rendez-vous déplacé par le client",
+        location: "Nantes",
+      },
     ],
   },
   {
@@ -439,7 +437,11 @@ export const orders: Order[] = [
     appointmentSlot: null,
     events: [
       { at: "2026-09-13T06:40:00.000Z", label: "Colis pris en charge", location: "Lyon Corbas" },
-      { at: "2026-09-16T05:55:00.000Z", label: "En cours d'acheminement", location: "Agence Lyon Est" },
+      {
+        at: "2026-09-16T05:55:00.000Z",
+        label: "En cours d'acheminement",
+        location: "Agence Lyon Est",
+      },
     ],
   },
   {
@@ -481,7 +483,9 @@ export const orders: Order[] = [
     promisedDate: "2026-09-19",
     newDate: null,
     appointmentSlot: null,
-    events: [{ at: "2026-09-15T09:10:00.000Z", label: "Colis remis au transporteur", location: "Roubaix" }],
+    events: [
+      { at: "2026-09-15T09:10:00.000Z", label: "Colis remis au transporteur", location: "Roubaix" },
+    ],
   },
 ];
 
@@ -564,24 +568,70 @@ export const scenarios: DemoScenario[] = [
     orderId: "o-4812",
     callId: "c-1042",
     lines: [
-      { speaker: "agent", text: "Meubles Atelier, bonjour ! Je suis Léa. Vous appelez au sujet d'une commande ?", delayMs: 0 },
-      { speaker: "client", text: "Oui, mon canapé devait arriver lundi et je n'ai aucune nouvelle.", delayMs: 2600 },
-      { speaker: "agent", text: "Je regarde tout de suite. Je vous retrouve avec votre numéro : commande 4812 au nom de Camille Roussel, c'est bien cela ?", delayMs: 5200 },
+      {
+        speaker: "agent",
+        text: "Meubles Atelier, bonjour ! Je suis Léa. Vous appelez au sujet d'une commande ?",
+        delayMs: 0,
+      },
+      {
+        speaker: "client",
+        text: "Oui, mon canapé devait arriver lundi et je n'ai aucune nouvelle.",
+        delayMs: 2600,
+      },
+      {
+        speaker: "agent",
+        text: "Je regarde tout de suite. Je vous retrouve avec votre numéro : commande 4812 au nom de Camille Roussel, c'est bien cela ?",
+        delayMs: 5200,
+      },
       { speaker: "client", text: "C'est ça.", delayMs: 8200 },
-      { speaker: "agent", text: "Votre canapé d'angle Lisbonne est parti de Mérignac le 10. Le transporteur a signalé une tournée saturée lundi, la livraison a été reprogrammée.", delayMs: 10200 },
+      {
+        speaker: "agent",
+        text: "Votre canapé d'angle Lisbonne est parti de Mérignac le 10. Le transporteur a signalé une tournée saturée lundi, la livraison a été reprogrammée.",
+        delayMs: 10200,
+      },
       { speaker: "client", text: "Reprogrammée à quand ?", delayMs: 14200 },
-      { speaker: "agent", text: "Samedi 19 septembre entre 9h et midi. Je vous réserve ce créneau ?", delayMs: 16200 },
+      {
+        speaker: "agent",
+        text: "Samedi 19 septembre entre 9h et midi. Je vous réserve ce créneau ?",
+        delayMs: 16200,
+      },
       { speaker: "client", text: "Oui, parfait.", delayMs: 19600 },
-      { speaker: "agent", text: "C'est noté. Vous recevez le SMS de confirmation dans quelques secondes, et j'ouvre une demande pour votre geste commercial sur les frais de livraison.", delayMs: 21400 },
+      {
+        speaker: "agent",
+        text: "C'est noté. Vous recevez le SMS de confirmation dans quelques secondes, et j'ouvre une demande pour votre geste commercial sur les frais de livraison.",
+        delayMs: 21400,
+      },
     ],
     steps: [
-      { kind: "identification", label: "Client identifié", detail: "Numéro reconnu : Camille Roussel, Bordeaux." },
-      { kind: "recherche", label: "Commande retrouvée", detail: "Shopify #4812 · canapé d'angle Lisbonne · 1 349 €." },
-      { kind: "transporteur", label: "Transporteur interrogé", detail: "Livraison 2 personnes L2P-778124 · retard confirmé · nouveau créneau 19/09 9h–12h." },
-      { kind: "action", label: "Actions déclenchées", detail: "Créneau réservé, SMS envoyé, ticket SAV-3088 ouvert." },
-      { kind: "resume", label: "Résumé enregistré", detail: "Appel classé « Suivi de commande », résolu sans intervention humaine." },
+      {
+        kind: "identification",
+        label: "Client identifié",
+        detail: "Numéro reconnu : Camille Roussel, Bordeaux.",
+      },
+      {
+        kind: "recherche",
+        label: "Commande retrouvée",
+        detail: "Shopify #4812 · canapé d'angle Lisbonne · 1 349 €.",
+      },
+      {
+        kind: "transporteur",
+        label: "Transporteur interrogé",
+        detail:
+          "Livraison 2 personnes L2P-778124 · retard confirmé · nouveau créneau 19/09 9h–12h.",
+      },
+      {
+        kind: "action",
+        label: "Actions déclenchées",
+        detail: "Créneau réservé, SMS envoyé, ticket SAV-3088 ouvert.",
+      },
+      {
+        kind: "resume",
+        label: "Résumé enregistré",
+        detail: "Appel classé « Suivi de commande », résolu sans intervention humaine.",
+      },
     ],
-    result: "Créneau du 19 septembre réservé, SMS envoyé et ticket SAV-3088 ouvert pour le geste commercial.",
+    result:
+      "Créneau du 19 septembre réservé, SMS envoyé et ticket SAV-3088 ouvert pour le geste commercial.",
   },
   {
     id: "avarie",
@@ -590,22 +640,63 @@ export const scenarios: DemoScenario[] = [
     orderId: "o-4790",
     callId: "c-1039",
     lines: [
-      { speaker: "agent", text: "Meubles Atelier, bonjour ! Je suis Léa, que puis-je faire pour vous ?", delayMs: 0 },
-      { speaker: "client", text: "J'ai reçu mon lave-linge vendredi et le hublot est fissuré.", delayMs: 2500 },
-      { speaker: "agent", text: "Je suis désolée. Je retrouve votre commande 4790, livrée le 12 septembre à Toulouse. Je peux ouvrir un dossier tout de suite.", delayMs: 5400 },
+      {
+        speaker: "agent",
+        text: "Meubles Atelier, bonjour ! Je suis Léa, que puis-je faire pour vous ?",
+        delayMs: 0,
+      },
+      {
+        speaker: "client",
+        text: "J'ai reçu mon lave-linge vendredi et le hublot est fissuré.",
+        delayMs: 2500,
+      },
+      {
+        speaker: "agent",
+        text: "Je suis désolée. Je retrouve votre commande 4790, livrée le 12 septembre à Toulouse. Je peux ouvrir un dossier tout de suite.",
+        delayMs: 5400,
+      },
       { speaker: "client", text: "Oui, il me faut une solution rapide.", delayMs: 9400 },
-      { speaker: "agent", text: "L'appareil est sous garantie et l'avarie est déclarée dans les délais. Je vous propose un échange standard.", delayMs: 11400 },
+      {
+        speaker: "agent",
+        text: "L'appareil est sous garantie et l'avarie est déclarée dans les délais. Je vous propose un échange standard.",
+        delayMs: 11400,
+      },
       { speaker: "client", text: "D'accord pour l'échange.", delayMs: 15000 },
-      { speaker: "agent", text: "Dossier SAV-3092 créé, priorité haute. Je vous envoie par SMS le lien pour déposer deux photos du hublot. Nadia vous rappelle sous 24 heures.", delayMs: 17000 },
+      {
+        speaker: "agent",
+        text: "Dossier SAV-3092 créé, priorité haute. Je vous envoie par SMS le lien pour déposer deux photos du hublot. Nadia vous rappelle sous 24 heures.",
+        delayMs: 17000,
+      },
     ],
     steps: [
-      { kind: "identification", label: "Client identifié", detail: "Numéro reconnu : Yanis Delmas, Toulouse." },
-      { kind: "recherche", label: "Commande retrouvée", detail: "WooCommerce #4790 · lave-linge séchant 9 kg · livré le 12/09." },
-      { kind: "transporteur", label: "Livraison vérifiée", detail: "Livraison 2 personnes L2P-771902 · livrée · avarie déclarée dans les délais." },
-      { kind: "action", label: "Actions déclenchées", detail: "Ticket SAV-3092 (priorité haute), lien photos envoyé par SMS, rappel sous 24 h." },
-      { kind: "resume", label: "Résumé enregistré", detail: "Appel classé « Produit endommagé », dossier assigné à Nadia." },
+      {
+        kind: "identification",
+        label: "Client identifié",
+        detail: "Numéro reconnu : Yanis Delmas, Toulouse.",
+      },
+      {
+        kind: "recherche",
+        label: "Commande retrouvée",
+        detail: "WooCommerce #4790 · lave-linge séchant 9 kg · livré le 12/09.",
+      },
+      {
+        kind: "transporteur",
+        label: "Livraison vérifiée",
+        detail: "Livraison 2 personnes L2P-771902 · livrée · avarie déclarée dans les délais.",
+      },
+      {
+        kind: "action",
+        label: "Actions déclenchées",
+        detail: "Ticket SAV-3092 (priorité haute), lien photos envoyé par SMS, rappel sous 24 h.",
+      },
+      {
+        kind: "resume",
+        label: "Résumé enregistré",
+        detail: "Appel classé « Produit endommagé », dossier assigné à Nadia.",
+      },
     ],
-    result: "Dossier SAV-3092 ouvert en priorité haute avec demande de photos et rappel sous 24 heures.",
+    result:
+      "Dossier SAV-3092 ouvert en priorité haute avec demande de photos et rappel sous 24 heures.",
   },
   {
     id: "rdv",
@@ -615,19 +706,59 @@ export const scenarios: DemoScenario[] = [
     callId: "c-1044",
     lines: [
       { speaker: "agent", text: "Meubles Atelier, bonjour ! Je suis Léa.", delayMs: 0 },
-      { speaker: "client", text: "Bonjour, je dois déplacer la livraison de mon matelas, je ne serai pas là vendredi.", delayMs: 2300 },
-      { speaker: "agent", text: "Bien sûr. Commande 4835, matelas et sommier, actuellement prévue le 18 septembre. Je regarde les créneaux disponibles.", delayMs: 5200 },
-      { speaker: "client", text: "Plutôt en début de semaine suivante si possible.", delayMs: 9400 },
-      { speaker: "agent", text: "Le transporteur propose lundi 21 après-midi ou mardi 22 de 14h à 17h.", delayMs: 11600 },
+      {
+        speaker: "client",
+        text: "Bonjour, je dois déplacer la livraison de mon matelas, je ne serai pas là vendredi.",
+        delayMs: 2300,
+      },
+      {
+        speaker: "agent",
+        text: "Bien sûr. Commande 4835, matelas et sommier, actuellement prévue le 18 septembre. Je regarde les créneaux disponibles.",
+        delayMs: 5200,
+      },
+      {
+        speaker: "client",
+        text: "Plutôt en début de semaine suivante si possible.",
+        delayMs: 9400,
+      },
+      {
+        speaker: "agent",
+        text: "Le transporteur propose lundi 21 après-midi ou mardi 22 de 14h à 17h.",
+        delayMs: 11600,
+      },
       { speaker: "client", text: "Mardi 22, c'est parfait.", delayMs: 15200 },
-      { speaker: "agent", text: "Créneau du 22 septembre de 14h à 17h confirmé. Vous recevez le SMS récapitulatif, et le transporteur vous préviendra la veille.", delayMs: 17200 },
+      {
+        speaker: "agent",
+        text: "Créneau du 22 septembre de 14h à 17h confirmé. Vous recevez le SMS récapitulatif, et le transporteur vous préviendra la veille.",
+        delayMs: 17200,
+      },
     ],
     steps: [
-      { kind: "identification", label: "Client identifié", detail: "Numéro reconnu : Sofia Brunet, Nantes." },
-      { kind: "recherche", label: "Commande retrouvée", detail: "Shopify #4835 · matelas 160×200 et sommier · 989 €." },
-      { kind: "transporteur", label: "Créneaux interrogés", detail: "Livraison 2 personnes L2P-780455 · deux créneaux disponibles proposés." },
-      { kind: "action", label: "Actions déclenchées", detail: "Rendez-vous déplacé au 22/09 14h–17h, SMS envoyé, ticket SAV-3068 clôturé." },
-      { kind: "resume", label: "Résumé enregistré", detail: "Appel classé « Rendez-vous de livraison », résolu sans intervention humaine." },
+      {
+        kind: "identification",
+        label: "Client identifié",
+        detail: "Numéro reconnu : Sofia Brunet, Nantes.",
+      },
+      {
+        kind: "recherche",
+        label: "Commande retrouvée",
+        detail: "Shopify #4835 · matelas 160×200 et sommier · 989 €.",
+      },
+      {
+        kind: "transporteur",
+        label: "Créneaux interrogés",
+        detail: "Livraison 2 personnes L2P-780455 · deux créneaux disponibles proposés.",
+      },
+      {
+        kind: "action",
+        label: "Actions déclenchées",
+        detail: "Rendez-vous déplacé au 22/09 14h–17h, SMS envoyé, ticket SAV-3068 clôturé.",
+      },
+      {
+        kind: "resume",
+        label: "Résumé enregistré",
+        detail: "Appel classé « Rendez-vous de livraison », résolu sans intervention humaine.",
+      },
     ],
     result: "Livraison replanifiée au 22 septembre de 14h à 17h, confirmation envoyée par SMS.",
   },
@@ -639,21 +770,62 @@ export const scenarios: DemoScenario[] = [
     callId: "c-1036",
     lines: [
       { speaker: "agent", text: "Meubles Atelier, bonjour ! Je suis Léa.", delayMs: 0 },
-      { speaker: "client", text: "Mon réfrigérateur est rayé sur la porte, je veux être remboursé, pas un échange.", delayMs: 2400 },
-      { speaker: "agent", text: "Je comprends. Commande 4802, réfrigérateur américain livré le 11 septembre à Rennes.", delayMs: 5800 },
-      { speaker: "client", text: "Exactement, et je ne veux pas attendre trois semaines.", delayMs: 9600 },
-      { speaker: "agent", text: "Une demande de remboursement sur un appareil livré demande l'accord d'un conseiller. Je vous passe Julien, du service réclamations, immédiatement.", delayMs: 11800 },
+      {
+        speaker: "client",
+        text: "Mon réfrigérateur est rayé sur la porte, je veux être remboursé, pas un échange.",
+        delayMs: 2400,
+      },
+      {
+        speaker: "agent",
+        text: "Je comprends. Commande 4802, réfrigérateur américain livré le 11 septembre à Rennes.",
+        delayMs: 5800,
+      },
+      {
+        speaker: "client",
+        text: "Exactement, et je ne veux pas attendre trois semaines.",
+        delayMs: 9600,
+      },
+      {
+        speaker: "agent",
+        text: "Une demande de remboursement sur un appareil livré demande l'accord d'un conseiller. Je vous passe Julien, du service réclamations, immédiatement.",
+        delayMs: 11800,
+      },
       { speaker: "client", text: "Très bien.", delayMs: 16200 },
-      { speaker: "agent", text: "Je lui transmets votre commande, l'historique de livraison et votre demande. Ne quittez pas.", delayMs: 17800 },
+      {
+        speaker: "agent",
+        text: "Je lui transmets votre commande, l'historique de livraison et votre demande. Ne quittez pas.",
+        delayMs: 17800,
+      },
     ],
     steps: [
-      { kind: "identification", label: "Client identifié", detail: "Numéro reconnu : Inès Lemoine, Rennes." },
-      { kind: "recherche", label: "Commande retrouvée", detail: "WooCommerce #4802 · réfrigérateur américain · 1 580 €." },
-      { kind: "transporteur", label: "Livraison vérifiée", detail: "Livraison 2 personnes L2P-774318 · livrée et installée le 11/09." },
-      { kind: "action", label: "Transfert humain", detail: "Règle « demande de remboursement » : transfert à Julien avec le contexte complet." },
-      { kind: "resume", label: "Résumé enregistré", detail: "Appel classé « Réclamation », ticket SAV-3081 suivi par un conseiller." },
+      {
+        kind: "identification",
+        label: "Client identifié",
+        detail: "Numéro reconnu : Inès Lemoine, Rennes.",
+      },
+      {
+        kind: "recherche",
+        label: "Commande retrouvée",
+        detail: "WooCommerce #4802 · réfrigérateur américain · 1 580 €.",
+      },
+      {
+        kind: "transporteur",
+        label: "Livraison vérifiée",
+        detail: "Livraison 2 personnes L2P-774318 · livrée et installée le 11/09.",
+      },
+      {
+        kind: "action",
+        label: "Transfert humain",
+        detail: "Règle « demande de remboursement » : transfert à Julien avec le contexte complet.",
+      },
+      {
+        kind: "resume",
+        label: "Résumé enregistré",
+        detail: "Appel classé « Réclamation », ticket SAV-3081 suivi par un conseiller.",
+      },
     ],
-    result: "Réclamation transférée à un conseiller avec l'historique complet, ticket SAV-3081 en cours.",
+    result:
+      "Réclamation transférée à un conseiller avec l'historique complet, ticket SAV-3081 en cours.",
   },
 ];
 
@@ -705,10 +877,16 @@ export const audioSamples: AudioSample[] = [
 ];
 
 export const voices: VoiceOption[] = [
-  { id: "lea", label: "Léa — chaleureuse", description: "Voix féminine posée, idéale pour les appels de suivi et les retards." },
-  { id: "marc", label: "Marc — rassurante", description: "Voix masculine grave, adaptée aux avaries et aux dossiers sensibles." },
-  { id: "iris", label: "Iris — dynamique", description: "Voix féminine énergique, pour les prises de rendez-vous rapides." },
-  { id: "noah", label: "Noah — bilingue", description: "Français et anglais, pour les boutiques qui livrent à l'étranger." },
+  {
+    id: "lea",
+    label: "Agathe — français",
+    description: "Voix féminine française Deepgram Aura-2.",
+  },
+  {
+    id: "marc",
+    label: "Hector — français",
+    description: "Voix masculine française Deepgram Aura-2.",
+  },
 ];
 
 /* ------------------------------------------------------------------ */
@@ -719,43 +897,50 @@ export const capabilities: Capability[] = [
   {
     id: "cap-1",
     title: "Retrouve la commande pendant l'appel",
-    description: "Reconnaissance du numéro ou saisie de la référence, puis lecture de la fiche Shopify ou WooCommerce en direct.",
+    description:
+      "Reconnaissance du numéro ou saisie de la référence, puis lecture de la fiche Shopify ou WooCommerce en direct.",
     icon: "search",
   },
   {
     id: "cap-2",
     title: "Vérifie le transporteur",
-    description: "Statut de suivi, dernier événement, cause du retard et nouvelle date annoncée au client avec ses mots.",
+    description:
+      "Statut de suivi, dernier événement, cause du retard et nouvelle date annoncée au client avec ses mots.",
     icon: "truck",
   },
   {
     id: "cap-3",
     title: "Explique les conditions de retour",
-    description: "Délais, produits concernés, frais éventuels et envoi de l'étiquette de retour si le dossier est éligible.",
+    description:
+      "Délais, produits concernés, frais éventuels et envoi de l'étiquette de retour si le dossier est éligible.",
     icon: "undo",
   },
   {
     id: "cap-4",
     title: "Ouvre un dossier SAV",
-    description: "Création d'un ticket avec motif, priorité, pièces demandées et responsable assigné dans votre équipe.",
+    description:
+      "Création d'un ticket avec motif, priorité, pièces demandées et responsable assigné dans votre équipe.",
     icon: "ticket",
   },
   {
     id: "cap-5",
     title: "Prend ou modifie un rendez-vous",
-    description: "Créneaux de livraison proposés, réservés et confirmés au client sans repasser par un conseiller.",
+    description:
+      "Créneaux de livraison proposés, réservés et confirmés au client sans repasser par un conseiller.",
     icon: "calendar",
   },
   {
     id: "cap-6",
     title: "Transfère les cas sensibles",
-    description: "Remboursement, client mécontent, litige : l'appel part vers la bonne personne avec le contexte déjà résumé.",
+    description:
+      "Remboursement, client mécontent, litige : l'appel part vers la bonne personne avec le contexte déjà résumé.",
     icon: "headset",
   },
   {
     id: "cap-7",
     title: "Envoie le récapitulatif",
-    description: "SMS, e-mail ou WhatsApp juste après l'appel, avec la date, le numéro de suivi et le numéro de dossier.",
+    description:
+      "SMS, e-mail ou WhatsApp juste après l'appel, avec la date, le numéro de suivi et le numéro de dossier.",
     icon: "message",
   },
 ];
@@ -765,13 +950,15 @@ export const sectors: Sector[] = [
     id: "meubles",
     name: "Meubles et produits encombrants",
     typicalCall: "« Où est mon canapé ? »",
-    detail: "Livraison à deux personnes, créneaux longs, appels concentrés autour de la date promise.",
+    detail:
+      "Livraison à deux personnes, créneaux longs, appels concentrés autour de la date promise.",
   },
   {
     id: "electromenager",
     name: "Électroménager",
     typicalCall: "« Mon appareil est arrivé abîmé »",
-    detail: "Avaries, mises en service, reprise de l'ancien appareil : des dossiers qui se traitent au téléphone.",
+    detail:
+      "Avaries, mises en service, reprise de l'ancien appareil : des dossiers qui se traitent au téléphone.",
   },
   {
     id: "literie",
@@ -789,25 +976,80 @@ export const sectors: Sector[] = [
     id: "rdv",
     name: "Commandes avec rendez-vous",
     typicalCall: "« Je veux décaler ma livraison »",
-    detail: "Toute boutique dont la livraison se planifie : cuisines, agencement, installation à domicile.",
+    detail:
+      "Toute boutique dont la livraison se planifie : cuisines, agencement, installation à domicile.",
   },
 ];
 
 export const advantages: Advantage[] = [
-  { id: "a1", title: "Installation en moins de 15 minutes", description: "Boutique connectée, numéro branché, modèle d'agent choisi : vous êtes en ligne le jour même." },
-  { id: "a2", title: "Modèles d'agents par métier", description: "Meubles, électroménager, literie, pièces auto : le script, les questions et les règles sont déjà écrits." },
-  { id: "a3", title: "Intégrations françaises", description: "Shopify, WooCommerce, Colissimo, Chronopost, DPD, GLS et transporteurs deux personnes." },
-  { id: "a4", title: "Un vrai tableau de bord métier", description: "Appels réellement résolus, commandes retrouvées, tickets ouverts, motifs récurrents." },
-  { id: "a5", title: "Tarification transparente", description: "Frais d'installation affichés, abonnement clair, minutes incluses et prix de la minute supplémentaire." },
-  { id: "a6", title: "Transfert humain fiable", description: "Règles d'escalade explicites : le conseiller reçoit l'appel avec la commande et le résumé." },
-  { id: "a7", title: "Accompagnement francophone", description: "Paramétrage, relecture des scripts et suivi des premières semaines par une équipe en France." },
-  { id: "a8", title: "RGPD et hébergement européen", description: "Enregistrements, transcriptions et données de commande conservés en Europe." },
+  {
+    id: "a1",
+    title: "Installation en moins de 15 minutes",
+    description:
+      "Boutique connectée, numéro branché, modèle d'agent choisi : vous êtes en ligne le jour même.",
+  },
+  {
+    id: "a2",
+    title: "Modèles d'agents par métier",
+    description:
+      "Meubles, électroménager, literie, pièces auto : le script, les questions et les règles sont déjà écrits.",
+  },
+  {
+    id: "a3",
+    title: "Intégrations françaises",
+    description:
+      "Shopify, WooCommerce, Colissimo, Chronopost, DPD, GLS et transporteurs deux personnes.",
+  },
+  {
+    id: "a4",
+    title: "Un vrai tableau de bord métier",
+    description:
+      "Appels réellement résolus, commandes retrouvées, tickets ouverts, motifs récurrents.",
+  },
+  {
+    id: "a5",
+    title: "Tarification transparente",
+    description:
+      "Frais d'installation affichés, abonnement clair, minutes incluses et prix de la minute supplémentaire.",
+  },
+  {
+    id: "a6",
+    title: "Transfert humain fiable",
+    description:
+      "Règles d'escalade explicites : le conseiller reçoit l'appel avec la commande et le résumé.",
+  },
+  {
+    id: "a7",
+    title: "Accompagnement francophone",
+    description:
+      "Paramétrage, relecture des scripts et suivi des premières semaines par une équipe en France.",
+  },
+  {
+    id: "a8",
+    title: "RGPD et hébergement européen",
+    description: "Enregistrements, transcriptions et données de commande conservés en Europe.",
+  },
 ];
 
 export const steps = [
-  { id: 1, title: "Connectez votre boutique", description: "Shopify ou WooCommerce en quelques clics : l'agent lit vos commandes, vos statuts et vos numéros de suivi." },
-  { id: 2, title: "Choisissez votre modèle métier", description: "Meubles, électroménager, literie, pièces auto. Vous ajustez la politique de retour et les règles de transfert." },
-  { id: 3, title: "Branchez votre numéro", description: "Redirection depuis votre standard actuel. L'agent répond, agit et vous envoie le résumé de chaque appel." },
+  {
+    id: 1,
+    title: "Connectez votre boutique",
+    description:
+      "Shopify ou WooCommerce en quelques clics : l'agent lit vos commandes, vos statuts et vos numéros de suivi.",
+  },
+  {
+    id: 2,
+    title: "Choisissez votre modèle métier",
+    description:
+      "Meubles, électroménager, literie, pièces auto. Vous ajustez la politique de retour et les règles de transfert.",
+  },
+  {
+    id: 3,
+    title: "Branchez votre numéro",
+    description:
+      "Redirection depuis votre standard actuel. L'agent répond, agit et vous envoie le résumé de chaque appel.",
+  },
 ] as const;
 
 export const plans: PricingPlan[] = [
@@ -946,8 +1188,7 @@ export const defaultAgentConfig: AgentConfig = {
   agentName: "Léa",
   companyName: "Meubles Atelier",
   template: "Meubles et produits encombrants",
-  greeting:
-    "Meubles Atelier, bonjour ! Je suis Léa. Vous appelez au sujet d'une commande ?",
+  greeting: "Meubles Atelier, bonjour ! Je suis Léa. Vous appelez au sujet d'une commande ?",
   returnPolicy:
     "Retour accepté sous 30 jours si le produit est dans son emballage d'origine. Les frais de retour sont offerts pour les produits endommagés, sinon 39 € pour les articles volumineux.",
   hours: [
@@ -963,28 +1204,47 @@ export const defaultAgentConfig: AgentConfig = {
     {
       id: "k1",
       question: "Quels sont les délais de livraison pour un meuble volumineux ?",
-      answer: "Entre 10 et 21 jours ouvrés selon la région, avec prise de rendez-vous par le transporteur.",
+      answer:
+        "Entre 10 et 21 jours ouvrés selon la région, avec prise de rendez-vous par le transporteur.",
     },
     {
       id: "k2",
       question: "La livraison comprend-elle la montée à l'étage ?",
-      answer: "Oui pour la livraison deux personnes, jusqu'au troisième étage sans ascenseur. Au-delà, un supplément de 25 € s'applique.",
+      answer:
+        "Oui pour la livraison deux personnes, jusqu'au troisième étage sans ascenseur. Au-delà, un supplément de 25 € s'applique.",
     },
     {
       id: "k3",
       question: "Que faire si le colis est endommagé à la réception ?",
-      answer: "Émettre des réserves sur le bon de livraison, photographier le produit, puis nous contacter sous 48 heures. Un dossier SAV est ouvert immédiatement.",
+      answer:
+        "Émettre des réserves sur le bon de livraison, photographier le produit, puis nous contacter sous 48 heures. Un dossier SAV est ouvert immédiatement.",
     },
     {
       id: "k4",
       question: "Reprenez-vous l'ancien appareil ou l'ancien meuble ?",
-      answer: "Oui, la reprise est gratuite si elle est demandée au moment de la prise de rendez-vous de livraison.",
+      answer:
+        "Oui, la reprise est gratuite si elle est demandée au moment de la prise de rendez-vous de livraison.",
     },
   ],
   transfers: [
-    { id: "t1", label: "Réclamations", number: "+33 5 56 12 34 56", condition: "Demande de remboursement ou client mécontent" },
-    { id: "t2", label: "SAV avaries", number: "+33 5 56 12 34 78", condition: "Produit endommagé de plus de 800 €" },
-    { id: "t3", label: "Grands comptes", number: "+33 6 12 34 56 78", condition: "Commande professionnelle supérieure à 3 000 €" },
+    {
+      id: "t1",
+      label: "Réclamations",
+      number: "+33 5 56 12 34 56",
+      condition: "Demande de remboursement ou client mécontent",
+    },
+    {
+      id: "t2",
+      label: "SAV avaries",
+      number: "+33 5 56 12 34 78",
+      condition: "Produit endommagé de plus de 800 €",
+    },
+    {
+      id: "t3",
+      label: "Grands comptes",
+      number: "+33 6 12 34 56 78",
+      condition: "Commande professionnelle supérieure à 3 000 €",
+    },
   ],
   intents: [],
   tone: "Chaleureux",
@@ -1039,7 +1299,14 @@ export const intentTemplates: AgentIntent[] = [
     kind: "urgence",
     name: "Transfert d'urgence",
     enabled: true,
-    keywords: ["urgent", "responsable", "réclamation", "avocat", "remboursement immédiat", "litige"],
+    keywords: [
+      "urgent",
+      "responsable",
+      "réclamation",
+      "avocat",
+      "remboursement immédiat",
+      "litige",
+    ],
     reply:
       "Je comprends l'urgence de votre situation. Je vous mets tout de suite en relation avec un conseiller.",
     action: "Transfert vers un conseiller humain",
@@ -1056,7 +1323,11 @@ export const intentKindLabels: Record<IntentKind, string> = {
 };
 
 export const agentTones: AgentTone[] = ["Chaleureux", "Professionnel", "Direct", "Rassurant"];
-export const agentPoliteness: AgentPoliteness[] = ["Tutoiement", "Vouvoiement", "Vouvoiement formel"];
+export const agentPoliteness: AgentPoliteness[] = [
+  "Tutoiement",
+  "Vouvoiement",
+  "Vouvoiement formel",
+];
 export const afterHoursModes: { value: AfterHoursMode; label: string; description: string }[] = [
   {
     value: "repondeur",
@@ -1084,19 +1355,97 @@ export const agentTemplates = [
 ] as const;
 
 export const integrations: Integration[] = [
-  { id: "shopify", name: "Shopify", category: "Boutique", description: "Lecture des commandes, statuts, clients et numéros de suivi.", connected: true },
-  { id: "woo", name: "WooCommerce", category: "Boutique", description: "Connexion à une seconde boutique via la clé API REST.", connected: false },
-  { id: "colissimo", name: "Colissimo", category: "Transporteurs", description: "Suivi des colis standard et points de retrait.", connected: true },
-  { id: "chronopost", name: "Chronopost", category: "Transporteurs", description: "Suivi express et créneaux de livraison.", connected: true },
-  { id: "dpd", name: "DPD", category: "Transporteurs", description: "Suivi détaillé et notifications de tournée.", connected: false },
-  { id: "l2p", name: "Livraison 2 personnes", category: "Transporteurs", description: "Créneaux de livraison volumineuse et prise de rendez-vous.", connected: true },
-  { id: "sms", name: "SMS récapitulatif", category: "Messagerie", description: "Confirmation envoyée au client juste après l'appel.", connected: true },
-  { id: "whatsapp", name: "WhatsApp Business", category: "Messagerie", description: "Envoi du suivi et des photos demandées sur WhatsApp.", connected: false },
-  { id: "email", name: "Rapport e-mail quotidien", category: "Messagerie", description: "Résumé des appels de la veille envoyé chaque matin.", connected: true },
-  { id: "helpdesk", name: "Helpdesk SAV", category: "Helpdesk", description: "Création automatique des tickets dans votre outil support.", connected: true },
-  { id: "crm", name: "CRM clients", category: "Helpdesk", description: "Journalisation de chaque appel dans la fiche client.", connected: false },
-  { id: "webhook", name: "Webhooks", category: "Développeur", description: "Envoi de chaque appel terminé vers votre propre service.", connected: false },
-  { id: "api", name: "Clé API", category: "Développeur", description: "Lecture des appels, commandes et tickets depuis vos outils.", connected: true },
+  {
+    id: "shopify",
+    name: "Shopify",
+    category: "Boutique",
+    description: "Lecture des commandes, statuts, clients et numéros de suivi.",
+    connected: true,
+  },
+  {
+    id: "woo",
+    name: "WooCommerce",
+    category: "Boutique",
+    description: "Connexion à une seconde boutique via la clé API REST.",
+    connected: false,
+  },
+  {
+    id: "colissimo",
+    name: "Colissimo",
+    category: "Transporteurs",
+    description: "Suivi des colis standard et points de retrait.",
+    connected: true,
+  },
+  {
+    id: "chronopost",
+    name: "Chronopost",
+    category: "Transporteurs",
+    description: "Suivi express et créneaux de livraison.",
+    connected: true,
+  },
+  {
+    id: "dpd",
+    name: "DPD",
+    category: "Transporteurs",
+    description: "Suivi détaillé et notifications de tournée.",
+    connected: false,
+  },
+  {
+    id: "l2p",
+    name: "Livraison 2 personnes",
+    category: "Transporteurs",
+    description: "Créneaux de livraison volumineuse et prise de rendez-vous.",
+    connected: true,
+  },
+  {
+    id: "sms",
+    name: "SMS récapitulatif",
+    category: "Messagerie",
+    description: "Confirmation envoyée au client juste après l'appel.",
+    connected: true,
+  },
+  {
+    id: "whatsapp",
+    name: "WhatsApp Business",
+    category: "Messagerie",
+    description: "Envoi du suivi et des photos demandées sur WhatsApp.",
+    connected: false,
+  },
+  {
+    id: "email",
+    name: "Rapport e-mail quotidien",
+    category: "Messagerie",
+    description: "Résumé des appels de la veille envoyé chaque matin.",
+    connected: true,
+  },
+  {
+    id: "helpdesk",
+    name: "Helpdesk SAV",
+    category: "Helpdesk",
+    description: "Création automatique des tickets dans votre outil support.",
+    connected: true,
+  },
+  {
+    id: "crm",
+    name: "CRM clients",
+    category: "Helpdesk",
+    description: "Journalisation de chaque appel dans la fiche client.",
+    connected: false,
+  },
+  {
+    id: "webhook",
+    name: "Webhooks",
+    category: "Développeur",
+    description: "Envoi de chaque appel terminé vers votre propre service.",
+    connected: false,
+  },
+  {
+    id: "api",
+    name: "Clé API",
+    category: "Développeur",
+    description: "Lecture des appels, commandes et tickets depuis vos outils.",
+    connected: true,
+  },
 ];
 
 export const activity: ActivityPoint[] = [
@@ -1122,17 +1471,42 @@ export const calls: CallRecord[] = [
     status: "ticket",
     outcome: "Nouveau créneau accepté",
     action: "Créneau 19/09 réservé · SMS envoyé · ticket SAV-3088",
-    summary: "Retard du canapé d'angle expliqué, livraison reprogrammée au 19 septembre et geste commercial demandé.",
+    summary:
+      "Retard du canapé d'angle expliqué, livraison reprogrammée au 19 septembre et geste commercial demandé.",
     tags: ["Retard", "Meuble volumineux"],
     sentiment: "neutre",
     transcript: [
-      { at: "00:00", speaker: "agent", text: "Meubles Atelier, bonjour ! Je suis Léa. Vous appelez au sujet d'une commande ?" },
-      { at: "00:04", speaker: "client", text: "Oui, mon canapé devait arriver lundi et je n'ai aucune nouvelle." },
-      { at: "00:11", speaker: "agent", text: "Commande 4812 au nom de Camille Roussel, canapé d'angle Lisbonne. Le transporteur a signalé une tournée saturée lundi." },
+      {
+        at: "00:00",
+        speaker: "agent",
+        text: "Meubles Atelier, bonjour ! Je suis Léa. Vous appelez au sujet d'une commande ?",
+      },
+      {
+        at: "00:04",
+        speaker: "client",
+        text: "Oui, mon canapé devait arriver lundi et je n'ai aucune nouvelle.",
+      },
+      {
+        at: "00:11",
+        speaker: "agent",
+        text: "Commande 4812 au nom de Camille Roussel, canapé d'angle Lisbonne. Le transporteur a signalé une tournée saturée lundi.",
+      },
       { at: "00:26", speaker: "client", text: "Et donc, c'est reprogrammé à quand ?" },
-      { at: "00:31", speaker: "agent", text: "Samedi 19 septembre entre 9h et midi. Je vous réserve ce créneau ?" },
-      { at: "00:40", speaker: "client", text: "Oui, mais j'aimerais un geste sur les frais de livraison." },
-      { at: "00:49", speaker: "agent", text: "C'est noté, j'ouvre une demande auprès du service client et vous recevez le SMS de confirmation du créneau." },
+      {
+        at: "00:31",
+        speaker: "agent",
+        text: "Samedi 19 septembre entre 9h et midi. Je vous réserve ce créneau ?",
+      },
+      {
+        at: "00:40",
+        speaker: "client",
+        text: "Oui, mais j'aimerais un geste sur les frais de livraison.",
+      },
+      {
+        at: "00:49",
+        speaker: "agent",
+        text: "C'est noté, j'ouvre une demande auprès du service client et vous recevez le SMS de confirmation du créneau.",
+      },
     ],
   },
   {
@@ -1147,15 +1521,28 @@ export const calls: CallRecord[] = [
     status: "resolu",
     outcome: "Suivi communiqué",
     action: "Lien de suivi envoyé par SMS",
-    summary: "Deux tables de chevet expédiées le 15, livraison annoncée pour le 19. Lien de suivi GLS envoyé.",
+    summary:
+      "Deux tables de chevet expédiées le 15, livraison annoncée pour le 19. Lien de suivi GLS envoyé.",
     tags: ["Suivi", "Colis standard"],
     sentiment: "positif",
     transcript: [
       { at: "00:00", speaker: "agent", text: "Meubles Atelier, bonjour ! Je suis Léa." },
-      { at: "00:03", speaker: "client", text: "Bonjour, j'ai commandé deux tables de chevet lundi, où en est la livraison ?" },
-      { at: "00:10", speaker: "agent", text: "Commande 4856, remise à GLS hier matin depuis Roubaix. Livraison annoncée le 19 septembre." },
+      {
+        at: "00:03",
+        speaker: "client",
+        text: "Bonjour, j'ai commandé deux tables de chevet lundi, où en est la livraison ?",
+      },
+      {
+        at: "00:10",
+        speaker: "agent",
+        text: "Commande 4856, remise à GLS hier matin depuis Roubaix. Livraison annoncée le 19 septembre.",
+      },
       { at: "00:22", speaker: "client", text: "Parfait, vous pouvez m'envoyer le suivi ?" },
-      { at: "00:27", speaker: "agent", text: "Je vous envoie le lien par SMS tout de suite, numéro GLS-3320877." },
+      {
+        at: "00:27",
+        speaker: "agent",
+        text: "Je vous envoie le lien par SMS tout de suite, numéro GLS-3320877.",
+      },
     ],
   },
   {
@@ -1170,16 +1557,29 @@ export const calls: CallRecord[] = [
     status: "resolu",
     outcome: "Rendez-vous déplacé",
     action: "Créneau 22/09 14h–17h · SMS envoyé",
-    summary: "Livraison du matelas et du sommier déplacée du 18 au 22 septembre, créneau confirmé pendant l'appel.",
+    summary:
+      "Livraison du matelas et du sommier déplacée du 18 au 22 septembre, créneau confirmé pendant l'appel.",
     tags: ["Rendez-vous", "Literie"],
     sentiment: "positif",
     transcript: [
       { at: "00:00", speaker: "agent", text: "Meubles Atelier, bonjour ! Je suis Léa." },
-      { at: "00:03", speaker: "client", text: "Je dois déplacer la livraison de mon matelas, je ne serai pas là vendredi." },
-      { at: "00:12", speaker: "agent", text: "Commande 4835, matelas et sommier, prévue le 18 septembre. Je regarde les créneaux." },
+      {
+        at: "00:03",
+        speaker: "client",
+        text: "Je dois déplacer la livraison de mon matelas, je ne serai pas là vendredi.",
+      },
+      {
+        at: "00:12",
+        speaker: "agent",
+        text: "Commande 4835, matelas et sommier, prévue le 18 septembre. Je regarde les créneaux.",
+      },
       { at: "00:29", speaker: "agent", text: "Lundi 21 après-midi ou mardi 22 de 14h à 17h." },
       { at: "00:38", speaker: "client", text: "Mardi 22, c'est parfait." },
-      { at: "00:44", speaker: "agent", text: "Créneau confirmé, vous recevez le SMS récapitulatif et le transporteur vous préviendra la veille." },
+      {
+        at: "00:44",
+        speaker: "agent",
+        text: "Créneau confirmé, vous recevez le SMS récapitulatif et le transporteur vous préviendra la veille.",
+      },
     ],
   },
   {
@@ -1194,16 +1594,41 @@ export const calls: CallRecord[] = [
     status: "ticket",
     outcome: "Échange standard proposé",
     action: "Ticket SAV-3092 priorité haute · lien photos envoyé",
-    summary: "Hublot du lave-linge fissuré à la livraison. Dossier ouvert, photos demandées, rappel sous 24 heures.",
+    summary:
+      "Hublot du lave-linge fissuré à la livraison. Dossier ouvert, photos demandées, rappel sous 24 heures.",
     tags: ["Avarie", "Électroménager"],
     sentiment: "negatif",
     transcript: [
-      { at: "00:00", speaker: "agent", text: "Meubles Atelier, bonjour ! Je suis Léa, que puis-je faire pour vous ?" },
-      { at: "00:04", speaker: "client", text: "J'ai reçu mon lave-linge vendredi et le hublot est fissuré." },
-      { at: "00:12", speaker: "agent", text: "Je suis désolée. Commande 4790, livrée le 12 septembre à Toulouse. J'ouvre un dossier immédiatement." },
-      { at: "00:30", speaker: "client", text: "Il me faut une solution rapide, je ne peux pas l'utiliser." },
-      { at: "00:38", speaker: "agent", text: "L'avarie est déclarée dans les délais, je vous propose un échange standard." },
-      { at: "01:02", speaker: "agent", text: "Dossier SAV-3092 créé en priorité haute. Lien pour les photos envoyé par SMS, Nadia vous rappelle sous 24 heures." },
+      {
+        at: "00:00",
+        speaker: "agent",
+        text: "Meubles Atelier, bonjour ! Je suis Léa, que puis-je faire pour vous ?",
+      },
+      {
+        at: "00:04",
+        speaker: "client",
+        text: "J'ai reçu mon lave-linge vendredi et le hublot est fissuré.",
+      },
+      {
+        at: "00:12",
+        speaker: "agent",
+        text: "Je suis désolée. Commande 4790, livrée le 12 septembre à Toulouse. J'ouvre un dossier immédiatement.",
+      },
+      {
+        at: "00:30",
+        speaker: "client",
+        text: "Il me faut une solution rapide, je ne peux pas l'utiliser.",
+      },
+      {
+        at: "00:38",
+        speaker: "agent",
+        text: "L'avarie est déclarée dans les délais, je vous propose un échange standard.",
+      },
+      {
+        at: "01:02",
+        speaker: "agent",
+        text: "Dossier SAV-3092 créé en priorité haute. Lien pour les photos envoyé par SMS, Nadia vous rappelle sous 24 heures.",
+      },
     ],
   },
   {
@@ -1218,15 +1643,28 @@ export const calls: CallRecord[] = [
     status: "resolu",
     outcome: "Étiquette de retour envoyée",
     action: "Étiquette par e-mail · ticket SAV-3075 clôturé",
-    summary: "Retour d'un fauteuil sur deux, conditions expliquées et étiquette envoyée par e-mail.",
+    summary:
+      "Retour d'un fauteuil sur deux, conditions expliquées et étiquette envoyée par e-mail.",
     tags: ["Retour", "Professionnel"],
     sentiment: "neutre",
     transcript: [
       { at: "00:00", speaker: "agent", text: "Meubles Atelier, bonjour ! Je suis Léa." },
-      { at: "00:04", speaker: "client", text: "Nous avons reçu deux fauteuils, nous souhaitons en retourner un." },
-      { at: "00:12", speaker: "agent", text: "Commande 4761, livrée le 27 août. Vous êtes dans les 30 jours, le retour est possible dans l'emballage d'origine." },
+      {
+        at: "00:04",
+        speaker: "client",
+        text: "Nous avons reçu deux fauteuils, nous souhaitons en retourner un.",
+      },
+      {
+        at: "00:12",
+        speaker: "agent",
+        text: "Commande 4761, livrée le 27 août. Vous êtes dans les 30 jours, le retour est possible dans l'emballage d'origine.",
+      },
       { at: "00:34", speaker: "client", text: "Quels sont les frais ?" },
-      { at: "00:38", speaker: "agent", text: "39 € pour un article volumineux, déduits du remboursement. Je vous envoie l'étiquette par e-mail." },
+      {
+        at: "00:38",
+        speaker: "agent",
+        text: "39 € pour un article volumineux, déduits du remboursement. Je vous envoie l'étiquette par e-mail.",
+      },
     ],
   },
   {
@@ -1241,15 +1679,28 @@ export const calls: CallRecord[] = [
     status: "resolu",
     outcome: "Compatibilité confirmée",
     action: "Fiche technique envoyée par SMS",
-    summary: "Vérification de la référence du kit de freins pour le véhicule du client, colis en transit pour le 17.",
+    summary:
+      "Vérification de la référence du kit de freins pour le véhicule du client, colis en transit pour le 17.",
     tags: ["Question produit", "Pièces auto"],
     sentiment: "positif",
     transcript: [
       { at: "00:00", speaker: "agent", text: "Meubles Atelier, bonjour ! Je suis Léa." },
-      { at: "00:03", speaker: "client", text: "Je veux vérifier que la référence BR-4420 correspond bien à mon véhicule." },
-      { at: "00:14", speaker: "agent", text: "Commande 4848, kit de freins avant BR-4420, compatible avec le modèle indiqué à la commande." },
+      {
+        at: "00:03",
+        speaker: "client",
+        text: "Je veux vérifier que la référence BR-4420 correspond bien à mon véhicule.",
+      },
+      {
+        at: "00:14",
+        speaker: "agent",
+        text: "Commande 4848, kit de freins avant BR-4420, compatible avec le modèle indiqué à la commande.",
+      },
       { at: "00:33", speaker: "client", text: "Et la livraison ?" },
-      { at: "00:36", speaker: "agent", text: "Le colis est en agence Lyon Est, livraison prévue le 17 septembre. Je vous envoie la fiche technique par SMS." },
+      {
+        at: "00:36",
+        speaker: "agent",
+        text: "Le colis est en agence Lyon Est, livraison prévue le 17 septembre. Je vous envoie la fiche technique par SMS.",
+      },
     ],
   },
   {
@@ -1264,14 +1715,27 @@ export const calls: CallRecord[] = [
     status: "transfere",
     outcome: "Transféré au service réclamations",
     action: "Transfert vers Julien · ticket SAV-3081",
-    summary: "Demande de remboursement pour une rayure sur un réfrigérateur livré. Escalade immédiate vers un conseiller.",
+    summary:
+      "Demande de remboursement pour une rayure sur un réfrigérateur livré. Escalade immédiate vers un conseiller.",
     tags: ["Réclamation", "Remboursement"],
     sentiment: "negatif",
     transcript: [
       { at: "00:00", speaker: "agent", text: "Meubles Atelier, bonjour ! Je suis Léa." },
-      { at: "00:03", speaker: "client", text: "Mon réfrigérateur est rayé sur la porte, je veux un remboursement, pas un échange." },
-      { at: "00:14", speaker: "agent", text: "Commande 4802, livrée et installée le 11 septembre à Rennes." },
-      { at: "00:29", speaker: "agent", text: "Une demande de remboursement demande l'accord d'un conseiller. Je vous passe Julien immédiatement, avec votre dossier." },
+      {
+        at: "00:03",
+        speaker: "client",
+        text: "Mon réfrigérateur est rayé sur la porte, je veux un remboursement, pas un échange.",
+      },
+      {
+        at: "00:14",
+        speaker: "agent",
+        text: "Commande 4802, livrée et installée le 11 septembre à Rennes.",
+      },
+      {
+        at: "00:29",
+        speaker: "agent",
+        text: "Une demande de remboursement demande l'accord d'un conseiller. Je vous passe Julien immédiatement, avec votre dossier.",
+      },
     ],
   },
   {
@@ -1286,7 +1750,8 @@ export const calls: CallRecord[] = [
     status: "rappel",
     outcome: "Appel raccroché avant réponse",
     action: "Rappel automatique proposé par SMS",
-    summary: "Appel interrompu à la deuxième sonnerie. SMS envoyé avec un lien pour être rappelé ou suivre sa commande.",
+    summary:
+      "Appel interrompu à la deuxième sonnerie. SMS envoyé avec un lien pour être rappelé ou suivre sa commande.",
     tags: ["Rappel"],
     sentiment: "neutre",
     transcript: [

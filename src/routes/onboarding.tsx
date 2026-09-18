@@ -64,7 +64,8 @@ function OnboardingPage() {
 
     try {
       const result = await analyze({ data: { url } });
-      if (!result.ok || !result.profile) {        toast.error(result.message || "Analyse impossible.");
+      if (!result.ok || !result.profile) {
+        toast.error(result.message || "Analyse impossible.");
         setStep("url");
         return;
       }
@@ -79,29 +80,37 @@ function OnboardingPage() {
     }
   };
 
-  const createAgent = () => {
+  const createAgent = async () => {
     if (!profile) return;
     const base = createDefaultAgentConfig();
-    replace({
-      ...base,
-      agentName: profile.agentName,
-      companyName: profile.companyName,
-      greeting: profile.greeting,
-      returnPolicy: profile.returnPolicy,
-      knowledge:
-        profile.knowledge.length > 0
-          ? profile.knowledge.map((entry, i) => ({ id: `k-onb-${i}`, ...entry }))
-          : base.knowledge,
-      intents:
-        profile.intents.length > 0
-          ? profile.intents.map((intent, i) => ({
-              id: `int-onb-${i}`,
-              kind: "personnalise" as const,
-              enabled: true,
-              ...intent,
-            }))
-          : intentTemplates.map((template) => ({ ...template, keywords: [...template.keywords] })),
-    });
+    try {
+      await replace({
+        ...base,
+        agentName: profile.agentName,
+        companyName: profile.companyName,
+        greeting: profile.greeting,
+        returnPolicy: profile.returnPolicy,
+        knowledge:
+          profile.knowledge.length > 0
+            ? profile.knowledge.map((entry, i) => ({ id: `k-onb-${i}`, ...entry }))
+            : base.knowledge,
+        intents:
+          profile.intents.length > 0
+            ? profile.intents.map((intent, i) => ({
+                id: `int-onb-${i}`,
+                kind: "personnalise" as const,
+                enabled: true,
+                ...intent,
+              }))
+            : intentTemplates.map((template) => ({
+                ...template,
+                keywords: [...template.keywords],
+              })),
+      });
+    } catch {
+      toast.error("Impossible d'enregistrer l'agent sur le serveur.");
+      return;
+    }
     toast.success("Votre agent est prêt. Lancez un appel test pour l'écouter.");
     void navigate({ to: "/dashboard/mode-test" });
   };
@@ -122,8 +131,8 @@ function OnboardingPage() {
               Créez votre agent à partir de votre boutique
             </h1>
             <p className="mt-2 text-sm text-muted-foreground">
-              Indiquez l'adresse de votre site : nous le lisons et préparons l'accueil, les questions fréquentes et les
-              réponses de votre agent téléphonique.
+              Indiquez l'adresse de votre site : nous le lisons et préparons l'accueil, les
+              questions fréquentes et les réponses de votre agent téléphonique.
             </p>
 
             <form
@@ -152,7 +161,8 @@ function OnboardingPage() {
             </form>
 
             <p className="mt-4 text-xs text-muted-foreground">
-              Aucune modification n'est faite sur votre site : nous lisons uniquement les pages publiques.
+              Aucune modification n'est faite sur votre site : nous lisons uniquement les pages
+              publiques.
             </p>
           </section>
         ) : null}
@@ -220,13 +230,17 @@ function OnboardingPage() {
 
             {profile.intents.length > 0 ? (
               <div className="rounded-3xl border bg-card p-6 shadow-sm">
-                <h2 className="font-display text-lg font-semibold">Ce que votre agent saura traiter</h2>
+                <h2 className="font-display text-lg font-semibold">
+                  Ce que votre agent saura traiter
+                </h2>
                 <ul className="mt-3 space-y-3">
                   {profile.intents.map((intent) => (
                     <li key={intent.name} className="rounded-xl border p-3">
                       <p className="text-sm font-medium">{intent.name}</p>
                       <p className="mt-1 text-sm text-muted-foreground">{intent.reply}</p>
-                      <p className="mt-1 text-xs text-muted-foreground">Mots-clés : {intent.keywords.join(" · ")}</p>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        Mots-clés : {intent.keywords.join(" · ")}
+                      </p>
                     </li>
                   ))}
                 </ul>
@@ -235,7 +249,9 @@ function OnboardingPage() {
 
             {profile.knowledge.length > 0 ? (
               <div className="rounded-3xl border bg-card p-6 shadow-sm">
-                <h2 className="font-display text-lg font-semibold">Questions fréquentes détectées</h2>
+                <h2 className="font-display text-lg font-semibold">
+                  Questions fréquentes détectées
+                </h2>
                 <ul className="mt-3 space-y-3">
                   {profile.knowledge.map((entry) => (
                     <li key={entry.question} className="rounded-xl border p-3">

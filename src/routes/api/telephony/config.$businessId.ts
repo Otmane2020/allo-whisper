@@ -62,7 +62,7 @@ export const Route = createFileRoute("/api/telephony/config/$businessId")({
 
         const { data: profile } = await supabaseAdmin
           .from("profiles")
-          .select("company_name")
+          .select("company_name,agent_settings")
           .eq("id", businessId)
           .maybeSingle();
         let holdMusicUrl: string | null = null;
@@ -84,6 +84,7 @@ export const Route = createFileRoute("/api/telephony/config/$businessId")({
           ok: true,
           config: {
             company_name: profile?.company_name || "votre entreprise",
+            agent_settings: profile?.agent_settings ?? {},
             greeting_message: data.greeting_message,
             voice_gender: data.voice_gender,
             language: data.language,

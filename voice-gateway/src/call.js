@@ -1,4 +1,6 @@
 import { execFile } from "node:child_process";
+import { normalizePhone } from "./phone.js";
+import { isBusinessOpen } from "./hours.js";
 import { promisify } from "node:util";
 
 import { buildAgentSettings } from "./agent-settings.js";
@@ -82,6 +84,10 @@ export class CallSession {
       }
 
       this.metrics.mark("config_done");
+      this.openNow = isBusinessOpen(this.config.agent_settings?.hours);
+      if (this.openNow === false) {
+        this.config = { ...this.config, greeting_message: this.config.agent_settings?.afterHoursMessage || this.config.after_hours_message || this.config.greeting_message };
+      }
       void this.postEvent({
         event: "call_started",
         call_id: callId,
@@ -114,6 +120,23 @@ export class CallSession {
       this.rtp.setRemote(address.value, port.value);
       await this.ari.addToBridge(this.bridgeId, this.agentChannelId);
       this.metrics.mark("bridge_ready");
+      const outsideHuman = this.openNow === false && this.config.agent_settings?.afterHoursMode === "transfert";
+      const directHuman = outsideHuman || (this.config.answer_mode === "off_hours" && this.openNow === true);
+      const overflow = this.config.answer_mode === "overflow";
+      if (directHuman || overflow) {
+        const number = normalizePhone((outsideHuman ? this.config.agent_settings.afterHoursNumber : null) || this.config.fallback_number || this.config.transfer_number || this.config.agent_settings?.transfers?.[0]?.number || "");
+        if (!number) throw new Error("Mode de réponse nécessitant un numéro humain configuré");
+        const wait = directHuman ? 30 : Math.max(1, Math.min(120, Number(this.config.overflow_seconds) || 20));
+        let leg;
+        const answered = new Promise(resolve => { this.humanReady = () => resolve(true); this.humanTimer = setTimeout(() => resolve(false), wait * 1000); });
+        try { leg = await this.ari.originateTransfer(number, `transfer,${this.bridgeId}`); }
+        catch { this.humanReady = null; clearTimeout(this.humanTimer); }
+        const connected = leg ? await answered : false;
+        clearTimeout(this.humanTimer); this.humanReady = null;
+        if (connected || this.finished) return;
+        if (leg?.id) await this.ari.hangup(leg.id);
+        if (directHuman) { await this.end("conseiller_indisponible"); return; }
+      }
 
       // 5. Session Deepgram Voice Agent : le message d'accueil est prononcé
       //    automatiquement (agent.greeting), puis la conversation commence.
@@ -122,6 +145,7 @@ export class CallSession {
         settings: buildAgentSettings(this.config),
       });
       this.wireDeepgram(callId);
+      if (this.openNow === false && this.config.agent_settings?.afterHoursMode === "message") this.pendingHangup = true;
       this.rtp.onAudio = (pcm) => this.dg?.sendAudio(pcm);
       await this.dg.connect();
       if (this.finished) { this.dg.close(); return; }
@@ -201,9 +225,9 @@ export class CallSession {
         });
       }
     });
-    this.dg.on("functionCall", (name, id) => {
+    this.dg.on("functionCall", (name, id, args) => {
       if (name === "transfer_to_human") {
-        void this.transferToHuman(id);
+        void this.transferToHuman(id, args);
       } else if (name === "end_call") {
         this.dg.sendFunctionResponse(id, "ok");
         // On raccroche après la dernière phrase prononcée (garde-fou à 15 s).
@@ -215,7 +239,7 @@ export class CallSession {
       this.state.deepgramOk = false;
     });
     this.dg.on("close", () => {
-      if (!this.finished) {
+      if (!this.finished && !this.transferred) {
         void (async () => {
           this.state.deepgramOk = false;
           if (!(await this.failToFallback())) await this.end("deepgram_ferme");
@@ -236,8 +260,11 @@ export class CallSession {
     });
   }
 
-  async transferToHuman(functionCallId) {
-    const number = (this.config.transfer_number ?? "").replace(/\s/g, "");
+  async transferToHuman(functionCallId, args = {}) {
+    try { if (typeof args === "string") args = JSON.parse(args); } catch { args = {}; }
+    const allowed = [this.config.transfer_number, ...(this.config.agent_settings?.transfers ?? []).map(x => x.number)].map(x => normalizePhone(x ?? "")).filter(Boolean);
+    const requested = normalizePhone(args?.number ?? "");
+    const number = requested ? (allowed.includes(requested) ? requested : null) : allowed[0];
     if (!number) {
       this.dg.sendFunctionResponse(
         functionCallId,
@@ -262,9 +289,14 @@ export class CallSession {
 
   // Appelé quand l'humain décroche (StasisStart avec l'argument "transfer").
   async onTransferAnswered(humanChannelId) {
+    if (this.finished) { await this.ari.hangup(humanChannelId); return; }
+    await this.ari.answer(this.channelId);
     if (this.transferPlaybackId) await this.ari.stopPlayback(this.transferPlaybackId);
     await this.ari.addToBridge(this.bridgeId, humanChannelId).catch(() => null);
     // L'agent IA se retire de la conversation.
+    this.transferred = true;
+    this.humanChannelId = humanChannelId;
+    this.humanReady?.();
     this.dg?.close();
     if (this.agentChannelId) await this.ari.hangup(this.agentChannelId);
     info("Transfert réussi vers un humain", { call: this.channelId });
@@ -273,6 +305,8 @@ export class CallSession {
   async end(reason) {
     if (this.finished) return;
     this.finished = true;
+    this.humanReady?.();
+    clearTimeout(this.humanTimer);
     clearTimeout(this.hangupTimer);
     const metrics = this.metrics.snapshot(reason, this.rtp.stats);
     this.state.lastCallMetrics = metrics;
@@ -282,6 +316,7 @@ export class CallSession {
     this.dg?.close();
     if (this.agentChannelId) await this.ari.hangup(this.agentChannelId);
     await this.ari.hangup(this.channelId);
+    if (this.humanChannelId) await this.ari.hangup(this.humanChannelId);
     if (this.bridgeId) await this.ari.destroyBridge(this.bridgeId);
     if (this.reserved) this.state.activeCalls = Math.max(0, this.state.activeCalls - 1);
     const durationSeconds = Math.round((Date.now() - this.startedAt) / 1000);
