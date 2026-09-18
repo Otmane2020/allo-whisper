@@ -32,6 +32,7 @@ import { Route as ApiPublicTwilioTestRouteImport } from './routes/api/public/twi
 import { Route as ApiPublicTwilioVoiceRouteImport } from './routes/api/public/twilio-voice'
 import { Route as ApiPublicVoiceEventsRouteImport } from './routes/api/public/voice-events'
 import { Route as ApiPublicTelephonyLookupRouteImport } from './routes/api/public/telephony/lookup'
+import { Route as ApiPublicTelephonyToolsRouteImport } from './routes/api/public/telephony/tools'
 import { Route as ApiTelephonyConfigBusinessIdRouteImport } from './routes/api/telephony/config.$businessId'
 
 const IndexRoute = IndexRouteImport.update({
@@ -150,6 +151,11 @@ const ApiPublicTelephonyLookupRoute =
     path: '/api/public/telephony/lookup',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicTelephonyToolsRoute = ApiPublicTelephonyToolsRouteImport.update({
+  id: '/api/public/telephony/tools',
+  path: '/api/public/telephony/tools',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiTelephonyConfigBusinessIdRoute =
   ApiTelephonyConfigBusinessIdRouteImport.update({
     id: '/api/telephony/config/$businessId',
@@ -181,6 +187,7 @@ export interface FileRoutesByFullPath {
   '/api/public/twilio-voice': typeof ApiPublicTwilioVoiceRoute
   '/api/public/voice-events': typeof ApiPublicVoiceEventsRoute
   '/api/public/telephony/lookup': typeof ApiPublicTelephonyLookupRoute
+  '/api/public/telephony/tools': typeof ApiPublicTelephonyToolsRoute
   '/api/telephony/config/$businessId': typeof ApiTelephonyConfigBusinessIdRoute
 }
 export interface FileRoutesByTo {
@@ -206,6 +213,7 @@ export interface FileRoutesByTo {
   '/api/public/twilio-voice': typeof ApiPublicTwilioVoiceRoute
   '/api/public/voice-events': typeof ApiPublicVoiceEventsRoute
   '/api/public/telephony/lookup': typeof ApiPublicTelephonyLookupRoute
+  '/api/public/telephony/tools': typeof ApiPublicTelephonyToolsRoute
   '/api/telephony/config/$businessId': typeof ApiTelephonyConfigBusinessIdRoute
 }
 export interface FileRoutesById {
@@ -233,6 +241,7 @@ export interface FileRoutesById {
   '/api/public/twilio-voice': typeof ApiPublicTwilioVoiceRoute
   '/api/public/voice-events': typeof ApiPublicVoiceEventsRoute
   '/api/public/telephony/lookup': typeof ApiPublicTelephonyLookupRoute
+  '/api/public/telephony/tools': typeof ApiPublicTelephonyToolsRoute
   '/api/telephony/config/$businessId': typeof ApiTelephonyConfigBusinessIdRoute
 }
 export interface FileRouteTypes {
@@ -261,6 +270,7 @@ export interface FileRouteTypes {
     | '/api/public/twilio-voice'
     | '/api/public/voice-events'
     | '/api/public/telephony/lookup'
+    | '/api/public/telephony/tools'
     | '/api/telephony/config/$businessId'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -286,6 +296,7 @@ export interface FileRouteTypes {
     | '/api/public/twilio-voice'
     | '/api/public/voice-events'
     | '/api/public/telephony/lookup'
+    | '/api/public/telephony/tools'
     | '/api/telephony/config/$businessId'
   id:
     | '__root__'
@@ -312,6 +323,7 @@ export interface FileRouteTypes {
     | '/api/public/twilio-voice'
     | '/api/public/voice-events'
     | '/api/public/telephony/lookup'
+    | '/api/public/telephony/tools'
     | '/api/telephony/config/$businessId'
   fileRoutesById: FileRoutesById
 }
@@ -329,6 +341,7 @@ export interface RootRouteChildren {
   ApiPublicTwilioVoiceRoute: typeof ApiPublicTwilioVoiceRoute
   ApiPublicVoiceEventsRoute: typeof ApiPublicVoiceEventsRoute
   ApiPublicTelephonyLookupRoute: typeof ApiPublicTelephonyLookupRoute
+  ApiPublicTelephonyToolsRoute: typeof ApiPublicTelephonyToolsRoute
   ApiTelephonyConfigBusinessIdRoute: typeof ApiTelephonyConfigBusinessIdRoute
 }
 
@@ -495,6 +508,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicTelephonyLookupRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/telephony/tools': {
+      id: '/api/public/telephony/tools'
+      path: '/api/public/telephony/tools'
+      fullPath: '/api/public/telephony/tools'
+      preLoaderRoute: typeof ApiPublicTelephonyToolsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/telephony/config/$businessId': {
       id: '/api/telephony/config/$businessId'
       path: '/api/telephony/config/$businessId'
@@ -549,6 +569,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicTwilioVoiceRoute: ApiPublicTwilioVoiceRoute,
   ApiPublicVoiceEventsRoute: ApiPublicVoiceEventsRoute,
   ApiPublicTelephonyLookupRoute: ApiPublicTelephonyLookupRoute,
+  ApiPublicTelephonyToolsRoute: ApiPublicTelephonyToolsRoute,
   ApiTelephonyConfigBusinessIdRoute: ApiTelephonyConfigBusinessIdRoute,
 }
 export const routeTree = rootRouteImport

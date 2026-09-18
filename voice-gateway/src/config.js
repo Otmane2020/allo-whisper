@@ -15,8 +15,24 @@ export function loadConfig(env = process.env) {
   if (missing.length > 0) {
     throw new Error(`Variables d'environnement manquantes : ${missing.join(", ")}`);
   }
+  const engine = env.VOICE_ENGINE || "deepgram";
+  if (!["deepgram", "openrouter"].includes(engine)) throw new Error("VOICE_ENGINE invalide");
+  if (
+    engine === "openrouter" &&
+    (!env.OPENROUTER_API_KEY || !env.OPENROUTER_PRIMARY_MODEL || !env.OPENROUTER_FALLBACK_MODEL)
+  )
+    throw new Error("Configuration OpenRouter manquante : clé et modèles requis sur le VPS");
   return {
+    voiceEngine: engine,
+    deepgramSttModel: env.DEEPGRAM_STT_MODEL || "nova-3",
+    deepgramTtsModel: env.DEEPGRAM_TTS_MODEL || null,
+    deepgramLanguage: env.DEEPGRAM_LANGUAGE || "fr",
+    openrouterApiKey: env.OPENROUTER_API_KEY,
+    openrouterPrimaryModel: env.OPENROUTER_PRIMARY_MODEL,
+    openrouterFallbackModel: env.OPENROUTER_FALLBACK_MODEL,
+    openrouterTimeoutMs: Math.max(500, Math.min(10000, Number(env.OPENROUTER_TIMEOUT_MS) || 3500)),
     ovhSipUsername: env.OVH_SIP_USERNAME,
+    ovhPhoneNumber: env.OVH_PHONE_NUMBER || env.OVH_SIP_USERNAME,
     ovhSipServer: env.OVH_SIP_SERVER,
     deepgramApiKey: env.DEEPGRAM_API_KEY,
     alloClientUrl: env.ALLOCLIENT_API_URL.replace(/\/+$/, ""),
@@ -34,7 +50,7 @@ export function loadConfig(env = process.env) {
       user: env.AMI_USER ?? "alloclient",
       password: env.AMI_PASSWORD ?? "",
     },
-    rtp: { host: env.RTP_HOST ?? "127.0.0.1", port: Number(env.RTP_PORT ?? 12000) },
+    rtp: { host: env.RTP_HOST ?? "127.0.0.1", port: Number(env.RTP_PORT ?? 20002) },
     soundsDir: env.SOUNDS_DIR ?? "/sounds",
     healthPort: Number(env.HEALTH_PORT ?? 3000),
     heartbeatSeconds: Number(env.HEARTBEAT_SECONDS ?? 60),

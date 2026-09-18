@@ -17,6 +17,18 @@ const state = {
   ovhRegistered: false,
   businessId: null,
   lastCall: null,
+  serviceStatus: {},
+};
+cfg.onServiceStatus = (service, reachable) => {
+  state.serviceStatus[service] = { at: Date.now(), reachable };
+};
+const serviceStatus = (service) => {
+  const value = state.serviceStatus[service];
+  return !value || Date.now() - value.at > 180000
+    ? "unknown"
+    : value.reachable
+      ? "reachable"
+      : "unavailable";
 };
 
 const rtp = new RtpBridge({ host: cfg.rtp.host, port: cfg.rtp.port });
@@ -56,6 +68,12 @@ ari.on("StasisEnd", (msg) => {
     void session.end("raccroché");
   }
 });
+ari.on("ChannelDestroyed", (msg) => {
+  for (const session of sessions.values())
+    void session
+      .onHumanUnavailable(msg.channel.id)
+      .catch(() => warn("Nettoyage du transfert échoué"));
+});
 
 ari.connect();
 
@@ -69,7 +87,7 @@ setInterval(() => void checkRegistration(), 30000);
 // Signal de vie vers AlloClient (page « Passerelle vocale » du tableau de bord).
 const heartbeat = async () => {
   if (!state.businessId) return;
-  await postVoiceEvent(cfg, {
+  const ok = await postVoiceEvent(cfg, {
     event: "gateway_status",
     business_id: state.businessId,
     asterisk_ok: ari.connected,
@@ -88,6 +106,7 @@ const heartbeat = async () => {
       end_reason: state.lastCallMetrics?.reason ?? null,
     },
   });
+  cfg.onServiceStatus("alloclient", ok);
 };
 
 // Identification de l'entreprise dès le démarrage grâce au numéro OVH de la
@@ -98,7 +117,9 @@ lookupBusiness(cfg, cfg.ovhSipUsername)
       state.businessId = id;
       void heartbeat();
     } else {
-      warn("Ce numéro OVH n'est rattaché à aucune entreprise AlloClient (renseignez-le dans Configuration → Téléphonie).");
+      warn(
+        "Ce numéro OVH n'est rattaché à aucune entreprise AlloClient (renseignez-le dans Configuration → Téléphonie).",
+      );
     }
   })
   .catch((err) => warn("Identification initiale impossible", { message: err.message }));
@@ -110,10 +131,11 @@ setInterval(() => void heartbeat(), cfg.heartbeatSeconds * 1000);
 // (décroché, pont RTP, agent Deepgram).
 const originate = async ({ to, ovhNumber }) => {
   if (!ari.connected) throw new Error("Asterisk injoignable");
-  if (state.activeCalls >= 1) throw new Error("Un appel est déjà en cours, réessayez dans un instant");
+  if (state.activeCalls >= 1)
+    throw new Error("Un appel est déjà en cours, réessayez dans un instant");
   if (!state.ovhRegistered) throw new Error("La ligne OVH n'est pas enregistrée");
   const number = normalizePhone(to ?? "");
-  if (!number) throw new Error("Numéro de téléphone invalide");
+  if (!/^\+\d{10,14}$/.test(number)) throw new Error("Numéro de téléphone invalide");
   const calledNumber = normalizePhone(ovhNumber ?? "") || cfg.ovhSipUsername;
   await ari.originateCall(number, `inbound,${calledNumber}`, calledNumber);
   info("Appel sortant de test lancé", { to: number });
@@ -126,6 +148,13 @@ startHealthServer({
   secret: cfg.gatewaySecret,
   onOriginate: originate,
   getStatus: () => ({
+    status: ari.connected && state.ovhRegistered ? "ok" : "degraded",
+    asterisk: ari.connected ? "connected" : "disconnected",
+    ovhSip: state.ovhRegistered ? "registered" : "unregistered",
+    deepgram: serviceStatus("deepgram"),
+    openrouter: cfg.voiceEngine === "openrouter" ? serviceStatus("openrouter") : "not_configured",
+    alloclient: serviceStatus("alloclient"),
+    voice_engine: cfg.voiceEngine,
     ok: true,
     uptime_seconds: Math.round((Date.now() - state.startedAt) / 1000),
     asterisk_ari: ari.connected,
@@ -137,4 +166,7 @@ startHealthServer({
 });
 
 process.on("SIGTERM", () => process.exit(0));
-info("Passerelle vocale AlloClient démarrée", { rtp_port: cfg.rtp.port, health_port: cfg.healthPort });
+info("Passerelle vocale AlloClient démarrée", {
+  rtp_port: cfg.rtp.port,
+  health_port: cfg.healthPort,
+});

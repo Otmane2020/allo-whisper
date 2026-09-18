@@ -282,7 +282,11 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
-      [_ in never]: never;
+      voice_import_resources: { Args: { p_products: Json; p_orders: Json }; Returns: Json };
+      voice_tool: {
+        Args: { p_business: string; p_call: string; p_name: string; p_args: Json };
+        Returns: Json;
+      };
     };
     Enums: {
       store_platform: "shopify" | "woocommerce" | "prestashop";

@@ -2,3 +2,4 @@
 node_modules/
 sounds/
 *.log
+simulation-response.*

@@ -2,6 +2,7 @@ import { Link, createFileRoute } from "@tanstack/react-router";
 import { PackageSearch } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { VoiceResources } from "@/components/dashboard/voice-resources";
 
 export const Route = createFileRoute("/dashboard/commandes")({
   validateSearch: (search: Record<string, unknown>): { commande?: string } =>
@@ -15,7 +16,10 @@ export const Route = createFileRoute("/dashboard/commandes")({
           "La même recherche de commande que l'agent au téléphone : référence, client, transporteur et suivi de livraison.",
       },
       { property: "og:title", content: "Commandes — Espace client AlloClient" },
-      { property: "og:description", content: "Recherche de commande, suivi transporteur et historique d'appels." },
+      {
+        property: "og:description",
+        content: "Recherche de commande, suivi transporteur et historique d'appels.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -29,7 +33,8 @@ function OrdersPage() {
       <header>
         <h1 className="text-2xl font-bold sm:text-3xl">Commandes</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          La recherche que l'agent effectue pendant l'appel : référence, numéro de téléphone ou nom du client.
+          La recherche que l'agent effectue pendant l'appel : référence, numéro de téléphone ou nom
+          du client.
         </p>
       </header>
 
@@ -39,8 +44,8 @@ function OrdersPage() {
         </span>
         <p className="mt-4 font-display text-lg font-semibold">Aucune boutique connectée</p>
         <p className="mx-auto mt-1 max-w-md text-sm text-muted-foreground">
-          Connectez Shopify, WooCommerce ou PrestaShop pour retrouver ici vos vraies commandes, celles que l'agent
-          consulte pendant l'appel.
+          Connectez Shopify, WooCommerce ou PrestaShop pour retrouver ici vos vraies commandes,
+          celles que l'agent consulte pendant l'appel.
         </p>
         <div className="mt-5 flex flex-wrap justify-center gap-2">
           <Button asChild size="sm">
@@ -51,6 +56,7 @@ function OrdersPage() {
           </Button>
         </div>
       </div>
+      <VoiceResources />
     </div>
   );
 }

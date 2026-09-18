@@ -1,5 +1,7 @@
 # AlloClient — Passerelle vocale
 
+> Pour le nouveau parcours Deepgram STT → OpenRouter → Deepgram TTS, consulter [DEPLOYMENT.md](./DEPLOYMENT.md). La suite de cette page décrit le mode historique Voice Agent. La plage RTP de l'installation actuelle est 10000–20000 et le port RTP interne est 20002.
+
 Chaîne complète de téléphonie IA :
 
 ```text

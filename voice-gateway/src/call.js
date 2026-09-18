@@ -1,17 +1,25 @@
 import { execFile } from "node:child_process";
 import { normalizePhone } from "./phone.js";
 import { isBusinessOpen } from "./hours.js";
+import { CascadeSession } from "./cascade.js";
+import { VOICE_TOOLS, executeVoiceTool } from "./tools.js";
 import { promisify } from "node:util";
 
 import { buildAgentSettings } from "./agent-settings.js";
 import { VoiceSpeedUp } from "./speed.js";
 import { decodeMulaw, encodeMulaw } from "./voice-codec.js";
 import { CallMetrics, persistMetrics } from "./call-metrics.js";
-import { downloadToFile, fetchTelephonyConfig, lookupBusiness, postVoiceEvent } from "./alloclient.js";
+import {
+  downloadToFile,
+  fetchTelephonyConfig,
+  lookupBusiness,
+  postVoiceEvent,
+} from "./alloclient.js";
 import { DeepgramAgentSession } from "./deepgram.js";
 import { error as logError, info, warn } from "./logger.js";
 
 const execFileAsync = promisify(execFile);
+let holdMusicCache = null;
 
 // Configuration de secours si AlloClient est injoignable ou si le numéro OVH
 // n'est pas rattaché à une entreprise : l'appel est tout de même décroché.
@@ -77,16 +85,26 @@ export class CallSession {
         try {
           this.config = await fetchTelephonyConfig(this.cfg, this.businessId);
         } catch (err) {
-          warn("Configuration AlloClient indisponible, valeurs par défaut", { message: err.message });
+          warn("Configuration AlloClient indisponible, valeurs par défaut", {
+            message: err.message,
+          });
         }
       } else {
-        warn("Numéro OVH inconnu d'AlloClient, configuration par défaut", { to: this.calledNumber });
+        warn("Numéro OVH inconnu d'AlloClient, configuration par défaut", {
+          to: this.calledNumber,
+        });
       }
 
       this.metrics.mark("config_done");
       this.openNow = isBusinessOpen(this.config.agent_settings?.hours);
       if (this.openNow === false) {
-        this.config = { ...this.config, greeting_message: this.config.agent_settings?.afterHoursMessage || this.config.after_hours_message || this.config.greeting_message };
+        this.config = {
+          ...this.config,
+          greeting_message:
+            this.config.agent_settings?.afterHoursMessage ||
+            this.config.after_hours_message ||
+            this.config.greeting_message,
+        };
       }
       void this.postEvent({
         event: "call_started",
@@ -113,42 +131,90 @@ export class CallSession {
       const bridge = await this.ari.createBridge();
       this.bridgeId = bridge.id;
       await this.ari.addToBridge(this.bridgeId, callId);
-      const agentChannel = await this.ari.externalMedia(`${this.cfg.rtp.host}:${this.cfg.rtp.port}`);
+      const agentChannel = await this.ari.externalMedia(
+        `${this.cfg.rtp.host}:${this.cfg.rtp.port}`,
+      );
       this.agentChannelId = agentChannel.id;
-      const address = await this.ari.request("GET", `/channels/${this.agentChannelId}/variable?variable=UNICASTRTP_LOCAL_ADDRESS`);
-      const port = await this.ari.request("GET", `/channels/${this.agentChannelId}/variable?variable=UNICASTRTP_LOCAL_PORT`);
+      const address = await this.ari.request(
+        "GET",
+        `/channels/${this.agentChannelId}/variable?variable=UNICASTRTP_LOCAL_ADDRESS`,
+      );
+      const port = await this.ari.request(
+        "GET",
+        `/channels/${this.agentChannelId}/variable?variable=UNICASTRTP_LOCAL_PORT`,
+      );
       this.rtp.setRemote(address.value, port.value);
       await this.ari.addToBridge(this.bridgeId, this.agentChannelId);
       this.metrics.mark("bridge_ready");
-      const outsideHuman = this.openNow === false && this.config.agent_settings?.afterHoursMode === "transfert";
-      const directHuman = outsideHuman || (this.config.answer_mode === "off_hours" && this.openNow === true);
+      const outsideHuman =
+        this.openNow === false && this.config.agent_settings?.afterHoursMode === "transfert";
+      const directHuman =
+        outsideHuman || (this.config.answer_mode === "off_hours" && this.openNow === true);
       const overflow = this.config.answer_mode === "overflow";
       if (directHuman || overflow) {
-        const number = normalizePhone((outsideHuman ? this.config.agent_settings.afterHoursNumber : null) || this.config.fallback_number || this.config.transfer_number || this.config.agent_settings?.transfers?.[0]?.number || "");
+        const number = normalizePhone(
+          (outsideHuman ? this.config.agent_settings.afterHoursNumber : null) ||
+            this.config.fallback_number ||
+            this.config.transfer_number ||
+            this.config.agent_settings?.transfers?.[0]?.number ||
+            "",
+        );
         if (!number) throw new Error("Mode de réponse nécessitant un numéro humain configuré");
-        const wait = directHuman ? 30 : Math.max(1, Math.min(120, Number(this.config.overflow_seconds) || 20));
+        const wait = directHuman
+          ? 30
+          : Math.max(1, Math.min(120, Number(this.config.overflow_seconds) || 20));
         let leg;
-        const answered = new Promise(resolve => { this.humanReady = () => resolve(true); this.humanTimer = setTimeout(() => resolve(false), wait * 1000); });
-        try { leg = await this.ari.originateTransfer(number, `transfer,${this.bridgeId}`); }
-        catch { this.humanReady = null; clearTimeout(this.humanTimer); }
+        const answered = new Promise((resolve) => {
+          this.humanReady = (value = true) => resolve(value);
+          this.humanTimer = setTimeout(() => resolve(false), wait * 1000);
+        });
+        try {
+          leg = await this.ari.originateTransfer(number, `transfer,${this.bridgeId}`);
+        } catch {
+          this.humanReady = null;
+          clearTimeout(this.humanTimer);
+        }
+        this.pendingHumanLegId = leg?.id;
         const connected = leg ? await answered : false;
-        clearTimeout(this.humanTimer); this.humanReady = null;
+        this.pendingHumanLegId = null;
+        clearTimeout(this.humanTimer);
+        this.humanReady = null;
         if (connected || this.finished) return;
         if (leg?.id) await this.ari.hangup(leg.id);
-        if (directHuman) { await this.end("conseiller_indisponible"); return; }
+        if (directHuman) {
+          await this.end("conseiller_indisponible");
+          return;
+        }
       }
 
       // 5. Session Deepgram Voice Agent : le message d'accueil est prononcé
       //    automatiquement (agent.greeting), puis la conversation commence.
-      this.dg = new DeepgramAgentSession({
-        apiKey: this.cfg.deepgramApiKey,
-        settings: buildAgentSettings(this.config),
-      });
+      this.dg =
+        this.cfg.voiceEngine === "openrouter"
+          ? new CascadeSession({
+              cfg: this.cfg,
+              settings: buildAgentSettings(this.config),
+              businessId: this.businessId,
+              callId,
+              tools: VOICE_TOOLS,
+              executeTool: (name, args, signal) =>
+                executeVoiceTool(this.cfg, this.businessId, callId, name, args, signal),
+            })
+          : new DeepgramAgentSession({
+              apiKey: this.cfg.deepgramApiKey,
+              settings: buildAgentSettings(this.config),
+            });
       this.wireDeepgram(callId);
-      if (this.openNow === false && this.config.agent_settings?.afterHoursMode === "message") this.pendingHangup = true;
-      this.rtp.onAudio = (pcm) => this.dg?.sendAudio(pcm);
+      if (this.openNow === false && this.config.agent_settings?.afterHoursMode === "message")
+        this.pendingHangup = true;
+      this.rtp.onAudio = (pcm) => {
+        if (!this.holdingTransfer) this.dg?.sendAudio(pcm);
+      };
       await this.dg.connect();
-      if (this.finished) { this.dg.close(); return; }
+      if (this.finished) {
+        this.dg.close();
+        return;
+      }
       this.metrics.mark("deepgram_ready");
       await this.ari.answer(callId);
       this.metrics.mark("answered");
@@ -191,18 +257,21 @@ export class CallSession {
   wireDeepgram(callId) {
     const speed = new VoiceSpeedUp(this.config.voice_speed ?? this.config.speech_rate ?? 1.08);
     const mulaw = buildAgentSettings(this.config).audio.output.encoding === "mulaw";
-    const send = pcm => { if (pcm.length) this.rtp.pushAudio(mulaw ? encodeMulaw(pcm) : pcm); };
-    this.dg.on("audio", audio => {
+    const send = (pcm) => {
+      if (pcm.length) this.rtp.pushAudio(mulaw ? encodeMulaw(pcm) : pcm);
+    };
+    this.dg.on("audio", (audio) => {
       if (this.finished) return;
       this.metrics.mark("first_audio_received");
       send(speed.process(mulaw ? decodeMulaw(audio) : audio));
     });
-    this.dg.on("latency", report => this.metrics.latency(report));
+    this.dg.on("latency", (report) => this.metrics.latency(report));
     this.dg.on("thinking", () => this.metrics.mark("first_thinking"));
     // Interruption naturelle : le client parle, l'agent s'arrête aussitôt.
     this.dg.on("speechStarted", () => {
       this.metrics.interruptions += 1;
-      speed.reset(); this.rtp.clearAudio();
+      speed.reset();
+      this.rtp.clearAudio();
       this.pendingHangup = false;
       clearTimeout(this.hangupTimer);
     });
@@ -235,7 +304,8 @@ export class CallSession {
         this.hangupTimer = setTimeout(() => void this.end("fin_normale"), 15000);
       }
     });
-    this.dg.on("error", () => {
+    this.dg.on("error", (err) => {
+      logError("Erreur moteur vocal", { call: callId, message: err?.message || "Erreur distante" });
       this.state.deepgramOk = false;
     });
     this.dg.on("close", () => {
@@ -253,16 +323,46 @@ export class CallSession {
     if (!music || music.type === "none" || !music.url) return;
     const source = `${this.cfg.soundsDir}/hold-source`;
     const target = `${this.cfg.soundsDir}/hold.wav`;
-    await downloadToFile(music.url, source);
     // Conversion en format téléphonie : WAV mono 8 kHz PCM.
-    await execFileAsync("ffmpeg", ["-y", "-i", source, "-ac", "1", "-ar", "8000", "-f", "wav", target], {
-      timeout: 30000,
-    });
+    const volume = Math.max(0, Math.min(1, Number(music.volume ?? 0.5)));
+    const cacheKey = JSON.stringify([music.url, volume, target]);
+    if (holdMusicCache?.key === cacheKey && Date.now() - holdMusicCache.at < 3600000) return;
+    await downloadToFile(music.url, source);
+    await execFileAsync(
+      "ffmpeg",
+      [
+        "-y",
+        "-i",
+        source,
+        "-ac",
+        "1",
+        "-ar",
+        "8000",
+        "-af",
+        `volume=${volume}`,
+        "-f",
+        "wav",
+        target,
+      ],
+      {
+        timeout: 30000,
+      },
+    );
+    holdMusicCache = { key: cacheKey, at: Date.now() };
   }
 
   async transferToHuman(functionCallId, args = {}) {
-    try { if (typeof args === "string") args = JSON.parse(args); } catch { args = {}; }
-    const allowed = [this.config.transfer_number, ...(this.config.agent_settings?.transfers ?? []).map(x => x.number)].map(x => normalizePhone(x ?? "")).filter(Boolean);
+    try {
+      if (typeof args === "string") args = JSON.parse(args);
+    } catch {
+      args = {};
+    }
+    const allowed = [
+      this.config.transfer_number,
+      ...(this.config.agent_settings?.transfers ?? []).map((x) => x.number),
+    ]
+      .map((x) => normalizePhone(x ?? ""))
+      .filter(Boolean);
     const requested = normalizePhone(args?.number ?? "");
     const number = requested ? (allowed.includes(requested) ? requested : null) : allowed[0];
     if (!number) {
@@ -270,36 +370,85 @@ export class CallSession {
         functionCallId,
         "Aucun numéro de transfert configuré : propose un rappel au client.",
       );
+      if (this.cfg.voiceEngine === "openrouter")
+        await this.dg.injectAgentMessage(
+          "Je ne peux pas transférer cet appel pour le moment. Souhaitez-vous être rappelé par un conseiller ?",
+        );
       return;
     }
-    await this.prepareHoldMusic().catch(err => warn("Musique d'attente indisponible", { message: err.message }));
+    let hasMusic = this.config.hold_music?.type !== "none" && Boolean(this.config.hold_music?.url);
+    await this.prepareHoldMusic().catch((err) => {
+      hasMusic = false;
+      warn("Musique d'attente indisponible", { message: err.message });
+    });
     this.dg.sendFunctionResponse(functionCallId, "Transfert en cours.");
-    this.dg.injectAgentMessage(this.config.hold_message);
+    await this.dg.injectAgentMessage(this.config.hold_message);
+    await this.rtp.waitForDrain?.();
+    this.holdingTransfer = true;
     // Musique d'attente pendant la composition du numéro humain.
-    const playback = await this.ari.playOnBridge(this.bridgeId, "sound:alloclient/hold").catch(() => null);
+    if (hasMusic && this.config.hold_music.loop)
+      await this.ari.startMoh(this.bridgeId).catch(() => null);
+    const playback =
+      hasMusic && !this.config.hold_music.loop
+        ? await this.ari.playOnBridge(this.bridgeId, "sound:alloclient/hold").catch(() => null)
+        : null;
     this.transferPlaybackId = playback?.id ?? null;
     try {
-      await this.ari.originateTransfer(number, `transfer,${this.bridgeId}`);
+      const leg = await this.ari.originateTransfer(number, `transfer,${this.bridgeId}`);
+      if (!this.transferred) {
+        this.pendingTransferLegId = leg.id;
+        this.transferTimer = setTimeout(() => void this.onHumanUnavailable(leg.id), 31000);
+      }
     } catch (err) {
       logError("Transfert impossible", { message: err.message });
       if (this.transferPlaybackId) await this.ari.stopPlayback(this.transferPlaybackId);
-      this.dg.injectAgentMessage("Le transfert a échoué. Présente tes excuses au client et propose un rappel.");
+      await this.ari.stopMoh?.(this.bridgeId);
+      this.holdingTransfer = false;
+      this.dg.injectAgentMessage(
+        "Aucun conseiller n'est disponible pour le moment. Souhaitez-vous être rappelé ?",
+      );
     }
   }
 
   // Appelé quand l'humain décroche (StasisStart avec l'argument "transfer").
   async onTransferAnswered(humanChannelId) {
-    if (this.finished) { await this.ari.hangup(humanChannelId); return; }
+    if (this.finished) {
+      await this.ari.hangup(humanChannelId);
+      return;
+    }
     await this.ari.answer(this.channelId);
     if (this.transferPlaybackId) await this.ari.stopPlayback(this.transferPlaybackId);
+    await this.ari.stopMoh?.(this.bridgeId);
     await this.ari.addToBridge(this.bridgeId, humanChannelId).catch(() => null);
     // L'agent IA se retire de la conversation.
     this.transferred = true;
+    clearTimeout(this.transferTimer);
+    this.pendingTransferLegId = null;
     this.humanChannelId = humanChannelId;
     this.humanReady?.();
     this.dg?.close();
     if (this.agentChannelId) await this.ari.hangup(this.agentChannelId);
     info("Transfert réussi vers un humain", { call: this.channelId });
+  }
+  async onHumanUnavailable(channelId) {
+    if (this.pendingHumanLegId === channelId) {
+      this.humanReady?.(false);
+      return;
+    }
+    if (this.humanChannelId === channelId) {
+      await this.end("conseiller_raccroche");
+      return;
+    }
+    if (this.pendingTransferLegId !== channelId || this.finished) return;
+    this.pendingTransferLegId = null;
+    clearTimeout(this.transferTimer);
+    await this.ari.hangup(channelId);
+    await this.ari.stopMoh?.(this.bridgeId);
+    if (this.transferPlaybackId) await this.ari.stopPlayback(this.transferPlaybackId);
+    this.holdingTransfer = false;
+    await this.dg?.injectAgentMessage(
+      "Aucun conseiller n'est disponible pour le moment. Quel est votre nom pour que je puisse enregistrer une demande de rappel ?",
+    );
   }
 
   async end(reason) {
@@ -307,11 +456,14 @@ export class CallSession {
     this.finished = true;
     this.humanReady?.();
     clearTimeout(this.humanTimer);
+    clearTimeout(this.transferTimer);
     clearTimeout(this.hangupTimer);
     const metrics = this.metrics.snapshot(reason, this.rtp.stats);
     this.state.lastCallMetrics = metrics;
     info("Mesures appel", metrics);
-    void persistMetrics(metrics).catch(err => warn("Tracking non persiste", { message: err.message }));
+    void persistMetrics(metrics).catch((err) =>
+      warn("Tracking non persiste", { message: err.message }),
+    );
     this.rtp.reset();
     this.dg?.close();
     if (this.agentChannelId) await this.ari.hangup(this.agentChannelId);

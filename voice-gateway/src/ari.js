@@ -17,7 +17,12 @@ export class AriClient {
     this.auth = Buffer.from(`${user}:${password}`).toString("base64");
     this.ws = null;
     this.connected = false;
-    this.listeners = { StasisStart: [], StasisEnd: [], ChannelHangupRequest: [] };
+    this.listeners = {
+      StasisStart: [],
+      StasisEnd: [],
+      ChannelHangupRequest: [],
+      ChannelDestroyed: [],
+    };
   }
 
   on(event, handler) {
@@ -28,6 +33,7 @@ export class AriClient {
   async request(method, path, body) {
     const response = await fetch(`${this.url}${path}`, {
       method,
+      signal: AbortSignal.timeout(5000),
       headers: {
         Authorization: `Basic ${this.auth}`,
         "Content-Type": "application/json",
@@ -63,7 +69,7 @@ export class AriClient {
   }
 
   // Canal RTP externe : l'audio de l'appel transite par le socket UDP de la
-  // passerelle (format slin = PCM 16 bits 8 kHz, compatible Deepgram).
+  // passerelle (G.711 µ-law mono 8 kHz, identique au flux Deepgram).
   externalMedia(externalHost) {
     return this.request("POST", "/channels/externalMedia", {
       app: this.app,
@@ -82,6 +88,12 @@ export class AriClient {
 
   stopPlayback(playbackId) {
     return this.request("DELETE", `/playbacks/${playbackId}`).catch(() => null);
+  }
+  startMoh(bridgeId) {
+    return this.request("POST", `/bridges/${bridgeId}/moh`, { mohClass: "alloclient-hold" });
+  }
+  stopMoh(bridgeId) {
+    return this.request("DELETE", `/bridges/${bridgeId}/moh`).catch(() => null);
   }
 
   // Appel sortant vers le numéro humain via la ligne OVH. L'appel entre dans

@@ -27,7 +27,10 @@ function authHeaders(cfg) {
 }
 
 export async function lookupBusiness(cfg, to) {
-  const response = await fetch(lookupUrl(cfg.alloClientUrl, to), { headers: authHeaders(cfg), signal: AbortSignal.timeout(2500) });
+  const response = await fetch(lookupUrl(cfg.alloClientUrl, to), {
+    headers: authHeaders(cfg),
+    signal: AbortSignal.timeout(2500),
+  });
   if (response.status === 404) return null;
   if (!response.ok) throw new Error(`identification entreprise : HTTP ${response.status}`);
   const body = await response.json();
@@ -35,7 +38,10 @@ export async function lookupBusiness(cfg, to) {
 }
 
 export async function fetchTelephonyConfig(cfg, businessId) {
-  const response = await fetch(configUrl(cfg.alloClientUrl, businessId), { headers: authHeaders(cfg), signal: AbortSignal.timeout(2500) });
+  const response = await fetch(configUrl(cfg.alloClientUrl, businessId), {
+    headers: authHeaders(cfg),
+    signal: AbortSignal.timeout(2500),
+  });
   if (!response.ok) throw new Error(`configuration téléphonique : HTTP ${response.status}`);
   const body = await response.json();
   return body.config;
@@ -58,7 +64,7 @@ export async function postVoiceEvent(cfg, payload) {
 }
 
 export async function downloadToFile(url, dest) {
-  const response = await fetch(url);
+  const response = await fetch(url, { signal: AbortSignal.timeout(15000) });
   if (!response.ok || !response.body) throw new Error(`téléchargement : HTTP ${response.status}`);
   await pipeline(Readable.fromWeb(response.body), createWriteStream(dest));
 }
