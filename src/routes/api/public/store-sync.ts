@@ -7,7 +7,12 @@ export const Route = createFileRoute("/api/public/store-sync")({
         const token = (request.headers.get("authorization") ?? "").replace(/^Bearer /, "");
         if (!validGatewaySecret(token, process.env["VOICE_GATEWAY_SECRET"]))
           return Response.json({ error: "Non autorisé" }, { status: 401 });
-        const { runStoreSyncBatch } = await import("@/lib/store-sync.server");
+        const { runStoreSyncBatch, prepareStoreSync } = await import("@/lib/store-sync.server");
+        try {
+          await prepareStoreSync();
+        } catch {
+          return Response.json({ error: "Planification indisponible" }, { status: 503 });
+        }
         let processed = 0,
           failed = 0;
         // Keep execution bounded; checkpoints make the next minute resume safely.
