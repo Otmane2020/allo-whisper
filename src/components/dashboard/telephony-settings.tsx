@@ -190,11 +190,11 @@ export function TelephonySettings() {
         </Button>
       </div>
 
-      {/* Accueil téléphonique */}
+      {/* Message entendu par vos clients */}
       <div className="rounded-2xl border bg-card p-5 shadow-sm">
         <h2 className="font-display text-lg font-semibold">Accueil téléphonique</h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Ces réglages sont appliqués par la passerelle téléphonique à chaque appel entrant.
+          Personnalisez simplement la voix et le premier message entendu lors d'un appel.
         </p>
 
         <MessageField
@@ -291,7 +291,7 @@ export function TelephonySettings() {
         </div>
       </div>
 
-      {/* Attente et musique */}
+      {/* Pendant l'attente */}
       <div className="rounded-2xl border bg-card p-5 shadow-sm">
         <h2 className="font-display text-lg font-semibold">Attente et musique</h2>
         <p className="mt-1 text-sm text-muted-foreground">
@@ -435,7 +435,7 @@ export function TelephonySettings() {
         </div>
       </div>
 
-      {/* Ligne OVH */}
+      {/* Votre numéro AlloClient */}
       <div className="rounded-2xl border bg-card p-5 shadow-sm">
         <h2 className="font-display text-lg font-semibold">Ligne OVH</h2>
         <p className="mt-1 text-sm text-muted-foreground">
@@ -444,7 +444,7 @@ export function TelephonySettings() {
         </p>
         <div className="mt-4">
           <label htmlFor="tel-ovh" className="text-sm font-medium">
-            Numéro OVH de la ligne
+            Numéro attribué à votre accueil
           </label>
           <div className="mt-1.5">
             <Input
@@ -460,13 +460,11 @@ export function TelephonySettings() {
         </div>
       </div>
 
-      {/* Mode d'accueil */}
+      {/* Quand Léa doit répondre */}
       <div className="rounded-2xl border bg-card p-5 shadow-sm">
         <h2 className="font-display text-lg font-semibold">Mode d'accueil</h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Quand l'agent IA décroche sur votre ligne dédiée. Ce numéro peut devenir votre standard,
-          ou recevoir les appels de votre standard existant grâce à un renvoi configuré chez votre
-          opérateur actuel.
+          Choisissez si Léa répond toujours, seulement quand vous êtes occupé ou uniquement en dehors de vos horaires.
         </p>
 
         <div className="mt-4 grid gap-2 sm:grid-cols-3">

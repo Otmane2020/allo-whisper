@@ -1,17 +1,13 @@
 import { Link, Outlet, createFileRoute, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
-  ArrowLeft,
   Bot,
-  FlaskConical,
+  Boxes,
   LayoutDashboard,
   LogOut,
-  Package,
+  MessageSquareText,
   PhoneCall,
-  PhoneOutgoing,
   Plug,
-  Radio,
-  Settings2,
-  Ticket,
+  TicketCheck,
 } from "lucide-react";
 import { useEffect } from "react";
 
@@ -21,93 +17,83 @@ import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/dashboard")({
+  head: () => ({
+    meta: [{ name: "robots", content: "noindex, nofollow" }],
+  }),
   component: DashboardLayout,
 });
 
-const nav = [
-  { to: "/dashboard", label: "Vue d'ensemble", icon: LayoutDashboard, exact: true },
-  { to: "/dashboard/appels", label: "Journal d'appels", icon: PhoneCall, exact: false },
-  { to: "/dashboard/telephone", label: "Téléphonie", icon: PhoneOutgoing, exact: false },
-  { to: "/dashboard/passerelle", label: "Passerelle vocale", icon: Radio, exact: false },
-  { to: "/dashboard/commandes", label: "Commandes", icon: Package, exact: false },
-  { to: "/dashboard/tickets", label: "Dossiers SAV", icon: Ticket, exact: false },
-  { to: "/dashboard/assistant", label: "Assistant IA", icon: Bot, exact: false },
-  { to: "/dashboard/agent", label: "Configuration", icon: Settings2, exact: false },
-  { to: "/dashboard/mode-test", label: "Mode test", icon: FlaskConical, exact: false },
-  { to: "/dashboard/integrations", label: "Intégrations", icon: Plug, exact: false },
+const mainNav = [
+  { to: "/dashboard", label: "Accueil", icon: LayoutDashboard, exact: true },
+  { to: "/dashboard/appels", label: "Appels", icon: PhoneCall, exact: false },
+  { to: "/dashboard/commandes", label: "Commandes", icon: Boxes, exact: false },
+  { to: "/dashboard/tickets", label: "Demandes SAV", shortLabel: "SAV", icon: TicketCheck, exact: false },
+  { to: "/dashboard/agent", label: "Mon agent", shortLabel: "Léa", icon: Bot, exact: false },
+] as const;
+
+const secondaryNav = [
+  { to: "/dashboard/integrations", label: "Ma boutique et mes outils", icon: Plug, exact: false },
 ] as const;
 
 function DashboardLayout() {
-  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
   const navigate = useNavigate();
   const { session, user, loading } = useAuth();
 
   useEffect(() => {
-    if (!loading && !session) {
-      void navigate({ to: "/auth" });
-    }
+    if (!loading && !session) void navigate({ to: "/auth" });
   }, [loading, session, navigate]);
 
   if (loading || !session) {
     return (
-      <div className="grid min-h-screen place-items-center bg-secondary/40 text-sm text-muted-foreground">
-        Chargement de votre espace…
+      <div className="grid min-h-screen place-items-center bg-secondary/30 text-sm text-muted-foreground">
+        Ouverture de votre espace…
       </div>
     );
   }
 
-
+  const isActive = (item: { to: string; exact: boolean }) =>
+    item.exact ? pathname === item.to : pathname.startsWith(item.to);
 
   return (
-    <div className="min-h-screen bg-secondary/40 lg:flex">
-      <aside className="bg-sidebar text-sidebar-foreground lg:w-64 lg:shrink-0">
-        <div className="flex items-center justify-between px-4 py-4 lg:block">
-          <Link to="/" className="flex items-center gap-2">
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-sidebar-primary text-sidebar-primary-foreground">
+    <div className="min-h-screen bg-secondary/30 lg:flex">
+      <aside className="hidden w-64 shrink-0 flex-col border-r bg-sidebar text-sidebar-foreground lg:flex">
+        <div className="border-b border-sidebar-border px-5 py-5">
+          <Link to="/" className="flex items-center gap-3">
+            <span className="grid h-10 w-10 place-items-center rounded-2xl bg-sidebar-primary text-sidebar-primary-foreground shadow-sm">
               <PhoneCall className="h-5 w-5" />
             </span>
-            <span className="font-display text-lg font-bold">AlloClient</span>
-          </Link>
-          <Link
-            to="/"
-            className="flex items-center gap-1 text-xs text-sidebar-foreground/70 hover:text-sidebar-foreground lg:mt-4"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            Retour au site
+            <div>
+              <span className="block font-display text-lg font-bold leading-none">AlloClient</span>
+              <span className="mt-1 block text-xs text-sidebar-foreground/55">Espace client</span>
+            </div>
           </Link>
         </div>
 
-        <nav className="flex gap-1 overflow-x-auto border-t border-sidebar-border px-3 py-2 lg:mt-2 lg:flex-col lg:overflow-visible lg:px-3 lg:py-4">
-          {nav.map((item) => {
-            const active = item.exact ? pathname === item.to : pathname.startsWith(item.to);
-            return (
-              <Link
-                key={item.to}
-                to={item.to}
-                className={cn(
-                  "flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
-                  active
-                    ? "bg-sidebar-accent text-sidebar-accent-foreground"
-                    : "text-sidebar-foreground/70 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground",
-                )}
-              >
-                <item.icon className="h-4 w-4 shrink-0" />
-                <span className="whitespace-nowrap">{item.label}</span>
-              </Link>
-            );
-          })}
+        <nav className="flex-1 space-y-1 px-3 py-5" aria-label="Navigation principale">
+          {mainNav.map((item) => (
+            <NavLink key={item.to} item={item} active={isActive(item)} />
+          ))}
+          <div className="my-4 border-t border-sidebar-border" />
+          <p className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-wider text-sidebar-foreground/45">
+            Réglages
+          </p>
+          {secondaryNav.map((item) => (
+            <NavLink key={item.to} item={item} active={isActive(item)} />
+          ))}
         </nav>
 
-        <div className="px-4 py-4">
-          <div className="rounded-2xl bg-sidebar-accent p-4 text-sm">
-            <p className="truncate font-display font-semibold text-sidebar-accent-foreground">
-              {user?.email ?? "Mon compte"}
-            </p>
-            <p className="mt-1 text-sidebar-foreground/70">Offre Boutique · 648 / 1 200 min</p>
+        <div className="border-t border-sidebar-border p-3">
+          <div className="rounded-2xl bg-sidebar-accent p-4">
+            <div className="flex items-center gap-2 text-sm font-semibold text-sidebar-accent-foreground">
+              <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
+              Léa est prête
+            </div>
+            <p className="mt-1 truncate text-xs text-sidebar-foreground/55">{user?.email ?? "Mon compte"}</p>
             <Button
               variant="ghost"
               size="sm"
-              className="mt-3 w-full justify-start px-2 text-sidebar-foreground/80 hover:bg-sidebar-accent/60"
+              className="mt-3 w-full justify-start px-2 text-sidebar-foreground/70 hover:bg-sidebar-background/40"
               onClick={async () => {
                 await supabase.auth.signOut();
                 void navigate({ to: "/auth" });
@@ -117,12 +103,76 @@ function DashboardLayout() {
             </Button>
           </div>
         </div>
-
       </aside>
 
-      <main className="min-w-0 flex-1">
-        <Outlet />
-      </main>
+      <div className="min-w-0 flex-1">
+        <header className="sticky top-0 z-30 flex items-center justify-between border-b bg-background/95 px-4 py-3 backdrop-blur lg:hidden">
+          <Link to="/dashboard" className="flex items-center gap-2 font-display font-bold">
+            <span className="grid h-9 w-9 place-items-center rounded-xl bg-primary text-primary-foreground">
+              <PhoneCall className="h-4 w-4" />
+            </span>
+            AlloClient
+          </Link>
+          <Link
+            to="/dashboard/integrations"
+            className="grid h-9 w-9 place-items-center rounded-xl border bg-card"
+            aria-label="Ma boutique et mes outils"
+          >
+            <Plug className="h-4 w-4" />
+          </Link>
+        </header>
+
+        <main className="pb-24 lg:pb-0">
+          <Outlet />
+        </main>
+      </div>
+
+      <nav
+        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t bg-background/95 px-1 pb-[max(.35rem,env(safe-area-inset-bottom))] pt-1.5 shadow-[0_-8px_30px_rgba(0,0,0,.06)] backdrop-blur lg:hidden"
+        aria-label="Navigation mobile"
+      >
+        {mainNav.map((item) => {
+          const Icon = item.icon;
+          const active = isActive(item);
+          return (
+            <Link
+              key={item.to}
+              to={item.to}
+              className={cn(
+                "flex min-w-0 flex-col items-center gap-1 rounded-xl px-1 py-1.5 text-[10px] font-medium",
+                active ? "text-primary" : "text-muted-foreground",
+              )}
+            >
+              <Icon className={cn("h-5 w-5", active && "stroke-[2.5]")} />
+              <span className="max-w-full truncate">{("shortLabel" in item && item.shortLabel) || item.label}</span>
+            </Link>
+          );
+        })}
+      </nav>
     </div>
+  );
+}
+
+function NavLink({
+  item,
+  active,
+}: {
+  item: { to: string; label: string; icon: typeof MessageSquareText };
+  active: boolean;
+}) {
+  const Icon = item.icon;
+  return (
+    <Link
+      to={item.to}
+      className={cn(
+        "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors",
+        active
+          ? "bg-sidebar-primary text-sidebar-primary-foreground shadow-sm"
+          : "text-sidebar-foreground/68 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
+      )}
+    >
+      <Icon className="h-[18px] w-[18px] shrink-0" />
+      <span>{item.label}</span>
+    </Link>
   );
 }

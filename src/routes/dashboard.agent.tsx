@@ -35,13 +35,13 @@ import {
 export const Route = createFileRoute("/dashboard/agent")({
   head: () => ({
     meta: [
-      { title: "Configuration de l'agent — Espace client AlloClient" },
+      { title: "Personnaliser Léa — Espace client AlloClient" },
       {
         name: "description",
         content:
-          "Réglez l'accueil, les horaires, la base de connaissances, les transferts et la voix de votre agent.",
+          "Choisissez comment Léa accueille vos clients, ce qu'elle sait et quand elle doit vous transférer un appel.",
       },
-      { property: "og:title", content: "Configuration de l'agent — Espace client AlloClient" },
+      { property: "og:title", content: "Personnaliser Léa — Espace client AlloClient" },
       {
         property: "og:description",
         content: "Horaires, FAQ, numéros de transfert et paramètres de voix.",
@@ -60,7 +60,7 @@ function AgentPage() {
     <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6">
       <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4">
         <div className="min-w-0">
-          <h1 className="truncate text-2xl font-bold sm:text-3xl">Configuration de l'agent</h1>
+          <h1 className="truncate text-2xl font-bold sm:text-3xl">Personnaliser Léa</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             {config.agentName} · {config.companyName}
           </p>
@@ -84,7 +84,7 @@ function AgentPage() {
             onClick={() =>
               void save()
                 .then(() =>
-                  toast.success("Agent enregistré sur le serveur. Appliqué au prochain appel."),
+                  toast.success("Les modifications seront utilisées dès le prochain appel."),
                 )
                 .catch((error) => toast.error(String(error.message)))
             }
@@ -96,12 +96,12 @@ function AgentPage() {
 
       <Tabs defaultValue="accueil" className="mt-6">
         <TabsList className="grid w-full grid-cols-3 sm:grid-cols-6">
-          <TabsTrigger value="accueil">Accueil</TabsTrigger>
-          <TabsTrigger value="telephonie">Téléphonie</TabsTrigger>
-          <TabsTrigger value="intentions">Intentions</TabsTrigger>
+          <TabsTrigger value="accueil">Identité</TabsTrigger>
+          <TabsTrigger value="telephonie">Téléphone</TabsTrigger>
+          <TabsTrigger value="intentions">Missions</TabsTrigger>
           <TabsTrigger value="horaires">Horaires</TabsTrigger>
-          <TabsTrigger value="faq">Connaissances</TabsTrigger>
-          <TabsTrigger value="transferts">Transferts</TabsTrigger>
+          <TabsTrigger value="faq">Réponses</TabsTrigger>
+          <TabsTrigger value="transferts">Quand vous appeler</TabsTrigger>
         </TabsList>
 
         <TabsContent value="telephonie" className="mt-5">
@@ -127,7 +127,7 @@ function AgentPage() {
                 />
               </Field>
             </div>
-            <Field label="Modèle d'agent métier" id="template" className="mt-4">
+            <Field label="Type de boutique" id="template" className="mt-4">
               <Select value={config.template} onValueChange={(v) => update("template", v)}>
                 <SelectTrigger id="template">
                   <SelectValue />
@@ -168,7 +168,7 @@ function AgentPage() {
           </div>
 
           <div className="rounded-2xl border bg-card p-5 shadow-sm">
-            <h2 className="font-display text-lg font-semibold">Voix, persona et langue</h2>
+            <h2 className="font-display text-lg font-semibold">Voix et façon de parler</h2>
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               <Field label="Ton de l'agent" id="tone">
                 <Select value={config.tone} onValueChange={(v) => update("tone", v as AgentTone)}>
@@ -184,7 +184,7 @@ function AgentPage() {
                   </SelectContent>
                 </Select>
               </Field>
-              <Field label="Niveau de politesse" id="politeness">
+              <Field label="Style de conversation" id="politeness">
                 <Select
                   value={config.politeness}
                   onValueChange={(v) => update("politeness", v as AgentPoliteness)}
@@ -242,7 +242,7 @@ function AgentPage() {
 
             <div className="mt-5">
               <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-3">
-                <span className="text-sm font-medium">Débit de parole</span>
+                <span className="text-sm font-medium">Vitesse de parole</span>
                 <span className="shrink-0 text-sm text-muted-foreground">
                   {config.speed.toFixed(2)}×
                 </span>
