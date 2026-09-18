@@ -12,7 +12,9 @@ export const Route = createFileRoute("/api/public/store-sync")({
           const { data: consumed, error } = await supabaseAdmin.rpc("consume_store_sync_token", {
             p_token: token,
           });
-          if (error || !consumed) return Response.json({ error: "Non autorisé" }, { status: 401 });
+          if (error)
+            return Response.json({ error: "Authentification du planificateur indisponible", code: error.code }, { status: 503 });
+          if (!consumed) return Response.json({ error: "Non autorisé" }, { status: 401 });
         }
         const { runStoreSyncBatch, prepareStoreSync } = await import("@/lib/store-sync.server");
         try {
