@@ -25,7 +25,7 @@ let holdMusicCache = null;
 // n'est pas rattaché à une entreprise : l'appel est tout de même décroché.
 const FALLBACK_CONFIG = {
   greeting_message:
-    "Bonjour et bienvenue. Je suis votre assistante virtuelle. Comment puis-je vous aider aujourd'hui ?",
+    "Bonjour, je suis Léa, votre conseillère. Comment puis-je vous aider ?",
   voice_gender: "femme",
   hold_message: "Un instant, je consulte votre dossier.",
   hold_music: { type: "none", url: null, volume: 0.5, loop: true },
@@ -255,7 +255,7 @@ export class CallSession {
   }
 
   wireDeepgram(callId) {
-    const speed = new VoiceSpeedUp(this.config.voice_speed ?? this.config.speech_rate ?? 1.08);
+    const speed = new VoiceSpeedUp(this.config.voice_speed ?? this.config.speech_rate ?? 1.15);
     const mulaw = buildAgentSettings(this.config).audio.output.encoding === "mulaw";
     const send = (pcm) => {
       if (pcm.length) this.rtp.pushAudio(mulaw ? encodeMulaw(pcm) : pcm);

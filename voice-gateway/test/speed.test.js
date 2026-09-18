@@ -9,7 +9,7 @@ const run = (factor, chunk) => {
   for (let i = 0; i < tone.length; i += chunk) parts.push(s.process(tone.subarray(i, i + chunk)));
   parts.push(s.flush()); return Buffer.concat(parts);
 };
-test("defaults and bounds", () => { assert.equal(clampVoiceSpeed(undefined), 1.08); assert.equal(clampVoiceSpeed("bad"), 1.08); assert.equal(clampVoiceSpeed(9), 1.4); assert.equal(clampVoiceSpeed(0), 1); });
+test("defaults and bounds", () => { assert.equal(clampVoiceSpeed(undefined), 1.15); assert.equal(clampVoiceSpeed("bad"), 1.15); assert.equal(clampVoiceSpeed(9), 1.4); assert.equal(clampVoiceSpeed(0), 1); });
 test("factor 1 is bit exact", () => assert.deepEqual(run(1, 321), tone));
 test("WSOLA duration and packet independence including odd offsets", () => {
   for (const f of [1.15, 1.4]) { const a = run(f, 16000); assert.equal(a.length, 2 * Math.ceil(8000 / f)); assert.deepEqual(run(f, 321), a); }

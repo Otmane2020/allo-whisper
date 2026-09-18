@@ -1,39 +1,31 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-
 import { ECOMMERCE_PROMPT, buildAgentSettings } from "../src/agent-settings.js";
-
-const config = {
-  greeting_message: "Bonjour, bienvenue chez Meubles Durand.",
-  voice_gender: "femme",
-  transfer_number: "+33612345678",
-};
-
-test("buildAgentSettings utilise le message d'accueil de l'entreprise", () => {
-  const settings = buildAgentSettings(config);
-  assert.equal(settings.agent.greeting, "Bonjour, bienvenue chez Meubles Durand.");
+const config = { company_name: "Meubles Durand", greeting_message: "Bonjour, bienvenue chez Meubles Durand.", voice_gender: "femme", transfer_number: "+33612345678" };
+test("utilise l'accueil personnalisé", () => assert.equal(buildAgentSettings(config).agent.greeting, "Bonjour, bienvenue chez Meubles Durand."));
+test("remplace l'ancien accueil virtuel par Léa et la boutique", () => {
+  const settings = buildAgentSettings({ ...config, greeting_message: "Bonjour et bienvenue. Je suis votre assistante virtuelle. Comment puis-je vous aider aujourd'hui ?" });
+  assert.equal(settings.agent.greeting, "Bonjour, je suis Léa, votre conseillère chez Meubles Durand. Comment puis-je vous aider ?");
 });
-
-test("buildAgentSettings configure l'audio 8 kHz des deux côtés", () => {
+test("utilise le nom de conseillère configuré", () => {
+  const settings = buildAgentSettings({ ...config, greeting_message: "", agent_settings: { agentName: "Inès" } });
+  assert.match(settings.agent.greeting, /je suis Inès/);
+  assert.match(settings.agent.think.prompt, /Tu es Inès/);
+});
+test("configure l'audio 8 kHz des deux côtés", () => {
   const settings = buildAgentSettings(config);
   assert.equal(settings.audio.input.sample_rate, 8000);
   assert.equal(settings.audio.output.sample_rate, 8000);
 });
-
-test("buildAgentSettings choisit la voix selon le genre", () => {
+test("choisit la voix selon le genre", () => {
   assert.equal(buildAgentSettings(config).agent.speak.provider.model, "aura-2-agathe-fr");
-  assert.equal(
-    buildAgentSettings({ ...config, voice_gender: "homme" }).agent.speak.provider.model,
-    "aura-2-hector-fr",
-  );
+  assert.equal(buildAgentSettings({ ...config, voice_gender: "homme" }).agent.speak.provider.model, "aura-2-hector-fr");
 });
-
-test("buildAgentSettings expose transfert humain et fin d'appel", () => {
-  const names = buildAgentSettings(config).agent.think.functions.map((f) => f.name);
-  assert.deepEqual(names, ["transfer_to_human", "end_call"]);
-});
-
-test("le prompt impose le français et des réponses courtes", () => {
-  assert.match(ECOMMERCE_PROMPT, /français/);
-  assert.match(ECOMMERCE_PROMPT, /deux phrases/);
+test("expose transfert humain et fin d'appel", () => assert.deepEqual(buildAgentSettings(config).agent.think.functions.map((fn) => fn.name), ["transfer_to_human", "end_call"]));
+test("impose un style vocal humain, court, fiable et transparent", () => {
+  assert.match(ECOMMERCE_PROMPT, /français naturel/);
+  assert.match(ECOMMERCE_PROMPT, /une ou deux phrases/);
+  assert.match(ECOMMERCE_PROMPT, /conseillère téléphonique automatisée/);
+  assert.match(ECOMMERCE_PROMPT, /N'invente jamais/);
+  assert.match(ECOMMERCE_PROMPT, /une seule question précise à la fois/);
 });
