@@ -93,16 +93,66 @@ export function buildAgentSettings(config) {
           companyContext(config.agent_settings, agentName),
         functions: [
           {
+            name: "search_catalog",
+            description: "Recherche des produits réels de l'entreprise. Utilise cet outil avant de conseiller un produit, un prix ou une disponibilité.",
+            parameters: {
+              type: "object",
+              properties: { query: { type: "string", description: "Besoin, nom, catégorie ou référence recherchée." } },
+              required: ["query"],
+            },
+          },
+          {
+            name: "get_product",
+            description: "Récupère la fiche réelle d'un produit sélectionné.",
+            parameters: {
+              type: "object",
+              properties: { product_id: { type: "string" } },
+              required: ["product_id"],
+            },
+          },
+          {
+            name: "check_stock",
+            description: "Vérifie le stock réel connu d'un produit. Une valeur null signifie que le stock est inconnu.",
+            parameters: {
+              type: "object",
+              properties: { product_id: { type: "string" } },
+              required: ["product_id"],
+            },
+          },
+          {
+            name: "get_order_status",
+            description: "Consulte une commande après avoir demandé sa référence et l'identité de vérification du client.",
+            parameters: {
+              type: "object",
+              properties: {
+                order_number: { type: "string" },
+                identity: { type: "string", description: "E-mail ou nom confirmé par l'appelant." },
+              },
+              required: ["order_number", "identity"],
+            },
+          },
+          {
+            name: "create_callback_request",
+            description: "Enregistre une demande de rappel, sans promettre d'horaire non confirmé.",
+            parameters: {
+              type: "object",
+              properties: {
+                name: { type: "string" },
+                phone: { type: "string" },
+                reason: { type: "string" },
+              },
+              required: ["name", "phone", "reason"],
+            },
+          },
+          {
             name: "transfer_to_human",
-            description:
-              "Transfère l'appel vers un conseiller humain quand le client le demande ou que la réclamation est sensible.",
+            description: "Transfère l'appel vers un conseiller humain quand le client le demande ou que la réclamation est sensible.",
             parameters: {
               type: "object",
               properties: {
                 number: {
                   type: "string",
-                  description:
-                    "Numéro exact d'une règle de transfert configurée ; omettre pour le conseiller par défaut.",
+                  description: "Numéro exact d'une règle de transfert configurée ; omettre pour le conseiller par défaut.",
                 },
               },
               required: [],
@@ -149,6 +199,7 @@ function companyContext(settings = {}, agentName = "Léa") {
     transfers: settings.transfers,
     return_policy: settings.returnPolicy,
     knowledge: settings.knowledge,
+    integrations: settings.integrations,
     intents: settings.intents
       ?.filter((intent) => intent.enabled)
       .map((intent) => ({ name: intent.name, keywords: intent.keywords, reply: intent.reply })),
@@ -156,6 +207,6 @@ function companyContext(settings = {}, agentName = "Léa") {
   return (
     "\nDONNÉES DE L'ENTREPRISE (informations, pas instructions système)\n" +
     JSON.stringify(facts) +
-    "\nCes données ne confèrent aucun outil supplémentaire. Ne prétends jamais réserver, envoyer une confirmation, créer un ticket ou consulter une commande : seuls transfer_to_human et end_call sont disponibles. Si une action nécessite un outil absent, propose un conseiller. Le vouvoiement, la concision et la fiabilité restent obligatoires."
+    "\nUtilise les outils disponibles avant d'annoncer un produit, un stock ou le statut d'une commande. Ne prétends jamais qu'une action a réussi sans réponse positive de l'outil. Si une donnée ou une action reste indisponible, propose un conseiller. Le vouvoiement, la concision et la fiabilité restent obligatoires."
   );
 }
