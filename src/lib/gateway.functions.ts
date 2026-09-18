@@ -106,6 +106,34 @@ export const getGatewayStatus = createServerFn({ method: "POST" })
       },
     ];
 
+    const gatewayUrl = process.env["VOICE_GATEWAY_URL"];
+    if (gatewayUrl) {
+      try {
+        const response = await fetch(`${gatewayUrl.replace(/\/+$/, "")}/health`, {
+          signal: AbortSignal.timeout(5000),
+          redirect: "error",
+        });
+        const payload = (await response.json().catch(() => null)) as {
+          asterisk_ari?: boolean;
+        } | null;
+        const valid = response.ok && typeof payload?.asterisk_ari === "boolean";
+        diagnostics.push({
+          label: "API de rappel configurée",
+          ok: valid,
+          detail: valid
+            ? "L'adresse configurée côté AlloClient répond avec l'état réel de la passerelle."
+            : `L'adresse configurée ne répond pas comme une passerelle : HTTP ${response.status}. Vérifiez VOICE_GATEWAY_URL (URL de base, sans /health ni /originate).`,
+        });
+      } catch {
+        diagnostics.push({
+          label: "API de rappel configurée",
+          ok: false,
+          detail:
+            "L'adresse VOICE_GATEWAY_URL est inaccessible ou redirige depuis AlloClient. Vérifiez l'URL de base et le réseau.",
+        });
+      }
+    }
+
     return { ok: true as const, heartbeat, lastCall, ovhNumber, diagnostics };
   });
 
@@ -162,8 +190,9 @@ export const requestTestCall = createServerFn({ method: "POST" })
       if (!response.ok) {
         return {
           ok: false as const,
-          message:
-            payload.message ?? "La passerelle a refusé l'appel. Vérifiez son état ci-dessus.",
+          message: payload.message
+            ? `Rappel refusé (HTTP ${response.status}) : ${payload.message}`
+            : `Rappel refusé (HTTP ${response.status}). ${response.status === 404 ? "Vérifiez VOICE_GATEWAY_URL : URL de base de la passerelle, sans /health ni /originate." : response.status === 401 || response.status === 403 ? "Vérifiez le secret partagé et l'accès au serveur." : "Vérifiez le diagnostic API de rappel ci-dessus."}`,
         };
       }
       return {
