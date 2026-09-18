@@ -27,7 +27,7 @@ function authHeaders(cfg) {
 }
 
 export async function lookupBusiness(cfg, to) {
-  const response = await fetch(lookupUrl(cfg.alloClientUrl, to), { headers: authHeaders(cfg) });
+  const response = await fetch(lookupUrl(cfg.alloClientUrl, to), { headers: authHeaders(cfg), signal: AbortSignal.timeout(2500) });
   if (response.status === 404) return null;
   if (!response.ok) throw new Error(`identification entreprise : HTTP ${response.status}`);
   const body = await response.json();
@@ -35,7 +35,7 @@ export async function lookupBusiness(cfg, to) {
 }
 
 export async function fetchTelephonyConfig(cfg, businessId) {
-  const response = await fetch(configUrl(cfg.alloClientUrl, businessId), { headers: authHeaders(cfg) });
+  const response = await fetch(configUrl(cfg.alloClientUrl, businessId), { headers: authHeaders(cfg), signal: AbortSignal.timeout(2500) });
   if (!response.ok) throw new Error(`configuration téléphonique : HTTP ${response.status}`);
   const body = await response.json();
   return body.config;
@@ -45,6 +45,7 @@ export async function postVoiceEvent(cfg, payload) {
   try {
     const response = await fetch(eventsUrl(cfg.alloClientUrl), {
       method: "POST",
+      signal: AbortSignal.timeout(5000),
       headers: { ...authHeaders(cfg), "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     });

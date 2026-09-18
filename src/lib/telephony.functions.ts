@@ -35,8 +35,8 @@ export const defaultTelephonyConfig: TelephonyConfig = {
     "Bonjour et bienvenue. Je suis votre assistante virtuelle. Comment puis-je vous aider aujourd'hui ?",
   voiceGender: "femme",
   language: "fr-FR",
-  speechRate: 1,
-  responseDelaySeconds: 5,
+  speechRate: 1.08,
+  responseDelaySeconds: 0,
   holdMessage: "Un instant, je consulte votre dossier.",
   holdMusicType: "library",
   holdMusicLibraryId: "douceur",
@@ -86,7 +86,7 @@ function toConfig(row: Row): TelephonyConfig {
     greetingMessage: row.greeting_message,
     voiceGender: row.voice_gender === "homme" ? "homme" : "femme",
     language: row.language,
-    speechRate: Number(row.speech_rate),
+    speechRate: Math.max(1, Math.min(1.3, Number(row.speech_rate) || 1.08)),
     responseDelaySeconds: row.response_delay_seconds as TelephonyConfig["responseDelaySeconds"],
     holdMessage: row.hold_message,
     holdMusicType: (["library", "custom", "none"].includes(row.hold_music_type)
@@ -125,7 +125,7 @@ const configSchema = z.object({
   greetingMessage: z.string().min(5).max(500),
   voiceGender: z.enum(["femme", "homme"]),
   language: z.string().min(2).max(10),
-  speechRate: z.number().min(0.75).max(1.3),
+  speechRate: z.number().min(1).max(1.3),
   responseDelaySeconds: z.union([z.literal(0), z.literal(5), z.literal(10), z.literal(15)]),
   holdMessage: z.string().min(3).max(300),
   holdMusicType: z.enum(["library", "custom", "none"]),
@@ -190,8 +190,8 @@ export const resetTelephonyConfig = createServerFn({ method: "POST" })
 
 // Aperçu vocal généré côté serveur via Deepgram TTS (la clé ne quitte jamais le serveur).
 const PREVIEW_VOICES: Record<"femme" | "homme", string[]> = {
-  femme: ["aura-2-thalia-fr", "aura-2-amalthea-fr", "aura-asteria-en"],
-  homme: ["aura-2-hector-fr", "aura-2-odysseus-fr", "aura-orion-en"],
+  femme: ["aura-2-agathe-fr"],
+  homme: ["aura-2-hector-fr"],
 };
 
 export const previewTelephonyMessage = createServerFn({ method: "POST" })
@@ -209,10 +209,11 @@ export const previewTelephonyMessage = createServerFn({ method: "POST" })
     let lastError = "";
     for (const voice of PREVIEW_VOICES[data.voiceGender]) {
       try {
-        const response = await fetch(`https://api.deepgram.com/v1/speak?model=${voice}`, {
+        const response = await fetch(`https://api.deepgram.com/v1/speak?model=${voice}&encoding=mp3`, {
           method: "POST",
           headers: { Authorization: `Token ${apiKey}`, "Content-Type": "application/json" },
           body: JSON.stringify({ text: data.text }),
+          signal: AbortSignal.timeout(15000),
         });
         if (!response.ok) {
           lastError = `${voice}: ${response.status}`;

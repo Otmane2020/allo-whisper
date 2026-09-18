@@ -59,7 +59,7 @@ export class AriClient {
   }
 
   addToBridge(bridgeId, channelId) {
-    return this.request("POST", `/bridges/${bridgeId}/channel`, { channel: channelId });
+    return this.request("POST", `/bridges/${bridgeId}/addChannel`, { channel: channelId });
   }
 
   // Canal RTP externe : l'audio de l'appel transite par le socket UDP de la
@@ -68,7 +68,7 @@ export class AriClient {
     return this.request("POST", "/channels/externalMedia", {
       app: this.app,
       external_host: externalHost,
-      format: "slin",
+      format: "ulaw",
       encapsulation: "rtp",
       transport: "udp",
       connection_type: "client",
@@ -77,7 +77,7 @@ export class AriClient {
   }
 
   playOnBridge(bridgeId, media) {
-    return this.request("POST", `/bridges/${bridgeId}/playback`, { media });
+    return this.request("POST", `/bridges/${bridgeId}/play`, { media });
   }
 
   stopPlayback(playbackId) {

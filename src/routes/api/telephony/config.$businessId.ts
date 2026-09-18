@@ -54,6 +54,8 @@ export const Route = createFileRoute("/api/telephony/config/$businessId")({
           return Response.json({ ok: false, error: "Aucune configuration pour cette entreprise." }, { status: 404 });
         }
 
+        const { data: profile } = await supabaseAdmin.from("profiles")
+          .select("company_name").eq("id", businessId).maybeSingle();
         let holdMusicUrl: string | null = null;
         if (data.hold_music_type === "custom" && data.hold_music_path) {
           const { data: signed, error: signError } = await supabaseAdmin.storage
@@ -72,6 +74,7 @@ export const Route = createFileRoute("/api/telephony/config/$businessId")({
         return Response.json({
           ok: true,
           config: {
+            company_name: profile?.company_name || "votre entreprise",
             greeting_message: data.greeting_message,
             voice_gender: data.voice_gender,
             language: data.language,

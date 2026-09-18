@@ -30,6 +30,7 @@ export const getGatewayStatus = createServerFn({ method: "POST" })
       supabase
         .from("calls")
         .select("call_sid, from_number, status, duration_seconds, started_at, summary")
+        .eq("business_id", userId)
         .order("started_at", { ascending: false })
         .limit(1)
         .maybeSingle(),
@@ -222,7 +223,7 @@ export const testDeepgramVoice = createServerFn({ method: "POST" })
       : "La connexion Deepgram fonctionne, mais je n'ai rien entendu. Parlez plus près du micro.";
 
     try {
-      const ttsResponse = await fetch("https://api.deepgram.com/v1/speak?model=aura-2-thalia-fr", {
+      const ttsResponse = await fetch("https://api.deepgram.com/v1/speak?model=aura-2-agathe-fr&encoding=mp3", {
         method: "POST",
         headers: { Authorization: `Token ${apiKey}`, "Content-Type": "application/json" },
         body: JSON.stringify({ text: replyText }),

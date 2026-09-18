@@ -23,6 +23,7 @@ function fakeAmi(script) {
   const sockets = new Set();
   const server = net.createServer((socket) => {
     sockets.add(socket);
+    socket.on("error", err => { if (err.code !== "ECONNRESET") throw err; });
     socket.on("close", () => sockets.delete(socket));
     socket.write("Asterisk Call Manager/11.25.3\r\n");
     script(socket);
@@ -77,8 +78,9 @@ test("paquets TCP fragmentés octet par octet", async () => {
 test("paquets TCP regroupés : bannière + login + commande en un seul flux", async () => {
   // Le serveur envoie tout d'un coup après réception du login, sans attendre la commande.
   const server = net.createServer((socket) => {
+    socket.on("error", err => { if (err.code !== "ECONNRESET") throw err; });
     socket.write("Asterisk Call Manager/11.25.3\r\n");
-    socket.on("data", () => {
+    socket.once("data", () => {
       socket.write(LOGIN_OK + MODERN_CMD);
     });
   });

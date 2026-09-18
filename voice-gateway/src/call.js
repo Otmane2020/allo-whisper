@@ -2,6 +2,9 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 
 import { buildAgentSettings } from "./agent-settings.js";
+import { VoiceSpeedUp } from "./speed.js";
+import { decodeMulaw, encodeMulaw } from "./voice-codec.js";
+import { CallMetrics, persistMetrics } from "./call-metrics.js";
 import { downloadToFile, fetchTelephonyConfig, lookupBusiness, postVoiceEvent } from "./alloclient.js";
 import { DeepgramAgentSession } from "./deepgram.js";
 import { error as logError, info, warn } from "./logger.js";
@@ -48,13 +51,25 @@ export class CallSession {
     this.finished = false;
     this.pendingHangup = false;
     this.transferPlaybackId = null;
+    this.metrics = new CallMetrics(this.channelId);
+    this.events = Promise.resolve();
+    this.reserved = false;
+    this.hangupTimer = null;
+  }
+
+  postEvent(payload) {
+    this.events = this.events.then(() => postVoiceEvent(this.cfg, payload)).catch(() => false);
+    return this.events;
   }
 
   async start() {
     const callId = this.channelId;
+    this.state.activeCalls += 1;
+    this.reserved = true;
     try {
       // 1. Identification de l'entreprise selon le numéro OVH composé.
       this.businessId = await lookupBusiness(this.cfg, this.calledNumber).catch(() => null);
+      this.metrics.mark("lookup_done");
       if (this.businessId) {
         this.state.businessId = this.businessId;
         try {
@@ -66,7 +81,8 @@ export class CallSession {
         warn("Numéro OVH inconnu d'AlloClient, configuration par défaut", { to: this.calledNumber });
       }
 
-      await postVoiceEvent(this.cfg, {
+      this.metrics.mark("config_done");
+      void this.postEvent({
         event: "call_started",
         call_id: callId,
         business_id: this.businessId ?? undefined,
@@ -81,9 +97,11 @@ export class CallSession {
 
       // 3. Musique d'attente : téléchargée depuis AlloClient et convertie en
       //    WAV mono 8 kHz lisible par Asterisk.
-      await this.prepareHoldMusic().catch((err) => warn("Musique d'attente indisponible", { message: err.message }));
-
-      await this.ari.answer(callId);
+      // Hold music is prepared only when transferring: never delay the greeting.
+      if (this.finished) return;
+      this.rtp.reset();
+      this.rtp.pauseOutput();
+      this.rtp.onAgentPacket = () => this.metrics.mark("first_audio_sent");
 
       // 4. Pont audio : canal appelant + canal RTP externe vers Deepgram.
       const bridge = await this.ari.createBridge();
@@ -91,7 +109,11 @@ export class CallSession {
       await this.ari.addToBridge(this.bridgeId, callId);
       const agentChannel = await this.ari.externalMedia(`${this.cfg.rtp.host}:${this.cfg.rtp.port}`);
       this.agentChannelId = agentChannel.id;
+      const address = await this.ari.request("GET", `/channels/${this.agentChannelId}/variable?variable=UNICASTRTP_LOCAL_ADDRESS`);
+      const port = await this.ari.request("GET", `/channels/${this.agentChannelId}/variable?variable=UNICASTRTP_LOCAL_PORT`);
+      this.rtp.setRemote(address.value, port.value);
       await this.ari.addToBridge(this.bridgeId, this.agentChannelId);
+      this.metrics.mark("bridge_ready");
 
       // 5. Session Deepgram Voice Agent : le message d'accueil est prononcé
       //    automatiquement (agent.greeting), puis la conversation commence.
@@ -102,8 +124,12 @@ export class CallSession {
       this.wireDeepgram(callId);
       this.rtp.onAudio = (pcm) => this.dg?.sendAudio(pcm);
       await this.dg.connect();
+      if (this.finished) { this.dg.close(); return; }
+      this.metrics.mark("deepgram_ready");
+      await this.ari.answer(callId);
+      this.metrics.mark("answered");
+      this.rtp.resumeOutput();
       this.state.deepgramOk = true;
-      this.state.activeCalls += 1;
       info("Appel en cours", { call: callId, from: this.caller, to: this.calledNumber });
     } catch (err) {
       logError("Échec de l'appel", { call: callId, message: err.message });
@@ -139,12 +165,26 @@ export class CallSession {
   }
 
   wireDeepgram(callId) {
-    this.dg.on("audio", (pcm) => this.rtp.pushAudio(pcm));
+    const speed = new VoiceSpeedUp(this.config.voice_speed ?? this.config.speech_rate ?? 1.08);
+    const mulaw = buildAgentSettings(this.config).audio.output.encoding === "mulaw";
+    const send = pcm => { if (pcm.length) this.rtp.pushAudio(mulaw ? encodeMulaw(pcm) : pcm); };
+    this.dg.on("audio", audio => {
+      if (this.finished) return;
+      this.metrics.mark("first_audio_received");
+      send(speed.process(mulaw ? decodeMulaw(audio) : audio));
+    });
+    this.dg.on("latency", report => this.metrics.latency(report));
+    this.dg.on("thinking", () => this.metrics.mark("first_thinking"));
     // Interruption naturelle : le client parle, l'agent s'arrête aussitôt.
-    this.dg.on("speechStarted", () => this.rtp.clearAudio());
+    this.dg.on("speechStarted", () => {
+      this.metrics.interruptions += 1;
+      speed.reset(); this.rtp.clearAudio();
+      this.pendingHangup = false;
+      clearTimeout(this.hangupTimer);
+    });
     this.dg.on("text", (role, content) => {
       this.turns += 1;
-      void postVoiceEvent(this.cfg, {
+      void this.postEvent({
         event: "message",
         call_id: callId,
         business_id: this.businessId ?? undefined,
@@ -153,7 +193,13 @@ export class CallSession {
       });
     });
     this.dg.on("audioDone", () => {
-      if (this.pendingHangup) void this.end("fin_normale");
+      send(speed.flush());
+      this.rtp.flushAudio?.();
+      if (this.pendingHangup) {
+        void this.rtp.waitForDrain().then(() => {
+          if (this.pendingHangup && !this.finished) return this.end("fin_normale");
+        });
+      }
     });
     this.dg.on("functionCall", (name, id) => {
       if (name === "transfer_to_human") {
@@ -162,7 +208,7 @@ export class CallSession {
         this.dg.sendFunctionResponse(id, "ok");
         // On raccroche après la dernière phrase prononcée (garde-fou à 15 s).
         this.pendingHangup = true;
-        setTimeout(() => void this.end("fin_normale"), 15000);
+        this.hangupTimer = setTimeout(() => void this.end("fin_normale"), 15000);
       }
     });
     this.dg.on("error", () => {
@@ -199,6 +245,7 @@ export class CallSession {
       );
       return;
     }
+    await this.prepareHoldMusic().catch(err => warn("Musique d'attente indisponible", { message: err.message }));
     this.dg.sendFunctionResponse(functionCallId, "Transfert en cours.");
     this.dg.injectAgentMessage(this.config.hold_message);
     // Musique d'attente pendant la composition du numéro humain.
@@ -226,19 +273,25 @@ export class CallSession {
   async end(reason) {
     if (this.finished) return;
     this.finished = true;
+    clearTimeout(this.hangupTimer);
+    const metrics = this.metrics.snapshot(reason, this.rtp.stats);
+    this.state.lastCallMetrics = metrics;
+    info("Mesures appel", metrics);
+    void persistMetrics(metrics).catch(err => warn("Tracking non persiste", { message: err.message }));
+    this.rtp.reset();
     this.dg?.close();
     if (this.agentChannelId) await this.ari.hangup(this.agentChannelId);
     await this.ari.hangup(this.channelId);
     if (this.bridgeId) await this.ari.destroyBridge(this.bridgeId);
-    this.state.activeCalls = Math.max(0, this.state.activeCalls - 1);
+    if (this.reserved) this.state.activeCalls = Math.max(0, this.state.activeCalls - 1);
     const durationSeconds = Math.round((Date.now() - this.startedAt) / 1000);
     this.state.lastCall = { id: this.channelId, at: new Date().toISOString() };
-    await postVoiceEvent(this.cfg, {
+    await this.postEvent({
       event: "call_ended",
       call_id: this.channelId,
       business_id: this.businessId ?? undefined,
       duration_seconds: durationSeconds,
-      summary: `Appel ${reason === "fin_normale" ? "terminé normalement" : `terminé (${reason})`} — ${this.turns} échanges, ${durationSeconds} s.`,
+      summary: `Appel ${reason === "fin_normale" ? "terminé normalement" : `terminé (${reason})`} — ${this.turns} échanges, ${durationSeconds} s. Démarrage : ${metrics.startup_ms.answered ?? "inconnu"} ms ; réponse moyenne Deepgram : ${metrics.response_avg_ms ?? "non mesurée"} ms ; interruptions : ${metrics.interruptions}.`,
     });
     info("Appel terminé", { call: this.channelId, reason, durationSeconds });
   }

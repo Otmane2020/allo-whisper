@@ -77,7 +77,16 @@ const heartbeat = async () => {
     deepgram_ok: state.deepgramOk,
     last_call_id: state.lastCall?.id,
     last_call_at: state.lastCall?.at,
-    diagnostics: { active_calls: state.activeCalls },
+    diagnostics: {
+      active_calls: state.activeCalls,
+      metrics_call_id: state.lastCallMetrics?.call_id ?? null,
+      first_audio_sent_ms: state.lastCallMetrics?.startup_ms?.first_audio_sent ?? null,
+      response_avg_ms: state.lastCallMetrics?.response_avg_ms ?? null,
+      response_p95_ms: state.lastCallMetrics?.response_p95_ms ?? null,
+      interruptions: state.lastCallMetrics?.interruptions ?? null,
+      audio_queue_max_ms: state.lastCallMetrics?.audio?.maxQueueMs ?? null,
+      end_reason: state.lastCallMetrics?.reason ?? null,
+    },
   });
 };
 
@@ -112,6 +121,7 @@ const originate = async ({ to, ovhNumber }) => {
 };
 
 startHealthServer({
+  getDiagnostics: () => state.lastCallMetrics ?? null,
   port: cfg.healthPort,
   secret: cfg.gatewaySecret,
   onOriginate: originate,

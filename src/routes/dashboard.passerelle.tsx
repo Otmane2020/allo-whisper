@@ -110,7 +110,12 @@ function GatewayPage() {
 
   const asteriskState = heartbeat === null ? "unknown" : heartbeatFresh && heartbeat.asteriskOk ? "ok" : "ko";
   const ovhState = heartbeat === null ? "unknown" : heartbeatFresh && heartbeat.ovhRegistered ? "ok" : "ko";
-  const deepgramState = heartbeat === null ? "unknown" : heartbeatFresh && heartbeat.deepgramOk ? "ok" : "ko";
+  const deepgramState = heartbeat === null || (!heartbeat.deepgramOk && !heartbeat.lastCallId)
+    ? "unknown" : heartbeatFresh && heartbeat.deepgramOk ? "ok" : "ko";
+  const metrics = heartbeat?.diagnostics;
+  const hasMetrics = Boolean(metrics?.["metrics_call_id"] && metrics["metrics_call_id"] === data?.lastCall?.callSid);
+  const formatLatency = (value: unknown) => typeof value === "number" && Number.isFinite(value)
+    ? `${(value / 1000).toFixed(2)} s` : "Non mesuré";
 
   const onVoiceTest = async () => {
     if (recording) {
@@ -184,6 +189,21 @@ function GatewayPage() {
         </Button>
       </div>
 
+      <section className="rounded-2xl border bg-card p-5">
+        <h2 className="font-display text-lg font-semibold">Qualité du dernier appel</h2>
+        {hasMetrics ? (
+          <dl className="mt-3 grid gap-4 sm:grid-cols-3">
+            <div><dt className="text-sm text-muted-foreground">Premier audio transmis</dt><dd>{formatLatency(metrics?.["first_audio_sent_ms"])}</dd></div>
+            <div><dt className="text-sm text-muted-foreground">Réponse moyenne Deepgram</dt><dd>{formatLatency(metrics?.["response_avg_ms"])}</dd></div>
+            <div><dt className="text-sm text-muted-foreground">Réponse lente (95e percentile)</dt><dd>{formatLatency(metrics?.["response_p95_ms"])}</dd></div>
+            <div><dt className="text-sm text-muted-foreground">Interruptions détectées</dt><dd>{metrics?.["interruptions"] ?? "Non mesuré"}</dd></div>
+            <div><dt className="text-sm text-muted-foreground">File audio maximale</dt><dd>{formatLatency(metrics?.["audio_queue_max_ms"])}</dd></div>
+            <div><dt className="text-sm text-muted-foreground">Motif de fin</dt><dd>{String(metrics?.["end_reason"] ?? "Non mesuré")}</dd></div>
+          </dl>
+        ) : <p className="mt-2 text-sm">Aucune mesure disponible pour cet appel. Faites un rappel après déploiement de la passerelle mise à jour.</p>}
+        <p className="mt-3 text-xs text-muted-foreground">Le premier audio est mesuré depuis la prise en charge par Asterisk, hors sonnerie. Sa transmission ne garantit pas qu'il était audible sur le téléphone. Les réglages d'accueil et de voix enregistrés sont récupérés à chaque nouvel appel.</p>
+      </section>
+
       <div className="grid gap-4 sm:grid-cols-3">
         <StatusCard
           label="Asterisk"
@@ -223,7 +243,9 @@ function GatewayPage() {
               : heartbeatFresh
                 ? heartbeat.deepgramOk
                   ? "La dernière session vocale Deepgram s'est déroulée normalement."
-                  : "La dernière session Deepgram a échoué : vérifiez la clé API sur le serveur."
+                  : !heartbeat.lastCallId
+                    ? "En attente d'une première session vocale : aucun échec confirmé."
+                    : "La dernière session n'a pas abouti. Consultez le diagnostic de l'appel ; cela ne prouve pas une clé API incorrecte."
                 : "Aucun signal depuis plus de 3 minutes : la passerelle semble arrêtée."
           }
         />

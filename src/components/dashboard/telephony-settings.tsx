@@ -81,6 +81,8 @@ export function TelephonySettings() {
       return;
     }
     const audio = new Audio(result.audio);
+    audio.playbackRate = Math.max(1, config.speechRate);
+    audio.preservesPitch = true;
     audioRef.current = audio;
     audio.onended = () => setListening(null);
     void audio.play();
@@ -251,16 +253,16 @@ export function TelephonySettings() {
           <Slider
             className="mt-3"
             value={[config.speechRate]}
-            min={0.75}
+            min={1}
             max={1.3}
-            step={0.05}
+            step={0.01}
             onValueChange={([v]) => patch("speechRate", v ?? 1)}
             aria-label="Vitesse de parole"
           />
         </div>
 
         <div className="mt-5">
-          <span className="text-sm font-medium">Délai avant la réponse de l'IA</span>
+          <span className="text-sm font-medium">Délai avant le premier accueil</span>
           <div className="mt-2 flex flex-wrap gap-2">
             {[0, 5, 10, 15].map((delay) => (
               <Button
@@ -275,7 +277,7 @@ export function TelephonySettings() {
             ))}
           </div>
           <p className="mt-1.5 text-xs text-muted-foreground">
-            L'appel sonne pendant cette durée avant que l'agent ne décroche.
+            Choisissez Immédiat pour éviter un silence au démarrage. Ce réglage ne contrôle pas le délai entre les répliques.
           </p>
         </div>
       </div>

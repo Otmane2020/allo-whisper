@@ -15,6 +15,7 @@ export class DeepgramAgentSession {
     this.ws = null;
     this.keepAlive = null;
     this.healthy = false;
+    this.functionNames = new Map();
     this.handlers = {
       audio: [],
       text: [],
@@ -23,6 +24,8 @@ export class DeepgramAgentSession {
       functionCall: [],
       close: [],
       error: [],
+      latency: [],
+      thinking: [],
     };
   }
 
@@ -73,6 +76,12 @@ export class DeepgramAgentSession {
           case "ConversationText":
             this.emit("text", msg.role, msg.content);
             break;
+          case "LatencyReport":
+            this.emit("latency", msg);
+            break;
+          case "AgentThinking":
+            this.emit("thinking");
+            break;
           case "UserStartedSpeaking":
             this.emit("speechStarted");
             break;
@@ -81,11 +90,15 @@ export class DeepgramAgentSession {
             break;
           case "FunctionCallRequest":
             for (const fn of msg.functions ?? []) {
+              if (fn.client_side === false) continue;
+              this.functionNames.set(fn.id, fn.name);
               this.emit("functionCall", fn.name, fn.id, fn.arguments);
             }
             break;
           case "Error":
-            logError("Erreur Deepgram", { description: msg.description });
+            clearTimeout(timeout);
+            reject(new Error(msg.description ?? "erreur Deepgram"));
+            logError("Erreur Deepgram", { code: msg.code, description: msg.description });
             this.emit("error", new Error(msg.description ?? "erreur Deepgram"));
             break;
           default:
@@ -94,6 +107,7 @@ export class DeepgramAgentSession {
       });
 
       ws.on("close", (code) => {
+        reject(new Error(`Deepgram : fermeture avant connexion (${code})`));
         clearTimeout(timeout);
         clearInterval(this.keepAlive);
         this.emit("close", code);
@@ -112,19 +126,25 @@ export class DeepgramAgentSession {
   }
 
   sendFunctionResponse(id, output) {
+    const name = this.functionNames.get(id);
+    if (!name) return false;
     if (this.ws?.readyState === WebSocket.OPEN) {
-      this.ws.send(JSON.stringify({ type: "FunctionCallResponse", id, output }));
+      this.ws.send(JSON.stringify({ type: "FunctionCallResponse", id, name, content: String(output) }));
+      this.functionNames.delete(id);
+      info("Reponse outil Deepgram envoyee", { id, name });
+      return true;
     }
+    return false;
   }
 
   injectAgentMessage(message) {
     if (this.ws?.readyState === WebSocket.OPEN) {
-      this.ws.send(JSON.stringify({ type: "InjectAgentMessage", message }));
+      this.ws.send(JSON.stringify({ type: "InjectAgentMessage", content: String(message) }));
     }
   }
 
   close() {
     clearInterval(this.keepAlive);
-    if (this.ws && this.ws.readyState === WebSocket.OPEN) this.ws.close();
+    if (this.ws && this.ws.readyState !== WebSocket.CLOSED) this.ws.close();
   }
 }

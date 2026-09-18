@@ -1,73 +1,108 @@
 import dgram from "node:dgram";
 
-import { BYTES_PER_PACKET, SAMPLES_PER_PACKET, decodeRtp, encodeRtp } from "./rtp.js";
+const SIZE = 160; // 20 ms, G.711 mu-law 8 kHz, RTP payload type 0.
 
-/**
- * Pont audio RTP : reçoit l'audio de l'appelant (Asterisk externalMedia) et
- * renvoie l'audio de l'agent. Un seul socket par passerelle, donc un appel
- * simultané (voir README).
- */
 export class RtpBridge {
   constructor({ host, port, ssrc }) {
-    this.host = host;
-    this.port = port;
-    this.ssrc = ssrc ?? Math.floor(Math.random() * 0xffffffff);
+    Object.assign(this, { host, port, ssrc: ssrc ?? Math.floor(Math.random() * 0xffffffff) });
     this.socket = dgram.createSocket("udp4");
     this.remote = null;
     this.sequence = 0;
     this.timestamp = 0;
     this.queue = [];
+    this.remainder = Buffer.alloc(0);
     this.onAudio = null;
     this.timer = null;
+    this.stats = { received: 0, sent: 0, agentBytes: 0, maxQueueMs: 0 };
+    this.paused = false;
+    this.onAgentPacket = null;
+  }
+
+  setRemote(address, port) {
+    const p = Number(port);
+    if (!address || !Number.isInteger(p) || p < 1 || p > 65535) throw Error("Destination RTP invalide");
+    this.remote = { address, port: p };
   }
 
   start() {
-    this.socket.on("message", (packet, rinfo) => {
-      // L'adresse d'Asterisk est apprise sur le premier paquet reçu (RTP symétrique).
-      this.remote = rinfo;
-      const decoded = decodeRtp(packet);
-      if (decoded && decoded.payload.length > 0) this.onAudio?.(decoded.payload);
+    this.socket.on("error", (err) => console.error("Erreur socket RTP", err.message));
+    this.socket.on("message", (packet, peer) => {
+      if (packet.length < 12 || (packet[0] >> 6) !== 2 || (packet[1] & 127) !== 0) return;
+      if (this.remote && (peer.address !== this.remote.address || peer.port !== this.remote.port)) return;
+      let offset = 12 + (packet[0] & 15) * 4;
+      if (packet[0] & 16) {
+        if (packet.length < offset + 4) return;
+        offset += 4 + packet.readUInt16BE(offset + 2) * 4;
+      }
+      let end = packet.length;
+      if (packet[0] & 32) {
+        const padding = packet[end - 1];
+        if (!padding || padding > end - offset) return;
+        end -= padding;
+      }
+      if (end <= offset) return;
+      if (!this.remote) this.remote = { address: peer.address, port: peer.port };
+      this.stats.received++;
+      this.onAudio?.(packet.subarray(offset, end));
     });
     this.socket.bind(this.port, this.host);
-    // Cadence téléphonie : un paquet de 20 ms toutes les 20 ms, silence si vide.
     this.timer = setInterval(() => this.tick(), 20);
   }
 
   tick() {
-    if (!this.remote) return;
-    const payload = this.queue.length > 0 ? this.queue.shift() : Buffer.alloc(BYTES_PER_PACKET);
-    const packet = encodeRtp({
-      payloadType: 96,
-      sequenceNumber: this.sequence++,
-      timestamp: this.timestamp,
-      ssrc: this.ssrc,
-      payload,
-    });
-    this.timestamp += SAMPLES_PER_PACKET;
-    this.socket.send(packet, this.remote.port, this.remote.address);
+    if (!this.remote || this.paused) return;
+    const hasAudio = this.queue.length > 0;
+    const payload = this.queue.shift() ?? Buffer.alloc(SIZE, 255);
+    const header = Buffer.alloc(12);
+    header[0] = 128;
+    header[1] = 0;
+    header.writeUInt16BE(this.sequence++ & 65535, 2);
+    header.writeUInt32BE(this.timestamp >>> 0, 4);
+    header.writeUInt32BE(this.ssrc >>> 0, 8);
+    this.timestamp += SIZE;
+    this.socket.send(Buffer.concat([header, payload]), this.remote.port, this.remote.address);
+    this.stats.sent++;
+    if (hasAudio) this.onAgentPacket?.();
   }
 
-  // Audio de l'agent (PCM 16 bits 8 kHz mono) découpé en paquets de 20 ms.
-  pushAudio(pcm) {
-    for (let offset = 0; offset + BYTES_PER_PACKET <= pcm.length; offset += BYTES_PER_PACKET) {
-      this.queue.push(pcm.subarray(offset, offset + BYTES_PER_PACKET));
+  pushAudio(audio) {
+    this.stats.agentBytes += audio.length;
+    const data = Buffer.concat([this.remainder, audio]);
+    let offset = 0;
+    while (offset + SIZE <= data.length) {
+      this.queue.push(Buffer.from(data.subarray(offset, offset + SIZE)));
+      offset += SIZE;
     }
-    // File bornée à 1 s : au-delà on abandonne le plus ancien pour limiter la latence.
-    while (this.queue.length > 50) this.queue.shift();
+    this.remainder = Buffer.from(data.subarray(offset));
+    this.stats.maxQueueMs = Math.max(this.stats.maxQueueMs, this.queue.length * 20);
+    // Preserve complete greetings; reject pathological buffering rather than truncating it.
+    if (this.queue.length > 3000) throw Error("File audio RTP superieure a 60 secondes");
   }
 
-  // Interruption naturelle : le client parle, on vide immédiatement l'audio
-  // de l'agent en attente pour qu'il s'arrête de parler.
-  clearAudio() {
-    this.queue = [];
+  flushAudio() {
+    if (!this.remainder.length) return;
+    const last = Buffer.alloc(SIZE, 255);
+    this.remainder.copy(last);
+    this.queue.push(last);
+    this.remainder = Buffer.alloc(0);
   }
 
+  clearAudio() { this.queue = []; this.remainder = Buffer.alloc(0); }
+  pauseOutput() { this.paused = true; }
+  resumeOutput() { this.paused = false; }
+  async waitForDrain() {
+    const deadline = Date.now() + 14000;
+    while (this.queue.length && Date.now() < deadline) await new Promise(r => setTimeout(r, 20));
+    // RTP packet has only just been sent: allow playout before hanging up.
+    await new Promise(r => setTimeout(r, 150));
+  }
+  reset() {
+    this.clearAudio(); this.remote = null; this.onAudio = null;
+    this.stats = { received: 0, sent: 0, agentBytes: 0, maxQueueMs: 0 };
+    this.onAgentPacket = null; this.paused = false;
+  }
   close() {
     clearInterval(this.timer);
-    try {
-      this.socket.close();
-    } catch {
-      // déjà fermé
-    }
+    try { this.socket.close(); } catch { /* already closed */ }
   }
 }

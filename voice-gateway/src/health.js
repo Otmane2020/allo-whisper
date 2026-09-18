@@ -31,14 +31,20 @@ const readBody = (req) =>
  * l'agent IA comme un appel entrant. Utilisé par le bouton « Être rappelé »
  * du tableau de bord AlloClient.
  */
-export function startHealthServer({ port, getStatus, onOriginate, secret }) {
+export function startHealthServer({ port, getStatus, onOriginate, getDiagnostics, secret }) {
   const server = http.createServer(async (req, res) => {
+    if (req.url === "/diagnostics" && req.method === "GET" && getDiagnostics) {
+      if (!secret || req.headers.authorization !== `Bearer ${secret}`) {
+        json(res, 401, { ok: false }); return;
+      }
+      json(res, 200, { ok: true, last_call: getDiagnostics() }); return;
+    }
     if (req.url === "/health" && req.method === "GET") {
       json(res, 200, getStatus());
       return;
     }
     if (req.url === "/originate" && req.method === "POST" && onOriginate) {
-      if (req.headers.authorization !== `Bearer ${secret}`) {
+      if (!secret || req.headers.authorization !== `Bearer ${secret}`) {
         json(res, 401, { ok: false, message: "Secret invalide" });
         return;
       }
