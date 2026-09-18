@@ -6,7 +6,7 @@ export function vocalText(text) {
       .replace(/<think>[\s\S]*?(?:<\/think>|$)/gi, "")
       .replace(/[*#`_]/g, "")
       .trim()
-      .split(/(?<=[.!?])\s+(?=[A-ZÀ-Ÿ])/)
+      .split(/(?<=[.!?])\s+(?=\p{Lu})/u)
       .slice(0, 3)
       .join(" ")
       .slice(0, 700) || LOCAL_REPLY

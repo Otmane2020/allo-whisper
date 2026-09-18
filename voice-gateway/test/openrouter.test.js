@@ -67,4 +67,5 @@ test("raisonnement non prononcé et réponses courtes", () => {
   );
   assert.equal(vocalText("<think>raisonnement non terminé"), LOCAL_REPLY);
   assert.match(vocalText("Le prix est 15.90 euros. Livraison inconnue."), /15\.90/);
+  assert.equal(vocalText("Bonjour. À bientôt. Écoutez. Encore."), "Bonjour. À bientôt. Écoutez.");
 });
