@@ -8,11 +8,13 @@ let configuredAt = 0;
 export async function prepareStoreSync() {
   if (Date.now() - configuredAt < 300000) return true;
   const secret = process.env["VOICE_GATEWAY_SECRET"];
-  if (!secret) return false;
-  const { error } = await supabaseAdmin.rpc("configure_store_sync", { p_secret: secret });
+  // Preview environments may omit the shared secret although production cron is configured.
+  const { data: enabled, error } = await supabaseAdmin.rpc("configure_store_sync", {
+    p_secret: secret ?? null,
+  });
   if (error) throw new Error("La planification de la synchronisation est indisponible.");
-  configuredAt = Date.now();
-  return true;
+  if (enabled) configuredAt = Date.now();
+  return enabled === true;
 }
 export async function getSyncStates(client: SupabaseClient<any>, ids: string[]) {
   if (!ids.length) return {};

@@ -302,7 +302,7 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
-      configure_store_sync: { Args: { p_secret: string }; Returns: boolean };
+      configure_store_sync: { Args: { p_secret: string | null }; Returns: boolean };
       claim_store_sync: { Args: { p_store: string | null }; Returns: Json };
       apply_store_sync: {
         Args: {
