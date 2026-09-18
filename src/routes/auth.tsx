@@ -52,14 +52,14 @@ function AuthPage() {
           email,
           password,
           options: {
-            emailRedirectTo: `${window.location.origin}/dashboard`,
+            emailRedirectTo: `${window.location.origin}/onboarding`,
             data: { full_name: company },
           },
         });
         if (error) throw error;
         if (data.session) {
           toast.success("Compte créé, bienvenue !");
-          void navigate({ to: "/dashboard" });
+          void navigate({ to: "/onboarding" });
         } else {
           toast.success("Compte créé. Vérifiez votre boîte mail pour confirmer votre adresse.");
         }
@@ -87,7 +87,7 @@ function AuthPage() {
       return;
     }
     if (result.redirected) return;
-    void navigate({ to: "/dashboard" });
+    void navigate({ to: mode === "signup" ? "/onboarding" : "/dashboard" });
   };
 
   return (

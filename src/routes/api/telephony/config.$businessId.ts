@@ -71,6 +71,26 @@ export const Route = createFileRoute("/api/telephony/config/$businessId")({
             { status: 503 },
           );
         }
+        const { data: stores, error: storesError } = await supabaseAdmin
+          .from("stores")
+          .select("id,platform,name,domain,status,access_orders,access_products,access_pages,last_checked_at")
+          .eq("user_id", businessId);
+        if (storesError) {
+          console.error("[telephony-config] intégrations indisponibles", storesError.message);
+        }
+        const integrations = (stores ?? []).map((store) => ({
+          platform: store.platform,
+          name: store.name,
+          domain: store.domain,
+          status: store.status,
+          resources: {
+            orders: store.access_orders,
+            products: store.access_products,
+            pages: store.access_pages,
+          },
+          last_checked_at: store.last_checked_at,
+        }));
+
         let holdMusicUrl: string | null = null;
         if (data.hold_music_type === "custom" && data.hold_music_path) {
           const { data: signed, error: signError } = await supabaseAdmin.storage
@@ -90,7 +110,7 @@ export const Route = createFileRoute("/api/telephony/config/$businessId")({
           ok: true,
           config: {
             company_name: profile?.company_name || "votre entreprise",
-            agent_settings: profile?.agent_settings ?? {},
+            agent_settings: { ...(profile?.agent_settings ?? {}), integrations },
             greeting_message: data.greeting_message,
             voice_gender: data.voice_gender,
             language: data.language,

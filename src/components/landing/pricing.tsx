@@ -84,7 +84,7 @@ export function Pricing() {
               </ul>
 
               <Button asChild className="mt-6" variant={plan.highlighted ? "default" : "outline"}>
-                <Link to="/dashboard">Découvrir l'espace client</Link>
+                <Link to="/auth">Créer mon accueil téléphonique</Link>
               </Button>
             </div>
           ))}
