@@ -302,6 +302,8 @@ export class CallSession {
         // On raccroche après la dernière phrase prononcée (garde-fou à 15 s).
         this.pendingHangup = true;
         this.hangupTimer = setTimeout(() => void this.end("fin_normale"), 15000);
+      } else {
+        void this.runBusinessTool(name, id, args);
       }
     });
     this.dg.on("error", (err) => {
@@ -316,6 +318,26 @@ export class CallSession {
         })();
       }
     });
+  }
+
+  async runBusinessTool(name, functionCallId, args = {}) {
+    try {
+      if (typeof args === "string") args = JSON.parse(args);
+      const result = await executeVoiceTool(
+        this.cfg,
+        this.businessId,
+        this.channelId,
+        name,
+        args,
+      );
+      this.dg.sendFunctionResponse(functionCallId, JSON.stringify(result));
+    } catch (err) {
+      warn("Outil métier indisponible", { name, message: err.message });
+      this.dg.sendFunctionResponse(
+        functionCallId,
+        JSON.stringify({ error: "Information indisponible. Proposez un conseiller." }),
+      );
+    }
   }
 
   async prepareHoldMusic() {
