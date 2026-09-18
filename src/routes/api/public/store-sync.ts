@@ -5,8 +5,15 @@ export const Route = createFileRoute("/api/public/store-sync")({
     handlers: {
       POST: async ({ request }) => {
         const token = (request.headers.get("authorization") ?? "").replace(/^Bearer /, "");
-        if (!validGatewaySecret(token, process.env["VOICE_GATEWAY_SECRET"]))
-          return Response.json({ error: "Non autorisé" }, { status: 401 });
+        if (!validGatewaySecret(token, process.env["VOICE_GATEWAY_SECRET"])) {
+          if (!/^[a-f0-9]{128}$/.test(token))
+            return Response.json({ error: "Non autorisé" }, { status: 401 });
+          const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+          const { data: consumed, error } = await supabaseAdmin.rpc("consume_store_sync_token", {
+            p_token: token,
+          });
+          if (error || !consumed) return Response.json({ error: "Non autorisé" }, { status: 401 });
+        }
         const { runStoreSyncBatch, prepareStoreSync } = await import("@/lib/store-sync.server");
         try {
           await prepareStoreSync();
