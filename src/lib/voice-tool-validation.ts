@@ -11,6 +11,7 @@ export const voiceToolRequest = z.object({
   call_id: z.string().min(3).max(128),
   name: z.enum([
     "search_catalog",
+    "search_pages",
     "get_product",
     "check_stock",
     "get_order_status",
@@ -20,6 +21,7 @@ export const voiceToolRequest = z.object({
 });
 export function validateToolArgs(name: string, args: unknown) {
   const schemas = {
+    search_pages: z.object({ query: z.string().min(1).max(500) }),
     search_catalog: z.object({
       query: z.string().min(1).max(500),
       limit: z.number().int().min(1).max(5).default(5),

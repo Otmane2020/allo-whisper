@@ -51,7 +51,8 @@ test("catalogue consulté avant le LLM et seulement trois candidats", async () =
   const order = [];
   const s = fixture(async (name, args) => {
     order.push(name);
-    assert.equal(args.limit, 3);
+    if (name === "search_catalog") assert.equal(args.limit, 3);
+    else assert.equal(name, "search_pages");
     return [];
   });
   s.cfg = {
@@ -68,7 +69,7 @@ test("catalogue consulté avant le LLM et seulement trois candidats", async () =
   };
   s.speak = async () => {};
   await s.respond("Un meuble");
-  assert.deepEqual(order, ["search_catalog", "llm"]);
+  assert.deepEqual(order, ["search_catalog", "search_pages", "llm"]);
 });
 test("fermeture idempotente annule les opérations", () => {
   const s = fixture();

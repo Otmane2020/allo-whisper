@@ -140,7 +140,11 @@ export class CascadeSession extends EventEmitter {
     let context = null;
     // Catalogue lookup precedes LLM, bounded to three candidates for comparison.
     try {
-      context = await this.executeTool?.("search_catalog", { query: text, limit: 3 }, signal);
+      const [products, pages] = await Promise.all([
+        this.executeTool?.("search_catalog", { query: text, limit: 3 }, signal),
+        this.executeTool?.("search_pages", { query: text }, signal),
+      ]);
+      context = { products, pages };
     } catch {
       context = { available: false };
     }

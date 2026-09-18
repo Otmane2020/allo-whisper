@@ -1,5 +1,8 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { PackageSearch } from "lucide-react";
+import { useServerFn } from "@tanstack/react-start";
+import { useEffect, useState } from "react";
+import { listStores, type StoreRow } from "@/lib/stores.functions";
 
 import { Button } from "@/components/ui/button";
 import { VoiceResources } from "@/components/dashboard/voice-resources";
@@ -28,13 +31,27 @@ export const Route = createFileRoute("/dashboard/commandes")({
 });
 
 function OrdersPage() {
+  const load = useServerFn(listStores);
+  const [stores, setStores] = useState<StoreRow[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    let mounted = true;
+    const refresh = async () => {
+      try { const rows = await load({}); if (mounted) { setStores(rows); setError(""); } }
+      catch { if (mounted) setError("Impossible de charger vos boutiques."); }
+      finally { if (mounted) setLoading(false); }
+    };
+    void refresh();
+    const timer = setInterval(() => void refresh(), 30000);
+    return () => { mounted = false; clearInterval(timer); };
+  }, [load]);
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
       <header>
         <h1 className="text-2xl font-bold sm:text-3xl">Commandes</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          La recherche que l'agent effectue pendant l'appel : référence, numéro de téléphone ou nom
-          du client.
+          Votre agent consulte les commandes importées après vérification de la référence et de l'e-mail de l'appelant.
         </p>
       </header>
 
@@ -42,19 +59,23 @@ function OrdersPage() {
         <span className="mx-auto grid h-11 w-11 place-items-center rounded-xl bg-accent text-accent-foreground">
           <PackageSearch className="h-5 w-5" />
         </span>
-        <p className="mt-4 font-display text-lg font-semibold">Aucune boutique connectée</p>
+        <p className="mt-4 font-display text-lg font-semibold">{loading ? "Chargement de vos boutiques…" : error || (stores.length ? "Vos données boutique" : "Aucune boutique connectée")}</p>
         <p className="mx-auto mt-1 max-w-md text-sm text-muted-foreground">
-          Connectez Shopify, WooCommerce ou PrestaShop pour retrouver ici vos vraies commandes,
-          celles que l'agent consulte pendant l'appel.
+          {stores.length ? "Suivez la synchronisation et gérez les accès depuis vos intégrations." : "Connectez votre boutique pour donner à l'agent accès à vos vraies données."}
         </p>
         <div className="mt-5 flex flex-wrap justify-center gap-2">
           <Button asChild size="sm">
-            <Link to="/dashboard/integrations">Connecter ma boutique</Link>
+            <Link to="/dashboard/integrations">{stores.length ? "Gérer la synchronisation" : "Connecter ma boutique"}</Link>
           </Button>
           <Button asChild size="sm" variant="outline">
             <Link to="/demo">Voir la démonstration</Link>
           </Button>
         </div>
+        {stores.length ? <ul className="mt-5 space-y-3 text-left" aria-live="polite">{stores.map(store => <li key={store.id} className="rounded-xl border p-4">
+          <p className="font-semibold">{store.name}</p>
+          <p className="text-sm text-muted-foreground">{store.sync?.counts['orders'] ?? 0} commandes · {store.sync?.counts['products'] ?? 0} fiches produit / variantes · {store.sync?.counts['pages'] ?? 0} pages</p>
+          <p className="text-xs text-muted-foreground">{store.sync?.status === 'complete' ? 'Synchronisation complète' : store.sync?.last_error || (store.platform === 'shopify' ? 'Import automatique en préparation ou en cours' : 'Lecture en direct disponible dans les intégrations')}</p>
+        </li>)}</ul> : null}
       </div>
       <VoiceResources />
     </div>

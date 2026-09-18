@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { shopifyAuthError } from "@/lib/shopify-auth-errors";
 
 export type StorePlatform = "shopify" | "woocommerce" | "prestashop";
 
@@ -22,6 +23,8 @@ export type StoreRow = {
   status: string;
   last_checked_at: string | null;
   last_error: string | null;
+  sync?: { status: string; counts: Record<string, number>; last_synced_at: string | null; last_error: string | null } | null;
+  automatic_sync?: boolean;
 };
 
 /** Version de l'API Admin Shopify utilisée par défaut (GraphQL, cycle 2026). */
@@ -80,7 +83,7 @@ function pickArray(payload: unknown, keys: string[]): Record<string, unknown>[] 
  * Appel de l'API Admin Shopify en GraphQL (l'API REST Admin est héritée depuis
  * 2025 : les nouvelles apps doivent utiliser GraphQL).
  */
-async function shopifyGraphql(
+export async function shopifyGraphql(
   store: Pick<StoreRow, "domain" | "api_key" | "api_secret" | "api_version">,
   query: string,
   variables: Record<string, unknown> = {},
@@ -89,7 +92,7 @@ async function shopifyGraphql(
   if (!/^[a-z0-9][a-z0-9-]*\.myshopify\.com$/i.test(domain))
     throw new Error("Utilisez le domaine officiel de votre boutique : nom.myshopify.com.");
   const version = store.api_version || SHOPIFY_API_VERSION;
-  let token = store.api_key ?? "";
+  let token = (store.api_key ?? "").trim();
   // Legacy tokens remain supported; Dev Dashboard credentials never go to the browser.
   if (store.api_secret && !token.startsWith("shpat_")) {
     const cached = shopifyTokens.get(domain);
@@ -108,13 +111,11 @@ async function shopifyGraphql(
         body: new URLSearchParams({
           grant_type: "client_credentials",
           client_id: token,
-          client_secret: store.api_secret,
+          client_secret: store.api_secret.trim(),
         }),
       });
       if (!auth.ok)
-        throw new Error(
-          `Connexion Shopify refusée (HTTP ${auth.status}). Vérifiez l'installation de l'app et que l'app et la boutique appartiennent à la même organisation. Sinon, une installation OAuth est nécessaire.`,
-        );
+        throw new Error(shopifyAuthError(auth.status, await auth.json().catch(() => null)));
       const credentials = (await auth.json()) as { access_token?: string; expires_in?: number };
       if (!credentials.access_token || !credentials.expires_in)
         throw new Error("Shopify n'a pas fourni de jeton valide.");
@@ -251,7 +252,10 @@ export const listStores = createServerFn({ method: "GET" })
       .select("*")
       .order("created_at", { ascending: true });
     if (error) throw new Error(error.message);
-    return (data ?? []).map((row) => ({ ...row, api_key: null, api_secret: null })) as StoreRow[];
+    const { prepareStoreSync, getSyncStates } = await import("@/lib/store-sync.server");
+    const automatic = await prepareStoreSync().catch(() => false);
+    const sync = await getSyncStates(context.supabase, (data ?? []).map(row => row.id));
+    return (data ?? []).map((row) => ({ ...row, api_key: null, api_secret: null, sync: sync[row.id] ?? null, automatic_sync: row.platform === 'shopify' && automatic })) as StoreRow[];
   });
 
 export const saveStore = createServerFn({ method: "POST" })
@@ -340,6 +344,11 @@ export const testStore = createServerFn({ method: "POST" })
           last_error: null,
         })
         .eq("id", typed.id);
+      if (typed.platform === "shopify") {
+        const { prepareStoreSync, runStoreSyncBatch } = await import("@/lib/store-sync.server");
+        await prepareStoreSync().catch(() => false);
+        await runStoreSyncBatch(typed.id).catch(() => ({ processed: false }));
+      }
       return { ok: true as const, count: items.length, resource };
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : "Connexion impossible";

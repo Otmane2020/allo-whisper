@@ -302,6 +302,18 @@ export class CallSession {
         // On raccroche après la dernière phrase prononcée (garde-fou à 15 s).
         this.pendingHangup = true;
         this.hangupTimer = setTimeout(() => void this.end("fin_normale"), 15000);
+      } else if (VOICE_TOOLS.some(tool => tool.function.name === name)) {
+        void (async () => {
+          try {
+            await this.events;
+            if (this.finished) return;
+            const parsed = typeof args === "string" ? JSON.parse(args) : args;
+            const result = await executeVoiceTool(this.cfg, this.businessId, callId, name, parsed);
+            this.dg.sendFunctionResponse(id, JSON.stringify(result));
+          } catch {
+            this.dg.sendFunctionResponse(id, JSON.stringify({ error: "Information indisponible. Ne rien inventer." }));
+          }
+        })();
       }
     });
     this.dg.on("error", (err) => {

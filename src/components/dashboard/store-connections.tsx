@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
+import { syncStore } from "@/lib/store-sync.functions";
 import {
   addOrderComment,
   deleteStore,
@@ -84,6 +85,7 @@ export function StoreConnections() {
   const test = useServerFn(testStore);
   const read = useServerFn(readStoreResource);
   const comment_fn = useServerFn(addOrderComment);
+  const sync = useServerFn(syncStore);
 
   const [comments, setComments] = useState<Record<string, string>>({});
   const [stores, setStores] = useState<StoreRow[]>([]);
@@ -108,6 +110,8 @@ export function StoreConnections() {
 
   useEffect(() => {
     void refresh();
+    const timer = setInterval(() => void refresh(), 30000);
+    return () => clearInterval(timer);
   }, [refresh]);
 
   const platform = platforms.find((p) => p.id === form.platform)!;
@@ -116,8 +120,10 @@ export function StoreConnections() {
     event.preventDefault();
     setBusy(true);
     try {
-      await save({ data: form });
-      toast.success(form.id ? "Boutique mise à jour." : "Boutique enregistrée.");
+      const saved = await save({ data: form });
+      const connection = await test({ data: { id: saved.id } });
+      if (connection.ok) toast.success("Boutique connectée. L'import automatique va démarrer.");
+      else toast.error(connection.message);
       setForm(emptyForm);
       await refresh();
     } catch (error) {
@@ -139,6 +145,17 @@ export function StoreConnections() {
     } finally {
       setBusy(false);
     }
+  };
+
+  const runSync = async (id: string) => {
+    setBusy(true);
+    try {
+      await sync({ data: { id } });
+      toast.success("Synchronisation démarrée. Les lots suivants sont importés automatiquement.");
+      await refresh();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Synchronisation impossible.");
+    } finally { setBusy(false); }
   };
 
   const runRead = async (id: string, resource: StoreResource) => {
@@ -374,6 +391,11 @@ export function StoreConnections() {
               </div>
 
               <div className="mt-3 flex flex-wrap gap-2">
+                {store.platform === "shopify" && store.status === "connected" ? (
+                  <Button size="sm" disabled={busy} onClick={() => void runSync(store.id)}>
+                    <RefreshCw className="mr-1.5 h-3.5 w-3.5" /> Synchroniser maintenant
+                  </Button>
+                ) : null}
                 <Button
                   size="sm"
                   variant="outline"
@@ -432,6 +454,18 @@ export function StoreConnections() {
                   <Trash2 className="mr-1.5 h-3.5 w-3.5" /> Supprimer
                 </Button>
               </div>
+
+              {store.platform === "shopify" && store.status === "connected" ? (
+                <div className="mt-4 rounded-xl bg-secondary/40 p-3 text-sm" aria-live="polite">
+                  <p className="font-medium">{store.sync?.status === "complete" ? "Données disponibles pour votre agent" : store.sync?.status === "error" ? "Import à vérifier" : "Import automatique par lots"}</p>
+                  <p className="mt-1 text-muted-foreground">
+                    {store.sync?.counts['products'] ?? 0} fiches produit / variantes · {store.sync?.counts['orders'] ?? 0} commandes vérifiables par e-mail · {store.sync?.counts['pages'] ?? 0} pages importées
+                  </p>
+                  <p className="mt-1 text-xs text-muted-foreground">{store.automatic_sync ? "Synchronisation automatique activée : lots de 100, mise à jour toutes les 15 minutes après la fin de l'import." : "La planification automatique n'est pas encore disponible. Vérifiez la configuration serveur."} Stock non vérifiable : indiqué comme inconnu.</p>
+                  {store.sync?.last_synced_at ? <p className="mt-1 text-xs text-muted-foreground">Dernière synchronisation complète : {new Date(store.sync.last_synced_at).toLocaleString("fr-FR")}</p> : null}
+                  {store.sync?.last_error ? <p className="mt-1 text-destructive">{store.sync.last_error}</p> : null}
+                </div>
+              ) : null}
 
               {preview && preview.storeId === store.id ? (
                 <div className="mt-4 rounded-xl border bg-secondary/40 p-3">

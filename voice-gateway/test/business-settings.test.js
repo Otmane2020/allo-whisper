@@ -18,7 +18,8 @@ test("plage nocturne suit le jour précédent, pas la prochaine nuit", () => {
 test("FAQ et règles configurées arrivent au prompt, sans promesse d'outil absent", () => {
   const s = buildAgentSettings({ agent_settings: { knowledge: [{ question: "Livraison ?", answer: "En cinq jours" }], transfers: [{ number: "+33600000001" }] } });
   assert.match(s.agent.think.prompt, /En cinq jours/);
-  assert.match(s.agent.think.prompt, /aucun outil supplémentaire/);
+  assert.match(s.agent.think.prompt, /ces outils sont absents/);
+  assert.match(s.agent.think.prompt, /vérification de l'e-mail/);
   assert.match(s.agent.think.prompt, /33600000001/);
 });
 test("transfert refuse un numéro demandé hors liste autorisée", async () => {

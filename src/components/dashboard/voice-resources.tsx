@@ -23,8 +23,8 @@ export function VoiceResources() {
     }
   };
   return (
-    <section className="mt-6 rounded-2xl border bg-card p-6">
-      <h2 className="text-lg font-semibold">Catalogue et commandes de l'agent vocal</h2>
+    <details className="mt-6 rounded-2xl border bg-card p-6">
+      <summary className="cursor-pointer text-sm font-semibold">Import manuel avancé — sans boutique connectée</summary>
       <p className="mt-2 text-sm text-muted-foreground">
         Importez uniquement des données réelles. Stock inconnu : null. Pour une commande, identity
         doit être l'e-mail ou le nom que l'appelant devra confirmer ; seule son empreinte est
@@ -47,6 +47,6 @@ export function VoiceResources() {
       <Button className="mt-3" disabled={saving || !text.trim()} onClick={() => void save()}>
         {saving ? "Import…" : "Enregistrer les données réelles"}
       </Button>
-    </section>
+    </details>
   );
 }

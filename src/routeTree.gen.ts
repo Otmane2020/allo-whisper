@@ -27,6 +27,7 @@ import { Route as DashboardModeTestRouteImport } from './routes/dashboard.mode-t
 import { Route as DashboardPasserelleRouteImport } from './routes/dashboard.passerelle'
 import { Route as DashboardTelephoneRouteImport } from './routes/dashboard.telephone'
 import { Route as DashboardTicketsRouteImport } from './routes/dashboard.tickets'
+import { Route as ApiPublicStoreSyncRouteImport } from './routes/api/public/store-sync'
 import { Route as ApiPublicTwilioProcessRouteImport } from './routes/api/public/twilio-process'
 import { Route as ApiPublicTwilioTestRouteImport } from './routes/api/public/twilio-test'
 import { Route as ApiPublicTwilioVoiceRouteImport } from './routes/api/public/twilio-voice'
@@ -125,6 +126,11 @@ const DashboardTicketsRoute = DashboardTicketsRouteImport.update({
   path: '/tickets',
   getParentRoute: () => DashboardRoute,
 } as any)
+const ApiPublicStoreSyncRoute = ApiPublicStoreSyncRouteImport.update({
+  id: '/api/public/store-sync',
+  path: '/api/public/store-sync',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicTwilioProcessRoute = ApiPublicTwilioProcessRouteImport.update({
   id: '/api/public/twilio-process',
   path: '/api/public/twilio-process',
@@ -182,6 +188,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/telephone': typeof DashboardTelephoneRoute
   '/dashboard/tickets': typeof DashboardTicketsRoute
   '/dashboard/': typeof DashboardIndexRoute
+  '/api/public/store-sync': typeof ApiPublicStoreSyncRoute
   '/api/public/twilio-process': typeof ApiPublicTwilioProcessRoute
   '/api/public/twilio-test': typeof ApiPublicTwilioTestRoute
   '/api/public/twilio-voice': typeof ApiPublicTwilioVoiceRoute
@@ -208,6 +215,7 @@ export interface FileRoutesByTo {
   '/dashboard/telephone': typeof DashboardTelephoneRoute
   '/dashboard/tickets': typeof DashboardTicketsRoute
   '/dashboard': typeof DashboardIndexRoute
+  '/api/public/store-sync': typeof ApiPublicStoreSyncRoute
   '/api/public/twilio-process': typeof ApiPublicTwilioProcessRoute
   '/api/public/twilio-test': typeof ApiPublicTwilioTestRoute
   '/api/public/twilio-voice': typeof ApiPublicTwilioVoiceRoute
@@ -236,6 +244,7 @@ export interface FileRoutesById {
   '/dashboard/telephone': typeof DashboardTelephoneRoute
   '/dashboard/tickets': typeof DashboardTicketsRoute
   '/dashboard/': typeof DashboardIndexRoute
+  '/api/public/store-sync': typeof ApiPublicStoreSyncRoute
   '/api/public/twilio-process': typeof ApiPublicTwilioProcessRoute
   '/api/public/twilio-test': typeof ApiPublicTwilioTestRoute
   '/api/public/twilio-voice': typeof ApiPublicTwilioVoiceRoute
@@ -265,6 +274,7 @@ export interface FileRouteTypes {
     | '/dashboard/telephone'
     | '/dashboard/tickets'
     | '/dashboard/'
+    | '/api/public/store-sync'
     | '/api/public/twilio-process'
     | '/api/public/twilio-test'
     | '/api/public/twilio-voice'
@@ -291,6 +301,7 @@ export interface FileRouteTypes {
     | '/dashboard/telephone'
     | '/dashboard/tickets'
     | '/dashboard'
+    | '/api/public/store-sync'
     | '/api/public/twilio-process'
     | '/api/public/twilio-test'
     | '/api/public/twilio-voice'
@@ -318,6 +329,7 @@ export interface FileRouteTypes {
     | '/dashboard/telephone'
     | '/dashboard/tickets'
     | '/dashboard/'
+    | '/api/public/store-sync'
     | '/api/public/twilio-process'
     | '/api/public/twilio-test'
     | '/api/public/twilio-voice'
@@ -336,6 +348,7 @@ export interface RootRouteChildren {
   DemoRoute: typeof DemoRoute
   MentionsLegalesRoute: typeof MentionsLegalesRoute
   OnboardingRoute: typeof OnboardingRoute
+  ApiPublicStoreSyncRoute: typeof ApiPublicStoreSyncRoute
   ApiPublicTwilioProcessRoute: typeof ApiPublicTwilioProcessRoute
   ApiPublicTwilioTestRoute: typeof ApiPublicTwilioTestRoute
   ApiPublicTwilioVoiceRoute: typeof ApiPublicTwilioVoiceRoute
@@ -473,6 +486,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardTicketsRouteImport
       parentRoute: typeof DashboardRoute
     }
+    '/api/public/store-sync': {
+      id: '/api/public/store-sync'
+      path: '/api/public/store-sync'
+      fullPath: '/api/public/store-sync'
+      preLoaderRoute: typeof ApiPublicStoreSyncRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/twilio-process': {
       id: '/api/public/twilio-process'
       path: '/api/public/twilio-process'
@@ -564,6 +584,7 @@ const rootRouteChildren: RootRouteChildren = {
   DemoRoute: DemoRoute,
   MentionsLegalesRoute: MentionsLegalesRoute,
   OnboardingRoute: OnboardingRoute,
+  ApiPublicStoreSyncRoute: ApiPublicStoreSyncRoute,
   ApiPublicTwilioProcessRoute: ApiPublicTwilioProcessRoute,
   ApiPublicTwilioTestRoute: ApiPublicTwilioTestRoute,
   ApiPublicTwilioVoiceRoute: ApiPublicTwilioVoiceRoute,

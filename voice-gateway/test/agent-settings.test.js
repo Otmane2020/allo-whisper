@@ -53,7 +53,7 @@ test("choisit la voix selon le genre", () => {
 test("expose transfert humain et fin d'appel", () =>
   assert.deepEqual(
     buildAgentSettings(config).agent.think.functions.map((fn) => fn.name),
-    ["transfer_to_human", "end_call"],
+    ["search_pages", "search_catalog", "get_product", "check_stock", "get_order_status", "create_callback_request", "transfer_to_human", "end_call"],
   ));
 test("impose un style vocal humain, court, fiable et transparent", () => {
   assert.match(ECOMMERCE_PROMPT, /français naturel/);
