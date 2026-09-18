@@ -32,10 +32,10 @@ export const defaultTelephonyConfig: TelephonyConfig = {
   overflowSeconds: 20,
   fallbackNumber: "",
   greetingMessage:
-    "Bonjour et bienvenue. Je suis votre assistante virtuelle. Comment puis-je vous aider aujourd'hui ?",
+    "Bonjour, je suis Léa, votre conseillère. Comment puis-je vous aider ?",
   voiceGender: "femme",
   language: "fr-FR",
-  speechRate: 1.08,
+  speechRate: 1.15,
   responseDelaySeconds: 0,
   holdMessage: "Un instant, je consulte votre dossier.",
   holdMusicType: "library",
@@ -88,7 +88,7 @@ function toConfig(row: Row): TelephonyConfig {
     greetingMessage: row.greeting_message,
     voiceGender: row.voice_gender === "homme" ? "homme" : "femme",
     language: row.language,
-    speechRate: Math.max(1, Math.min(1.3, Number(row.speech_rate) || 1.08)),
+    speechRate: Math.max(1, Math.min(1.3, Number(row.speech_rate) || 1.15)),
     responseDelaySeconds: row.response_delay_seconds as TelephonyConfig["responseDelaySeconds"],
     holdMessage: row.hold_message,
     holdMusicType: (["library", "custom", "none"].includes(row.hold_music_type)
