@@ -23,17 +23,21 @@ import {
   type StoreRow,
 } from "@/lib/stores.functions";
 
-const platforms: { id: StorePlatform; label: string; domain: string; keyLabel: string; secretLabel: string; help: string }[] = [
+const platforms: {
+  id: StorePlatform;
+  label: string;
+  domain: string;
+  keyLabel: string;
+  secretLabel: string;
+  help: string;
+}[] = [
   {
     id: "shopify",
     label: "Shopify",
     domain: "maboutique.myshopify.com",
-    keyLabel: "Jeton d'accès Admin API",
-    secretLabel: "",
-    help:
-      "Shopify 2026 : Réglages → Applications et canaux de vente → Développer des applications → créez une app personnalisée, " +
-      "cochez les accès Admin API read_orders / write_orders (et read_products, read_content), installez-la puis copiez le jeton " +
-      "shpat_… La lecture et l'écriture passent par l'API GraphQL Admin (l'API REST est héritée).",
+    keyLabel: "Client ID de l'app Shopify",
+    secretLabel: "Client Secret de l'app Shopify",
+    help: "Pour votre propre boutique : créez l'app dans le Dev Dashboard Shopify, configurez ses accès, publiez sa version puis installez-la sur votre boutique. Renseignez ici le Client ID et le Client Secret disponibles dans les paramètres de l'app. AlloClient gère le jeton temporaire côté serveur. L'app et la boutique doivent appartenir à la même organisation ; sinon une installation OAuth est nécessaire. Une ancienne app peut encore utiliser son jeton existant à la place du Client ID, sans Client Secret.",
   },
   {
     id: "woocommerce",
@@ -86,7 +90,11 @@ export function StoreConnections() {
   const [form, setForm] = useState(emptyForm);
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [preview, setPreview] = useState<{ storeId: string; resource: StoreResource; items: StoreItem[] } | null>(null);
+  const [preview, setPreview] = useState<{
+    storeId: string;
+    resource: StoreResource;
+    items: StoreItem[];
+  } | null>(null);
 
   const refresh = useCallback(async () => {
     try {
@@ -195,8 +203,8 @@ export function StoreConnections() {
           <h2 className="font-display text-lg font-semibold">Connecter une boutique</h2>
         </div>
         <p className="mt-1 text-sm text-muted-foreground">
-          Shopify (API GraphQL Admin 2026), WooCommerce ou PrestaShop. Vous choisissez ce que l'agent peut lire —
-          commandes, produits, pages — et s'il peut écrire, par exemple ajouter un commentaire sur une commande.
+          Connectez votre boutique et choisissez les informations accessibles à votre assistant :
+          commandes, produits et pages. Les modifications restent désactivées par défaut.
         </p>
 
         <form onSubmit={submit} className="mt-5 space-y-4">
@@ -244,10 +252,12 @@ export function StoreConnections() {
               <Label htmlFor="store-key">{platform.keyLabel}</Label>
               <Input
                 id="store-key"
+                type="password"
+                autoComplete="new-password"
                 value={form.apiKey}
                 onChange={(e) => setForm((f) => ({ ...f, apiKey: e.target.value }))}
                 placeholder="••••••••••••"
-                required
+                required={!form.id}
               />
             </div>
             {platform.secretLabel ? (
@@ -255,6 +265,8 @@ export function StoreConnections() {
                 <Label htmlFor="store-secret">{platform.secretLabel}</Label>
                 <Input
                   id="store-secret"
+                  type="password"
+                  autoComplete="new-password"
                   value={form.apiSecret}
                   onChange={(e) => setForm((f) => ({ ...f, apiSecret: e.target.value }))}
                   placeholder="••••••••••••"
@@ -289,7 +301,7 @@ export function StoreConnections() {
             />
             {form.platform === "shopify" ? (
               <div className="space-y-1.5">
-                <Label htmlFor="store-version">Version de l'API Shopify</Label>
+                <Label htmlFor="store-version">Version Shopify (réglage avancé)</Label>
                 <Input
                   id="store-version"
                   value={form.apiVersion}
@@ -300,14 +312,17 @@ export function StoreConnections() {
             ) : null}
           </div>
           <p className="text-xs text-muted-foreground">
-            Sans écriture, l'agent lit seulement. Avec l'écriture, il peut ajouter un commentaire interne sur une commande
-            (Shopify et WooCommerce ; PrestaShop reste en lecture).
+            Sans écriture, l'agent lit seulement. Avec l'écriture, il peut ajouter un commentaire
+            interne sur une commande (Shopify et WooCommerce ; PrestaShop reste en lecture).
           </p>
-
 
           <div className="flex flex-wrap gap-2">
             <Button type="submit" disabled={busy}>
-              {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Plug className="mr-2 h-4 w-4" />}
+              {busy ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              ) : (
+                <Plug className="mr-2 h-4 w-4" />
+              )}
               {form.id ? "Mettre à jour" : "Enregistrer la boutique"}
             </Button>
             {form.id ? (
@@ -325,8 +340,8 @@ export function StoreConnections() {
           <p className="text-sm text-muted-foreground">Chargement…</p>
         ) : stores.length === 0 ? (
           <p className="rounded-xl border border-dashed p-6 text-sm text-muted-foreground">
-            Aucune boutique connectée pour l'instant. Renseignez le formulaire ci-dessus pour donner à l'agent l'accès à
-            vos commandes.
+            Aucune boutique connectée pour l'instant. Renseignez le formulaire ci-dessus pour donner
+            à l'agent l'accès à vos commandes.
           </p>
         ) : (
           stores.map((store) => (
@@ -341,21 +356,48 @@ export function StoreConnections() {
                     <p className="mt-1 text-xs text-destructive">{store.last_error}</p>
                   ) : null}
                 </div>
-                <Badge variant={store.status === "connected" ? "default" : store.status === "error" ? "destructive" : "secondary"}>
-                  {store.status === "connected" ? "Connectée" : store.status === "error" ? "Erreur" : "À tester"}
+                <Badge
+                  variant={
+                    store.status === "connected"
+                      ? "default"
+                      : store.status === "error"
+                        ? "destructive"
+                        : "secondary"
+                  }
+                >
+                  {store.status === "connected"
+                    ? "Connectée"
+                    : store.status === "error"
+                      ? "Erreur"
+                      : "À tester"}
                 </Badge>
               </div>
 
               <div className="mt-3 flex flex-wrap gap-2">
-                <Button size="sm" variant="outline" onClick={() => void runTest(store.id)} disabled={busy}>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => void runTest(store.id)}
+                  disabled={busy}
+                >
                   <RefreshCw className="mr-1.5 h-3.5 w-3.5" /> Tester la connexion
                 </Button>
                 {resources
                   .filter((r) =>
-                    r.id === "orders" ? store.access_orders : r.id === "products" ? store.access_products : store.access_pages,
+                    r.id === "orders"
+                      ? store.access_orders
+                      : r.id === "products"
+                        ? store.access_products
+                        : store.access_pages,
                   )
                   .map((r) => (
-                    <Button key={r.id} size="sm" variant="secondary" onClick={() => void runRead(store.id, r.id)} disabled={busy}>
+                    <Button
+                      key={r.id}
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => void runRead(store.id, r.id)}
+                      disabled={busy}
+                    >
                       Lire les {r.label.toLowerCase()}
                     </Button>
                   ))}
@@ -380,7 +422,13 @@ export function StoreConnections() {
                 >
                   Modifier
                 </Button>
-                <Button size="sm" variant="ghost" className="text-destructive" onClick={() => void runDelete(store.id)} disabled={busy}>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="text-destructive"
+                  onClick={() => void runDelete(store.id)}
+                  disabled={busy}
+                >
                   <Trash2 className="mr-1.5 h-3.5 w-3.5" /> Supprimer
                 </Button>
               </div>
@@ -392,7 +440,9 @@ export function StoreConnections() {
                   </p>
                   <ul className="mt-2 space-y-1.5">
                     {preview.items.length === 0 ? (
-                      <li className="text-sm text-muted-foreground">Aucun élément renvoyé par la boutique.</li>
+                      <li className="text-sm text-muted-foreground">
+                        Aucun élément renvoyé par la boutique.
+                      </li>
                     ) : (
                       preview.items.slice(0, 10).map((item) => (
                         <li key={item.id} className="rounded-lg bg-background px-3 py-2 text-sm">
@@ -402,7 +452,9 @@ export function StoreConnections() {
                             <div className="mt-2 flex flex-wrap gap-2">
                               <Input
                                 value={comments[item.id] ?? ""}
-                                onChange={(e) => setComments((c) => ({ ...c, [item.id]: e.target.value }))}
+                                onChange={(e) =>
+                                  setComments((c) => ({ ...c, [item.id]: e.target.value }))
+                                }
                                 placeholder="Commentaire à ajouter à la commande"
                                 className="h-9 min-w-[200px] flex-1"
                               />

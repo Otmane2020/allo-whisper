@@ -35,9 +35,16 @@ export type StoreItem = {
 };
 
 const platformSchema = z.enum(["shopify", "woocommerce", "prestashop"]);
+const shopifyTokens = new Map<
+  string,
+  { id: string; secret: string; token: string; expires: number }
+>();
 
 function cleanDomain(domain: string) {
-  return domain.trim().replace(/^https?:\/\//, "").replace(/\/+$/, "");
+  return domain
+    .trim()
+    .replace(/^https?:\/\//, "")
+    .replace(/\/+$/, "");
 }
 
 function asText(value: unknown, fallback = "—") {
@@ -74,24 +81,73 @@ function pickArray(payload: unknown, keys: string[]): Record<string, unknown>[] 
  * 2025 : les nouvelles apps doivent utiliser GraphQL).
  */
 async function shopifyGraphql(
-  store: Pick<StoreRow, "domain" | "api_key" | "api_version">,
+  store: Pick<StoreRow, "domain" | "api_key" | "api_secret" | "api_version">,
   query: string,
   variables: Record<string, unknown> = {},
 ) {
   const domain = cleanDomain(store.domain);
+  if (!/^[a-z0-9][a-z0-9-]*\.myshopify\.com$/i.test(domain))
+    throw new Error("Utilisez le domaine officiel de votre boutique : nom.myshopify.com.");
   const version = store.api_version || SHOPIFY_API_VERSION;
+  let token = store.api_key ?? "";
+  // Legacy tokens remain supported; Dev Dashboard credentials never go to the browser.
+  if (store.api_secret && !token.startsWith("shpat_")) {
+    const cached = shopifyTokens.get(domain);
+    if (
+      cached &&
+      cached.id === token &&
+      cached.secret === store.api_secret &&
+      cached.expires > Date.now()
+    ) {
+      token = cached.token;
+    } else {
+      const auth = await fetch(`https://${domain}/admin/oauth/access_token`, {
+        method: "POST",
+        signal: AbortSignal.timeout(10000),
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({
+          grant_type: "client_credentials",
+          client_id: token,
+          client_secret: store.api_secret,
+        }),
+      });
+      if (!auth.ok)
+        throw new Error(
+          `Connexion Shopify refusée (HTTP ${auth.status}). Vérifiez l'installation de l'app et que l'app et la boutique appartiennent à la même organisation. Sinon, une installation OAuth est nécessaire.`,
+        );
+      const credentials = (await auth.json()) as { access_token?: string; expires_in?: number };
+      if (!credentials.access_token || !credentials.expires_in)
+        throw new Error("Shopify n'a pas fourni de jeton valide.");
+      for (const [key, value] of shopifyTokens)
+        if (value.expires <= Date.now()) shopifyTokens.delete(key);
+      if (shopifyTokens.size >= 100) shopifyTokens.clear();
+      shopifyTokens.set(domain, {
+        id: token,
+        secret: store.api_secret,
+        token: credentials.access_token,
+        expires: Date.now() + Math.max(0, credentials.expires_in - 120) * 1000,
+      });
+      token = credentials.access_token;
+    }
+  } else if (!token.startsWith("shpat_"))
+    throw new Error(
+      "Renseignez le Client ID et le Client Secret de votre app Shopify, ou le jeton d'une ancienne app.",
+    );
   const response = await fetch(`https://${domain}/admin/api/${version}/graphql.json`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       Accept: "application/json",
-      "X-Shopify-Access-Token": store.api_key ?? "",
+      "X-Shopify-Access-Token": token,
     },
     body: JSON.stringify({ query, variables }),
+    signal: AbortSignal.timeout(10000),
   });
   const body = await response.text();
   if (!response.ok) {
-    throw new Error(`Shopify a répondu ${response.status} : ${body.slice(0, 180)}`);
+    throw new Error(
+      `Shopify a répondu HTTP ${response.status}. Vérifiez les autorisations de l'app.`,
+    );
   }
   let payload: { data?: Record<string, any>; errors?: { message: string }[] };
   try {
@@ -100,7 +156,12 @@ async function shopifyGraphql(
     throw new Error("Shopify n'a pas renvoyé de données lisibles (réponse non JSON).");
   }
   if (payload.errors?.length) {
-    throw new Error(payload.errors.map((e) => e.message).join(" · ").slice(0, 300));
+    throw new Error(
+      payload.errors
+        .map((e) => e.message)
+        .join(" · ")
+        .slice(0, 300),
+    );
   }
   return payload.data ?? {};
 }
@@ -121,17 +182,18 @@ async function readResource(
 
   if (store.platform === "shopify") {
     const data = await shopifyGraphql(store, SHOPIFY_QUERIES[resource]);
-    const nodes = ((data[resource] as { nodes?: Record<string, any>[] } | undefined)?.nodes ?? []) as Record<string, any>[];
+    const nodes = ((data[resource] as { nodes?: Record<string, any>[] } | undefined)?.nodes ??
+      []) as Record<string, any>[];
     return nodes.map((row) => ({
-      id: asText(row['id']),
-      title: resource === "orders" ? `Commande ${asText(row['name'])}` : asText(row['title']),
+      id: asText(row["id"]),
+      title: resource === "orders" ? `Commande ${asText(row["name"])}` : asText(row["title"]),
       subtitle:
         resource === "orders"
-          ? `${asText(row['totalPriceSet']?.shopMoney?.amount)} ${asText(row['totalPriceSet']?.shopMoney?.currencyCode, "")} · ${asText(row['displayFinancialStatus'])} · ${asText(row['displayFulfillmentStatus'])}`
+          ? `${asText(row["totalPriceSet"]?.shopMoney?.amount)} ${asText(row["totalPriceSet"]?.shopMoney?.currencyCode, "")} · ${asText(row["displayFinancialStatus"])} · ${asText(row["displayFulfillmentStatus"])}`
           : resource === "products"
-            ? asText(row['status'])
-            : asText(row['handle']),
-      detail: asText(row['createdAt'] ?? row['updatedAt']),
+            ? asText(row["status"])
+            : asText(row["handle"]),
+      detail: asText(row["createdAt"] ?? row["updatedAt"]),
     }));
   }
 
@@ -143,40 +205,41 @@ async function readResource(
         : `https://${domain}/wp-json/wc/v3/${resource}?per_page=20&${auth}`;
     const rows = pickArray(await fetchJson(url), []);
     return rows.map((row) => ({
-      id: asText(row['id']),
+      id: asText(row["id"]),
       title:
         resource === "orders"
-          ? `Commande #${asText(row['number'] ?? row['id'])}`
+          ? `Commande #${asText(row["number"] ?? row["id"])}`
           : resource === "products"
-            ? asText(row['name'])
-            : asText((row['title'] as Record<string, unknown> | undefined)?.['rendered']),
+            ? asText(row["name"])
+            : asText((row["title"] as Record<string, unknown> | undefined)?.["rendered"]),
       subtitle:
         resource === "orders"
-          ? `${asText(row['total'])} ${asText(row['currency'], "")} · ${asText(row['status'])}`
+          ? `${asText(row["total"])} ${asText(row["currency"], "")} · ${asText(row["status"])}`
           : resource === "products"
-            ? `${asText(row['price'])} · ${asText(row['stock_status'])}`
-            : asText(row['slug']),
-      detail: asText(row['date_created'] ?? row['date'] ?? row['modified']),
+            ? `${asText(row["price"])} · ${asText(row["stock_status"])}`
+            : asText(row["slug"]),
+      detail: asText(row["date_created"] ?? row["date"] ?? row["modified"]),
     }));
   }
 
   const resourcePath = resource === "pages" ? "content" : resource;
-  const display = resource === "orders" ? "[id,reference,total_paid,current_state,date_add]" : "full";
+  const display =
+    resource === "orders" ? "[id,reference,total_paid,current_state,date_add]" : "full";
   const payload = await fetchJson(
     `https://${domain}/api/${resourcePath}?ws_key=${encodeURIComponent(key)}&output_format=JSON&display=${display}&limit=20`,
   );
   const rows = pickArray(payload, [resourcePath, resource]);
   return rows.map((row) => ({
-    id: asText(row['id']),
+    id: asText(row["id"]),
     title:
       resource === "orders"
-        ? `Commande ${asText(row['reference'] ?? row['id'])}`
-        : asText(row['name'] ?? row['meta_title'] ?? row['title'] ?? row['id']),
+        ? `Commande ${asText(row["reference"] ?? row["id"])}`
+        : asText(row["name"] ?? row["meta_title"] ?? row["title"] ?? row["id"]),
     subtitle:
       resource === "orders"
-        ? `${asText(row['total_paid'])} € · état ${asText(row['current_state'])}`
-        : asText(row['price'] ?? row['link_rewrite'] ?? ""),
-    detail: asText(row['date_add'] ?? row['date_upd']),
+        ? `${asText(row["total_paid"])} € · état ${asText(row["current_state"])}`
+        : asText(row["price"] ?? row["link_rewrite"] ?? ""),
+    detail: asText(row["date_add"] ?? row["date_upd"]),
   }));
 }
 
@@ -188,7 +251,7 @@ export const listStores = createServerFn({ method: "GET" })
       .select("*")
       .order("created_at", { ascending: true });
     if (error) throw new Error(error.message);
-    return (data ?? []) as StoreRow[];
+    return (data ?? []).map((row) => ({ ...row, api_key: null, api_secret: null })) as StoreRow[];
   });
 
 export const saveStore = createServerFn({ method: "POST" })
@@ -216,8 +279,8 @@ export const saveStore = createServerFn({ method: "POST" })
       platform: data.platform,
       name: data.name,
       domain: cleanDomain(data.domain),
-      api_key: data.apiKey || null,
-      api_secret: data.apiSecret || null,
+      ...(!data.id || data.apiKey ? { api_key: data.apiKey || null } : {}),
+      ...(!data.id || data.apiKey || data.apiSecret ? { api_secret: data.apiSecret || null } : {}),
       access_orders: data.accessOrders,
       access_products: data.accessProducts,
       access_pages: data.accessPages,
@@ -271,7 +334,11 @@ export const testStore = createServerFn({ method: "POST" })
       const items = await readResource(typed, resource);
       await context.supabase
         .from("stores")
-        .update({ status: "connected", last_checked_at: new Date().toISOString(), last_error: null })
+        .update({
+          status: "connected",
+          last_checked_at: new Date().toISOString(),
+          last_error: null,
+        })
         .eq("id", typed.id);
       return { ok: true as const, count: items.length, resource };
     } catch (cause) {
@@ -308,7 +375,11 @@ export const readStoreResource = createServerFn({ method: "POST" })
       (data.resource === "products" && typed.access_products) ||
       (data.resource === "pages" && typed.access_pages);
     if (!allowed) {
-      return { ok: false as const, message: "Accès non autorisé pour cette ressource.", items: [] as StoreItem[] };
+      return {
+        ok: false as const,
+        message: "Accès non autorisé pour cette ressource.",
+        items: [] as StoreItem[],
+      };
     }
 
     try {
@@ -349,26 +420,32 @@ export const addOrderComment = createServerFn({ method: "POST" })
       return { ok: false as const, message: "L'écriture est désactivée pour cette boutique." };
     }
     if (!typed.access_orders) {
-      return { ok: false as const, message: "L'accès aux commandes est désactivé pour cette boutique." };
+      return {
+        ok: false as const,
+        message: "L'accès aux commandes est désactivé pour cette boutique.",
+      };
     }
 
     try {
       if (typed.platform === "shopify") {
-        const gid = data.orderId.startsWith("gid://") ? data.orderId : `gid://shopify/Order/${data.orderId}`;
+        const gid = data.orderId.startsWith("gid://")
+          ? data.orderId
+          : `gid://shopify/Order/${data.orderId}`;
         const current = await shopifyGraphql(
           typed,
           `query($id: ID!) { order(id: $id) { id note } }`,
           { id: gid },
         );
-        const previous = (current['order']?.note as string | null) ?? "";
+        const previous = (current["order"]?.note as string | null) ?? "";
         const note = previous ? `${previous}\n${data.comment}` : data.comment;
         const result = await shopifyGraphql(
           typed,
           `mutation($input: OrderInput!) { orderUpdate(input: $input) { order { id note } userErrors { field message } } }`,
           { input: { id: gid, note } },
         );
-        const errors = (result['orderUpdate']?.userErrors ?? []) as { message: string }[];
-        if (errors.length) return { ok: false as const, message: errors.map((e) => e.message).join(" · ") };
+        const errors = (result["orderUpdate"]?.userErrors ?? []) as { message: string }[];
+        if (errors.length)
+          return { ok: false as const, message: errors.map((e) => e.message).join(" · ") };
         return { ok: true as const, message: "Commentaire ajouté à la commande Shopify." };
       }
 
@@ -385,7 +462,10 @@ export const addOrderComment = createServerFn({ method: "POST" })
         );
         const body = await response.text();
         if (!response.ok) {
-          return { ok: false as const, message: `La boutique a répondu ${response.status} : ${body.slice(0, 180)}` };
+          return {
+            ok: false as const,
+            message: `La boutique a répondu ${response.status} : ${body.slice(0, 180)}`,
+          };
         }
         return { ok: true as const, message: "Note ajoutée à la commande WooCommerce." };
       }
