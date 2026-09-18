@@ -18,6 +18,7 @@ import { Route as DemoRouteImport } from './routes/demo'
 import { Route as MentionsLegalesRouteImport } from './routes/mentions-legales'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as DashboardIndexRouteImport } from './routes/dashboard.index'
+import { Route as DashboardAbonnementRouteImport } from './routes/dashboard.abonnement'
 import { Route as DashboardAgentRouteImport } from './routes/dashboard.agent'
 import { Route as DashboardAppelsRouteImport } from './routes/dashboard.appels'
 import { Route as DashboardAssistantRouteImport } from './routes/dashboard.assistant'
@@ -79,6 +80,11 @@ const OnboardingRoute = OnboardingRouteImport.update({
 const DashboardIndexRoute = DashboardIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardAbonnementRoute = DashboardAbonnementRouteImport.update({
+  id: '/abonnement',
+  path: '/abonnement',
   getParentRoute: () => DashboardRoute,
 } as any)
 const DashboardAgentRoute = DashboardAgentRouteImport.update({
@@ -178,6 +184,7 @@ export interface FileRoutesByFullPath {
   '/demo': typeof DemoRoute
   '/mentions-legales': typeof MentionsLegalesRoute
   '/onboarding': typeof OnboardingRoute
+  '/dashboard/abonnement': typeof DashboardAbonnementRoute
   '/dashboard/agent': typeof DashboardAgentRoute
   '/dashboard/appels': typeof DashboardAppelsRoute
   '/dashboard/assistant': typeof DashboardAssistantRoute
@@ -205,6 +212,7 @@ export interface FileRoutesByTo {
   '/demo': typeof DemoRoute
   '/mentions-legales': typeof MentionsLegalesRoute
   '/onboarding': typeof OnboardingRoute
+  '/dashboard/abonnement': typeof DashboardAbonnementRoute
   '/dashboard/agent': typeof DashboardAgentRoute
   '/dashboard/appels': typeof DashboardAppelsRoute
   '/dashboard/assistant': typeof DashboardAssistantRoute
@@ -234,6 +242,7 @@ export interface FileRoutesById {
   '/demo': typeof DemoRoute
   '/mentions-legales': typeof MentionsLegalesRoute
   '/onboarding': typeof OnboardingRoute
+  '/dashboard/abonnement': typeof DashboardAbonnementRoute
   '/dashboard/agent': typeof DashboardAgentRoute
   '/dashboard/appels': typeof DashboardAppelsRoute
   '/dashboard/assistant': typeof DashboardAssistantRoute
@@ -264,6 +273,7 @@ export interface FileRouteTypes {
     | '/demo'
     | '/mentions-legales'
     | '/onboarding'
+    | '/dashboard/abonnement'
     | '/dashboard/agent'
     | '/dashboard/appels'
     | '/dashboard/assistant'
@@ -291,6 +301,7 @@ export interface FileRouteTypes {
     | '/demo'
     | '/mentions-legales'
     | '/onboarding'
+    | '/dashboard/abonnement'
     | '/dashboard/agent'
     | '/dashboard/appels'
     | '/dashboard/assistant'
@@ -319,6 +330,7 @@ export interface FileRouteTypes {
     | '/demo'
     | '/mentions-legales'
     | '/onboarding'
+    | '/dashboard/abonnement'
     | '/dashboard/agent'
     | '/dashboard/appels'
     | '/dashboard/assistant'
@@ -421,6 +433,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/dashboard/'
       preLoaderRoute: typeof DashboardIndexRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/abonnement': {
+      id: '/dashboard/abonnement'
+      path: '/abonnement'
+      fullPath: '/dashboard/abonnement'
+      preLoaderRoute: typeof DashboardAbonnementRouteImport
       parentRoute: typeof DashboardRoute
     }
     '/dashboard/agent': {
@@ -546,6 +565,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface DashboardRouteChildren {
+  DashboardAbonnementRoute: typeof DashboardAbonnementRoute
   DashboardAgentRoute: typeof DashboardAgentRoute
   DashboardAppelsRoute: typeof DashboardAppelsRoute
   DashboardAssistantRoute: typeof DashboardAssistantRoute
@@ -559,6 +579,7 @@ interface DashboardRouteChildren {
 }
 
 const DashboardRouteChildren: DashboardRouteChildren = {
+  DashboardAbonnementRoute: DashboardAbonnementRoute,
   DashboardAgentRoute: DashboardAgentRoute,
   DashboardAppelsRoute: DashboardAppelsRoute,
   DashboardAssistantRoute: DashboardAssistantRoute,

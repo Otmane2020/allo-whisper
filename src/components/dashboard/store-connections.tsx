@@ -1,5 +1,14 @@
 import { useServerFn } from "@tanstack/react-start";
-import { CheckCircle2, ExternalLink, Loader2, Plug, RefreshCw, ShieldCheck, Store, Trash2 } from "lucide-react";
+import {
+  CheckCircle2,
+  ExternalLink,
+  Loader2,
+  Plug,
+  RefreshCw,
+  ShieldCheck,
+  Store,
+  Trash2,
+} from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 
@@ -110,7 +119,11 @@ export function StoreConnections() {
   const [form, setForm] = useState(emptyForm);
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [preview, setPreview] = useState<{ storeId: string; resource: StoreResource; items: StoreItem[] } | null>(null);
+  const [preview, setPreview] = useState<{
+    storeId: string;
+    resource: StoreResource;
+    items: StoreItem[];
+  } | null>(null);
 
   const refresh = useCallback(async () => {
     try {
@@ -150,7 +163,9 @@ export function StoreConnections() {
     setBusy(true);
     try {
       const result = await test({ data: { id } });
-      result.ok ? toast.success(`Connexion réussie : ${result.count} élément(s) lus.`) : toast.error(result.message);
+      result.ok
+        ? toast.success(`Connexion réussie : ${result.count} élément(s) lus.`)
+        : toast.error(result.message);
       await refresh();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Test impossible.");
@@ -183,8 +198,11 @@ export function StoreConnections() {
       await sync({ data: { id } });
       toast.success("Synchronisation démarrée. Les lots suivants sont importés automatiquement.");
       await refresh();
-    } catch (error) { toast.error(error instanceof Error ? error.message : "Synchronisation impossible."); }
-    finally { setBusy(false); }
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Synchronisation impossible.");
+    } finally {
+      setBusy(false);
+    }
   };
 
   const runDelete = async (id: string) => {
@@ -208,7 +226,9 @@ export function StoreConnections() {
           <Store className="h-5 w-5 text-primary" />
           <h2 className="font-display text-lg font-semibold">Connecter ma boutique</h2>
         </div>
-        <p className="mt-1 text-sm text-muted-foreground">Choisissez votre boutique, suivez les trois étapes puis testez la connexion.</p>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Choisissez votre boutique, suivez les trois étapes puis testez la connexion.
+        </p>
 
         <form onSubmit={submit} className="mt-5 space-y-5">
           <div className="grid gap-3 sm:grid-cols-3">
@@ -219,11 +239,17 @@ export function StoreConnections() {
                 onClick={() => setForm((current) => ({ ...current, platform: item.id }))}
                 className={cn(
                   "flex items-center gap-3 rounded-xl border p-3 text-left transition-colors",
-                  form.platform === item.id ? "border-primary bg-primary/5 ring-1 ring-primary" : "hover:bg-secondary",
+                  form.platform === item.id
+                    ? "border-primary bg-primary/5 ring-1 ring-primary"
+                    : "hover:bg-secondary",
                 )}
               >
                 <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-white p-2 shadow-sm">
-                  <img src={item.logo} alt={`Logo ${item.label}`} className="h-full w-full object-contain" />
+                  <img
+                    src={item.logo}
+                    alt={`Logo ${item.label}`}
+                    className="h-full w-full object-contain"
+                  />
                 </span>
                 <span className="font-medium">{item.label}</span>
               </button>
@@ -233,14 +259,21 @@ export function StoreConnections() {
           <div className="rounded-xl border bg-secondary/35 p-4">
             <div className="flex items-center justify-between gap-3">
               <p className="text-sm font-semibold">Guide de connexion {platform.label}</p>
-              <a href={platform.docs} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline">
+              <a
+                href={platform.docs}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+              >
                 Guide officiel <ExternalLink className="h-3 w-3" />
               </a>
             </div>
             <ol className="mt-3 grid gap-2 sm:grid-cols-3">
               {platform.steps.map((step, index) => (
                 <li key={step} className="flex gap-2 text-xs text-muted-foreground">
-                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary text-[11px] font-bold text-primary-foreground">{index + 1}</span>
+                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary text-[11px] font-bold text-primary-foreground">
+                    {index + 1}
+                  </span>
                   <span>{step}</span>
                 </li>
               ))}
@@ -248,87 +281,308 @@ export function StoreConnections() {
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Nom de la boutique" id="store-name" value={form.name} placeholder="Sweet Deco" onChange={(name) => setForm((f) => ({ ...f, name }))} required />
-            <Field label="Adresse de la boutique" id="store-domain" value={form.domain} placeholder={platform.domain} onChange={(domain) => setForm((f) => ({ ...f, domain }))} required />
-            <Field label={platform.keyLabel} id="store-key" type="password" value={form.apiKey} placeholder={form.id ? "Laisser vide pour conserver la clé" : "••••••••••••"} onChange={(apiKey) => setForm((f) => ({ ...f, apiKey }))} required={!form.id} />
+            <Field
+              label="Nom de la boutique"
+              id="store-name"
+              value={form.name}
+              placeholder="Sweet Deco"
+              onChange={(name) => setForm((f) => ({ ...f, name }))}
+              required
+            />
+            <Field
+              label="Adresse de la boutique"
+              id="store-domain"
+              value={form.domain}
+              placeholder={platform.domain}
+              onChange={(domain) => setForm((f) => ({ ...f, domain }))}
+              required
+            />
+            <Field
+              label={platform.keyLabel}
+              id="store-key"
+              type="password"
+              value={form.apiKey}
+              placeholder={form.id ? "Laisser vide pour conserver la clé" : "••••••••••••"}
+              onChange={(apiKey) => setForm((f) => ({ ...f, apiKey }))}
+              required={!form.id}
+            />
             {platform.secretLabel ? (
-              <Field label={platform.secretLabel} id="store-secret" type="password" value={form.apiSecret} placeholder={form.id ? "Laisser vide pour conserver le secret" : "••••••••••••"} onChange={(apiSecret) => setForm((f) => ({ ...f, apiSecret }))} required={!form.id} />
+              <Field
+                label={platform.secretLabel}
+                id="store-secret"
+                type="password"
+                value={form.apiSecret}
+                placeholder={form.id ? "Laisser vide pour conserver le secret" : "••••••••••••"}
+                onChange={(apiSecret) => setForm((f) => ({ ...f, apiSecret }))}
+                required={!form.id}
+              />
             ) : null}
           </div>
 
           <div className="grid gap-3 rounded-xl border bg-secondary/40 p-4 sm:grid-cols-3">
-            <AccessToggle label="Commandes" checked={form.accessOrders} onChange={(accessOrders) => setForm((f) => ({ ...f, accessOrders }))} />
-            <AccessToggle label="Produits" checked={form.accessProducts} onChange={(accessProducts) => setForm((f) => ({ ...f, accessProducts }))} />
-            <AccessToggle label="Pages et informations" checked={form.accessPages} onChange={(accessPages) => setForm((f) => ({ ...f, accessPages }))} />
+            <AccessToggle
+              label="Commandes"
+              checked={form.accessOrders}
+              onChange={(accessOrders) => setForm((f) => ({ ...f, accessOrders }))}
+            />
+            <AccessToggle
+              label="Produits"
+              checked={form.accessProducts}
+              onChange={(accessProducts) => setForm((f) => ({ ...f, accessProducts }))}
+            />
+            <AccessToggle
+              label="Pages et informations"
+              checked={form.accessPages}
+              onChange={(accessPages) => setForm((f) => ({ ...f, accessPages }))}
+            />
           </div>
 
           <div className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-200">
             <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
-            <span>Vos identifiants sont enregistrés côté serveur. Ils ne sont jamais réaffichés dans votre espace client. AlloClient utilise uniquement les accès en lecture sélectionnés.</span>
+            <span>
+              Vos identifiants sont enregistrés côté serveur. Ils ne sont jamais réaffichés dans
+              votre espace client. AlloClient utilise uniquement les accès en lecture sélectionnés.
+            </span>
           </div>
 
           <div className="flex flex-wrap gap-2">
             <Button type="submit" disabled={busy}>
-              {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Plug className="mr-2 h-4 w-4" />}
+              {busy ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              ) : (
+                <Plug className="mr-2 h-4 w-4" />
+              )}
               {form.id ? "Enregistrer les modifications" : "Connecter ma boutique"}
             </Button>
-            {form.id ? <Button type="button" variant="ghost" onClick={() => setForm(emptyForm)}>Annuler</Button> : null}
+            {form.id ? (
+              <Button type="button" variant="ghost" onClick={() => setForm(emptyForm)}>
+                Annuler
+              </Button>
+            ) : null}
           </div>
         </form>
       </div>
 
       <div className="space-y-3">
         <h3 className="font-display text-base font-semibold">Mes boutiques</h3>
-        {loading ? <p className="text-sm text-muted-foreground">Chargement…</p> : stores.length === 0 ? (
-          <p className="rounded-xl border border-dashed p-6 text-sm text-muted-foreground">Aucune boutique connectée. Le guide ci-dessus vous accompagne étape par étape.</p>
-        ) : stores.map((store) => {
-          const storePlatform = platforms.find((item) => item.id === store.platform)!;
-          return (
-            <div key={store.id} className="rounded-2xl border bg-card p-4">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="flex min-w-0 items-center gap-3">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white p-2 shadow-sm"><img src={storePlatform.logo} alt="" className="h-full w-full object-contain" /></span>
-                  <div className="min-w-0"><p className="font-display font-semibold">{store.name}</p><p className="truncate text-sm text-muted-foreground">{storePlatform.label} · {store.domain}</p></div>
+        {loading ? (
+          <p className="text-sm text-muted-foreground">Chargement…</p>
+        ) : stores.length === 0 ? (
+          <p className="rounded-xl border border-dashed p-6 text-sm text-muted-foreground">
+            Aucune boutique connectée. Le guide ci-dessus vous accompagne étape par étape.
+          </p>
+        ) : (
+          stores.map((store) => {
+            const storePlatform = platforms.find((item) => item.id === store.platform)!;
+            return (
+              <div key={store.id} className="rounded-2xl border bg-card p-4">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white p-2 shadow-sm">
+                      <img
+                        src={storePlatform.logo}
+                        alt=""
+                        className="h-full w-full object-contain"
+                      />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="font-display font-semibold">{store.name}</p>
+                      <p className="truncate text-sm text-muted-foreground">
+                        {storePlatform.label} · {store.domain}
+                      </p>
+                    </div>
+                  </div>
+                  <Badge
+                    variant={
+                      store.status === "connected"
+                        ? "default"
+                        : store.status === "error"
+                          ? "destructive"
+                          : "secondary"
+                    }
+                  >
+                    {store.status === "connected"
+                      ? "Connectée"
+                      : store.status === "error"
+                        ? "À corriger"
+                        : "À tester"}
+                  </Badge>
                 </div>
-                <Badge variant={store.status === "connected" ? "default" : store.status === "error" ? "destructive" : "secondary"}>
-                  {store.status === "connected" ? "Connectée" : store.status === "error" ? "À corriger" : "À tester"}
-                </Badge>
-              </div>
-              {store.last_error ? <p className="mt-2 rounded-lg bg-destructive/10 p-2 text-xs text-destructive">{store.last_error}</p> : null}
-              <div className="mt-3 flex flex-wrap gap-2">
-                {store.platform === "shopify" && store.status === "connected" ? <Button size="sm" disabled={busy} onClick={() => void runSync(store.id)}><RefreshCw className="mr-1.5 h-3.5 w-3.5" /> Synchroniser maintenant</Button> : null}
-                <Button size="sm" variant="outline" onClick={() => void runTest(store.id)} disabled={busy}><RefreshCw className="mr-1.5 h-3.5 w-3.5" /> Tester</Button>
-                {resources.filter((r) => r.id === "orders" ? store.access_orders : r.id === "products" ? store.access_products : store.access_pages).map((r) => (
-                  <Button key={r.id} size="sm" variant="secondary" onClick={() => void runRead(store.id, r.id)} disabled={busy}>Voir {r.label.toLowerCase()}</Button>
-                ))}
-                <Button size="sm" variant="ghost" onClick={() => setForm({ id: store.id, platform: store.platform, name: store.name, domain: store.domain, apiKey: "", apiSecret: "", accessOrders: store.access_orders, accessProducts: store.access_products, accessPages: store.access_pages, accessWrite: false, apiVersion: SHOPIFY_API_VERSION })}>Modifier</Button>
-                <Button size="sm" variant="ghost" className="text-destructive" onClick={() => void runDelete(store.id)} disabled={busy}><Trash2 className="mr-1.5 h-3.5 w-3.5" /> Supprimer</Button>
-              </div>
-              {store.platform === "shopify" && store.status === "connected" ? <div className="mt-4 rounded-xl bg-secondary/40 p-3 text-sm" aria-live="polite">
-                <p className="font-medium">{store.sync?.status === "complete" ? "Données disponibles pour votre agent" : store.sync?.status === "error" ? "Import à vérifier" : "Import automatique par lots"}</p>
-                <p className="mt-1 text-muted-foreground">{store.sync?.counts['products'] ?? 0} fiches produit / variantes · {store.sync?.counts['orders'] ?? 0} commandes vérifiables par e-mail · {store.sync?.counts['pages'] ?? 0} pages importées</p>
-                <p className="mt-1 text-xs text-muted-foreground">{store.automatic_sync ? "Synchronisation automatique activée : lots de 100, mise à jour toutes les 15 minutes après la fin de l'import." : "Planification automatique indisponible : vérifiez la configuration serveur."} Stock non vérifiable : inconnu.</p>
-                {store.sync?.last_synced_at ? <p className="mt-1 text-xs text-muted-foreground">Dernière synchronisation complète : {new Date(store.sync.last_synced_at).toLocaleString('fr-FR')}</p> : null}
-                {store.sync?.last_error ? <p className="mt-1 text-destructive">{store.sync.last_error}</p> : null}
-              </div> : null}
-              {preview?.storeId === store.id ? (
-                <div className="mt-4 rounded-xl border bg-secondary/40 p-3">
-                  <p className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground"><CheckCircle2 className="h-3.5 w-3.5 text-primary" /> {resources.find((r) => r.id === preview.resource)?.label} lues en direct</p>
-                  <ul className="mt-2 space-y-1.5">{preview.items.length === 0 ? <li className="text-sm text-muted-foreground">Aucun élément renvoyé.</li> : preview.items.slice(0, 10).map((item) => <li key={item.id} className="rounded-lg bg-background px-3 py-2 text-sm"><span className="font-medium">{item.title}</span><span className="text-muted-foreground"> · {item.subtitle}</span></li>)}</ul>
+                {store.last_error ? (
+                  <p className="mt-2 rounded-lg bg-destructive/10 p-2 text-xs text-destructive">
+                    {store.last_error}
+                  </p>
+                ) : null}
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {store.platform === "shopify" && store.status === "connected" ? (
+                    <Button size="sm" disabled={busy} onClick={() => void runSync(store.id)}>
+                      <RefreshCw className="mr-1.5 h-3.5 w-3.5" /> Synchroniser maintenant
+                    </Button>
+                  ) : null}
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => void runTest(store.id)}
+                    disabled={busy}
+                  >
+                    <RefreshCw className="mr-1.5 h-3.5 w-3.5" /> Tester
+                  </Button>
+                  {resources
+                    .filter((r) =>
+                      r.id === "orders"
+                        ? store.access_orders
+                        : r.id === "products"
+                          ? store.access_products
+                          : store.access_pages,
+                    )
+                    .map((r) => (
+                      <Button
+                        key={r.id}
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => void runRead(store.id, r.id)}
+                        disabled={busy}
+                      >
+                        Voir {r.label.toLowerCase()}
+                      </Button>
+                    ))}
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() =>
+                      setForm({
+                        id: store.id,
+                        platform: store.platform,
+                        name: store.name,
+                        domain: store.domain,
+                        apiKey: "",
+                        apiSecret: "",
+                        accessOrders: store.access_orders,
+                        accessProducts: store.access_products,
+                        accessPages: store.access_pages,
+                        accessWrite: false,
+                        apiVersion: SHOPIFY_API_VERSION,
+                      })
+                    }
+                  >
+                    Modifier
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="text-destructive"
+                    onClick={() => void runDelete(store.id)}
+                    disabled={busy}
+                  >
+                    <Trash2 className="mr-1.5 h-3.5 w-3.5" /> Supprimer
+                  </Button>
                 </div>
-              ) : null}
-            </div>
-          );
-        })}
+                {store.platform === "shopify" && store.status === "connected" ? (
+                  <div className="mt-4 rounded-xl bg-secondary/40 p-3 text-sm" aria-live="polite">
+                    <p className="font-medium">
+                      {store.sync?.status === "complete"
+                        ? "Données disponibles pour votre agent"
+                        : store.sync?.status === "error"
+                          ? "Import à vérifier"
+                          : "Import automatique par lots"}
+                    </p>
+                    <p className="mt-1 text-muted-foreground">
+                      {store.sync?.counts["products"] ?? 0} fiches produit / variantes ·{" "}
+                      {store.sync?.counts["orders"] ?? 0} commandes vérifiables par e-mail ·{" "}
+                      {store.sync?.counts["pages"] ?? 0} pages importées
+                    </p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {store.automatic_sync
+                        ? "Synchronisation automatique activée : lots de 100, mise à jour toutes les 15 minutes après la fin de l'import."
+                        : "Planification automatique indisponible : vérifiez la configuration serveur."}{" "}
+                      Stock non vérifiable : inconnu.
+                    </p>
+                    {store.sync?.last_synced_at ? (
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        Dernière synchronisation complète :{" "}
+                        {new Date(store.sync.last_synced_at).toLocaleString("fr-FR")}
+                      </p>
+                    ) : null}
+                    {store.sync?.last_error ? (
+                      <p className="mt-1 text-destructive">{store.sync.last_error}</p>
+                    ) : null}
+                  </div>
+                ) : null}
+                {preview?.storeId === store.id ? (
+                  <div className="mt-4 rounded-xl border bg-secondary/40 p-3">
+                    <p className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                      <CheckCircle2 className="h-3.5 w-3.5 text-primary" />{" "}
+                      {resources.find((r) => r.id === preview.resource)?.label} lues en direct
+                    </p>
+                    <ul className="mt-2 space-y-1.5">
+                      {preview.items.length === 0 ? (
+                        <li className="text-sm text-muted-foreground">Aucun élément renvoyé.</li>
+                      ) : (
+                        preview.items.slice(0, 10).map((item) => (
+                          <li key={item.id} className="rounded-lg bg-background px-3 py-2 text-sm">
+                            <span className="font-medium">{item.title}</span>
+                            <span className="text-muted-foreground"> · {item.subtitle}</span>
+                          </li>
+                        ))
+                      )}
+                    </ul>
+                  </div>
+                ) : null}
+              </div>
+            );
+          })
+        )}
       </div>
     </section>
   );
 }
 
-function Field({ label, id, value, placeholder, onChange, type = "text", required = false }: { label: string; id: string; value: string; placeholder: string; onChange: (value: string) => void; type?: string; required?: boolean }) {
-  return <div className="space-y-1.5"><Label htmlFor={id}>{label}</Label><Input id={id} type={type} autoComplete={type === "password" ? "new-password" : undefined} value={value} onChange={(event) => onChange(event.target.value)} placeholder={placeholder} required={required} /></div>;
+function Field({
+  label,
+  id,
+  value,
+  placeholder,
+  onChange,
+  type = "text",
+  required = false,
+}: {
+  label: string;
+  id: string;
+  value: string;
+  placeholder: string;
+  onChange: (value: string) => void;
+  type?: string;
+  required?: boolean;
+}) {
+  return (
+    <div className="space-y-1.5">
+      <Label htmlFor={id}>{label}</Label>
+      <Input
+        id={id}
+        type={type}
+        autoComplete={type === "password" ? "new-password" : undefined}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        placeholder={placeholder}
+        required={required}
+      />
+    </div>
+  );
 }
 
-function AccessToggle({ label, checked, onChange }: { label: string; checked: boolean; onChange: (value: boolean) => void }) {
-  return <label className="flex items-center justify-between gap-3 text-sm"><span>{label}</span><Switch checked={checked} onCheckedChange={onChange} /></label>;
+function AccessToggle({
+  label,
+  checked,
+  onChange,
+}: {
+  label: string;
+  checked: boolean;
+  onChange: (value: boolean) => void;
+}) {
+  return (
+    <label className="flex items-center justify-between gap-3 text-sm">
+      <span>{label}</span>
+      <Switch checked={checked} onCheckedChange={onChange} />
+    </label>
+  );
 }

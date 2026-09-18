@@ -24,7 +24,9 @@ export function VoiceResources() {
   };
   return (
     <details className="mt-6 rounded-2xl border bg-card p-6">
-      <summary className="cursor-pointer text-sm font-semibold">Import manuel avancé — sans boutique connectée</summary>
+      <summary className="cursor-pointer text-sm font-semibold">
+        Import manuel avancé — sans boutique connectée
+      </summary>
       <p className="mt-2 text-sm text-muted-foreground">
         Importez uniquement des données réelles. Stock inconnu : null. Pour une commande, identity
         doit être l'e-mail ou le nom que l'appelant devra confirmer ; seule son empreinte est

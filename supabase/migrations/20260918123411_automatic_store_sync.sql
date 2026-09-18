@@ -133,7 +133,8 @@ BEGIN
  IF p_name<>'search_pages' THEN RETURN public.voice_tool_base(p_business,p_call,p_name,p_args); END IF;
  IF NOT EXISTS(SELECT 1 FROM public.calls WHERE call_sid=p_call AND business_id=p_business) THEN RAISE EXCEPTION 'Appel inconnu'; END IF;
  SELECT COALESCE(jsonb_agg(to_jsonb(r)),'[]'::jsonb) INTO result FROM (
-  SELECT title,left(body,3000) AS content,updated_at FROM public.voice_pages WHERE business_id=p_business
+  SELECT title,left(body,3000) AS content,updated_at FROM public.voice_pages p WHERE business_id=p_business
+  AND EXISTS(SELECT 1 FROM public.stores s WHERE s.id=p.source_store_id AND s.user_id=p_business AND s.access_pages)
   AND to_tsvector('french',title||' '||body) @@ plainto_tsquery('french',p_args->>'query') LIMIT 3
  ) r;
  INSERT INTO public.call_tool_events(business_id,call_sid,tool,result) VALUES(p_business,p_call,p_name,result);
@@ -141,4 +142,36 @@ BEGIN
 END $$;
 REVOKE ALL ON FUNCTION public.voice_tool(uuid,text,text,jsonb) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.voice_tool(uuid,text,text,jsonb) TO service_role;
+CREATE OR REPLACE FUNCTION public.voice_tool_base(p_business uuid, p_call text, p_name text, p_args jsonb)
+RETURNS jsonb LANGUAGE plpgsql SECURITY INVOKER SET search_path = '' AS $$
+DECLARE result jsonb; callback_id uuid;
+BEGIN
+ IF NOT EXISTS(SELECT 1 FROM public.calls WHERE call_sid=p_call AND business_id=p_business) THEN
+   RAISE EXCEPTION 'Appel inconnu pour cette entreprise';
+ END IF;
+ IF p_name='search_catalog' THEN
+  SELECT COALESCE(jsonb_agg(to_jsonb(r)-'business_id'),'[]'::jsonb) INTO result FROM (
+   SELECT * FROM public.voice_products WHERE business_id=p_business AND (source_store_id IS NULL OR EXISTS(SELECT 1 FROM public.stores s WHERE s.id=source_store_id AND s.user_id=p_business AND s.access_products)) AND EXISTS (
+    SELECT 1 FROM regexp_split_to_table(lower(p_args->>'query'), '\s+') term
+    WHERE length(term)>2 AND term NOT IN ('bonjour','vous','pour','avec','cherche','produit','avez','votre','voudrais','est','une','des','les','que','qui')
+    AND lower(title||' '||category||' '||description||' '||attributes::text) LIKE '%'||replace(replace(term,'%','\%'),'_','\_')||'%'
+   ) ORDER BY updated_at DESC LIMIT LEAST(5,GREATEST(1,COALESCE((p_args->>'limit')::int,5)))
+  ) r;
+ ELSIF p_name IN ('get_product','check_stock') THEN
+  SELECT to_jsonb(p)-'business_id' INTO result FROM public.voice_products p WHERE business_id=p_business AND id=p_args->>'product_id' AND (source_store_id IS NULL OR EXISTS(SELECT 1 FROM public.stores s WHERE s.id=source_store_id AND s.user_id=p_business AND s.access_products));
+  result := COALESCE(result,'{"found":false}'::jsonb);
+ ELSIF p_name='get_order_status' THEN
+  SELECT jsonb_build_object('verified',true,'reference',reference,'status',status,'delivery_estimate',delivery_estimate,'updated_at',updated_at)
+   INTO result FROM public.voice_orders WHERE business_id=p_business AND reference IN (p_args->>'order_number','#'||ltrim(p_args->>'order_number','#')) AND (source_store_id IS NULL OR EXISTS(SELECT 1 FROM public.stores s WHERE s.id=source_store_id AND s.user_id=p_business AND s.access_orders)) AND identity_hash=p_args->>'identity_hash';
+  result := COALESCE(result,'{"verified":false,"message":"Commande introuvable ou identité non vérifiée."}'::jsonb);
+ ELSIF p_name='create_callback_request' THEN
+  INSERT INTO public.callback_requests(business_id,call_sid,name,phone,reason)
+   VALUES(p_business,p_call,p_args->>'name',p_args->>'phone',p_args->>'reason')
+   ON CONFLICT(call_sid,phone) DO UPDATE SET reason=EXCLUDED.reason RETURNING id INTO callback_id;
+  result := jsonb_build_object('saved',true,'request_id',callback_id,'message','Demande enregistrée, aucun horaire de rappel garanti.');
+ ELSE RAISE EXCEPTION 'Outil non autorisé';
+ END IF;
+ INSERT INTO public.call_tool_events(business_id,call_sid,tool,result) VALUES(p_business,p_call,p_name,result);
+ RETURN result;
+END $$;
 COMMIT;

@@ -114,7 +114,7 @@ export interface AudioSample {
 }
 
 export interface PricingPlan {
-  id: string;
+  id: "essentiel" | "boutique" | "volume";
   name: string;
   setup: number;
   monthly: number;

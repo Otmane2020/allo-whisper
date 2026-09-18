@@ -1,6 +1,18 @@
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { ArrowLeft, ArrowRight, BadgeCheck, Check, CreditCard, Globe, Loader2, Phone, PhoneCall, ShoppingBag, Sparkles } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  BadgeCheck,
+  Check,
+  CreditCard,
+  Globe,
+  Loader2,
+  Phone,
+  PhoneCall,
+  ShoppingBag,
+  Sparkles,
+} from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
@@ -13,9 +25,24 @@ import { createDefaultAgentConfig, formatEuro, intentTemplates, plans } from "@/
 import { type SiteProfile, analyzeWebsite } from "@/lib/onboarding.functions";
 import { cn } from "@/lib/utils";
 
-export const Route = createFileRoute("/onboarding")({ head: () => ({ meta: [{ title: "Mise en place — AlloClient" }, { name: "robots", content: "noindex, nofollow" }] }), component: OnboardingPage });
+export const Route = createFileRoute("/onboarding")({
+  head: () => ({
+    meta: [
+      { title: "Mise en place — AlloClient" },
+      { name: "robots", content: "noindex, nofollow" },
+    ],
+  }),
+  component: OnboardingPage,
+});
 type Step = "boutique" | "analyse" | "lea" | "numero" | "forfait";
-const areas = [{ value: "01", label: "01 · Île-de-France" }, { value: "02", label: "02 · Nord-Ouest" }, { value: "03", label: "03 · Nord-Est" }, { value: "04", label: "04 · Sud-Est" }, { value: "05", label: "05 · Sud-Ouest" }, { value: "09", label: "09 · Numéro national" }] as const;
+const areas = [
+  { value: "01", label: "01 · Île-de-France" },
+  { value: "02", label: "02 · Nord-Ouest" },
+  { value: "03", label: "03 · Nord-Est" },
+  { value: "04", label: "04 · Sud-Est" },
+  { value: "05", label: "05 · Sud-Ouest" },
+  { value: "09", label: "09 · Numéro national" },
+] as const;
 
 function OnboardingPage() {
   const navigate = useNavigate();
@@ -32,50 +59,383 @@ function OnboardingPage() {
   const [busy, setBusy] = useState(false);
 
   const analyzeShop = async () => {
-    if (url.trim().length < 3) return toast.error("Indiquez l'adresse de votre boutique.");
+    if (url.trim().length < 3) {
+      toast.error("Indiquez l'adresse de votre boutique.");
+      return;
+    }
     setStep("analyse");
-    const messages = ["Ouverture de votre boutique…", "Lecture des produits et informations…", "Préparation des réponses de Léa…"];
-    let index = 0; setProgress(messages[0]);
-    const timer = window.setInterval(() => setProgress(messages[Math.min(++index, messages.length - 1)]), 1300);
+    const messages = [
+      "Ouverture de votre boutique…",
+      "Lecture des produits et informations…",
+      "Préparation des réponses de Léa…",
+    ] as const;
+    let index = 0;
+    setProgress(messages[0]);
+    const timer = window.setInterval(
+      () => setProgress(messages[Math.min(++index, messages.length - 1)] ?? messages[2]),
+      1300,
+    );
     try {
       const result = await analyze({ data: { url } });
-      if (!result.ok || !result.profile) { toast.error(result.message || "Analyse impossible."); return setStep("boutique"); }
-      setProfile(result.profile); setStep("lea");
-    } catch { toast.error("Analyse impossible pour le moment."); setStep("boutique"); }
-    finally { window.clearInterval(timer); }
+      if (!result.ok || !result.profile) {
+        toast.error(result.message || "Analyse impossible.");
+        return setStep("boutique");
+      }
+      setProfile(result.profile);
+      setStep("lea");
+    } catch {
+      toast.error("Analyse impossible pour le moment.");
+      setStep("boutique");
+    } finally {
+      window.clearInterval(timer);
+    }
   };
 
   const saveAgent = async () => {
     if (!profile) return;
     const base = createDefaultAgentConfig();
-    await replace({ ...base, agentName: profile.agentName, companyName: profile.companyName, greeting: profile.greeting, returnPolicy: profile.returnPolicy,
-      knowledge: profile.knowledge.length ? profile.knowledge.map((entry, i) => ({ id: `k-onb-${i}`, ...entry })) : base.knowledge,
-      intents: profile.intents.length ? profile.intents.map((intent, i) => ({ id: `int-onb-${i}`, kind: "personnalise" as const, enabled: true, ...intent })) : intentTemplates.map((intent) => ({ ...intent, keywords: [...intent.keywords] })),
+    await replace({
+      ...base,
+      agentName: profile.agentName,
+      companyName: profile.companyName,
+      greeting: profile.greeting,
+      returnPolicy: profile.returnPolicy,
+      knowledge: profile.knowledge.length
+        ? profile.knowledge.map((entry, i) => ({ id: `k-onb-${i}`, ...entry }))
+        : base.knowledge,
+      intents: profile.intents.length
+        ? profile.intents.map((intent, i) => ({
+            id: `int-onb-${i}`,
+            kind: "personnalise" as const,
+            enabled: true,
+            ...intent,
+          }))
+        : intentTemplates.map((intent) => ({ ...intent, keywords: [...intent.keywords] })),
     });
   };
   const openPayment = async () => {
     setBusy(true);
-    try { await saveAgent(); const result = await checkout({ data: { plan, billing: yearly ? "yearly" : "monthly", areaCode } }); if (!result.ok) return toast.error(result.message); window.location.assign(result.url); }
-    catch { toast.error("Impossible de préparer le paiement."); } finally { setBusy(false); }
+    try {
+      await saveAgent();
+      const result = await checkout({
+        data: { plan, billing: yearly ? "yearly" : "monthly", areaCode },
+      });
+      if (!result.ok) {
+        toast.error(result.message);
+        return;
+      }
+      window.location.assign(result.url);
+    } catch {
+      toast.error("Impossible de préparer le paiement.");
+    } finally {
+      setBusy(false);
+    }
   };
   const discovery = async () => {
     setBusy(true);
-    try { await saveAgent(); toast.success("Votre espace découverte est prêt."); void navigate({ to: "/dashboard" }); }
-    catch { toast.error("Impossible d'enregistrer Léa."); } finally { setBusy(false); }
+    try {
+      await saveAgent();
+      toast.success("Votre espace découverte est prêt.");
+      void navigate({ to: "/dashboard" });
+    } catch {
+      toast.error("Impossible d'enregistrer Léa.");
+    } finally {
+      setBusy(false);
+    }
   };
-  const visibleStep = step === "boutique" || step === "analyse" ? 1 : step === "lea" ? 2 : step === "numero" ? 3 : 4;
+  const visibleStep =
+    step === "boutique" || step === "analyse" ? 1 : step === "lea" ? 2 : step === "numero" ? 3 : 4;
 
-  return <div className="min-h-screen bg-secondary/30">
-    <header className="border-b bg-background"><div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-4 sm:px-6"><Link to="/" className="flex items-center gap-2 font-display text-lg font-bold"><span className="grid h-9 w-9 place-items-center rounded-xl bg-primary text-primary-foreground"><PhoneCall className="h-4 w-4" /></span>AlloClient</Link><span className="text-xs text-muted-foreground">Environ 5 minutes</span></div></header>
-    <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-10">
-      <div className="grid grid-cols-4 gap-2">{["Ma boutique", "Ma conseillère", "Mon numéro", "Mon forfait"].map((label, index) => <div key={label}><div className={cn("h-1.5 rounded-full", index + 1 <= visibleStep ? "bg-primary" : "bg-border")} /><p className={cn("mt-2 hidden text-xs sm:block", index + 1 === visibleStep ? "font-semibold" : "text-muted-foreground")}>{label}</p></div>)}</div>
-      {step === "boutique" ? <StepCard icon={ShoppingBag} eyebrow="Étape 1 sur 4" title="Connectons votre boutique" description="Entrez simplement l'adresse de votre site. AlloClient prépare automatiquement les premières réponses de Léa."><form className="mt-6 space-y-3" onSubmit={(event) => { event.preventDefault(); void analyzeShop(); }}><label htmlFor="shop-url" className="text-sm font-medium">Adresse de votre boutique</label><div className="flex items-center gap-2 rounded-xl border bg-background px-3"><Globe className="h-4 w-4 text-muted-foreground" /><Input id="shop-url" value={url} onChange={(event) => setUrl(event.target.value)} placeholder="https://maboutique.fr" className="border-0 px-0 shadow-none focus-visible:ring-0" /></div><Button size="lg" className="w-full">Continuer <ArrowRight className="ml-2 h-4 w-4" /></Button></form><p className="mt-4 text-xs text-muted-foreground">Aucune modification de votre site. Nous lisons seulement ses pages publiques.</p></StepCard> : null}
-      {step === "analyse" ? <div className="mx-auto mt-8 max-w-2xl rounded-3xl border bg-card p-10 text-center shadow-sm"><Loader2 className="mx-auto h-9 w-9 animate-spin text-primary" /><h1 className="mt-5 font-display text-2xl font-bold">Nous préparons Léa</h1><p className="mt-2 text-sm text-muted-foreground">{progress}</p></div> : null}
-      {step === "lea" && profile ? <StepCard icon={Sparkles} eyebrow="Étape 2 sur 4" title="Voici votre conseillère Léa" description="Vous pourrez tout modifier plus tard depuis votre espace client."><div className="mt-6 rounded-2xl bg-secondary/50 p-5"><div className="flex items-center gap-3"><span className="grid h-12 w-12 place-items-center rounded-full bg-primary font-bold text-primary-foreground">{profile.agentName.slice(0, 1).toUpperCase()}</span><div><p className="font-semibold">{profile.agentName}</p><p className="text-sm text-muted-foreground">{profile.companyName}</p></div><BadgeCheck className="ml-auto h-5 w-5 text-primary" /></div><div className="mt-5 space-y-4"><label className="block text-sm font-medium">Prénom<Input className="mt-1.5" value={profile.agentName} onChange={(event) => setProfile({ ...profile, agentName: event.target.value })} /></label><label className="block text-sm font-medium">Message d'accueil<Textarea className="mt-1.5" rows={3} value={profile.greeting} onChange={(event) => setProfile({ ...profile, greeting: event.target.value })} /></label></div></div><div className="mt-5 grid gap-2 sm:grid-cols-2">{profile.capabilities.slice(0, 4).map((capability) => <p key={capability} className="flex items-center gap-2 rounded-xl border p-3 text-sm"><Check className="h-4 w-4 text-primary" />{capability}</p>)}</div><StepActions back={() => setStep("boutique")} next={() => setStep("numero")} /></StepCard> : null}
-      {step === "numero" ? <StepCard icon={Phone} eyebrow="Étape 3 sur 4" title="Votre nouveau numéro français" description="Après l'activation, un numéro AlloClient est attribué à votre boutique. Léa répondra directement sur ce numéro."><div className="mt-6 rounded-2xl border bg-secondary/40 p-5"><p className="font-semibold">Choisissez votre zone préférée</p><div className="mt-3 grid gap-2 sm:grid-cols-2">{areas.map((area) => <button key={area.value} type="button" onClick={() => setAreaCode(area.value)} className={cn("rounded-xl border bg-card px-4 py-3 text-left text-sm", areaCode === area.value && "border-primary ring-2 ring-primary/15")}><span className="font-semibold">{area.label}</span>{areaCode === area.value ? <Check className="float-right h-4 w-4 text-primary" /> : null}</button>)}</div></div><div className="mt-4 rounded-2xl border border-primary/20 bg-primary/5 p-4"><p className="text-sm font-semibold">Vous gardez aussi votre numéro actuel</p><p className="mt-1 text-sm text-muted-foreground">Vous pourrez le rediriger vers AlloClient en permanence, hors horaires ou seulement quand personne ne répond.</p></div><StepActions back={() => setStep("lea")} next={() => setStep("forfait")} /></StepCard> : null}
-      {step === "forfait" ? <StepCard icon={CreditCard} eyebrow="Étape 4 sur 4" title="Choisissez votre forfait" description="Paiement sécurisé, sans engagement. L'installation comprend la préparation et l'attribution du numéro."><div className="mt-5 flex justify-center"><div className="inline-flex rounded-full border bg-background p-1"><button type="button" onClick={() => setYearly(false)} className={cn("rounded-full px-4 py-2 text-sm", !yearly && "bg-primary text-primary-foreground")}>Mensuel</button><button type="button" onClick={() => setYearly(true)} className={cn("rounded-full px-4 py-2 text-sm", yearly && "bg-primary text-primary-foreground")}>Annuel · 2 mois offerts</button></div></div><div className="mt-5 grid gap-3 lg:grid-cols-3">{plans.map((item) => <button key={item.id} type="button" onClick={() => setPlan(item.id)} className={cn("rounded-2xl border bg-background p-5 text-left", plan === item.id && "border-primary ring-2 ring-primary/15")}><div className="flex items-center justify-between"><p className="font-display text-lg font-bold">{item.name}</p>{plan === item.id ? <Badge>Choisi</Badge> : null}</div><p className="mt-3 font-display text-2xl font-bold">{formatEuro(yearly ? Math.round(item.yearly / 12) : item.monthly)}<span className="text-xs font-normal text-muted-foreground"> / mois</span></p><p className="mt-1 text-xs text-muted-foreground">+ {formatEuro(item.setup)} d'installation</p><p className="mt-3 text-xs font-medium text-primary">{item.minutes}</p></button>)}</div><Button size="lg" className="mt-6 w-full" disabled={busy} onClick={() => void openPayment()}>{busy ? "Préparation…" : "Continuer vers le paiement sécurisé"} <ArrowRight className="ml-2 h-4 w-4" /></Button><button type="button" disabled={busy} onClick={() => void discovery()} className="mt-4 w-full text-center text-sm text-muted-foreground hover:underline">Continuer en mode découverte, sans payer</button><button type="button" onClick={() => setStep("numero")} className="mt-4 inline-flex items-center text-sm text-muted-foreground"><ArrowLeft className="mr-1 h-4 w-4" /> Retour</button></StepCard> : null}
+  return (
+    <div className="min-h-screen bg-secondary/30">
+      <header className="border-b bg-background">
+        <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-4 sm:px-6">
+          <Link to="/" className="flex items-center gap-2 font-display text-lg font-bold">
+            <span className="grid h-9 w-9 place-items-center rounded-xl bg-primary text-primary-foreground">
+              <PhoneCall className="h-4 w-4" />
+            </span>
+            AlloClient
+          </Link>
+          <span className="text-xs text-muted-foreground">Environ 5 minutes</span>
+        </div>
+      </header>
+      <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-10">
+        <div className="grid grid-cols-4 gap-2">
+          {["Ma boutique", "Ma conseillère", "Mon numéro", "Mon forfait"].map((label, index) => (
+            <div key={label}>
+              <div
+                className={cn(
+                  "h-1.5 rounded-full",
+                  index + 1 <= visibleStep ? "bg-primary" : "bg-border",
+                )}
+              />
+              <p
+                className={cn(
+                  "mt-2 hidden text-xs sm:block",
+                  index + 1 === visibleStep ? "font-semibold" : "text-muted-foreground",
+                )}
+              >
+                {label}
+              </p>
+            </div>
+          ))}
+        </div>
+        {step === "boutique" ? (
+          <StepCard
+            icon={ShoppingBag}
+            eyebrow="Étape 1 sur 4"
+            title="Connectons votre boutique"
+            description="Entrez simplement l'adresse de votre site. AlloClient prépare automatiquement les premières réponses de Léa."
+          >
+            <form
+              className="mt-6 space-y-3"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void analyzeShop();
+              }}
+            >
+              <label htmlFor="shop-url" className="text-sm font-medium">
+                Adresse de votre boutique
+              </label>
+              <div className="flex items-center gap-2 rounded-xl border bg-background px-3">
+                <Globe className="h-4 w-4 text-muted-foreground" />
+                <Input
+                  id="shop-url"
+                  value={url}
+                  onChange={(event) => setUrl(event.target.value)}
+                  placeholder="https://maboutique.fr"
+                  className="border-0 px-0 shadow-none focus-visible:ring-0"
+                />
+              </div>
+              <Button size="lg" className="w-full">
+                Continuer <ArrowRight className="ml-2 h-4 w-4" />
+              </Button>
+            </form>
+            <p className="mt-4 text-xs text-muted-foreground">
+              Aucune modification de votre site. Nous lisons seulement ses pages publiques.
+            </p>
+          </StepCard>
+        ) : null}
+        {step === "analyse" ? (
+          <div className="mx-auto mt-8 max-w-2xl rounded-3xl border bg-card p-10 text-center shadow-sm">
+            <Loader2 className="mx-auto h-9 w-9 animate-spin text-primary" />
+            <h1 className="mt-5 font-display text-2xl font-bold">Nous préparons Léa</h1>
+            <p className="mt-2 text-sm text-muted-foreground">{progress}</p>
+          </div>
+        ) : null}
+        {step === "lea" && profile ? (
+          <StepCard
+            icon={Sparkles}
+            eyebrow="Étape 2 sur 4"
+            title="Voici votre conseillère Léa"
+            description="Vous pourrez tout modifier plus tard depuis votre espace client."
+          >
+            <div className="mt-6 rounded-2xl bg-secondary/50 p-5">
+              <div className="flex items-center gap-3">
+                <span className="grid h-12 w-12 place-items-center rounded-full bg-primary font-bold text-primary-foreground">
+                  {profile.agentName.slice(0, 1).toUpperCase()}
+                </span>
+                <div>
+                  <p className="font-semibold">{profile.agentName}</p>
+                  <p className="text-sm text-muted-foreground">{profile.companyName}</p>
+                </div>
+                <BadgeCheck className="ml-auto h-5 w-5 text-primary" />
+              </div>
+              <div className="mt-5 space-y-4">
+                <label className="block text-sm font-medium">
+                  Prénom
+                  <Input
+                    className="mt-1.5"
+                    value={profile.agentName}
+                    onChange={(event) => setProfile({ ...profile, agentName: event.target.value })}
+                  />
+                </label>
+                <label className="block text-sm font-medium">
+                  Message d'accueil
+                  <Textarea
+                    className="mt-1.5"
+                    rows={3}
+                    value={profile.greeting}
+                    onChange={(event) => setProfile({ ...profile, greeting: event.target.value })}
+                  />
+                </label>
+              </div>
+            </div>
+            <div className="mt-5 grid gap-2 sm:grid-cols-2">
+              {profile.capabilities.slice(0, 4).map((capability) => (
+                <p
+                  key={capability}
+                  className="flex items-center gap-2 rounded-xl border p-3 text-sm"
+                >
+                  <Check className="h-4 w-4 text-primary" />
+                  {capability}
+                </p>
+              ))}
+            </div>
+            <StepActions back={() => setStep("boutique")} next={() => setStep("numero")} />
+          </StepCard>
+        ) : null}
+        {step === "numero" ? (
+          <StepCard
+            icon={Phone}
+            eyebrow="Étape 3 sur 4"
+            title="Votre nouveau numéro français"
+            description="Après l'activation, un numéro AlloClient est attribué à votre boutique. Léa répondra directement sur ce numéro."
+          >
+            <div className="mt-6 rounded-2xl border bg-secondary/40 p-5">
+              <p className="font-semibold">Choisissez votre zone préférée</p>
+              <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                {areas.map((area) => (
+                  <button
+                    key={area.value}
+                    type="button"
+                    onClick={() => setAreaCode(area.value)}
+                    className={cn(
+                      "rounded-xl border bg-card px-4 py-3 text-left text-sm",
+                      areaCode === area.value && "border-primary ring-2 ring-primary/15",
+                    )}
+                  >
+                    <span className="font-semibold">{area.label}</span>
+                    {areaCode === area.value ? (
+                      <Check className="float-right h-4 w-4 text-primary" />
+                    ) : null}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="mt-4 rounded-2xl border border-primary/20 bg-primary/5 p-4">
+              <p className="text-sm font-semibold">Vous gardez aussi votre numéro actuel</p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Vous pourrez le rediriger vers AlloClient en permanence, hors horaires ou seulement
+                quand personne ne répond.
+              </p>
+            </div>
+            <StepActions back={() => setStep("lea")} next={() => setStep("forfait")} />
+          </StepCard>
+        ) : null}
+        {step === "forfait" ? (
+          <StepCard
+            icon={CreditCard}
+            eyebrow="Étape 4 sur 4"
+            title="Choisissez votre forfait"
+            description="Paiement sécurisé, sans engagement. L'installation comprend la préparation et l'attribution du numéro."
+          >
+            <div className="mt-5 flex justify-center">
+              <div className="inline-flex rounded-full border bg-background p-1">
+                <button
+                  type="button"
+                  onClick={() => setYearly(false)}
+                  className={cn(
+                    "rounded-full px-4 py-2 text-sm",
+                    !yearly && "bg-primary text-primary-foreground",
+                  )}
+                >
+                  Mensuel
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setYearly(true)}
+                  className={cn(
+                    "rounded-full px-4 py-2 text-sm",
+                    yearly && "bg-primary text-primary-foreground",
+                  )}
+                >
+                  Annuel · 2 mois offerts
+                </button>
+              </div>
+            </div>
+            <div className="mt-5 grid gap-3 lg:grid-cols-3">
+              {plans.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setPlan(item.id)}
+                  className={cn(
+                    "rounded-2xl border bg-background p-5 text-left",
+                    plan === item.id && "border-primary ring-2 ring-primary/15",
+                  )}
+                >
+                  <div className="flex items-center justify-between">
+                    <p className="font-display text-lg font-bold">{item.name}</p>
+                    {plan === item.id ? <Badge>Choisi</Badge> : null}
+                  </div>
+                  <p className="mt-3 font-display text-2xl font-bold">
+                    {formatEuro(yearly ? Math.round(item.yearly / 12) : item.monthly)}
+                    <span className="text-xs font-normal text-muted-foreground"> / mois</span>
+                  </p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    + {formatEuro(item.setup)} d'installation
+                  </p>
+                  <p className="mt-3 text-xs font-medium text-primary">{item.minutes}</p>
+                </button>
+              ))}
+            </div>
+            <Button
+              size="lg"
+              className="mt-6 w-full"
+              disabled={busy}
+              onClick={() => void openPayment()}
+            >
+              {busy ? "Préparation…" : "Continuer vers le paiement sécurisé"}{" "}
+              <ArrowRight className="ml-2 h-4 w-4" />
+            </Button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void discovery()}
+              className="mt-4 w-full text-center text-sm text-muted-foreground hover:underline"
+            >
+              Continuer en mode découverte, sans payer
+            </button>
+            <button
+              type="button"
+              onClick={() => setStep("numero")}
+              className="mt-4 inline-flex items-center text-sm text-muted-foreground"
+            >
+              <ArrowLeft className="mr-1 h-4 w-4" /> Retour
+            </button>
+          </StepCard>
+        ) : null}
+      </div>
     </div>
-  </div>;
+  );
 }
-function StepCard({ icon: Icon, eyebrow, title, description, children }: { icon: typeof Sparkles; eyebrow: string; title: string; description: string; children: ReactNode }) { return <section className="mx-auto mt-8 max-w-3xl rounded-3xl border bg-card p-6 shadow-sm sm:p-8"><span className="grid h-12 w-12 place-items-center rounded-2xl bg-accent"><Icon className="h-6 w-6" /></span><p className="mt-5 text-xs font-semibold uppercase tracking-wider text-primary">{eyebrow}</p><h1 className="mt-2 font-display text-2xl font-bold sm:text-3xl">{title}</h1><p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">{description}</p>{children}</section>; }
-function StepActions({ back, next }: { back: () => void; next: () => void }) { return <div className="mt-6 flex items-center justify-between gap-3"><Button variant="ghost" onClick={back}><ArrowLeft className="mr-2 h-4 w-4" />Retour</Button><Button onClick={next}>Continuer<ArrowRight className="ml-2 h-4 w-4" /></Button></div>; }
+function StepCard({
+  icon: Icon,
+  eyebrow,
+  title,
+  description,
+  children,
+}: {
+  icon: typeof Sparkles;
+  eyebrow: string;
+  title: string;
+  description: string;
+  children: ReactNode;
+}) {
+  return (
+    <section className="mx-auto mt-8 max-w-3xl rounded-3xl border bg-card p-6 shadow-sm sm:p-8">
+      <span className="grid h-12 w-12 place-items-center rounded-2xl bg-accent">
+        <Icon className="h-6 w-6" />
+      </span>
+      <p className="mt-5 text-xs font-semibold uppercase tracking-wider text-primary">{eyebrow}</p>
+      <h1 className="mt-2 font-display text-2xl font-bold sm:text-3xl">{title}</h1>
+      <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">{description}</p>
+      {children}
+    </section>
+  );
+}
+function StepActions({ back, next }: { back: () => void; next: () => void }) {
+  return (
+    <div className="mt-6 flex items-center justify-between gap-3">
+      <Button variant="ghost" onClick={back}>
+        <ArrowLeft className="mr-2 h-4 w-4" />
+        Retour
+      </Button>
+      <Button onClick={next}>
+        Continuer
+        <ArrowRight className="ml-2 h-4 w-4" />
+      </Button>
+    </div>
+  );
+}

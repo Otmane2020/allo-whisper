@@ -73,7 +73,9 @@ export const Route = createFileRoute("/api/telephony/config/$businessId")({
         }
         const { data: stores, error: storesError } = await supabaseAdmin
           .from("stores")
-          .select("id,platform,name,domain,status,access_orders,access_products,access_pages,last_checked_at")
+          .select(
+            "id,platform,name,domain,status,access_orders,access_products,access_pages,last_checked_at",
+          )
           .eq("user_id", businessId);
         if (storesError) {
           console.error("[telephony-config] intégrations indisponibles", storesError.message);
@@ -110,7 +112,14 @@ export const Route = createFileRoute("/api/telephony/config/$businessId")({
           ok: true,
           config: {
             company_name: profile?.company_name || "votre entreprise",
-            agent_settings: { ...(profile?.agent_settings ?? {}), integrations },
+            agent_settings: {
+              ...(profile.agent_settings &&
+              typeof profile.agent_settings === "object" &&
+              !Array.isArray(profile.agent_settings)
+                ? profile.agent_settings
+                : {}),
+              integrations,
+            },
             greeting_message: data.greeting_message,
             voice_gender: data.voice_gender,
             language: data.language,

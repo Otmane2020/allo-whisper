@@ -1,5 +1,18 @@
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
-type StoreSyncState = { store_id: string; user_id: string; phase: string; cursor_value: string | null; run_id: string; status: string; counts: Json; last_synced_at: string | null; next_run_at: string; lease_id: string | null; lease_until: string | null; last_error: string | null };
+type StoreSyncState = {
+  store_id: string;
+  user_id: string;
+  phase: string;
+  cursor_value: string | null;
+  run_id: string;
+  status: string;
+  counts: Json;
+  last_synced_at: string | null;
+  next_run_at: string;
+  lease_id: string | null;
+  lease_until: string | null;
+  last_error: string | null;
+};
 
 export type Database = {
   // Allows to automatically instantiate createClient with right options
@@ -9,7 +22,12 @@ export type Database = {
   };
   public: {
     Tables: {
-      store_sync_states: { Row: StoreSyncState; Insert: Partial<StoreSyncState> & Pick<StoreSyncState, "store_id" | "user_id">; Update: Partial<StoreSyncState>; Relationships: [] };
+      store_sync_states: {
+        Row: StoreSyncState;
+        Insert: Partial<StoreSyncState> & Pick<StoreSyncState, "store_id" | "user_id">;
+        Update: Partial<StoreSyncState>;
+        Relationships: [];
+      };
       call_messages: {
         Row: {
           call_sid: string;
@@ -286,7 +304,17 @@ export type Database = {
     Functions: {
       configure_store_sync: { Args: { p_secret: string }; Returns: boolean };
       claim_store_sync: { Args: { p_store: string | null }; Returns: Json };
-      apply_store_sync: { Args: { p_store: string; p_lease: string; p_rows: Json; p_cursor: string | null; p_more: boolean; p_next: string | null }; Returns: boolean };
+      apply_store_sync: {
+        Args: {
+          p_store: string;
+          p_lease: string;
+          p_rows: Json;
+          p_cursor: string | null;
+          p_more: boolean;
+          p_next: string | null;
+        };
+        Returns: boolean;
+      };
       voice_import_resources: { Args: { p_products: Json; p_orders: Json }; Returns: Json };
       voice_tool: {
         Args: { p_business: string; p_call: string; p_name: string; p_args: Json };

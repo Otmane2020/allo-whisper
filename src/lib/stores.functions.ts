@@ -23,7 +23,12 @@ export type StoreRow = {
   status: string;
   last_checked_at: string | null;
   last_error: string | null;
-  sync?: { status: string; counts: Record<string, number>; last_synced_at: string | null; last_error: string | null } | null;
+  sync?: {
+    status: string;
+    counts: Record<string, number>;
+    last_synced_at: string | null;
+    last_error: string | null;
+  } | null;
   automatic_sync?: boolean;
 };
 
@@ -254,8 +259,17 @@ export const listStores = createServerFn({ method: "GET" })
     if (error) throw new Error(error.message);
     const { prepareStoreSync, getSyncStates } = await import("@/lib/store-sync.server");
     const automatic = await prepareStoreSync().catch(() => false);
-    const sync = await getSyncStates(context.supabase, (data ?? []).map(row => row.id));
-    return (data ?? []).map((row) => ({ ...row, api_key: null, api_secret: null, sync: sync[row.id] ?? null, automatic_sync: row.platform === 'shopify' && automatic })) as StoreRow[];
+    const sync = await getSyncStates(
+      context.supabase,
+      (data ?? []).map((row) => row.id),
+    );
+    return (data ?? []).map((row) => ({
+      ...row,
+      api_key: null,
+      api_secret: null,
+      sync: sync[row.id] ?? null,
+      automatic_sync: row.platform === "shopify" && automatic,
+    })) as StoreRow[];
   });
 
 export const saveStore = createServerFn({ method: "POST" })

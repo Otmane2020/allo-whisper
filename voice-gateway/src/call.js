@@ -24,8 +24,7 @@ let holdMusicCache = null;
 // Configuration de secours si AlloClient est injoignable ou si le numéro OVH
 // n'est pas rattaché à une entreprise : l'appel est tout de même décroché.
 const FALLBACK_CONFIG = {
-  greeting_message:
-    "Bonjour, je suis Léa, votre conseillère. Comment puis-je vous aider ?",
+  greeting_message: "Bonjour, je suis Léa, votre conseillère. Comment puis-je vous aider ?",
   voice_gender: "femme",
   hold_message: "Un instant, je consulte votre dossier.",
   hold_music: { type: "none", url: null, volume: 0.5, loop: true },
@@ -325,13 +324,7 @@ export class CallSession {
       await this.events;
       if (this.finished) return;
       if (typeof args === "string") args = JSON.parse(args);
-      const result = await executeVoiceTool(
-        this.cfg,
-        this.businessId,
-        this.channelId,
-        name,
-        args,
-      );
+      const result = await executeVoiceTool(this.cfg, this.businessId, this.channelId, name, args);
       this.dg.sendFunctionResponse(functionCallId, JSON.stringify(result));
     } catch (err) {
       warn("Outil métier indisponible", { name });
