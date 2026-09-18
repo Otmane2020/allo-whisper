@@ -60,11 +60,17 @@ export const Route = createFileRoute("/api/telephony/config/$businessId")({
           );
         }
 
-        const { data: profile } = await supabaseAdmin
+        const { data: profile, error: profileError } = await supabaseAdmin
           .from("profiles")
           .select("company_name,agent_settings")
           .eq("id", businessId)
           .maybeSingle();
+        if (profileError || !profile) {
+          return Response.json(
+            { ok: false, error: "Configuration de l'agent indisponible." },
+            { status: 503 },
+          );
+        }
         let holdMusicUrl: string | null = null;
         if (data.hold_music_type === "custom" && data.hold_music_path) {
           const { data: signed, error: signError } = await supabaseAdmin.storage

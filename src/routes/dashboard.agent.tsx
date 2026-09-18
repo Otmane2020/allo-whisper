@@ -193,11 +193,13 @@ function AgentPage() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {agentPoliteness.map((item) => (
-                      <SelectItem key={item} value={item}>
-                        {item}
-                      </SelectItem>
-                    ))}
+                    {agentPoliteness
+                      .filter((item) => item !== "Tutoiement")
+                      .map((item) => (
+                        <SelectItem key={item} value={item}>
+                          {item}
+                        </SelectItem>
+                      ))}
                   </SelectContent>
                 </Select>
               </Field>
@@ -227,8 +229,12 @@ function AgentPage() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="Français">Français</SelectItem>
-                    <SelectItem value="Français + Anglais">Français + Anglais</SelectItem>
-                    <SelectItem value="Français + Espagnol">Français + Espagnol</SelectItem>
+                    <SelectItem value="Français + Anglais" disabled>
+                      Français + Anglais — indisponible
+                    </SelectItem>
+                    <SelectItem value="Français + Espagnol" disabled>
+                      Français + Espagnol — indisponible
+                    </SelectItem>
                   </SelectContent>
                 </Select>
               </Field>

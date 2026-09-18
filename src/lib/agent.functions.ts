@@ -105,6 +105,11 @@ export const getAgentSettings = createServerFn({ method: "POST" })
       ...emptyAgentConfig(),
       ...(saved.success ? saved.data : {}),
       companyName: profile.data.company_name || "votre entreprise",
+      language: "Français",
+      politeness:
+        saved.success && saved.data.politeness === "Vouvoiement formel"
+          ? "Vouvoiement formel"
+          : "Vouvoiement",
       greeting:
         telephone.data?.greeting_message ||
         (saved.success ? saved.data.greeting : null) ||

@@ -237,8 +237,12 @@ export function TelephonySettings() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="fr-FR">Français</SelectItem>
-                  <SelectItem value="fr-FR + en-US">Français + Anglais</SelectItem>
-                  <SelectItem value="fr-FR + es-ES">Français + Espagnol</SelectItem>
+                  <SelectItem value="fr-FR + en-US" disabled>
+                    Français + Anglais — indisponible
+                  </SelectItem>
+                  <SelectItem value="fr-FR + es-ES" disabled>
+                    Français + Espagnol — indisponible
+                  </SelectItem>
                 </SelectContent>
               </Select>
             </div>
