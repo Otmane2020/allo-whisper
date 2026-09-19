@@ -43,6 +43,13 @@
       "when": 1789680520992,
       "tag": "0005_stores_write_access",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1789802185126,
+      "tag": "0006_create_subscriptions_and_stripe_events",
+      "breakpoints": true
     }
   ]
 }
