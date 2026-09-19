@@ -180,7 +180,7 @@ export const verifyCheckoutSession = createServerFn({ method: "POST" })
       return { ok: false as const, paid: false, message: NOT_CONFIGURED };
     }
     try {
-      const session = await stripe.stripeRequest<stripe.StripeCheckoutSession>(
+      const session = await stripe.stripeRequest<import("@/lib/stripe.server").StripeCheckoutSession>(
         `/checkout/sessions/${data.sessionId}`,
       );
       if (session.metadata?.["user_id"] !== context.userId) {
