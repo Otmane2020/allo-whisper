@@ -7,7 +7,6 @@ import {
   CheckCircle2,
   Mic,
   PhoneCall,
-  PhoneOutgoing,
   Radio,
   RefreshCw,
   Server,
@@ -19,8 +18,7 @@ import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { getGatewayStatus, requestTestCall, testDeepgramVoice } from "@/lib/gateway.functions";
+import { getGatewayStatus, testDeepgramVoice } from "@/lib/gateway.functions";
 
 export const Route = createFileRoute("/dashboard/passerelle")({
   head: () => ({
@@ -86,22 +84,8 @@ function GatewayPage() {
   const [recording, setRecording] = useState(false);
   const [testing, setTesting] = useState(false);
   const [transcript, setTranscript] = useState<string | null>(null);
-  const [phone, setPhone] = useState("");
-  const [calling, setCalling] = useState(false);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
-  const runTestCall = useServerFn(requestTestCall);
-
-  const onTestCall = async () => {
-    setCalling(true);
-    try {
-      const result = await runTestCall({ data: { phone } });
-      if (result.ok) toast.success(result.message);
-      else toast.error(result.message);
-    } finally {
-      setCalling(false);
-    }
-  };
 
   const data = status.data?.ok ? status.data : null;
   const heartbeat = data?.heartbeat ?? null;
@@ -357,33 +341,12 @@ function GatewayPage() {
         </p>
       </div>
 
-      {/* Appel de test sortant */}
-      <div className="rounded-2xl border bg-card p-5 shadow-sm">
-        <h2 className="flex items-center gap-2 font-display text-lg font-semibold">
-          <PhoneOutgoing className="h-5 w-5" /> Être rappelé par l'agent
-        </h2>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Saisissez votre numéro : la passerelle appelle votre téléphone via la ligne OVH, puis
-          l'agent IA vous accueille comme un appelant classique. Pratique pour tester sans composer
-          vous-même.
-        </p>
-        <div className="mt-4 flex flex-wrap items-center gap-3">
-          <Input
-            type="tel"
-            value={phone}
-            onChange={(event) => setPhone(event.target.value)}
-            placeholder="07 12 34 56 78"
-            className="w-56"
-          />
-          <Button onClick={() => void onTestCall()} disabled={calling || phone.trim().length < 6}>
-            <PhoneOutgoing className="mr-2 h-4 w-4" />{" "}
-            {calling ? "Appel en cours…" : "M'appeler maintenant"}
-          </Button>
-        </div>
-        <p className="mt-3 text-xs text-muted-foreground">
-          Nécessite la passerelle en ligne (signal récent ci-dessus) et la ligne OVH enregistrée.
-          L'appel sortant est facturé par votre opérateur SIP selon votre offre.
-        </p>
+      <div className="rounded-2xl border bg-secondary/40 p-4 text-sm text-muted-foreground">
+        Le rappel téléphonique et l'historique des appels sont maintenant regroupés dans{" "}
+        <a href="/dashboard/telephone" className="font-medium text-foreground underline underline-offset-4">
+          Téléphonie
+        </a>
+        . Cette page reste dédiée au diagnostic technique Asterisk, OVH et Deepgram.
       </div>
 
       {/* Test vocal Deepgram */}

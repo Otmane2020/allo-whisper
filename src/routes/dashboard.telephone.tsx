@@ -1,53 +1,68 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { Link, createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
-import { Copy, PhoneCall, RefreshCw, Server, ShieldCheck, Smartphone } from "lucide-react";
+import {
+  Activity,
+  Copy,
+  History,
+  PhoneCall,
+  PhoneIncoming,
+  PhoneOutgoing,
+  RefreshCw,
+  Server,
+  Settings2,
+  ShieldCheck,
+} from "lucide-react";
+import { useState } from "react";
 import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { listLiveCalls } from "@/lib/calls.functions";
-import { getGatewayStatus } from "@/lib/gateway.functions";
+import { getGatewayStatus, requestTestCall } from "@/lib/gateway.functions";
 
 const GATEWAY_URL = "https://allo-whisper.lovable.app/api/public/voice-events";
 
 export const Route = createFileRoute("/dashboard/telephone")({
   head: () => ({
     meta: [
-      { title: "Téléphonie en direct — Espace client AlloClient" },
+      { title: "Téléphonie — Espace client AlloClient" },
       {
         name: "description",
         content:
-          "Votre ligne OVH SIP 01 85 09 91 15 branchée sur l'agent vocal AlloClient : passerelle Asterisk, Deepgram, transcriptions et historique des appels.",
+          "Testez votre agent, consultez vos appels et vérifiez la configuration de votre ligne téléphonique AlloClient.",
       },
-      { property: "og:title", content: "Téléphonie en direct — AlloClient" },
-      {
-        property: "og:description",
-        content: "Ligne OVH SIP, passerelle vocale et historique des appels traités par l'agent.",
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
+      { name: "robots", content: "noindex, nofollow" },
     ],
   }),
   component: PhonePage,
 });
 
+function cleanEncoding(value: string) {
+  return value
+    .replaceAll("raccrochÃ©", "raccroché")
+    .replaceAll("Ã©", "é")
+    .replaceAll("Ã¨", "è")
+    .replaceAll("Ãª", "ê")
+    .replaceAll("Ã ", "à")
+    .replaceAll("Ã§", "ç");
+}
+
 function PhonePage() {
   const fetchCalls = useServerFn(listLiveCalls);
   const fetchStatus = useServerFn(getGatewayStatus);
+  const runTestCall = useServerFn(requestTestCall);
+
+  const [phone, setPhone] = useState("");
+  const [calling, setCalling] = useState(false);
+
   const gateway = useQuery({
     queryKey: ["gateway-status"],
     queryFn: () => fetchStatus({ data: undefined }),
     refetchInterval: 15000,
   });
-  const number = gateway.data?.ovhNumber || "Aucune ligne configurée";
-  const heartbeat = gateway.data?.heartbeat;
-  const connected = Boolean(
-    heartbeat &&
-    Date.now() - new Date(heartbeat.updatedAt).getTime() < 180000 &&
-    heartbeat.asteriskOk &&
-    heartbeat.ovhRegistered,
-  );
 
   const calls = useQuery({
     queryKey: ["live-calls"],
@@ -55,171 +70,284 @@ function PhonePage() {
     refetchInterval: 10000,
   });
 
+  const number = gateway.data?.ovhNumber || "Aucune ligne configurée";
+  const heartbeat = gateway.data?.heartbeat;
+  const connected = Boolean(
+    heartbeat &&
+      Date.now() - new Date(heartbeat.updatedAt).getTime() < 180000 &&
+      heartbeat.asteriskOk &&
+      heartbeat.ovhRegistered,
+  );
   const rows = calls.data?.ok ? calls.data.calls : [];
   const lastCallAt = rows[0]?.startedAt ?? null;
+
+  const onTestCall = async () => {
+    if (phone.trim().length < 6) return;
+    setCalling(true);
+    try {
+      const result = await runTestCall({ data: { phone } });
+      if (result.ok) toast.success(result.message);
+      else toast.error(result.message);
+    } catch {
+      toast.error("Impossible de lancer l'appel test.");
+    } finally {
+      setCalling(false);
+    }
+  };
 
   const copyGatewayUrl = async () => {
     try {
       await navigator.clipboard.writeText(GATEWAY_URL);
       toast.success("URL du webhook copiée.");
     } catch {
-      toast.error("Copie impossible, sélectionnez l'URL manuellement.");
+      toast.error("Copie impossible.");
     }
   };
 
   return (
-    <div className="space-y-8">
-      <header className="space-y-2">
-        <h1 className="font-display text-3xl">Téléphonie en direct</h1>
-        <p className="max-w-2xl text-muted-foreground">
-          Votre ligne OVH reçoit les appels, la passerelle vocale les transmet à l'agent, et
-          AlloClient garde la transcription et l'historique de chaque conversation.
-        </p>
+    <div className="mx-auto max-w-6xl space-y-6 p-4 sm:p-6 lg:p-8">
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="text-sm font-medium text-primary">Téléphonie</p>
+          <h1 className="mt-1 font-display text-3xl font-bold">Votre ligne et vos appels</h1>
+          <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
+            Testez l'agent, consultez l'historique et gérez la connexion technique dans des espaces séparés.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge variant={connected ? "default" : "secondary"}>
+            {connected ? "Ligne prête" : "Passerelle à vérifier"}
+          </Badge>
+          <span className="rounded-full border bg-card px-3 py-1 text-sm font-medium">{number}</span>
+        </div>
       </header>
 
-      <section className="rounded-2xl border bg-card p-6 shadow-sm">
-        <div className="flex flex-wrap items-center gap-3">
-          <PhoneCall className="size-5 text-primary" />
-          <h2 className="font-display text-xl">Votre ligne OVH SIP</h2>
-          <Badge variant={connected ? "default" : "secondary"} className="ml-auto">
-            {connected ? "Passerelle active" : "En attente de la passerelle"}
-          </Badge>
-        </div>
-        <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
-          <div className="rounded-xl bg-secondary/50 p-4">
-            <dt className="text-muted-foreground">Numéro affiché aux clients</dt>
-            <dd className="mt-1 font-medium">{number}</dd>
-          </div>
-          <div className="rounded-xl bg-secondary/50 p-4">
-            <dt className="text-muted-foreground">Serveur SIP</dt>
-            <dd className="mt-1 font-medium">Configuré sur votre VPS selon votre ligne OVH</dd>
-          </div>
-          <div className="rounded-xl bg-secondary/50 p-4">
-            <dt className="text-muted-foreground">Identifiant SIP</dt>
-            <dd className="mt-1 font-medium">Conservé sur votre VPS</dd>
-          </div>
-          <div className="rounded-xl bg-secondary/50 p-4">
-            <dt className="text-muted-foreground">Mot de passe SIP</dt>
-            <dd className="mt-1 flex items-center gap-2 font-medium">
-              <ShieldCheck className="size-4 text-primary" />
-              Jamais stocké ici — il reste sur votre serveur.
-            </dd>
-          </div>
-        </dl>
-        {lastCallAt ? (
-          <p className="mt-3 text-sm text-muted-foreground">
-            Dernier appel reçu le {new Date(lastCallAt).toLocaleString("fr-FR")}.
-          </p>
-        ) : null}
-      </section>
+      <Tabs defaultValue="test" className="space-y-5">
+        <TabsList className="grid h-auto w-full grid-cols-3 rounded-xl p-1 sm:w-fit sm:min-w-[520px]">
+          <TabsTrigger value="test" className="gap-2 py-2.5">
+            <PhoneOutgoing className="h-4 w-4" />
+            Tester
+          </TabsTrigger>
+          <TabsTrigger value="calls" className="gap-2 py-2.5">
+            <History className="h-4 w-4" />
+            Appels
+          </TabsTrigger>
+          <TabsTrigger value="line" className="gap-2 py-2.5">
+            <Settings2 className="h-4 w-4" />
+            Ligne & passerelle
+          </TabsTrigger>
+        </TabsList>
 
-      <section className="rounded-2xl border bg-card p-6 shadow-sm">
-        <div className="flex items-center gap-3">
-          <Smartphone className="size-5 text-primary" />
-          <h2 className="font-display text-xl">Tester votre agent téléphonique</h2>
-        </div>
-        <ol className="mt-4 list-decimal space-y-2 pl-5 text-sm text-muted-foreground">
-          <li>Enregistrez votre accueil dans Configuration de l'agent.</li>
-          <li>Ouvrez Passerelle vocale et vérifiez Asterisk et OVH.</li>
-          <li>Utilisez « M'appeler maintenant », ou appelez le {number} depuis votre mobile.</li>
-          <li>
-            N'enregistrez pas simultanément cette ligne dans Linphone : il pourrait recevoir l'appel
-            à la place de l'agent.
-          </li>
-        </ol>
-      </section>
+        <TabsContent value="test" className="space-y-5">
+          <section className="rounded-3xl border bg-card p-5 shadow-sm sm:p-7">
+            <div className="flex items-start gap-3">
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-primary/10 text-primary">
+                <PhoneOutgoing className="h-5 w-5" />
+              </span>
+              <div>
+                <h2 className="font-display text-xl font-semibold">M'appeler maintenant</h2>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Saisissez votre mobile. AlloClient vous rappelle via votre ligne OVH et vous pouvez parler à l'agent comme un client.
+                </p>
+              </div>
+            </div>
 
-      <section className="rounded-2xl border bg-card p-6 shadow-sm">
-        <div className="flex items-center gap-3">
-          <Server className="size-5 text-primary" />
-          <h2 className="font-display text-xl">Brancher la passerelle vocale</h2>
-        </div>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Sur votre VPS, Asterisk reçoit la ligne OVH, un service Node.js envoie l'audio à Deepgram
-          Voice Agent, puis notifie AlloClient à chaque étape de l'appel :
-        </p>
-        <p className="mt-3 rounded-xl bg-secondary/50 p-4 text-sm font-medium">
-          Appel entrant → OVH SIP → Asterisk (VPS) → Deepgram Voice Agent → AlloClient
-          (transcription et historique)
-        </p>
-        <div className="mt-4 space-y-3 text-sm">
-          <div>
-            <p className="font-medium">URL du webhook (POST JSON)</p>
-            <div className="mt-1.5 flex flex-wrap items-center gap-2">
-              <code className="rounded bg-secondary px-2 py-1 text-xs break-all">
-                {GATEWAY_URL}
-              </code>
-              <Button variant="outline" size="sm" onClick={() => void copyGatewayUrl()}>
-                <Copy className="mr-2 size-4" />
-                Copier
+            <div className="mt-6 flex max-w-xl flex-col gap-3 sm:flex-row">
+              <Input
+                type="tel"
+                value={phone}
+                onChange={(event) => setPhone(event.target.value)}
+                placeholder="06 12 34 56 78"
+                className="h-11 sm:flex-1"
+              />
+              <Button
+                className="h-11"
+                onClick={() => void onTestCall()}
+                disabled={calling || phone.trim().length < 6}
+              >
+                <PhoneOutgoing className="mr-2 h-4 w-4" />
+                {calling ? "Appel en cours…" : "M'appeler maintenant"}
               </Button>
             </div>
+
+            {!connected ? (
+              <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+                La passerelle n'envoie pas actuellement un signal complet Asterisk + OVH. Le champ de rappel reste disponible,
+                mais le test peut échouer tant que la passerelle n'est pas revenue en ligne.
+              </div>
+            ) : (
+              <p className="mt-4 text-sm text-muted-foreground">
+                La passerelle est active. Le rappel devrait démarrer en quelques secondes.
+              </p>
+            )}
+          </section>
+
+          <section className="grid gap-4 md:grid-cols-2">
+            <div className="rounded-2xl border bg-card p-5">
+              <div className="flex items-center gap-2">
+                <PhoneIncoming className="h-5 w-5 text-primary" />
+                <h3 className="font-display font-semibold">Tester en appelant vous-même</h3>
+              </div>
+              <p className="mt-3 text-sm text-muted-foreground">
+                Appelez directement <span className="font-semibold text-foreground">{number}</span> depuis votre mobile.
+              </p>
+              <p className="mt-2 text-xs text-muted-foreground">
+                Évitez d'enregistrer simultanément cette ligne dans Linphone : il peut prendre l'appel à la place de l'agent.
+              </p>
+            </div>
+
+            <div className="rounded-2xl border bg-card p-5">
+              <div className="flex items-center gap-2">
+                <Activity className="h-5 w-5 text-primary" />
+                <h3 className="font-display font-semibold">Avant le test</h3>
+              </div>
+              <ol className="mt-3 space-y-2 text-sm text-muted-foreground">
+                <li>1. Vérifiez le message d'accueil dans « Mon agent ».</li>
+                <li>2. Vérifiez que la ligne et la passerelle sont prêtes.</li>
+                <li>3. Lancez le rappel ou composez directement le numéro.</li>
+              </ol>
+            </div>
+          </section>
+        </TabsContent>
+
+        <TabsContent value="calls" className="space-y-4">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <h2 className="font-display text-xl font-semibold">Historique des appels</h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Les transcriptions sont repliées par défaut pour garder la page lisible.
+              </p>
+            </div>
+            <Button variant="outline" size="sm" onClick={() => void calls.refetch()} disabled={calls.isFetching}>
+              <RefreshCw className={`mr-2 h-4 w-4 ${calls.isFetching ? "animate-spin" : ""}`} />
+              Actualiser
+            </Button>
           </div>
-          <p className="text-muted-foreground">
-            Chaque requête doit porter l'en-tête{" "}
-            <code className="rounded bg-secondary px-1 py-0.5 text-xs">
-              Authorization: Bearer …
-            </code>{" "}
-            avec le secret partagé de la passerelle (événements acceptés :{" "}
-            <code className="rounded bg-secondary px-1 py-0.5 text-xs">call_started</code>,{" "}
-            <code className="rounded bg-secondary px-1 py-0.5 text-xs">message</code>,{" "}
-            <code className="rounded bg-secondary px-1 py-0.5 text-xs">call_ended</code>).
-          </p>
-        </div>
-      </section>
 
-      <section className="space-y-4">
-        <div className="flex items-center justify-between">
-          <h2 className="font-display text-xl">Appels réels</h2>
-          <Button variant="outline" size="sm" onClick={() => void calls.refetch()}>
-            <RefreshCw className="mr-2 size-4" />
-            Actualiser
-          </Button>
-        </div>
-
-        {rows.length === 0 ? (
-          <p className="rounded-2xl border border-dashed bg-card p-6 text-sm text-muted-foreground">
-            Aucun appel enregistré pour l'instant. Faites le test Linphone ci-dessus, puis branchez
-            la passerelle : chaque appel apparaîtra ici avec sa transcription.
-          </p>
-        ) : (
-          <ul className="space-y-4">
-            {rows.map((row) => (
-              <li key={row.callSid} className="rounded-2xl border bg-card p-5 shadow-sm">
-                <div className="flex flex-wrap items-center gap-3">
-                  <span className="font-medium">{row.from}</span>
-                  <span className="text-sm text-muted-foreground">vers {row.to}</span>
-                  <Badge variant="secondary">
-                    {row.direction === "outbound" ? "Sortant" : "Entrant"}
-                  </Badge>
-                  <Badge>{row.status === "termine" ? "Terminé" : "En cours"}</Badge>
-                  <span className="ml-auto text-sm text-muted-foreground">
-                    {new Date(row.startedAt).toLocaleString("fr-FR")}
-                    {row.durationSeconds ? ` · ${row.durationSeconds}s` : ""}
-                  </span>
-                </div>
-
-                {row.summary ? (
-                  <p className="mt-3 text-sm text-muted-foreground">Résumé : {row.summary}</p>
-                ) : null}
-
-                {row.transcript.length > 0 ? (
-                  <div className="mt-4 space-y-2 rounded-xl bg-secondary/50 p-4 text-sm">
-                    {row.transcript.map((line, index) => (
-                      <p key={`${row.callSid}-${index}`}>
-                        <span className="font-medium">
-                          {line.role === "caller" ? "Client" : "Emma"} :{" "}
-                        </span>
-                        {line.content}
-                      </p>
-                    ))}
+          {rows.length === 0 ? (
+            <div className="rounded-2xl border border-dashed bg-card p-8 text-center text-sm text-muted-foreground">
+              Aucun appel enregistré pour l'instant.
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {rows.map((row) => (
+                <article key={row.callSid} className="rounded-2xl border bg-card p-5 shadow-sm">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-semibold">{row.from}</span>
+                    <span className="text-sm text-muted-foreground">→ {row.to}</span>
+                    <Badge variant="secondary">{row.direction === "outbound" ? "Sortant" : "Entrant"}</Badge>
+                    <Badge variant={row.status === "termine" ? "secondary" : "default"}>
+                      {row.status === "termine" ? "Terminé" : row.status}
+                    </Badge>
+                    <span className="ml-auto text-xs text-muted-foreground">
+                      {new Date(row.startedAt).toLocaleString("fr-FR")}
+                      {row.durationSeconds ? ` · ${row.durationSeconds}s` : ""}
+                    </span>
                   </div>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+
+                  {row.summary ? (
+                    <p className="mt-3 text-sm text-muted-foreground">
+                      {cleanEncoding(row.summary)}
+                    </p>
+                  ) : null}
+
+                  {row.transcript.length > 0 ? (
+                    <details className="mt-4 rounded-xl border bg-secondary/35">
+                      <summary className="cursor-pointer select-none px-4 py-3 text-sm font-medium">
+                        Voir la transcription · {row.transcript.length} échanges
+                      </summary>
+                      <div className="space-y-2 border-t px-4 py-4 text-sm">
+                        {row.transcript.map((line, index) => (
+                          <p key={`${row.callSid}-${index}`}>
+                            <span className="font-medium">{line.role === "caller" ? "Client" : "Agent"} : </span>
+                            {cleanEncoding(line.content)}
+                          </p>
+                        ))}
+                      </div>
+                    </details>
+                  ) : (
+                    <p className="mt-3 text-xs text-muted-foreground">Aucune transcription disponible pour cet appel.</p>
+                  )}
+                </article>
+              ))}
+            </div>
+          )}
+        </TabsContent>
+
+        <TabsContent value="line" className="space-y-5">
+          <section className="rounded-2xl border bg-card p-5 shadow-sm sm:p-6">
+            <div className="flex flex-wrap items-center gap-3">
+              <PhoneCall className="h-5 w-5 text-primary" />
+              <h2 className="font-display text-xl font-semibold">Votre ligne OVH SIP</h2>
+              <Badge variant={connected ? "default" : "secondary"} className="ml-auto">
+                {connected ? "Passerelle active" : "Signal incomplet"}
+              </Badge>
+            </div>
+
+            <dl className="mt-5 grid gap-3 text-sm sm:grid-cols-2">
+              <div className="rounded-xl bg-secondary/50 p-4">
+                <dt className="text-muted-foreground">Numéro affiché aux clients</dt>
+                <dd className="mt-1 font-semibold">{number}</dd>
+              </div>
+              <div className="rounded-xl bg-secondary/50 p-4">
+                <dt className="text-muted-foreground">Serveur SIP</dt>
+                <dd className="mt-1 font-medium">Configuré sur votre VPS</dd>
+              </div>
+              <div className="rounded-xl bg-secondary/50 p-4">
+                <dt className="text-muted-foreground">Identifiant SIP</dt>
+                <dd className="mt-1 font-medium">Conservé sur votre VPS</dd>
+              </div>
+              <div className="rounded-xl bg-secondary/50 p-4">
+                <dt className="text-muted-foreground">Mot de passe SIP</dt>
+                <dd className="mt-1 flex items-center gap-2 font-medium">
+                  <ShieldCheck className="h-4 w-4 text-primary" />
+                  Jamais affiché dans AlloClient
+                </dd>
+              </div>
+            </dl>
+
+            {lastCallAt ? (
+              <p className="mt-4 text-sm text-muted-foreground">
+                Dernier appel enregistré le {new Date(lastCallAt).toLocaleString("fr-FR")}.
+              </p>
+            ) : null}
+          </section>
+
+          <section className="rounded-2xl border bg-card p-5 shadow-sm sm:p-6">
+            <div className="flex items-center gap-2">
+              <Server className="h-5 w-5 text-primary" />
+              <h2 className="font-display text-xl font-semibold">Connexion de la passerelle</h2>
+            </div>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Chaîne technique : OVH SIP → Asterisk → Deepgram Voice Agent → AlloClient.
+            </p>
+
+            <div className="mt-4 rounded-xl bg-secondary/50 p-4">
+              <p className="text-sm font-medium">Webhook des événements</p>
+              <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-center">
+                <code className="min-w-0 flex-1 break-all text-xs">{GATEWAY_URL}</code>
+                <Button variant="outline" size="sm" onClick={() => void copyGatewayUrl()}>
+                  <Copy className="mr-2 h-4 w-4" />
+                  Copier
+                </Button>
+              </div>
+            </div>
+
+            <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
+              Les appels de la passerelle utilisent un secret serveur. Les événements acceptés sont call_started, message et call_ended.
+            </p>
+
+            <div className="mt-5">
+              <Button asChild variant="outline">
+                <Link to="/dashboard/passerelle">
+                  Ouvrir les diagnostics avancés
+                  <Activity className="ml-2 h-4 w-4" />
+                </Link>
+              </Button>
+            </div>
+          </section>
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }

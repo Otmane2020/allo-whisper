@@ -7,6 +7,7 @@ import {
   LogOut,
   MessageSquareText,
   PhoneCall,
+  Radio,
   Plug,
   TicketCheck,
 } from "lucide-react";
@@ -33,6 +34,7 @@ const mainNav = [
 ] as const;
 
 const secondaryNav = [
+  { to: "/dashboard/telephone", label: "Téléphonie", icon: Radio, exact: false },
   { to: "/dashboard/integrations", label: "Ma boutique et mes outils", icon: Plug, exact: false },
   { to: "/dashboard/abonnement", label: "Forfait et paiement", icon: CreditCard, exact: false },
 ] as const;
