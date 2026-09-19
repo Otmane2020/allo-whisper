@@ -47,7 +47,7 @@ export async function stripeRequest<T>(
       "Stripe-Version": STRIPE_API_VERSION,
       ...(method === "POST" ? { "Content-Type": "application/x-www-form-urlencoded" } : {}),
     },
-    body: method === "POST" ? form : undefined,
+    body: method === "POST" ? form : null,
     signal: AbortSignal.timeout(15_000),
   });
 
