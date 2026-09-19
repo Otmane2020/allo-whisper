@@ -255,9 +255,11 @@ async function readResource(
 export const listStores = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const { data, error } = await context.supabase
+    const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
+    const { data, error } = await db
       .from("stores")
       .select("*")
+      .eq("user_id", context.userId)
       .order("created_at", { ascending: true });
     if (error) throw new Error(error.message);
     const { prepareStoreSync, getSyncStates } = await import("@/lib/store-sync.server");
@@ -295,6 +297,7 @@ export const saveStore = createServerFn({ method: "POST" })
       .parse(input),
   )
   .handler(async ({ data, context }) => {
+    const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
     const payload = {
       user_id: context.userId,
       platform: data.platform,
@@ -310,12 +313,12 @@ export const saveStore = createServerFn({ method: "POST" })
     };
 
     if (data.id) {
-      const { error } = await context.supabase.from("stores").update(payload).eq("id", data.id);
+      const { error } = await db.from("stores").update(payload).eq("id", data.id).eq("user_id", context.userId);
       if (error) throw new Error(error.message);
       return { id: data.id };
     }
 
-    const { data: inserted, error } = await context.supabase
+    const { data: inserted, error } = await db
       .from("stores")
       .insert(payload)
       .select("id")
@@ -328,7 +331,8 @@ export const deleteStore = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
-    const { error } = await context.supabase.from("stores").delete().eq("id", data.id);
+    const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
+    const { error } = await db.from("stores").delete().eq("id", data.id).eq("user_id", context.userId);
     if (error) throw new Error(error.message);
     return { ok: true };
   });
@@ -337,10 +341,12 @@ export const testStore = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
-    const { data: store, error } = await context.supabase
+    const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
+    const { data: store, error } = await db
       .from("stores")
       .select("*")
       .eq("id", data.id)
+      .eq("user_id", context.userId)
       .single();
     if (error || !store) throw new Error(error?.message ?? "Boutique introuvable");
 
@@ -353,7 +359,7 @@ export const testStore = createServerFn({ method: "POST" })
 
     try {
       const items = await readResource(typed, resource);
-      await context.supabase
+      await db
         .from("stores")
         .update({
           status: "connected",
@@ -369,7 +375,7 @@ export const testStore = createServerFn({ method: "POST" })
       return { ok: true as const, count: items.length, resource };
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : "Connexion impossible";
-      await context.supabase
+      await db
         .from("stores")
         .update({ status: "error", last_checked_at: new Date().toISOString(), last_error: message })
         .eq("id", typed.id);
@@ -388,10 +394,12 @@ export const readStoreResource = createServerFn({ method: "POST" })
       .parse(input),
   )
   .handler(async ({ data, context }) => {
-    const { data: store, error } = await context.supabase
+    const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
+    const { data: store, error } = await db
       .from("stores")
       .select("*")
       .eq("id", data.id)
+      .eq("user_id", context.userId)
       .single();
     if (error || !store) throw new Error(error?.message ?? "Boutique introuvable");
 
@@ -434,10 +442,12 @@ export const addOrderComment = createServerFn({ method: "POST" })
       .parse(input),
   )
   .handler(async ({ data, context }) => {
-    const { data: store, error } = await context.supabase
+    const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
+    const { data: store, error } = await db
       .from("stores")
       .select("*")
       .eq("id", data.id)
+      .eq("user_id", context.userId)
       .single();
     if (error || !store) throw new Error(error?.message ?? "Boutique introuvable");
 

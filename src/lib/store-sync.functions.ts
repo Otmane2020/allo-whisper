@@ -5,7 +5,8 @@ export const syncStore = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
-    const { data: store, error } = await context.supabase
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: store, error } = await supabaseAdmin
       .from("stores")
       .select("id,platform,status")
       .eq("id", data.id)
@@ -16,7 +17,6 @@ export const syncStore = createServerFn({ method: "POST" })
       throw new Error("La synchronisation automatique est disponible pour Shopify.");
     if (store.status !== "connected")
       throw new Error("Testez d'abord la connexion de la boutique.");
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { prepareStoreSync, runStoreSyncBatch } = await import("@/lib/store-sync.server");
     await prepareStoreSync();
     await supabaseAdmin
