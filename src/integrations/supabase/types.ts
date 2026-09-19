@@ -168,6 +168,36 @@ export type Database = {
         };
         Relationships: [];
       };
+      subscriptions: {
+        Row: {
+          user_id: string;
+          stripe_customer_id: string | null;
+          stripe_subscription_id: string;
+          plan: string;
+          status: string;
+          current_period_end: string | null;
+          cancel_at_period_end: boolean;
+          updated_at: string;
+        };
+        Insert: {
+          user_id: string;
+          stripe_customer_id?: string | null;
+          stripe_subscription_id: string;
+          plan: string;
+          status: string;
+          current_period_end?: string | null;
+          cancel_at_period_end?: boolean;
+          updated_at?: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["subscriptions"]["Insert"]>;
+        Relationships: [];
+      };
+      stripe_webhook_events: {
+        Row: { id: string; event_type: string; processed_at: string };
+        Insert: { id: string; event_type: string; processed_at?: string };
+        Update: never;
+        Relationships: [];
+      };
       stores: {
         Row: {
           access_orders: boolean;

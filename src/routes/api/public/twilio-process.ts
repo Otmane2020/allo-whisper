@@ -52,7 +52,8 @@ export const Route = createFileRoute("/api/public/twilio-process")({
         const params = Object.fromEntries(new URLSearchParams(raw)) as Record<string, string>;
         const authToken = process.env["TWILIO_AUTH_TOKEN"];
 
-        if (authToken) {
+        if (!authToken) return new Response("Twilio non configuré", { status: 503 });
+        {
           const signature = request.headers.get("x-twilio-signature");
           if (!isValidTwilioSignature(authToken, signature, publicUrl(request), params)) {
             console.warn("[twilio-process] signature invalide", params["CallSid"] ?? "inconnu");

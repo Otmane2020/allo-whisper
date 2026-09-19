@@ -9,6 +9,18 @@ const CATALOG = {
   volume: { name: "Volume", monthly: 149, yearly: 1490, setup: 99 },
 } as const;
 
+export const getBillingStatus = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data } = await supabaseAdmin
+      .from("subscriptions")
+      .select("plan,status,current_period_end,cancel_at_period_end")
+      .eq("user_id", context.userId)
+      .maybeSingle();
+    return data ?? null;
+  });
+
 export const createCheckoutSession = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) =>
@@ -31,7 +43,7 @@ export const createCheckoutSession = createServerFn({ method: "POST" })
     const params = new URLSearchParams({
       mode: "subscription",
       locale: "fr",
-      success_url: `${origin}/dashboard/abonnement?paiement=succes`,
+      success_url: `${origin}/dashboard/abonnement?paiement=traitement`,
       cancel_url: `${origin}/dashboard/abonnement?paiement=annule`,
       allow_promotion_codes: "true",
       billing_address_collection: "auto",

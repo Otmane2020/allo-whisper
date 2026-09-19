@@ -5,7 +5,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { createCheckoutSession } from "@/lib/billing.functions";
+import { createCheckoutSession, getBillingStatus } from "@/lib/billing.functions";
 import { formatEuro, plans } from "@/lib/demo-data";
 import { cn } from "@/lib/utils";
 
@@ -13,10 +13,12 @@ export const Route = createFileRoute("/dashboard/abonnement")({
   validateSearch: (search: Record<string, unknown>): { paiement?: string } =>
     typeof search["paiement"] === "string" ? { paiement: search["paiement"] } : {},
   head: () => ({ meta: [{ title: "Abonnement et paiement — AlloClient" }] }),
+  loader: () => getBillingStatus(),
   component: SubscriptionPage,
 });
 
 function SubscriptionPage() {
+  const billing = Route.useLoaderData();
   const { paiement } = Route.useSearch();
   const checkout = useServerFn(createCheckoutSession);
   const [yearly, setYearly] = useState(false);
@@ -48,12 +50,17 @@ function SubscriptionPage() {
           tout moment.
         </p>
       </header>
-      {paiement === "succes" ? (
+      {billing?.status === "active" || billing?.status === "trialing" ? (
         <div className="mt-6 rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-emerald-950">
-          <p className="font-semibold">Paiement confirmé</p>
+          <p className="font-semibold">Abonnement actif · {billing.plan}</p>
           <p className="mt-1 text-sm">
-            Nous préparons maintenant votre numéro français AlloClient.
+            Votre paiement a été confirmé par Stripe. Nous préparons votre numéro français.
           </p>
+        </div>
+      ) : paiement === "traitement" ? (
+        <div className="mt-6 rounded-2xl border bg-card p-5">
+          <p className="font-semibold">Confirmation du paiement en cours</p>
+          <p className="mt-1 text-sm text-muted-foreground">Stripe confirme votre abonnement. Actualisez cette page dans quelques secondes.</p>
         </div>
       ) : null}
       <section className="mt-6 grid gap-4 rounded-3xl border bg-card p-5 shadow-sm sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:p-6">

@@ -163,9 +163,8 @@ export function StoreConnections() {
     setBusy(true);
     try {
       const result = await test({ data: { id } });
-      result.ok
-        ? toast.success(`Connexion réussie : ${result.count} élément(s) lus.`)
-        : toast.error(result.message);
+      if (result.ok) toast.success(`Connexion réussie : ${result.count} élément(s) lus.`);
+      else toast.error(result.message);
       await refresh();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Test impossible.");

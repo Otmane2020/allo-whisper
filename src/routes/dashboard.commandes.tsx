@@ -63,7 +63,8 @@ function OrdersPage() {
 
   const synchronize = useCallback(
     async (silent = false) => {
-      silent ? setSyncing(true) : setLoading(true);
+      if (silent) setSyncing(true);
+      else setLoading(true);
       try {
         const connectedStores = await loadStores({});
         setStores(connectedStores);

@@ -31,9 +31,14 @@ export function plainPage(value: unknown) {
     .trim()
     .slice(0, 12000);
 }
-export function productRows(nodes: any[], storeId: string, currency: string) {
+type ProductVariantNode = {
+  id: string; title?: string; price?: string | number | null;
+  selectedOptions?: { name: string; value: string }[];
+  product?: { title: string; productType?: string; description?: string; status?: string };
+};
+export function productRows(nodes: ProductVariantNode[], storeId: string, currency: string) {
   return nodes
-    .filter((v) => v.product?.status === "ACTIVE")
+    .filter((v): v is ProductVariantNode & { product: NonNullable<ProductVariantNode["product"]> } => v.product?.status === "ACTIVE")
     .map((v) => ({
       id: `${storeId}:${v.id}`,
       title:
@@ -44,7 +49,7 @@ export function productRows(nodes: any[], storeId: string, currency: string) {
       category: String(v.product.productType ?? "").slice(0, 100),
       description: plainPage(v.product.description).slice(0, 4000),
       attributes: Object.fromEntries(
-        (v.selectedOptions ?? []).map((o: any) => [
+        (v.selectedOptions ?? []).map((o) => [
           String(o.name).slice(0, 60),
           String(o.value).slice(0, 200),
         ]),

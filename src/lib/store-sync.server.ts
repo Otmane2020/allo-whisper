@@ -3,6 +3,7 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { shopifyGraphql, type StoreRow } from "@/lib/stores.functions";
 import { plainPage, productRows, SYNC_QUERIES, type SyncResource } from "@/lib/store-sync-data";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database, Json } from "@/integrations/supabase/types";
 
 let configuredAt = 0;
 export async function prepareStoreSync() {
@@ -16,7 +17,7 @@ export async function prepareStoreSync() {
   if (enabled) configuredAt = Date.now();
   return enabled === true;
 }
-export async function getSyncStates(client: SupabaseClient<any>, ids: string[]) {
+export async function getSyncStates(client: SupabaseClient<Database>, ids: string[]) {
   if (!ids.length) return {};
   const { data, error } = await client
     .from("store_sync_states")
@@ -52,37 +53,39 @@ export async function runStoreSyncBatch(id?: string) {
     const phaseIndex = ["products", "orders", "pages"].indexOf(state.phase);
     const next =
       phases.find((p) => ["products", "orders", "pages"].indexOf(p) > phaseIndex) ?? null;
-    let rows: any[] = [],
+    let rows: Record<string, Json | undefined>[] = [],
       cursor: string | null = null,
       more = false;
     if (allowed) {
       const result = await shopifyGraphql(store as StoreRow, SYNC_QUERIES[state.phase], {
         after: state.cursor_value,
       });
-      const connection = result[state.phase === "products" ? "productVariants" : state.phase];
+      const connection = result[state.phase === "products" ? "productVariants" : state.phase] as
+        | { pageInfo?: { endCursor?: string | null; hasNextPage?: boolean }; nodes?: unknown[] }
+        | undefined;
       if (!connection?.pageInfo || !Array.isArray(connection.nodes))
         throw new Error("Réponse de synchronisation incomplète.");
-      cursor = connection.pageInfo.endCursor;
+      cursor = connection.pageInfo.endCursor ?? null;
       more = connection.pageInfo.hasNextPage === true;
       if (more && (!cursor || cursor === state.cursor_value))
         throw new Error("Shopify n'a pas fourni de curseur de reprise valide.");
       if (state.phase === "products")
-        rows = productRows(connection.nodes, state.store_id, result["shop"].currencyCode);
+        rows = productRows(connection.nodes as Parameters<typeof productRows>[0], state.store_id, String((result["shop"] as { currencyCode?: unknown })?.currencyCode ?? "EUR"));
       else if (state.phase === "pages")
-        rows = connection.nodes.map((p: any) => ({
-          id: `${state.store_id}:${p.id}`,
-          title: String(p.title).slice(0, 200),
-          body: plainPage(p.body),
+        rows = (connection.nodes as Record<string, unknown>[]).map((p) => ({
+          id: `${state.store_id}:${p["id"]}`,
+          title: String(p["title"]).slice(0, 200),
+          body: plainPage(p["body"]),
         }));
       else
-        rows = connection.nodes
-          .filter((o: any) => o.email && o.name)
-          .map((o: any) => ({
-            reference: String(o.name).slice(0, 100),
+        rows = (connection.nodes as Record<string, unknown>[])
+          .filter((o) => o["email"] && o["name"])
+          .map((o) => ({
+            reference: String(o["name"]).slice(0, 100),
             identity_hash: createHash("sha256")
-              .update(String(o.email).trim().toLowerCase())
+              .update(String(o["email"]).trim().toLowerCase())
               .digest("hex"),
-            status: `${o.displayFulfillmentStatus} · ${o.displayFinancialStatus}`,
+            status: `${o["displayFulfillmentStatus"]} · ${o["displayFinancialStatus"]}`,
           }));
     }
     const { data: applied, error: applyError } = await supabaseAdmin.rpc("apply_store_sync", {

@@ -342,9 +342,9 @@ function LandingPage() {
               <span className="font-display text-lg font-bold">AlloClient</span>
             </div>
             <p className="mt-3 max-w-md text-sm text-muted-foreground">
-              L'agent téléphonique IA connecté à votre boutique et à vos transporteurs. Version de démonstration : la
-              connexion réelle Shopify et WooCommerce, les API transporteurs, la téléphonie et le paiement arrivent en
-              phase 2.
+              L'agent téléphonique IA connecté à votre boutique. Les connecteurs Shopify,
+              WooCommerce et PrestaShop, la téléphonie et le paiement Stripe sont disponibles ;
+              les connexions directes aux transporteurs restent en préparation.
             </p>
           </div>
           <nav className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground md:justify-end">

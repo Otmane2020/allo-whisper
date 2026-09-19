@@ -33,11 +33,12 @@ test("deux erreurs retournent la réponse locale sans exposer les réponses HTTP
   assert.equal(result.content, LOCAL_REPLY);
 });
 test("timeout strict et fallback", async () => {
+  const timeoutCfg = { ...cfg, openrouterTimeoutMs: 300 };
   let attempts = 0;
   const hold = setTimeout(() => {}, 300);
   try {
     const started = Date.now();
-    const result = await complete(cfg, [], [], null, async (_url, options) => {
+    const result = await complete(timeoutCfg, [], [], null, async (_url, options) => {
       if (++attempts === 1)
         return new Promise((_, reject) =>
           options.signal.addEventListener("abort", () => reject(new Error("timeout")), {
@@ -50,7 +51,7 @@ test("timeout strict et fallback", async () => {
       };
     });
     assert.equal(result.content, "Réponse de secours.");
-    assert.ok(Date.now() - started < 250);
+    assert.ok(Date.now() - started < 700);
   } finally {
     clearTimeout(hold);
   }

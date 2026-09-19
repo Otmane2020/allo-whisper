@@ -155,7 +155,7 @@ export async function shopifyGraphql(
       `Shopify a répondu HTTP ${response.status}. Vérifiez les autorisations de l'app.`,
     );
   }
-  let payload: { data?: Record<string, any>; errors?: { message: string }[] };
+  let payload: { data?: Record<string, unknown>; errors?: { message: string }[] };
   try {
     payload = JSON.parse(body);
   } catch {
@@ -188,19 +188,22 @@ async function readResource(
 
   if (store.platform === "shopify") {
     const data = await shopifyGraphql(store, SHOPIFY_QUERIES[resource]);
-    const nodes = ((data[resource] as { nodes?: Record<string, any>[] } | undefined)?.nodes ??
-      []) as Record<string, any>[];
-    return nodes.map((row) => ({
+    const nodes = ((data[resource] as { nodes?: Record<string, unknown>[] } | undefined)?.nodes ??
+      []) as Record<string, unknown>[];
+    return nodes.map((row) => {
+      const money = (row["totalPriceSet"] as { shopMoney?: { amount?: unknown; currencyCode?: unknown } } | undefined)?.shopMoney;
+      return ({
       id: asText(row["id"]),
       title: resource === "orders" ? `Commande ${asText(row["name"])}` : asText(row["title"]),
       subtitle:
         resource === "orders"
-          ? `${asText(row["totalPriceSet"]?.shopMoney?.amount)} ${asText(row["totalPriceSet"]?.shopMoney?.currencyCode, "")} · ${asText(row["displayFinancialStatus"])} · ${asText(row["displayFulfillmentStatus"])}`
+          ? `${asText(money?.amount)} ${asText(money?.currencyCode, "")} · ${asText(row["displayFinancialStatus"])} · ${asText(row["displayFulfillmentStatus"])}`
           : resource === "products"
             ? asText(row["status"])
             : asText(row["handle"]),
       detail: asText(row["createdAt"] ?? row["updatedAt"]),
-    }));
+      });
+    });
   }
 
   if (store.platform === "woocommerce") {
@@ -459,14 +462,14 @@ export const addOrderComment = createServerFn({ method: "POST" })
           `query($id: ID!) { order(id: $id) { id note } }`,
           { id: gid },
         );
-        const previous = (current["order"]?.note as string | null) ?? "";
+        const previous = ((current["order"] as { note?: string | null } | undefined)?.note) ?? "";
         const note = previous ? `${previous}\n${data.comment}` : data.comment;
         const result = await shopifyGraphql(
           typed,
           `mutation($input: OrderInput!) { orderUpdate(input: $input) { order { id note } userErrors { field message } } }`,
           { input: { id: gid, note } },
         );
-        const errors = (result["orderUpdate"]?.userErrors ?? []) as { message: string }[];
+        const errors = ((result["orderUpdate"] as { userErrors?: { message: string }[] } | undefined)?.userErrors ?? []);
         if (errors.length)
           return { ok: false as const, message: errors.map((e) => e.message).join(" · ") };
         return { ok: true as const, message: "Commentaire ajouté à la commande Shopify." };
