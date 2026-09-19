@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
@@ -146,6 +147,106 @@ const normalizeFrPhone = (value: string): string => {
   if (digits.startsWith("0") && digits.length === 10) return `+33${digits.slice(1)}`;
   return digits ? `+${digits}` : "";
 };
+
+const publicDemoRate = new Map<string, number[]>();
+const PUBLIC_DEMO_WINDOW_MS = 60 * 60 * 1000;
+
+function consumePublicDemoRate(key: string, limit: number): boolean {
+  const now = Date.now();
+  const recent = (publicDemoRate.get(key) ?? []).filter(
+    (timestamp) => now - timestamp < PUBLIC_DEMO_WINDOW_MS,
+  );
+  if (recent.length >= limit) {
+    publicDemoRate.set(key, recent);
+    return false;
+  }
+  recent.push(now);
+  publicDemoRate.set(key, recent);
+  return true;
+}
+
+/**
+ * Démo publique de la landing page.
+ * Elle permet d'entendre réellement l'agent avant inscription, tout en limitant
+ * les rappels par numéro et par adresse IP pour éviter l'abus de la ligne.
+ */
+export const requestPublicTestCall = createServerFn({ method: "POST" })
+  .inputValidator((data) =>
+    z
+      .object({
+        phone: z.string().min(6).max(24),
+        consent: z.literal(true),
+        website: z.string().max(0).optional(),
+      })
+      .parse(data),
+  )
+  .handler(async ({ data }) => {
+    const phone = normalizeFrPhone(data.phone);
+    if (!/^\+33[1-9]\d{8}$/.test(phone)) {
+      return {
+        ok: false as const,
+        message: "Entrez un numéro français valide, par exemple 06 12 34 56 78.",
+      };
+    }
+
+    const request = getRequest();
+    const forwarded = request?.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+    const ip =
+      forwarded ||
+      request?.headers.get("x-real-ip") ||
+      request?.headers.get("cf-connecting-ip") ||
+      "unknown";
+
+    if (!consumePublicDemoRate(`phone:${phone}`, 1)) {
+      return {
+        ok: false as const,
+        message: "Ce numéro a déjà demandé un appel test récemment. Réessayez dans environ une heure.",
+      };
+    }
+    if (!consumePublicDemoRate(`ip:${ip}`, 5)) {
+      return {
+        ok: false as const,
+        message: "Trop de demandes de test depuis cette connexion. Réessayez plus tard.",
+      };
+    }
+
+    const gatewayUrl = process.env["VOICE_GATEWAY_URL"];
+    const secret = process.env["VOICE_GATEWAY_SECRET"];
+    const demoOvhNumber = process.env["PUBLIC_DEMO_OVH_NUMBER"] || "+33185099115";
+    if (!gatewayUrl || !secret) {
+      return {
+        ok: false as const,
+        message: "L'appel test est momentanément indisponible. Vous pouvez utiliser la démo interactive.",
+      };
+    }
+
+    try {
+      const response = await fetch(`${gatewayUrl.replace(/\/+$/, "")}/originate`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${secret}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ to: phone, ovhNumber: demoOvhNumber, publicDemo: true }),
+        signal: AbortSignal.timeout(10000),
+      });
+      const payload = (await response.json().catch(() => ({}))) as { message?: string };
+      if (!response.ok) {
+        return {
+          ok: false as const,
+          message:
+            payload.message ||
+            "L'appel test n'a pas pu démarrer. Réessayez ou ouvrez la démo interactive.",
+        };
+      }
+      return {
+        ok: true as const,
+        message: "L'agent vous appelle maintenant. Décrochez : vous pouvez lui parler librement.",
+      };
+    } catch {
+      return {
+        ok: false as const,
+        message: "La ligne de démonstration ne répond pas pour le moment. Réessayez dans quelques instants.",
+      };
+    }
+  });
 
 /**
  * Bouton « Être rappelé » : AlloClient demande à la passerelle (endpoint

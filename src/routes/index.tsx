@@ -6,6 +6,7 @@ import {
   Headphones,
   MessageSquareText,
   PhoneCall,
+  PhoneOutgoing,
   Search,
   ShieldCheck,
   Sparkles,
@@ -13,6 +14,7 @@ import {
   Store,
   Workflow,
 } from "lucide-react";
+import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 
 import { SiteHeader } from "@/components/site-header";
@@ -29,6 +31,7 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { capabilities, faq, sectors, testimonials } from "@/lib/demo-data";
+import { requestPublicTestCall } from "@/lib/gateway.functions";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -46,7 +49,7 @@ export const Route = createFileRoute("/")({
       {
         property: "og:description",
         content:
-          "Entrez votre site, préparez votre agent et activez votre accueil téléphonique quand vous êtes prêt.",
+          "Testez l'agent par téléphone avant de vous inscrire, puis créez votre propre assistant à partir de votre site.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -60,31 +63,48 @@ const partners = ["Shopify", "WooCommerce", "PrestaShop", "OVH Télécom", "Deep
 const quickBenefits = [
   {
     icon: Store,
-    title: "Part de votre boutique",
-    description: "AlloClient lit les pages publiques pour préparer votre agent avant même les intégrations.",
+    title: "Entrez votre site",
+    description: "L'IA analyse les pages publiques de votre entreprise et prépare un premier assistant personnalisé.",
   },
   {
     icon: Workflow,
-    title: "Se configure avec vos règles",
-    description: "Accueil, ton, connaissances, transferts et réponses restent modifiables depuis votre espace.",
+    title: "Personnalisez l'assistant",
+    description: "Choisissez son accueil, son ton, sa voix, ses connaissances et les règles de transfert.",
   },
   {
     icon: PhoneCall,
-    title: "Prend le relais au téléphone",
-    description: "Activez votre numéro quand l'agent est prêt et gardez votre équipe pour les cas sensibles.",
+    title: "Testez puis activez",
+    description: "Écoutez le résultat au téléphone, puis choisissez votre numéro et votre forfait quand vous êtes prêt.",
   },
 ];
 
 function LandingPage() {
-  const [shopUrl, setShopUrl] = useState("");
+  const runPublicDemoCall = useServerFn(requestPublicTestCall);
+  const [phone, setPhone] = useState("");
+  const [calling, setCalling] = useState(false);
+  const [callResult, setCallResult] = useState<{ ok: boolean; message: string } | null>(null);
 
-  const startOnboarding = (event: React.FormEvent) => {
+  const startPhoneDemo = async (event: React.FormEvent) => {
     event.preventDefault();
-    const value = shopUrl.trim();
-    if (value && typeof window !== "undefined") {
-      window.sessionStorage.setItem("alloclient:onboarding-site", value);
+    if (calling) return;
+    setCalling(true);
+    setCallResult(null);
+    try {
+      const result = await runPublicDemoCall({
+        data: { phone, consent: true, website: "" },
+      });
+      setCallResult(result);
+      if (result.ok && typeof window !== "undefined") {
+        window.sessionStorage.setItem("alloclient:demo-phone", phone.trim());
+      }
+    } catch {
+      setCallResult({
+        ok: false,
+        message: "Impossible de lancer l'appel test pour le moment. Réessayez dans quelques instants.",
+      });
+    } finally {
+      setCalling(false);
     }
-    window.location.assign("/auth?mode=signup&next=%2Fonboarding");
   };
 
   return (
@@ -104,50 +124,86 @@ function LandingPage() {
           <div className="relative mx-auto max-w-6xl px-4 pb-12 pt-16 text-center sm:px-6 sm:pb-16 sm:pt-24">
             <Badge variant="secondary" className="rounded-full px-4 py-1.5">
               <Sparkles className="mr-1.5 h-3.5 w-3.5" />
-              Votre accueil téléphonique IA, préparé depuis votre site
+              Testez réellement la voix avant de vous inscrire
             </Badge>
 
             <h1 className="mx-auto mt-6 max-w-4xl text-4xl font-bold leading-[1.02] tracking-tight sm:text-6xl lg:text-7xl">
-              Le standard IA qui répond à vos clients
-              <span className="block text-primary">même quand vous ne décrochez pas.</span>
+              Ne manquez plus un appel client.
+              <span className="block text-primary">L'IA décroche pour vous.</span>
             </h1>
 
             <p className="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-              Entrez l'adresse de votre boutique. AlloClient prépare votre conseillère, son message d'accueil et ses
-              premières réponses, puis vous guide jusqu'au numéro et à l'activation.
+              Entrez votre numéro et recevez un vrai appel de démonstration. Parlez à l'agent comme un client :
+              aucune inscription n'est nécessaire pour l'essayer.
             </p>
 
             <form
-              onSubmit={startOnboarding}
-              className="mx-auto mt-8 flex max-w-2xl flex-col gap-3 rounded-2xl border bg-card p-2 shadow-xl shadow-primary/5 sm:flex-row"
+              id="test-ia"
+              onSubmit={startPhoneDemo}
+              className="mx-auto mt-8 max-w-2xl rounded-2xl border bg-card p-2 shadow-xl shadow-primary/5"
             >
-              <div className="flex min-w-0 flex-1 items-center gap-2 px-3">
-                <Store className="h-5 w-5 shrink-0 text-muted-foreground" />
-                <Input
-                  value={shopUrl}
-                  onChange={(event) => setShopUrl(event.target.value)}
-                  placeholder="https://votre-boutique.fr"
-                  aria-label="Adresse de votre boutique"
-                  className="h-12 border-0 bg-transparent px-0 shadow-none focus-visible:ring-0"
-                />
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <div className="flex min-w-0 flex-1 items-center gap-3 rounded-xl px-3">
+                  <span className="shrink-0 text-lg" aria-hidden>🇫🇷</span>
+                  <Input
+                    type="tel"
+                    inputMode="tel"
+                    autoComplete="tel"
+                    value={phone}
+                    onChange={(event) => setPhone(event.target.value)}
+                    placeholder="06 12 34 56 78"
+                    aria-label="Votre numéro de téléphone"
+                    className="h-12 border-0 bg-transparent px-0 shadow-none focus-visible:ring-0"
+                  />
+                </div>
+                <Button
+                  type="submit"
+                  size="lg"
+                  className="h-12 px-6"
+                  disabled={calling || phone.trim().length < 6}
+                >
+                  <PhoneOutgoing className="mr-2 h-4 w-4" />
+                  {calling ? "Appel en cours…" : "Je teste l'IA"}
+                </Button>
               </div>
-              <Button type="submit" size="lg" className="h-12 px-6">
-                Créer mon agent
-                <ArrowRight className="ml-2 h-4 w-4" />
-              </Button>
+              <p className="px-3 pb-1 pt-2 text-left text-[11px] leading-relaxed text-muted-foreground">
+                En demandant l'appel, vous acceptez d'être contacté sur ce numéro pour cette démonstration.
+              </p>
             </form>
+
+            {callResult ? (
+              <div
+                className={`mx-auto mt-4 max-w-2xl rounded-xl border px-4 py-3 text-sm ${
+                  callResult.ok ? "border-primary/25 bg-primary/5 text-foreground" : "bg-secondary/60 text-muted-foreground"
+                }`}
+              >
+                <p>{callResult.message}</p>
+                {callResult.ok ? (
+                  <Button asChild size="sm" className="mt-3">
+                    <Link to="/auth" search={{ mode: "signup", next: "/onboarding" }}>
+                      Créer mon propre assistant
+                      <ArrowRight className="ml-2 h-4 w-4" />
+                    </Link>
+                  </Button>
+                ) : null}
+              </div>
+            ) : null}
 
             <div className="mt-4 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs text-muted-foreground">
               <span className="inline-flex items-center gap-1.5">
                 <Check className="h-3.5 w-3.5 text-primary" />
-                Pas de carte bancaire pour démarrer
+                Test avant inscription
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <Clock3 className="h-3.5 w-3.5 text-primary" />
-                Configuration guidée
+                Appel en quelques secondes
               </span>
-              <Link to="/demo" className="font-medium text-foreground underline-offset-4 hover:underline">
-                Voir la démo
+              <Link
+                to="/auth"
+                search={{ mode: "signup", next: "/onboarding" }}
+                className="font-medium text-foreground underline-offset-4 hover:underline"
+              >
+                Créer directement mon assistant
               </Link>
             </div>
 
@@ -229,10 +285,10 @@ function LandingPage() {
         <section className="py-16 sm:py-24">
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
             <div className="mx-auto max-w-2xl text-center">
-              <Badge variant="secondary">Mise en route</Badge>
-              <h2 className="mt-4 text-3xl font-bold sm:text-4xl">Votre agent est prêt à être personnalisé dès le départ</h2>
+              <Badge variant="secondary">Après le test</Badge>
+              <h2 className="mt-4 text-3xl font-bold sm:text-4xl">Créez ensuite votre propre assistant en quelques étapes</h2>
               <p className="mt-3 text-muted-foreground">
-                Le parcours commence par votre entreprise, pas par une démo générique.
+                Vous avez entendu l'expérience. L'onboarding l'adapte maintenant à votre entreprise.
               </p>
             </div>
             <div className="mt-10 grid gap-5 md:grid-cols-3">
@@ -368,10 +424,10 @@ function LandingPage() {
             className="pointer-events-none absolute inset-x-0 bottom-0 h-64 bg-gradient-to-t from-primary/20 via-signal/10 to-transparent"
           />
           <div className="relative mx-auto max-w-3xl px-4 text-center sm:px-6">
-            <Badge variant="secondary">Prêt à commencer ?</Badge>
-            <h2 className="mt-5 text-3xl font-bold sm:text-5xl">Créez d'abord l'agent. Activez le téléphone ensuite.</h2>
+            <Badge variant="secondary">Vous avez entendu la différence ?</Badge>
+            <h2 className="mt-5 text-3xl font-bold sm:text-5xl">Créez maintenant l'assistant de votre entreprise.</h2>
             <p className="mx-auto mt-4 max-w-xl text-muted-foreground">
-              Commencez gratuitement par votre site et voyez ce qu'AlloClient prépare pour votre entreprise.
+              Entrez votre site pendant l'onboarding, personnalisez l'agent, puis activez votre numéro quand vous êtes prêt.
             </p>
             <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
               <Button asChild size="lg">
