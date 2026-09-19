@@ -35,12 +35,12 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "L'agent téléphonique connecté à votre boutique et à vos transporteurs : il retrouve la commande, explique un retard, ouvre un dossier SAV et transfère les cas sensibles.",
+          "L'agent téléphonique connecté à votre boutique : il répond aux appels, consulte produits, pages et commandes autorisées, puis conserve l'historique.",
       },
       { property: "og:title", content: "AlloClient — Le SAV téléphonique IA des boutiques en ligne" },
       {
         property: "og:description",
-        content: "Shopify, WooCommerce et transporteurs connectés. Testez un appel complet : commande retrouvée, réponse, SMS, résumé.",
+        content: "Shopify, WooCommerce et PrestaShop connectés. Testez l'accueil téléphonique, la recherche de commande et l'historique des appels.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -62,11 +62,9 @@ const capabilityIcons = {
 const partners = [
   "Shopify",
   "WooCommerce",
-  "Colissimo",
-  "Chronopost",
-  "DPD",
-  "GLS",
-  "Livraison 2 personnes",
+  "PrestaShop",
+  "OVH Télécom",
+  "Deepgram",
 ];
 
 function LandingPage() {
@@ -90,8 +88,8 @@ function LandingPage() {
               <span className="text-signal"> les boutiques en ligne.</span>
             </h1>
             <p className="mt-5 max-w-xl text-lg text-ink-foreground/75">
-              AlloClient ne se contente pas de répondre : il retrouve réellement la commande, vérifie le transporteur,
-              explique un retard, ouvre un dossier SAV et transfère les situations sensibles à la bonne personne.
+              AlloClient répond aux appels, consulte les produits, les pages et les commandes que vous autorisez,
+              puis conserve la transcription et le résumé dans votre espace client.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <Button asChild size="lg" className="bg-signal text-signal-foreground hover:bg-signal/90">
@@ -111,7 +109,7 @@ function LandingPage() {
               </Button>
             </div>
             <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm text-ink-foreground/70">
-              {["Installation en moins de 15 minutes", "Commandes lues en direct", "Données hébergées en Europe"].map(
+              {["Configuration guidée", "Commandes lues avec vérification d'identité", "Accès boutique révocable"].map(
                 (item) => (
                   <li key={item} className="flex items-center gap-2">
                     <Check className="h-4 w-4 text-signal" />
@@ -123,7 +121,7 @@ function LandingPage() {
           </div>
 
           <div className="rounded-3xl border border-white/10 bg-white/5 p-6">
-            <p className="font-display text-sm uppercase tracking-wide text-ink-foreground/60">Cette semaine</p>
+            <p className="font-display text-sm uppercase tracking-wide text-ink-foreground/60">Exemple de tableau de bord · données fictives</p>
             <div className="mt-4 grid grid-cols-2 gap-4">
               <Stat value="415" label="appels traités" />
               <Stat value="78 %" label="résolus sans humain" />
@@ -176,8 +174,8 @@ function LandingPage() {
       <section id="capacites" className="scroll-mt-24 py-16 sm:py-24">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <div className="max-w-2xl">
-            <Badge variant="secondary">Ce que l'agent sait faire réellement</Badge>
-            <h2 className="mt-4 text-3xl font-bold sm:text-4xl">Sept actions concrètes, pas seulement une voix</h2>
+            <Badge variant="secondary">Fonctions actuellement disponibles</Badge>
+            <h2 className="mt-4 text-3xl font-bold sm:text-4xl">Des réponses reliées aux données autorisées</h2>
           </div>
           <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {capabilities.map((capability) => {
@@ -263,7 +261,7 @@ function LandingPage() {
       {/* Témoignages */}
       <section className="py-16 sm:py-24">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <Badge variant="secondary">Boutiques pilotes</Badge>
+          <Badge variant="secondary">Scénarios illustratifs · données fictives</Badge>
           <h2 className="mt-4 text-3xl font-bold sm:text-4xl">Moins d'appels perdus, moins de questions répétitives</h2>
           <div className="mt-8 grid gap-5 md:grid-cols-3">
             {testimonials.map((item) => (

@@ -898,49 +898,49 @@ export const capabilities: Capability[] = [
     id: "cap-1",
     title: "Retrouve la commande pendant l'appel",
     description:
-      "Reconnaissance du numéro ou saisie de la référence, puis lecture de la fiche Shopify ou WooCommerce en direct.",
+      "Recherche par référence et vérification par e-mail avant de communiquer le statut enregistré.",
     icon: "search",
   },
   {
     id: "cap-2",
-    title: "Vérifie le transporteur",
+    title: "Répond depuis vos pages",
     description:
-      "Statut de suivi, dernier événement, cause du retard et nouvelle date annoncée au client avec ses mots.",
+      "Horaires, coordonnées et politiques issus des pages synchronisées de votre boutique.",
     icon: "truck",
   },
   {
     id: "cap-3",
-    title: "Explique les conditions de retour",
+    title: "Présente les produits",
     description:
-      "Délais, produits concernés, frais éventuels et envoi de l'étiquette de retour si le dossier est éligible.",
+      "Nom, description et prix issus du catalogue synchronisé ; un stock non vérifiable reste indiqué comme inconnu.",
     icon: "undo",
   },
   {
     id: "cap-4",
-    title: "Ouvre un dossier SAV",
+    title: "Conserve l'historique",
     description:
-      "Création d'un ticket avec motif, priorité, pièces demandées et responsable assigné dans votre équipe.",
+      "Transcription, durée, résumé et événements de l'appel apparaissent dans l'espace client.",
     icon: "ticket",
   },
   {
     id: "cap-5",
-    title: "Prend ou modifie un rendez-vous",
+    title: "Recueille une demande de rappel",
     description:
-      "Créneaux de livraison proposés, réservés et confirmés au client sans repasser par un conseiller.",
+      "Nom, téléphone et motif sont transmis à l'équipe quand une réponse humaine est nécessaire.",
     icon: "calendar",
   },
   {
     id: "cap-6",
     title: "Transfère les cas sensibles",
     description:
-      "Remboursement, client mécontent, litige : l'appel part vers la bonne personne avec le contexte déjà résumé.",
+      "Le transfert utilise le numéro humain configuré ; les décisions sensibles restent prises par votre équipe.",
     icon: "headset",
   },
   {
     id: "cap-7",
-    title: "Envoie le récapitulatif",
+    title: "Respecte vos autorisations",
     description:
-      "SMS, e-mail ou WhatsApp juste après l'appel, avec la date, le numéro de suivi et le numéro de dossier.",
+      "Les accès commandes, produits, pages et écriture se règlent séparément et peuvent être retirés.",
     icon: "message",
   },
 ];
@@ -996,15 +996,15 @@ export const advantages: Advantage[] = [
   },
   {
     id: "a3",
-    title: "Intégrations françaises",
+    title: "Connecteurs boutique",
     description:
-      "Shopify, WooCommerce, Colissimo, Chronopost, DPD, GLS et transporteurs deux personnes.",
+      "Shopify, WooCommerce et PrestaShop ; la synchronisation automatique par lots est disponible pour Shopify.",
   },
   {
     id: "a4",
     title: "Un vrai tableau de bord métier",
     description:
-      "Appels réellement résolus, commandes retrouvées, tickets ouverts, motifs récurrents.",
+      "État de la passerelle, appels, transcriptions, résumés et commandes consultées.",
   },
   {
     id: "a5",
@@ -1026,8 +1026,8 @@ export const advantages: Advantage[] = [
   },
   {
     id: "a8",
-    title: "RGPD et hébergement européen",
-    description: "Enregistrements, transcriptions et données de commande conservés en Europe.",
+    title: "Accès limités",
+    description: "Secrets côté serveur, isolation par entreprise et accès boutique révocables.",
   },
 ];
 
@@ -1065,8 +1065,8 @@ export const plans: PricingPlan[] = [
     features: [
       "Connexion Shopify ou WooCommerce",
       "Recherche de commande pendant l'appel",
-      "Statut transporteur et date de livraison",
-      "Récapitulatif SMS après chaque appel",
+      "Produits, pages et politiques de la boutique",
+      "Demande de rappel et transfert humain",
       "Journal d'appels et transcriptions",
     ],
     highlighted: false,
@@ -1077,16 +1077,16 @@ export const plans: PricingPlan[] = [
     setup: 99,
     monthly: 149,
     yearly: 1490,
-    tagline: "Le SAV complet, transporteurs et tickets inclus.",
+    tagline: "Plus de volume et une configuration métier avancée.",
     minutes: "1 200 minutes incluses",
     extraMinute: "0,15 € la minute supplémentaire",
     features: [
       "Tout l'Essentiel",
-      "Intégration des transporteurs et suivi détaillé",
-      "Ouverture automatique des tickets SAV",
-      "Prise et modification des rendez-vous de livraison",
+      "Configuration de l'agent et base de connaissances",
+      "Synchronisation Shopify automatique",
+      "Commentaires internes sur commande si autorisés",
       "Transfert humain avec contexte et règles d'escalade",
-      "Récapitulatif SMS, e-mail et WhatsApp",
+      "Suivi de qualité et diagnostics d'appel",
     ],
     highlighted: true,
     note: "5 boutiques pilotes accompagnées",

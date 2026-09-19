@@ -45,14 +45,16 @@ function PrivacyPage() {
 
       <h2>Durée de conservation</h2>
       <p>
-        Transcriptions et résumés d'appel : 12 mois par défaut. Données de compte : le temps de la relation
-        contractuelle, puis suppression sous 30 jours après résiliation.
+        Les transcriptions, résumés et données de compte sont conservés tant qu'ils sont nécessaires au service.
+        La durée contractuelle définitive et l'effacement automatique doivent être configurés avant l'ouverture
+        commerciale. Une demande d'effacement peut être adressée à l'éditeur.
       </p>
 
       <h2>Sous-traitants</h2>
       <p>
-        Hébergement et base de données au sein de l'Union européenne, fournisseurs de téléphonie, de transcription et de
-        modèles de langage pour la génération des réponses. Aucun revente de données n'est effectuée.
+        Fournisseurs d'hébergement, de base de données, de téléphonie, de transcription, de paiement et de modèles de
+        langage nécessaires au service. La liste contractuelle des sous-traitants et leurs régions de traitement doit
+        être publiée avant l'ouverture commerciale. Aucune revente de données n'est effectuée.
       </p>
 
       <h2>Vos droits</h2>

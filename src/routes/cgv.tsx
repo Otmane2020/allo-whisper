@@ -57,9 +57,9 @@ function TermsPage() {
 
       <h2>Responsabilité</h2>
       <p>
-        AlloClient ne peut être tenu responsable des informations erronées provenant de la boutique ou du transporteur,
-        ni des conséquences commerciales d'un appel. Les cas sensibles sont transférés à un interlocuteur humain défini
-        par le client.
+        AlloClient ne peut être tenu responsable des informations erronées provenant de la boutique ni des conséquences
+        commerciales d'un appel. Les cas sensibles peuvent être transférés à l'interlocuteur humain configuré par le
+        client lorsque ce transfert est disponible.
       </p>
 
       <h2>Droit applicable</h2>

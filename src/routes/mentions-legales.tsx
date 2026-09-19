@@ -41,8 +41,8 @@ function LegalPage() {
 
       <h2>Hébergement</h2>
       <p>
-        L'application, la base de données et les enregistrements associés sont hébergés au sein de l'Union européenne
-        par les prestataires d'infrastructure du service.
+        Les noms, adresses et régions des prestataires d'hébergement doivent être renseignés par l'exploitant avant
+        l'ouverture commerciale du service.
       </p>
 
       <h2>Propriété intellectuelle</h2>
