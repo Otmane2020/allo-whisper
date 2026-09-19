@@ -5,12 +5,11 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 
 const sections = [
-  { href: "/demo", label: "Démo complète", route: true },
-  { href: "/#capacites", label: "Capacités", route: false },
-  { href: "/#secteurs", label: "Secteurs", route: false },
+  { href: "/#capacites", label: "Produit", route: false },
+  { href: "/#secteurs", label: "Cas d'usage", route: false },
   { href: "/#roi", label: "Gains", route: false },
   { href: "/#tarifs", label: "Tarifs", route: false },
-  { href: "/#faq", label: "Questions", route: false },
+  { href: "/#faq", label: "FAQ", route: false },
 ];
 
 
@@ -18,10 +17,10 @@ export function SiteHeader() {
   const [open, setOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-50 border-b border-white/10 bg-ink/90 text-ink-foreground backdrop-blur">
+    <header className="sticky top-0 z-50 border-b bg-background/90 text-foreground backdrop-blur">
       <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-4 py-3 sm:px-6">
         <Link to="/" className="flex min-w-0 items-center gap-2">
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-signal text-signal-foreground">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground">
             <PhoneCall className="h-5 w-5" />
           </span>
           <span className="truncate font-display text-lg font-bold">AlloClient</span>
@@ -33,16 +32,16 @@ export function SiteHeader() {
               <a
                 key={section.href}
                 href={section.href}
-                className="rounded-md px-3 py-2 text-sm text-ink-foreground/75 transition-colors hover:bg-white/10 hover:text-ink-foreground"
+                className="rounded-md px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
               >
                 {section.label}
               </a>
             ))}
           </nav>
-          <Button asChild variant="ghost" className="hidden text-ink-foreground hover:bg-white/10 sm:inline-flex">
+          <Button asChild variant="ghost" className="hidden sm:inline-flex">
             <Link to="/dashboard">Espace client</Link>
           </Button>
-          <Button asChild className="hidden bg-signal text-signal-foreground hover:bg-signal/90 sm:inline-flex">
+          <Button asChild className="hidden sm:inline-flex">
             <Link to="/auth" search={{ mode: "signup", next: "/onboarding" }}>
               Créer mon agent
             </Link>
@@ -52,7 +51,7 @@ export function SiteHeader() {
             type="button"
             aria-label={open ? "Fermer le menu" : "Ouvrir le menu"}
             onClick={() => setOpen((v) => !v)}
-            className="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-white/15 lg:hidden"
+            className="grid h-10 w-10 shrink-0 place-items-center rounded-lg border lg:hidden"
           >
             {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
@@ -60,14 +59,14 @@ export function SiteHeader() {
       </div>
 
       {open ? (
-        <div className="border-t border-white/10 px-4 py-3 lg:hidden">
+        <div className="border-t bg-background px-4 py-3 lg:hidden">
           <nav className="flex flex-col">
             {sections.map((section) => (
               <a
                 key={section.href}
                 href={section.href}
                 onClick={() => setOpen(false)}
-                className="rounded-md px-3 py-2.5 text-sm text-ink-foreground/80 hover:bg-white/10"
+                className="rounded-md px-3 py-2.5 text-sm text-muted-foreground hover:bg-secondary hover:text-foreground"
               >
                 {section.label}
               </a>
@@ -75,18 +74,18 @@ export function SiteHeader() {
             <Link
               to="/dashboard"
               onClick={() => setOpen(false)}
-              className="rounded-md px-3 py-2.5 text-sm text-ink-foreground/80 hover:bg-white/10"
+              className="rounded-md px-3 py-2.5 text-sm text-muted-foreground hover:bg-secondary hover:text-foreground"
             >
               Espace client
             </Link>
             <Link
               to="/auth"
               onClick={() => setOpen(false)}
-              className="rounded-md px-3 py-2.5 text-sm text-ink-foreground/80 hover:bg-white/10"
+              className="rounded-md px-3 py-2.5 text-sm text-muted-foreground hover:bg-secondary hover:text-foreground"
             >
               Connexion
             </Link>
-            <Button asChild className="mt-2 bg-signal text-signal-foreground hover:bg-signal/90">
+            <Button asChild className="mt-2">
               <Link
                 to="/auth"
                 search={{ mode: "signup", next: "/onboarding" }}

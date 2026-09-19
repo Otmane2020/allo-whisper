@@ -1,46 +1,52 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
 import {
-  CalendarClock,
+  ArrowRight,
   Check,
-  Headset,
-  MessageSquare,
+  Clock3,
+  Headphones,
+  MessageSquareText,
   PhoneCall,
-  RotateCcw,
   Search,
+  ShieldCheck,
+  Sparkles,
   Star,
-  Ticket,
-  Truck,
+  Store,
+  Workflow,
 } from "lucide-react";
+import { useState } from "react";
 
 import { SiteHeader } from "@/components/site-header";
-
-
 import { AudioSamples } from "@/components/landing/audio-samples";
 import { RoiCalculator } from "@/components/landing/roi-calculator";
 import { Pricing } from "@/components/landing/pricing";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
   Accordion,
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import { advantages, capabilities, faq, sectors, steps, testimonials } from "@/lib/demo-data";
+import { capabilities, faq, sectors, testimonials } from "@/lib/demo-data";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "AlloClient — Le SAV téléphonique IA des boutiques en ligne" },
+      { title: "AlloClient — L'accueil téléphonique IA pour l'e-commerce" },
       {
         name: "description",
         content:
-          "L'agent téléphonique connecté à votre boutique : il répond aux appels, consulte produits, pages et commandes autorisées, puis conserve l'historique.",
+          "Créez un agent téléphonique IA à partir de votre boutique. AlloClient répond aux appels, consulte vos données autorisées et conserve l'historique dans votre espace.",
       },
-      { property: "og:title", content: "AlloClient — Le SAV téléphonique IA des boutiques en ligne" },
+      {
+        property: "og:title",
+        content: "AlloClient — L'accueil téléphonique IA pour l'e-commerce",
+      },
       {
         property: "og:description",
-        content: "Créez votre accueil téléphonique IA depuis votre site, puis connectez Shopify, WooCommerce ou PrestaShop pour enrichir les réponses.",
+        content:
+          "Entrez votre site, préparez votre agent et activez votre accueil téléphonique quand vous êtes prêt.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -49,294 +55,338 @@ export const Route = createFileRoute("/")({
   component: LandingPage,
 });
 
-const capabilityIcons = {
-  search: Search,
-  truck: Truck,
-  undo: RotateCcw,
-  ticket: Ticket,
-  calendar: CalendarClock,
-  headset: Headset,
-  message: MessageSquare,
-};
+const partners = ["Shopify", "WooCommerce", "PrestaShop", "OVH Télécom", "Deepgram"];
 
-const partners = [
-  "Shopify",
-  "WooCommerce",
-  "PrestaShop",
-  "OVH Télécom",
-  "Deepgram",
+const quickBenefits = [
+  {
+    icon: Store,
+    title: "Part de votre boutique",
+    description: "AlloClient lit les pages publiques pour préparer votre agent avant même les intégrations.",
+  },
+  {
+    icon: Workflow,
+    title: "Se configure avec vos règles",
+    description: "Accueil, ton, connaissances, transferts et réponses restent modifiables depuis votre espace.",
+  },
+  {
+    icon: PhoneCall,
+    title: "Prend le relais au téléphone",
+    description: "Activez votre numéro quand l'agent est prêt et gardez votre équipe pour les cas sensibles.",
+  },
 ];
 
 function LandingPage() {
+  const [shopUrl, setShopUrl] = useState("");
+
+  const startOnboarding = (event: React.FormEvent) => {
+    event.preventDefault();
+    const value = shopUrl.trim();
+    if (value && typeof window !== "undefined") {
+      window.sessionStorage.setItem("alloclient:onboarding-site", value);
+    }
+    window.location.assign("/auth?mode=signup&next=%2Fonboarding");
+  };
+
   return (
     <div className="min-h-screen bg-background">
       <SiteHeader />
 
-      {/* Héros */}
-      <section className="relative overflow-hidden bg-ink text-ink-foreground">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute -right-24 -top-24 h-96 w-96 rounded-full bg-signal/20 blur-3xl"
-        />
-        <div className="mx-auto grid max-w-6xl gap-10 px-4 py-16 sm:px-6 sm:py-24 lg:grid-cols-[minmax(0,1fr)_420px] lg:items-center">
-          <div>
-            <Badge className="bg-white/10 text-ink-foreground hover:bg-white/15">
-              Votre agent préparé à partir de votre site
+      <main>
+        <section className="relative overflow-hidden border-b bg-background">
+          <div
+            aria-hidden
+            className="pointer-events-none absolute -left-24 top-32 h-72 w-72 rounded-full bg-signal/20 blur-3xl"
+          />
+          <div
+            aria-hidden
+            className="pointer-events-none absolute -right-24 top-8 h-80 w-80 rounded-full bg-primary/15 blur-3xl"
+          />
+          <div className="relative mx-auto max-w-6xl px-4 pb-12 pt-16 text-center sm:px-6 sm:pb-16 sm:pt-24">
+            <Badge variant="secondary" className="rounded-full px-4 py-1.5">
+              <Sparkles className="mr-1.5 h-3.5 w-3.5" />
+              Votre accueil téléphonique IA, préparé depuis votre site
             </Badge>
-            <h1 className="mt-5 text-4xl font-bold leading-[1.05] sm:text-5xl">
-              Le service client téléphonique conçu pour
-              <span className="text-signal"> les boutiques en ligne.</span>
+
+            <h1 className="mx-auto mt-6 max-w-4xl text-4xl font-bold leading-[1.02] tracking-tight sm:text-6xl lg:text-7xl">
+              Le standard IA qui répond à vos clients
+              <span className="block text-primary">même quand vous ne décrochez pas.</span>
             </h1>
-            <p className="mt-5 max-w-xl text-lg text-ink-foreground/75">
-              Entrez l'adresse de votre boutique : AlloClient prépare votre conseillère, son message d'accueil et ses
-              premières réponses. Vous choisissez ensuite votre numéro, votre forfait et les connexions à activer.
+
+            <p className="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
+              Entrez l'adresse de votre boutique. AlloClient prépare votre conseillère, son message d'accueil et ses
+              premières réponses, puis vous guide jusqu'au numéro et à l'activation.
             </p>
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <Button asChild size="lg" className="bg-signal text-signal-foreground hover:bg-signal/90">
+
+            <form
+              onSubmit={startOnboarding}
+              className="mx-auto mt-8 flex max-w-2xl flex-col gap-3 rounded-2xl border bg-card p-2 shadow-xl shadow-primary/5 sm:flex-row"
+            >
+              <div className="flex min-w-0 flex-1 items-center gap-2 px-3">
+                <Store className="h-5 w-5 shrink-0 text-muted-foreground" />
+                <Input
+                  value={shopUrl}
+                  onChange={(event) => setShopUrl(event.target.value)}
+                  placeholder="https://votre-boutique.fr"
+                  aria-label="Adresse de votre boutique"
+                  className="h-12 border-0 bg-transparent px-0 shadow-none focus-visible:ring-0"
+                />
+              </div>
+              <Button type="submit" size="lg" className="h-12 px-6">
+                Créer mon agent
+                <ArrowRight className="ml-2 h-4 w-4" />
+              </Button>
+            </form>
+
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs text-muted-foreground">
+              <span className="inline-flex items-center gap-1.5">
+                <Check className="h-3.5 w-3.5 text-primary" />
+                Pas de carte bancaire pour démarrer
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <Clock3 className="h-3.5 w-3.5 text-primary" />
+                Configuration guidée
+              </span>
+              <Link to="/demo" className="font-medium text-foreground underline-offset-4 hover:underline">
+                Voir la démo
+              </Link>
+            </div>
+
+            <div className="mx-auto mt-10 max-w-5xl rounded-[2rem] border bg-card p-3 shadow-2xl shadow-primary/10 sm:p-5">
+              <div className="overflow-hidden rounded-2xl border bg-secondary/35 text-left">
+                <div className="flex items-center gap-2 border-b bg-card px-4 py-3">
+                  <span className="h-2.5 w-2.5 rounded-full bg-muted-foreground/25" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-muted-foreground/25" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-muted-foreground/25" />
+                  <span className="ml-3 text-xs font-medium text-muted-foreground">Aperçu AlloClient</span>
+                </div>
+                <div className="grid min-h-[360px] md:grid-cols-[190px_minmax(0,1fr)]">
+                  <aside className="hidden border-r bg-card p-4 md:block">
+                    <p className="text-sm font-bold">AlloClient</p>
+                    <div className="mt-6 space-y-2 text-xs text-muted-foreground">
+                      {["Vue d'ensemble", "Appels", "Commandes", "Agent", "Intégrations"].map((item, index) => (
+                        <div
+                          key={item}
+                          className={index === 1 ? "rounded-lg bg-secondary px-3 py-2 font-medium text-foreground" : "px-3 py-2"}
+                        >
+                          {item}
+                        </div>
+                      ))}
+                    </div>
+                  </aside>
+                  <div className="p-5 sm:p-7">
+                    <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+                      <div>
+                        <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                          Appel en cours
+                        </p>
+                        <h2 className="mt-1 text-xl font-bold">Votre agent répond avec le contexte utile</h2>
+                      </div>
+                      <span className="inline-flex w-fit items-center gap-2 rounded-full bg-primary/10 px-3 py-1.5 text-xs font-medium text-primary">
+                        <span className="h-2 w-2 animate-pulse rounded-full bg-primary" />
+                        En ligne
+                      </span>
+                    </div>
+
+                    <div className="mt-6 space-y-3">
+                      <div className="max-w-[82%] rounded-2xl rounded-tl-md bg-card p-4 text-sm shadow-sm">
+                        Bonjour, vous êtes bien chez votre boutique. Comment puis-je vous aider ?
+                      </div>
+                      <div className="ml-auto max-w-[82%] rounded-2xl rounded-tr-md bg-primary p-4 text-sm text-primary-foreground">
+                        Je voudrais savoir où en est ma commande.
+                      </div>
+                      <div className="max-w-[82%] rounded-2xl rounded-tl-md bg-card p-4 text-sm shadow-sm">
+                        Je peux la rechercher. Donnez-moi votre référence de commande et je vérifierai les informations
+                        autorisées.
+                      </div>
+                    </div>
+
+                    <div className="mt-6 grid gap-3 sm:grid-cols-3">
+                      {[
+                        ["24/7", "prise d'appel"],
+                        ["1 espace", "historique centralisé"],
+                        ["3+", "connecteurs e-commerce"],
+                      ].map(([value, label]) => (
+                        <div key={label} className="rounded-xl border bg-card p-3">
+                          <p className="font-display text-xl font-bold">{value}</p>
+                          <p className="mt-1 text-xs text-muted-foreground">{label}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-10 flex flex-wrap items-center justify-center gap-x-8 gap-y-4 border-t pt-8 text-sm font-semibold text-muted-foreground">
+              <span className="text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground/70">Connecteurs</span>
+              {partners.map((partner) => (
+                <span key={partner}>{partner}</span>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section className="py-16 sm:py-24">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6">
+            <div className="mx-auto max-w-2xl text-center">
+              <Badge variant="secondary">Mise en route</Badge>
+              <h2 className="mt-4 text-3xl font-bold sm:text-4xl">Votre agent est prêt à être personnalisé dès le départ</h2>
+              <p className="mt-3 text-muted-foreground">
+                Le parcours commence par votre entreprise, pas par une démo générique.
+              </p>
+            </div>
+            <div className="mt-10 grid gap-5 md:grid-cols-3">
+              {quickBenefits.map(({ icon: Icon, title, description }, index) => (
+                <article key={title} className="rounded-3xl border bg-card p-6 shadow-sm">
+                  <div className="flex items-center justify-between">
+                    <span className="grid h-11 w-11 place-items-center rounded-2xl bg-primary/10 text-primary">
+                      <Icon className="h-5 w-5" />
+                    </span>
+                    <span className="font-display text-sm font-bold text-muted-foreground/60">0{index + 1}</span>
+                  </div>
+                  <h3 className="mt-5 text-xl font-semibold">{title}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{description}</p>
+                </article>
+              ))}
+            </div>
+            <div className="mt-8 text-center">
+              <Button asChild size="lg">
                 <Link to="/auth" search={{ mode: "signup", next: "/onboarding" }}>
-                  <PhoneCall className="mr-2 h-5 w-5" />
-                  Créer mon agent en 5 min
+                  Commencer la configuration
+                  <ArrowRight className="ml-2 h-4 w-4" />
                 </Link>
               </Button>
-              <Button
-                asChild
-                size="lg"
-                variant="outline"
-                className="border-white/25 bg-transparent text-ink-foreground hover:bg-white/10 hover:text-ink-foreground"
-              >
+            </div>
+          </div>
+        </section>
+
+        <section id="capacites" className="scroll-mt-24 bg-secondary/45 py-16 sm:py-24">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6">
+            <div className="max-w-2xl">
+              <Badge variant="secondary">Ce que l'agent fait</Badge>
+              <h2 className="mt-4 text-3xl font-bold sm:text-4xl">Des réponses reliées aux données que vous autorisez</h2>
+              <p className="mt-3 text-muted-foreground">
+                L'agent ne remplace pas vos règles métier : il s'appuie dessus et transfère les cas qui doivent rester humains.
+              </p>
+            </div>
+            <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {capabilities.slice(0, 6).map((capability, index) => {
+                const icons = [Search, MessageSquareText, Store, Headphones, ShieldCheck, Workflow];
+                const Icon = icons[index] ?? Sparkles;
+                return (
+                  <article key={capability.id} className="rounded-2xl border bg-card p-5">
+                    <span className="grid h-10 w-10 place-items-center rounded-xl bg-primary/10 text-primary">
+                      <Icon className="h-5 w-5" />
+                    </span>
+                    <h3 className="mt-4 font-display text-lg font-semibold">{capability.title}</h3>
+                    <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{capability.description}</p>
+                  </article>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        <section id="secteurs" className="scroll-mt-24 py-16 sm:py-24">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6">
+            <div className="flex flex-col justify-between gap-5 md:flex-row md:items-end">
+              <div className="max-w-2xl">
+                <Badge variant="secondary">Cas d'usage</Badge>
+                <h2 className="mt-4 text-3xl font-bold sm:text-4xl">Les appels répétitifs deviennent des conversations utiles</h2>
+              </div>
+              <Button asChild variant="outline">
+                <Link to="/auth" search={{ mode: "signup", next: "/onboarding" }}>
+                  Créer mon agent
+                </Link>
+              </Button>
+            </div>
+            <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {sectors.map((sector) => (
+                <article key={sector.id} className="rounded-2xl border bg-card p-5 shadow-sm">
+                  <h3 className="font-display text-lg font-semibold">{sector.name}</h3>
+                  <p className="mt-2 text-sm font-medium text-primary">{sector.typicalCall}</p>
+                  <p className="mt-2 text-sm text-muted-foreground">{sector.detail}</p>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <AudioSamples />
+        <RoiCalculator />
+
+        <section className="py-16 sm:py-24">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6">
+            <div className="mx-auto max-w-2xl text-center">
+              <Badge variant="secondary">Scénarios illustratifs</Badge>
+              <h2 className="mt-4 text-3xl font-bold sm:text-4xl">À quoi ressemble le résultat côté équipe</h2>
+              <p className="mt-3 text-muted-foreground">
+                Les exemples ci-dessous sont illustratifs et servent à montrer les usages possibles.
+              </p>
+            </div>
+            <div className="mt-8 grid gap-5 md:grid-cols-3">
+              {testimonials.map((item) => (
+                <figure key={item.id} className="rounded-2xl border bg-card p-6 shadow-sm">
+                  <div className="flex gap-1 text-primary">
+                    {[0, 1, 2, 3, 4].map((i) => (
+                      <Star key={i} className="h-4 w-4 fill-current" />
+                    ))}
+                  </div>
+                  <blockquote className="mt-4 text-sm leading-relaxed">« {item.quote} »</blockquote>
+                  <p className="mt-4 font-display text-sm font-semibold text-primary">{item.metric}</p>
+                  <figcaption className="mt-4 border-t pt-4 text-xs text-muted-foreground">
+                    {item.role}
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <Pricing />
+
+        <section id="faq" className="scroll-mt-24 bg-secondary/45 py-16 sm:py-24">
+          <div className="mx-auto max-w-3xl px-4 sm:px-6">
+            <div className="text-center">
+              <Badge variant="secondary">FAQ</Badge>
+              <h2 className="mt-4 text-3xl font-bold sm:text-4xl">Questions fréquentes</h2>
+            </div>
+            <Accordion type="single" collapsible className="mt-8 rounded-2xl border bg-card px-5">
+              {faq.map((item) => (
+                <AccordionItem key={item.id} value={item.id}>
+                  <AccordionTrigger className="text-left font-display">{item.question}</AccordionTrigger>
+                  <AccordionContent className="text-muted-foreground">{item.answer}</AccordionContent>
+                </AccordionItem>
+              ))}
+            </Accordion>
+          </div>
+        </section>
+
+        <section className="relative overflow-hidden border-t py-16 sm:py-24">
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-64 bg-gradient-to-t from-primary/20 via-signal/10 to-transparent"
+          />
+          <div className="relative mx-auto max-w-3xl px-4 text-center sm:px-6">
+            <Badge variant="secondary">Prêt à commencer ?</Badge>
+            <h2 className="mt-5 text-3xl font-bold sm:text-5xl">Créez d'abord l'agent. Activez le téléphone ensuite.</h2>
+            <p className="mx-auto mt-4 max-w-xl text-muted-foreground">
+              Commencez gratuitement par votre site et voyez ce qu'AlloClient prépare pour votre entreprise.
+            </p>
+            <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
+              <Button asChild size="lg">
+                <Link to="/auth" search={{ mode: "signup", next: "/onboarding" }}>
+                  Créer mon agent
+                  <ArrowRight className="ml-2 h-4 w-4" />
+                </Link>
+              </Button>
+              <Button asChild size="lg" variant="outline">
                 <Link to="/demo">Voir la démo</Link>
               </Button>
             </div>
-            <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm text-ink-foreground/70">
-              {["Pas de carte bancaire pour démarrer", "Préconfiguration depuis votre site", "Activation quand vous êtes prêt"].map(
-                (item) => (
-                  <li key={item} className="flex items-center gap-2">
-                    <Check className="h-4 w-4 text-signal" />
-                    {item}
-                  </li>
-                ),
-              )}
-            </ul>
           </div>
-
-          <div className="rounded-3xl border border-white/10 bg-white/5 p-6">
-            <p className="font-display text-sm uppercase tracking-wide text-ink-foreground/60">Exemple de tableau de bord · données fictives</p>
-            <div className="mt-4 grid grid-cols-2 gap-4">
-              <Stat value="415" label="appels traités" />
-              <Stat value="78 %" label="résolus sans humain" />
-              <Stat value="372" label="commandes retrouvées" />
-              <Stat value="46" label="dossiers SAV ouverts" />
-            </div>
-            <div className="mt-6 rounded-2xl bg-ink/60 p-4 text-sm">
-              <p className="text-ink-foreground/60">Dernier appel · il y a 6 minutes</p>
-              <p className="mt-1">
-                « Commande #4812 retrouvée, retard transporteur expliqué, livraison replanifiée au 19 septembre, SMS
-                envoyé. »
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <div className="border-t border-white/10">
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-6 gap-y-3 px-4 py-5 sm:px-6">
-            <span className="text-xs uppercase tracking-wide text-ink-foreground/50">Connecté à</span>
-            {partners.map((partner) => (
-              <span key={partner} className="font-display text-sm text-ink-foreground/75">
-                {partner}
-              </span>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section id="demo" className="scroll-mt-24 border-b bg-secondary/40 py-14 sm:py-20">
-        <div className="mx-auto grid max-w-6xl gap-6 px-4 sm:px-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
-          <div>
-            <Badge variant="secondary">Démonstration interactive</Badge>
-            <h2 className="mt-4 text-3xl font-bold sm:text-4xl">Écoutez un appel complet, du décroché au résumé</h2>
-            <p className="mt-3 max-w-2xl text-muted-foreground">
-              Identification de l'appelant, recherche de la commande, vérification du transporteur, action SAV et
-              récapitulatif envoyé au client : tout se déroule sur la page de démonstration.
-            </p>
-          </div>
-          <div className="flex flex-col gap-3 sm:flex-row lg:flex-col">
-            <Button asChild size="lg" className="bg-signal text-signal-foreground hover:bg-signal/90">
-              <Link to="/auth" search={{ mode: "signup", next: "/onboarding" }}>
-                Créer mon agent
-              </Link>
-            </Button>
-            <Button asChild size="lg" variant="outline">
-              <Link to="/demo">
-                <PhoneCall className="mr-2 h-5 w-5" />
-                Voir la démo
-              </Link>
-            </Button>
-          </div>
-        </div>
-      </section>
-
-
-      {/* Capacités */}
-      <section id="capacites" className="scroll-mt-24 py-16 sm:py-24">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <div className="max-w-2xl">
-            <Badge variant="secondary">Fonctions actuellement disponibles</Badge>
-            <h2 className="mt-4 text-3xl font-bold sm:text-4xl">Des réponses reliées aux données autorisées</h2>
-          </div>
-          <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {capabilities.map((capability) => {
-              const Icon = capabilityIcons[capability.icon];
-              return (
-                <article key={capability.id} className="rounded-2xl border bg-card p-6 shadow-sm">
-                  <span className="grid h-11 w-11 place-items-center rounded-xl bg-accent text-accent-foreground">
-                    <Icon className="h-5 w-5" />
-                  </span>
-                  <h3 className="mt-4 font-display text-lg font-semibold">{capability.title}</h3>
-                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{capability.description}</p>
-                </article>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* Pour qui */}
-      <section id="secteurs" className="scroll-mt-24 bg-secondary/50 py-16 sm:py-24">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <Badge variant="secondary" className="bg-accent text-accent-foreground">
-            Pour qui
-          </Badge>
-          <h2 className="mt-4 text-3xl font-bold sm:text-4xl">Les boutiques dont la livraison fait sonner le téléphone</h2>
-          <p className="mt-3 max-w-2xl text-muted-foreground">
-            Produits lourds, créneaux de livraison, installation à domicile : ce sont les appels les plus répétitifs et
-            les plus coûteux à traiter.
-          </p>
-          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {sectors.map((sector) => (
-              <article key={sector.id} className="rounded-2xl border bg-card p-6 shadow-sm">
-                <h3 className="font-display text-lg font-semibold">{sector.name}</h3>
-                <p className="mt-2 font-display text-sm text-primary">{sector.typicalCall}</p>
-                <p className="mt-2 text-sm text-muted-foreground">{sector.detail}</p>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <AudioSamples />
-
-      {/* Différenciation */}
-      <section className="py-16 sm:py-24">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <Badge variant="secondary">Notre différence</Badge>
-          <h2 className="mt-4 text-3xl font-bold sm:text-4xl">Pas une voix de plus : un outil de SAV</h2>
-          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {advantages.map((advantage) => (
-              <div key={advantage.id} className="rounded-2xl border bg-card p-5 shadow-sm">
-                <h3 className="font-display text-base font-semibold">{advantage.title}</h3>
-                <p className="mt-2 text-sm text-muted-foreground">{advantage.description}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Mise en place */}
-      <section className="bg-secondary/50 py-16 sm:py-24">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <Badge variant="secondary" className="bg-accent text-accent-foreground">
-            Mise en place
-          </Badge>
-          <h2 className="mt-4 text-3xl font-bold sm:text-4xl">Commencez par votre site, activez quand vous êtes prêt</h2>
-          <div className="mt-8 grid gap-5 md:grid-cols-3">
-            {steps.map((step) => (
-              <div key={step.id} className="rounded-2xl border bg-card p-6">
-                <span className="grid h-10 w-10 place-items-center rounded-full bg-primary font-display font-bold text-primary-foreground">
-                  {step.id}
-                </span>
-                <h3 className="mt-4 font-display text-lg font-semibold">{step.title}</h3>
-                <p className="mt-2 text-sm text-muted-foreground">{step.description}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <RoiCalculator />
-
-      {/* Témoignages */}
-      <section className="py-16 sm:py-24">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <Badge variant="secondary">Scénarios illustratifs · données fictives</Badge>
-          <h2 className="mt-4 text-3xl font-bold sm:text-4xl">Moins d'appels perdus, moins de questions répétitives</h2>
-          <div className="mt-8 grid gap-5 md:grid-cols-3">
-            {testimonials.map((item) => (
-              <figure key={item.id} className="flex flex-col rounded-2xl border bg-card p-6 shadow-sm">
-                <div className="flex gap-1 text-signal">
-                  {[0, 1, 2, 3, 4].map((i) => (
-                    <Star key={i} className="h-4 w-4 fill-current" />
-                  ))}
-                </div>
-                <blockquote className="mt-4 flex-1 text-sm leading-relaxed">« {item.quote} »</blockquote>
-                <p className="mt-4 font-display text-sm font-semibold text-primary">{item.metric}</p>
-                <figcaption className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 border-t pt-4">
-                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-accent font-display text-sm font-bold text-accent-foreground">
-                    {item.initials}
-                  </span>
-                  <span className="min-w-0">
-                    <span className="block truncate text-sm font-medium">{item.name}</span>
-                    <span className="block truncate text-xs text-muted-foreground">{item.role}</span>
-                  </span>
-                </figcaption>
-              </figure>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <Pricing />
-
-      {/* FAQ */}
-      <section id="faq" className="scroll-mt-24 bg-secondary/50 py-16 sm:py-24">
-        <div className="mx-auto max-w-3xl px-4 sm:px-6">
-          <Badge variant="secondary">Questions fréquentes</Badge>
-          <h2 className="mt-4 text-3xl font-bold sm:text-4xl">Ce que l'on nous demande le plus</h2>
-          <Accordion type="single" collapsible className="mt-6">
-            {faq.map((item) => (
-              <AccordionItem key={item.id} value={item.id}>
-                <AccordionTrigger className="text-left font-display">{item.question}</AccordionTrigger>
-                <AccordionContent className="text-muted-foreground">{item.answer}</AccordionContent>
-              </AccordionItem>
-            ))}
-          </Accordion>
-        </div>
-      </section>
-
-      {/* Appel à l'action final */}
-      <section className="bg-ink py-16 text-ink-foreground sm:py-20">
-        <div className="mx-auto max-w-3xl px-4 text-center sm:px-6">
-          <h2 className="text-3xl font-bold sm:text-4xl">Votre boutique peut avoir son propre accueil téléphonique IA.</h2>
-          <p className="mt-3 text-ink-foreground/70">
-            Commencez avec l'adresse de votre site. AlloClient prépare votre agent avant de vous demander d'activer un
-            numéro ou un forfait.
-          </p>
-          <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
-            <Button asChild size="lg" className="bg-signal text-signal-foreground hover:bg-signal/90">
-              <Link to="/auth" search={{ mode: "signup", next: "/onboarding" }}>
-                Créer mon agent
-              </Link>
-            </Button>
-            <Button
-              asChild
-              size="lg"
-              variant="outline"
-              className="border-white/25 bg-transparent text-ink-foreground hover:bg-white/10 hover:text-ink-foreground"
-            >
-              <Link to="/demo">Voir la démo</Link>
-            </Button>
-          </div>
-        </div>
-      </section>
+        </section>
+      </main>
 
       <footer className="border-t bg-background py-10">
         <div className="mx-auto grid max-w-6xl gap-6 px-4 sm:px-6 md:grid-cols-[minmax(0,1fr)_auto]">
@@ -348,37 +398,23 @@ function LandingPage() {
               <span className="font-display text-lg font-bold">AlloClient</span>
             </div>
             <p className="mt-3 max-w-md text-sm text-muted-foreground">
-              L'agent téléphonique IA connecté à votre boutique. Les connecteurs Shopify,
-              WooCommerce et PrestaShop, la téléphonie et le paiement Stripe sont disponibles ;
-              les connexions directes aux transporteurs restent en préparation.
+              L'accueil téléphonique IA relié aux données autorisées de votre boutique.
             </p>
           </div>
           <nav className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground md:justify-end">
-            <Link to="/demo" className="hover:text-foreground">Démo complète</Link>
+            <Link to="/demo" className="hover:text-foreground">Démo</Link>
             <Link to="/auth" className="hover:text-foreground">Connexion</Link>
+            <a href="#capacites" className="hover:text-foreground">Fonctions</a>
+            <a href="#tarifs" className="hover:text-foreground">Tarifs</a>
             <Link to="/mentions-legales" className="hover:text-foreground">Mentions légales</Link>
             <Link to="/confidentialite" className="hover:text-foreground">Confidentialité</Link>
             <Link to="/cgv" className="hover:text-foreground">CGV</Link>
-
-            <a href="#capacites" className="hover:text-foreground">Capacités</a>
-            <a href="#secteurs" className="hover:text-foreground">Secteurs</a>
-            <a href="#tarifs" className="hover:text-foreground">Tarifs</a>
-            <Link to="/dashboard" className="hover:text-foreground">Espace client</Link>
           </nav>
         </div>
         <p className="mx-auto mt-8 max-w-6xl px-4 text-xs text-muted-foreground sm:px-6">
-          © {new Date().getFullYear()} AlloClient. Données de démonstration.
+          © {new Date().getFullYear()} AlloClient.
         </p>
       </footer>
-    </div>
-  );
-}
-
-function Stat({ value, label }: { value: string; label: string }) {
-  return (
-    <div className="rounded-2xl bg-white/5 p-4">
-      <p className="font-display text-2xl font-bold text-signal">{value}</p>
-      <p className="text-xs text-ink-foreground/65">{label}</p>
     </div>
   );
 }

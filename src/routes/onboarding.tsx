@@ -13,7 +13,7 @@ import {
   ShoppingBag,
   Sparkles,
 } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -58,6 +58,11 @@ function OnboardingPage() {
   const [yearly, setYearly] = useState(false);
   const [busy, setBusy] = useState(false);
 
+  useEffect(() => {
+    const storedSite = window.sessionStorage.getItem("alloclient:onboarding-site");
+    if (storedSite) setUrl(storedSite);
+  }, []);
+
   const analyzeShop = async () => {
     if (url.trim().length < 3) {
       toast.error("Indiquez l'adresse de votre boutique.");
@@ -82,6 +87,7 @@ function OnboardingPage() {
         return setStep("boutique");
       }
       setProfile(result.profile);
+      window.sessionStorage.removeItem("alloclient:onboarding-site");
       setStep("lea");
     } catch {
       toast.error("Analyse impossible pour le moment.");
