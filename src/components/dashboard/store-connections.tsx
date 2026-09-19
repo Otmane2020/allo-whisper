@@ -119,6 +119,7 @@ export function StoreConnections() {
   const [form, setForm] = useState(emptyForm);
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [showConnectionForm, setShowConnectionForm] = useState(false);
   const [preview, setPreview] = useState<{
     storeId: string;
     resource: StoreResource;
@@ -151,6 +152,7 @@ export function StoreConnections() {
       if (result.ok) toast.success("Boutique connectée. L'import automatique va démarrer.");
       else toast.error(result.message);
       setForm(emptyForm);
+      setShowConnectionForm(false);
       await refresh();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Enregistrement impossible.");
@@ -209,6 +211,7 @@ export function StoreConnections() {
     try {
       await remove({ data: { id } });
       if (preview?.storeId === id) setPreview(null);
+      if (stores.length === 1) setShowConnectionForm(true);
       toast.success("Connexion supprimée.");
       await refresh();
     } catch (error) {
@@ -219,17 +222,50 @@ export function StoreConnections() {
   };
 
   return (
-    <section className="space-y-6">
-      <div className="rounded-2xl border bg-card p-5 sm:p-6">
-        <div className="flex items-center gap-2">
-          <Store className="h-5 w-5 text-primary" />
-          <h2 className="font-display text-lg font-semibold">Connecter ma boutique</h2>
+    <section className="space-y-5">
+      {!loading && stores.length > 0 && !showConnectionForm && !form.id ? (
+        <div className="flex flex-col gap-3 rounded-2xl border bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-3">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10">
+              <Store className="h-5 w-5 text-primary" />
+            </span>
+            <div>
+              <h2 className="font-display font-semibold">Boutiques connectées</h2>
+              <p className="text-sm text-muted-foreground">
+                {stores.length} {stores.length > 1 ? "boutiques actives" : "boutique active"} pour votre agent.
+              </p>
+            </div>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              setForm(emptyForm);
+              setShowConnectionForm(true);
+            }}
+          >
+            <Plug className="mr-1.5 h-4 w-4" />
+            Ajouter une boutique
+          </Button>
         </div>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Choisissez votre boutique, suivez les trois étapes puis testez la connexion.
-        </p>
+      ) : null}
 
-        <form onSubmit={submit} className="mt-5 space-y-5">
+      {!loading && (stores.length === 0 || showConnectionForm || Boolean(form.id)) ? (
+        <div className="rounded-2xl border bg-card p-5 sm:p-6">
+          <div className="flex items-center gap-2">
+            <Store className="h-5 w-5 text-primary" />
+            <h2 className="font-display text-lg font-semibold">
+              {form.id ? "Modifier la boutique" : "Connecter une boutique"}
+            </h2>
+          </div>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {form.id
+              ? "Modifiez uniquement les informations nécessaires."
+              : "Choisissez la plateforme puis renseignez vos accès."}
+          </p>
+
+          <form onSubmit={submit} className="mt-5 space-y-5">
           <div className="grid gap-3 sm:grid-cols-3">
             {platforms.map((item) => (
               <button
@@ -353,14 +389,22 @@ export function StoreConnections() {
               )}
               {form.id ? "Enregistrer les modifications" : "Connecter ma boutique"}
             </Button>
-            {form.id ? (
-              <Button type="button" variant="ghost" onClick={() => setForm(emptyForm)}>
+            {form.id || stores.length > 0 ? (
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => {
+                  setForm(emptyForm);
+                  setShowConnectionForm(false);
+                }}
+              >
                 Annuler
               </Button>
             ) : null}
           </div>
         </form>
       </div>
+      ) : null}
 
       <div className="space-y-3">
         <h3 className="font-display text-base font-semibold">Mes boutiques</h3>
@@ -418,14 +462,16 @@ export function StoreConnections() {
                       <RefreshCw className="mr-1.5 h-3.5 w-3.5" /> Synchroniser maintenant
                     </Button>
                   ) : null}
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => void runTest(store.id)}
-                    disabled={busy}
-                  >
-                    <RefreshCw className="mr-1.5 h-3.5 w-3.5" /> Tester
-                  </Button>
+                  {store.status !== "connected" ? (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => void runTest(store.id)}
+                      disabled={busy}
+                    >
+                      <RefreshCw className="mr-1.5 h-3.5 w-3.5" /> Tester
+                    </Button>
+                  ) : null}
                   {resources
                     .filter((r) =>
                       r.id === "orders"
@@ -448,7 +494,7 @@ export function StoreConnections() {
                   <Button
                     size="sm"
                     variant="ghost"
-                    onClick={() =>
+                    onClick={() => {
                       setForm({
                         id: store.id,
                         platform: store.platform,
@@ -461,8 +507,9 @@ export function StoreConnections() {
                         accessPages: store.access_pages,
                         accessWrite: false,
                         apiVersion: SHOPIFY_API_VERSION,
-                      })
-                    }
+                      });
+                      setShowConnectionForm(true);
+                    }}
                   >
                     Modifier
                   </Button>
@@ -477,33 +524,32 @@ export function StoreConnections() {
                   </Button>
                 </div>
                 {store.platform === "shopify" && store.status === "connected" ? (
-                  <div className="mt-4 rounded-xl bg-secondary/40 p-3 text-sm" aria-live="polite">
-                    <p className="font-medium">
-                      {store.sync?.status === "complete"
-                        ? "Données disponibles pour votre agent"
-                        : store.sync?.status === "error"
-                          ? "Import à vérifier"
-                          : "Import automatique par lots"}
-                    </p>
-                    <p className="mt-1 text-muted-foreground">
-                      {store.sync?.counts["products"] ?? 0} fiches produit / variantes ·{" "}
-                      {store.sync?.counts["orders"] ?? 0} commandes vérifiables par e-mail ·{" "}
-                      {store.sync?.counts["pages"] ?? 0} pages importées
-                    </p>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      {store.automatic_sync
-                        ? "Synchronisation automatique activée : lots de 100, mise à jour toutes les 15 minutes après la fin de l'import."
-                        : "Planification automatique indisponible : vérifiez la configuration serveur."}{" "}
-                      Stock non vérifiable : inconnu.
-                    </p>
+                  <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl bg-secondary/35 px-3 py-2 text-xs text-muted-foreground" aria-live="polite">
+                    <span>
+                      <strong className="font-semibold text-foreground">
+                        {store.sync?.counts["products"] ?? 0}
+                      </strong>{" "}
+                      produits
+                    </span>
+                    <span>
+                      <strong className="font-semibold text-foreground">
+                        {store.sync?.counts["orders"] ?? 0}
+                      </strong>{" "}
+                      commandes
+                    </span>
+                    <span>
+                      <strong className="font-semibold text-foreground">
+                        {store.sync?.counts["pages"] ?? 0}
+                      </strong>{" "}
+                      pages
+                    </span>
                     {store.sync?.last_synced_at ? (
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        Dernière synchronisation complète :{" "}
-                        {new Date(store.sync.last_synced_at).toLocaleString("fr-FR")}
-                      </p>
+                      <span className="sm:ml-auto">
+                        Mis à jour le {new Date(store.sync.last_synced_at).toLocaleString("fr-FR")}
+                      </span>
                     ) : null}
                     {store.sync?.last_error ? (
-                      <p className="mt-1 text-destructive">{store.sync.last_error}</p>
+                      <span className="w-full text-destructive">{store.sync.last_error}</span>
                     ) : null}
                   </div>
                 ) : null}
