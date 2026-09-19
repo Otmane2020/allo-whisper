@@ -1,42 +1,128 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { Check, CreditCard, PhoneCall, ShieldCheck, Sparkles } from "lucide-react";
-import { useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { AlertTriangle, Check, CreditCard, Loader2, PhoneCall, ShieldCheck, Sparkles } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { createCheckoutSession } from "@/lib/billing.functions";
+import {
+  createCheckoutSession,
+  createCustomerPortalSession,
+  getSubscriptionStatus,
+  verifyCheckoutSession,
+} from "@/lib/billing.functions";
 import { formatEuro, plans } from "@/lib/demo-data";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/dashboard/abonnement")({
-  validateSearch: (search: Record<string, unknown>): { paiement?: string } =>
-    typeof search["paiement"] === "string" ? { paiement: search["paiement"] } : {},
-  head: () => ({ meta: [{ title: "Abonnement et paiement — AlloClient" }] }),
+  validateSearch: (search: Record<string, unknown>): { paiement?: string; session_id?: string } => ({
+    ...(typeof search["paiement"] === "string" ? { paiement: search["paiement"] } : {}),
+    ...(typeof search["session_id"] === "string" ? { session_id: search["session_id"] } : {}),
+  }),
+  head: () => ({
+    meta: [
+      { title: "Abonnement et paiement — AlloClient" },
+      {
+        name: "description",
+        content:
+          "Gérez votre forfait AlloClient, votre paiement sécurisé Stripe et votre prochaine échéance.",
+      },
+      { property: "og:title", content: "Abonnement AlloClient" },
+      {
+        property: "og:description",
+        content: "Forfait, statut de paiement et gestion de votre abonnement AlloClient.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
   component: SubscriptionPage,
 });
 
+const STATUS_LABELS: Record<string, string> = {
+  active: "Actif",
+  trialing: "Période d'essai",
+  past_due: "Paiement en retard",
+  canceled: "Résilié",
+  unpaid: "Impayé",
+  incomplete: "En attente de paiement",
+  incomplete_expired: "Paiement expiré",
+};
+
+function formatDate(value: string | null): string {
+  if (!value) return "—";
+  return new Date(value).toLocaleDateString("fr-FR", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+}
+
 function SubscriptionPage() {
-  const { paiement } = Route.useSearch();
+  const { paiement, session_id: sessionId } = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const queryClient = useQueryClient();
+
+  const fetchStatus = useServerFn(getSubscriptionStatus);
   const checkout = useServerFn(createCheckoutSession);
+  const verify = useServerFn(verifyCheckoutSession);
+  const portal = useServerFn(createCustomerPortalSession);
+
+  const statusQuery = useQuery({
+    queryKey: ["subscription-status"],
+    queryFn: () => fetchStatus(),
+  });
+
   const [yearly, setYearly] = useState(false);
   const [selected, setSelected] = useState<"essentiel" | "boutique" | "volume">("boutique");
-  const [busy, setBusy] = useState(false);
-  const pay = async () => {
-    setBusy(true);
-    try {
-      const result = await checkout({
-        data: { plan: selected, billing: yearly ? "yearly" : "monthly", areaCode: "01" },
-      });
+  const [confirmed, setConfirmed] = useState<null | "paid" | "pending">(null);
+  const verifiedRef = useRef<string | null>(null);
+
+  // Le paramètre d'URL ne prouve rien : on vérifie la session auprès du serveur.
+  useEffect(() => {
+    if (!sessionId || verifiedRef.current === sessionId) return;
+    verifiedRef.current = sessionId;
+    void (async () => {
+      const result = await verify({ data: { sessionId } });
+      if (!result.ok) {
+        toast.error(result.message);
+        setConfirmed("pending");
+        return;
+      }
+      setConfirmed(result.paid ? "paid" : "pending");
+      if (!result.paid) toast.info(result.message);
+      await queryClient.invalidateQueries({ queryKey: ["subscription-status"] });
+      void navigate({ search: {}, replace: true });
+    })();
+  }, [sessionId, verify, queryClient, navigate]);
+
+  const checkoutMutation = useMutation({
+    mutationFn: () =>
+      checkout({ data: { plan: selected, billing: yearly ? "yearly" : "monthly" } }),
+    onSuccess: (result) => {
       if (!result.ok) {
         toast.error(result.message);
         return;
       }
       window.location.assign(result.url);
-    } finally {
-      setBusy(false);
-    }
-  };
+    },
+    onError: () => toast.error("Le paiement sécurisé n'a pas pu s'ouvrir."),
+  });
+
+  const portalMutation = useMutation({
+    mutationFn: () => portal({}),
+    onSuccess: (result) => {
+      if (!result.ok) {
+        toast.error(result.message);
+        return;
+      }
+      window.location.assign(result.url);
+    },
+    onError: () => toast.error("Le portail de gestion n'a pas pu s'ouvrir."),
+  });
+
+  const subscription = statusQuery.data;
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
@@ -44,34 +130,97 @@ function SubscriptionPage() {
         <Badge variant="secondary">Mon abonnement</Badge>
         <h1 className="mt-3 text-2xl font-bold sm:text-3xl">Forfait et paiement</h1>
         <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-          Choisissez votre forfait. Le paiement est sécurisé par Stripe et vous pourrez résilier à
-          tout moment.
+          Choisissez votre forfait. Le paiement est sécurisé par Stripe : aucune carte bancaire
+          n'est saisie ni conservée dans AlloClient.
         </p>
       </header>
-      {paiement === "succes" ? (
+
+      {confirmed === "paid" ? (
         <div className="mt-6 rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-emerald-950">
-          <p className="font-semibold">Paiement confirmé</p>
+          <p className="font-semibold">Paiement vérifié</p>
+          <p className="mt-1 text-sm">Nous préparons maintenant votre numéro français AlloClient.</p>
+        </div>
+      ) : null}
+      {confirmed === "pending" ? (
+        <div className="mt-6 rounded-2xl border border-amber-200 bg-amber-50 p-5 text-amber-950">
+          <p className="font-semibold">Paiement en cours de confirmation</p>
           <p className="mt-1 text-sm">
-            Nous préparons maintenant votre numéro français AlloClient.
+            Votre banque n'a pas encore validé le paiement. Actualisez cette page dans quelques
+            instants.
           </p>
         </div>
       ) : null}
-      <section className="mt-6 grid gap-4 rounded-3xl border bg-card p-5 shadow-sm sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:p-6">
-        <div className="flex items-center gap-3">
-          <span className="grid h-10 w-10 place-items-center rounded-xl bg-accent">
-            <Sparkles className="h-5 w-5" />
-          </span>
-          <div>
-            <p className="font-semibold">Mode découverte</p>
-            <p className="text-sm text-muted-foreground">
-              Configurez et testez Léa avant l'activation.
-            </p>
-          </div>
+      {paiement === "annule" ? (
+        <div className="mt-6 rounded-2xl border border-muted bg-muted/40 p-5">
+          <p className="font-semibold">Paiement annulé</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Aucun montant n'a été débité. Vous pouvez relancer le paiement quand vous voulez.
+          </p>
         </div>
-        <Button asChild variant="outline">
-          <Link to="/onboarding">Reprendre la mise en place</Link>
-        </Button>
+      ) : null}
+
+      {/* État réel de l'abonnement */}
+      <section className="mt-6 rounded-3xl border bg-card p-5 shadow-sm sm:p-6">
+        {statusQuery.isPending ? (
+          <p className="flex items-center gap-2 text-sm text-muted-foreground">
+            <Loader2 className="h-4 w-4 animate-spin" /> Chargement de votre abonnement…
+          </p>
+        ) : statusQuery.isError ? (
+          <div className="flex flex-wrap items-center gap-3">
+            <p className="flex items-center gap-2 text-sm text-destructive">
+              <AlertTriangle className="h-4 w-4" /> Impossible de lire votre abonnement.
+            </p>
+            <Button variant="outline" size="sm" onClick={() => void statusQuery.refetch()}>
+              Réessayer
+            </Button>
+          </div>
+        ) : subscription?.status ? (
+          <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+            <div className="grid gap-1">
+              <p className="font-semibold">
+                Forfait {subscription.plan ?? "—"}{" "}
+                <span className="text-sm font-normal text-muted-foreground">
+                  ({subscription.billingInterval === "yearly" ? "annuel" : "mensuel"})
+                </span>
+              </p>
+              <p className="text-sm text-muted-foreground">
+                Statut : {STATUS_LABELS[subscription.status] ?? subscription.status} · Prochaine
+                échéance : {formatDate(subscription.currentPeriodEnd)}
+              </p>
+              {subscription.cancelAtPeriodEnd ? (
+                <p className="text-sm text-amber-700">
+                  Résiliation programmée à la fin de la période en cours.
+                </p>
+              ) : null}
+            </div>
+            <Button
+              variant="outline"
+              onClick={() => portalMutation.mutate()}
+              disabled={portalMutation.isPending}
+            >
+              {portalMutation.isPending ? "Ouverture…" : "Gérer mon abonnement"}
+            </Button>
+          </div>
+        ) : (
+          <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+            <div className="flex items-center gap-3">
+              <span className="grid h-10 w-10 place-items-center rounded-xl bg-accent">
+                <Sparkles className="h-5 w-5" />
+              </span>
+              <div>
+                <p className="font-semibold">Aucun abonnement actif</p>
+                <p className="text-sm text-muted-foreground">
+                  Configurez et testez Léa, puis activez votre forfait.
+                </p>
+              </div>
+            </div>
+            <Button asChild variant="outline">
+              <Link to="/onboarding">Reprendre la mise en place</Link>
+            </Button>
+          </div>
+        )}
       </section>
+
       <div className="mt-6 flex justify-center">
         <div className="inline-flex rounded-full border bg-card p-1">
           <button
@@ -96,6 +245,7 @@ function SubscriptionPage() {
           </button>
         </div>
       </div>
+
       <div className="mt-6 grid gap-4 lg:grid-cols-3">
         {plans.map((plan) => {
           const active = selected === plan.id;
@@ -134,6 +284,7 @@ function SubscriptionPage() {
           );
         })}
       </div>
+
       <section className="mt-6 rounded-3xl bg-ink p-6 text-ink-foreground sm:flex sm:items-center sm:justify-between sm:gap-6">
         <div>
           <p className="flex items-center gap-2 font-semibold">
@@ -145,12 +296,13 @@ function SubscriptionPage() {
         </div>
         <Button
           className="mt-4 w-full bg-signal text-signal-foreground hover:bg-signal/90 sm:mt-0 sm:w-auto"
-          onClick={() => void pay()}
-          disabled={busy}
+          onClick={() => checkoutMutation.mutate()}
+          disabled={checkoutMutation.isPending}
         >
-          {busy ? "Ouverture…" : "Continuer vers le paiement"}
+          {checkoutMutation.isPending ? "Ouverture…" : "Continuer vers le paiement"}
         </Button>
       </section>
+
       <div className="mt-5 flex flex-wrap justify-center gap-4 text-xs text-muted-foreground">
         <span className="flex items-center gap-1">
           <ShieldCheck className="h-4 w-4" /> Sans engagement
