@@ -255,20 +255,23 @@ async function readResource(
 export const listStores = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
-    const { data, error } = await db
-      .from("stores")
-      .select("*")
-      .eq("user_id", context.userId)
-      .order("created_at", { ascending: true });
+    // Store credentials are intentionally revoked from authenticated users.
+    // Read the safe projection through a SECURITY DEFINER RPC instead of requiring
+    // a service-role key in the TanStack preview/runtime.
+    const { data, error } = await context.supabase.rpc("list_my_stores_safe" as never);
     if (error) throw new Error(error.message);
+
+    const rows = (data ?? []) as Array<
+      Omit<StoreRow, "api_key" | "api_secret" | "sync" | "automatic_sync">
+    >;
     const { prepareStoreSync, getSyncStates } = await import("@/lib/store-sync.server");
     const automatic = await prepareStoreSync().catch(() => false);
     const sync = await getSyncStates(
       context.supabase,
-      (data ?? []).map((row) => row.id),
-    );
-    return (data ?? []).map((row) => ({
+      rows.map((row) => row.id),
+    ).catch(() => ({}));
+
+    return rows.map((row) => ({
       ...row,
       api_key: null,
       api_secret: null,
