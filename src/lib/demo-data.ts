@@ -1034,21 +1034,21 @@ export const advantages: Advantage[] = [
 export const steps = [
   {
     id: 1,
-    title: "Connectez votre boutique",
+    title: "Entrez l'adresse de votre boutique",
     description:
-      "Shopify ou WooCommerce en quelques clics : l'agent lit vos commandes, vos statuts et vos numéros de suivi.",
+      "AlloClient lit uniquement les pages publiques du site pour préparer le nom, l'accueil et les premières réponses de votre agent.",
   },
   {
     id: 2,
-    title: "Choisissez votre modèle métier",
+    title: "Validez votre conseillère",
     description:
-      "Meubles, électroménager, literie, pièces auto. Vous ajustez la politique de retour et les règles de transfert.",
+      "Relisez le message d'accueil et les sujets détectés. Vous pourrez ensuite modifier la voix, les règles et la base de connaissances.",
   },
   {
     id: 3,
-    title: "Branchez votre numéro",
+    title: "Choisissez votre numéro et activez",
     description:
-      "Redirection depuis votre standard actuel. L'agent répond, agit et vous envoie le résumé de chaque appel.",
+      "Sélectionnez la zone du numéro et le forfait. Les connexions Shopify, WooCommerce ou PrestaShop se règlent ensuite dans votre espace.",
   },
 ] as const;
 

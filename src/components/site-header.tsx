@@ -43,7 +43,9 @@ export function SiteHeader() {
             <Link to="/dashboard">Espace client</Link>
           </Button>
           <Button asChild className="hidden bg-signal text-signal-foreground hover:bg-signal/90 sm:inline-flex">
-            <Link to="/demo">Tester une conversation</Link>
+            <Link to="/auth" search={{ mode: "signup", next: "/onboarding" }}>
+              Créer mon agent
+            </Link>
           </Button>
 
           <button
@@ -85,8 +87,12 @@ export function SiteHeader() {
               Connexion
             </Link>
             <Button asChild className="mt-2 bg-signal text-signal-foreground hover:bg-signal/90">
-              <Link to="/demo" onClick={() => setOpen(false)}>
-                Tester une conversation
+              <Link
+                to="/auth"
+                search={{ mode: "signup", next: "/onboarding" }}
+                onClick={() => setOpen(false)}
+              >
+                Créer mon agent
               </Link>
             </Button>
           </nav>

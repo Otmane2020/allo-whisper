@@ -84,7 +84,9 @@ export function Pricing() {
               </ul>
 
               <Button asChild className="mt-6" variant={plan.highlighted ? "default" : "outline"}>
-                <Link to="/auth">Créer mon accueil téléphonique</Link>
+                <Link to="/auth" search={{ mode: "signup", next: "/onboarding" }}>
+                  Configurer mon agent
+                </Link>
               </Button>
             </div>
           ))}

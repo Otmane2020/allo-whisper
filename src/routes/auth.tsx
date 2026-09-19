@@ -11,6 +11,10 @@ import { lovable } from "@/integrations/lovable/index";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/auth")({
+  validateSearch: (search: Record<string, unknown>) => ({
+    mode: search.mode === "signup" ? ("signup" as const) : ("login" as const),
+    next: search.next === "/onboarding" ? ("/onboarding" as const) : undefined,
+  }),
   head: () => ({
     meta: [
       { title: "Connexion — Espace client AlloClient" },
@@ -30,18 +34,24 @@ export const Route = createFileRoute("/auth")({
 
 function AuthPage() {
   const navigate = useNavigate();
+  const { mode: requestedMode, next } = Route.useSearch();
   const { session, loading } = useAuth();
-  const [mode, setMode] = useState<"login" | "signup">("login");
+  const [mode, setMode] = useState<"login" | "signup">(requestedMode);
+  const postAuthTarget = next === "/onboarding" || mode === "signup" ? "/onboarding" : "/dashboard";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [company, setCompany] = useState("");
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
+    setMode(requestedMode);
+  }, [requestedMode]);
+
+  useEffect(() => {
     if (!loading && session) {
-      void navigate({ to: "/dashboard" });
+      void navigate({ to: postAuthTarget });
     }
-  }, [loading, session, navigate]);
+  }, [loading, session, navigate, postAuthTarget]);
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -59,7 +69,7 @@ function AuthPage() {
         if (error) throw error;
         if (data.session) {
           toast.success("Compte créé, bienvenue !");
-          void navigate({ to: "/onboarding" });
+          void navigate({ to: postAuthTarget });
         } else {
           toast.success("Compte créé. Vérifiez votre boîte mail pour confirmer votre adresse.");
         }
@@ -67,7 +77,7 @@ function AuthPage() {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
         toast.success("Connexion réussie.");
-        void navigate({ to: "/dashboard" });
+        void navigate({ to: postAuthTarget });
       }
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Connexion impossible.");
@@ -78,8 +88,12 @@ function AuthPage() {
 
   const google = async () => {
     setBusy(true);
+    const redirectQuery = new URLSearchParams({
+      mode,
+      ...(postAuthTarget === "/onboarding" ? { next: "/onboarding" } : {}),
+    }).toString();
     const result = await lovable.auth.signInWithOAuth("google", {
-      redirect_uri: window.location.origin,
+      redirect_uri: `${window.location.origin}/auth?${redirectQuery}`,
     });
     if (result.error) {
       setBusy(false);
@@ -87,7 +101,7 @@ function AuthPage() {
       return;
     }
     if (result.redirected) return;
-    void navigate({ to: mode === "signup" ? "/onboarding" : "/dashboard" });
+    void navigate({ to: postAuthTarget });
   };
 
   return (

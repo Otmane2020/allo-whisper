@@ -40,7 +40,7 @@ export const Route = createFileRoute("/")({
       { property: "og:title", content: "AlloClient — Le SAV téléphonique IA des boutiques en ligne" },
       {
         property: "og:description",
-        content: "Shopify, WooCommerce et PrestaShop connectés. Testez l'accueil téléphonique, la recherche de commande et l'historique des appels.",
+        content: "Créez votre accueil téléphonique IA depuis votre site, puis connectez Shopify, WooCommerce ou PrestaShop pour enrichir les réponses.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -81,23 +81,22 @@ function LandingPage() {
         <div className="mx-auto grid max-w-6xl gap-10 px-4 py-16 sm:px-6 sm:py-24 lg:grid-cols-[minmax(0,1fr)_420px] lg:items-center">
           <div>
             <Badge className="bg-white/10 text-ink-foreground hover:bg-white/15">
-              Service client téléphonique pour l'e-commerce
+              Votre agent préparé à partir de votre site
             </Badge>
             <h1 className="mt-5 text-4xl font-bold leading-[1.05] sm:text-5xl">
               Le service client téléphonique conçu pour
               <span className="text-signal"> les boutiques en ligne.</span>
             </h1>
             <p className="mt-5 max-w-xl text-lg text-ink-foreground/75">
-              AlloClient répond aux appels, consulte les produits, les pages et les commandes que vous autorisez,
-              puis conserve la transcription et le résumé dans votre espace client.
+              Entrez l'adresse de votre boutique : AlloClient prépare votre conseillère, son message d'accueil et ses
+              premières réponses. Vous choisissez ensuite votre numéro, votre forfait et les connexions à activer.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <Button asChild size="lg" className="bg-signal text-signal-foreground hover:bg-signal/90">
-                <Link to="/demo">
+                <Link to="/auth" search={{ mode: "signup", next: "/onboarding" }}>
                   <PhoneCall className="mr-2 h-5 w-5" />
-                  Tester une conversation
+                  Créer mon agent en 5 min
                 </Link>
-
               </Button>
               <Button
                 asChild
@@ -105,11 +104,11 @@ function LandingPage() {
                 variant="outline"
                 className="border-white/25 bg-transparent text-ink-foreground hover:bg-white/10 hover:text-ink-foreground"
               >
-                <Link to="/onboarding">Créer mon agent depuis mon site</Link>
+                <Link to="/demo">Voir la démo</Link>
               </Button>
             </div>
             <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm text-ink-foreground/70">
-              {["Configuration guidée", "Commandes lues avec vérification d'identité", "Accès boutique révocable"].map(
+              {["Pas de carte bancaire pour démarrer", "Préconfiguration depuis votre site", "Activation quand vous êtes prêt"].map(
                 (item) => (
                   <li key={item} className="flex items-center gap-2">
                     <Check className="h-4 w-4 text-signal" />
@@ -160,12 +159,19 @@ function LandingPage() {
               récapitulatif envoyé au client : tout se déroule sur la page de démonstration.
             </p>
           </div>
-          <Button asChild size="lg" className="bg-signal text-signal-foreground hover:bg-signal/90">
-            <Link to="/demo">
-              <PhoneCall className="mr-2 h-5 w-5" />
-              Ouvrir la démo complète
-            </Link>
-          </Button>
+          <div className="flex flex-col gap-3 sm:flex-row lg:flex-col">
+            <Button asChild size="lg" className="bg-signal text-signal-foreground hover:bg-signal/90">
+              <Link to="/auth" search={{ mode: "signup", next: "/onboarding" }}>
+                Créer mon agent
+              </Link>
+            </Button>
+            <Button asChild size="lg" variant="outline">
+              <Link to="/demo">
+                <PhoneCall className="mr-2 h-5 w-5" />
+                Voir la démo
+              </Link>
+            </Button>
+          </div>
         </div>
       </section>
 
@@ -241,7 +247,7 @@ function LandingPage() {
           <Badge variant="secondary" className="bg-accent text-accent-foreground">
             Mise en place
           </Badge>
-          <h2 className="mt-4 text-3xl font-bold sm:text-4xl">Trois étapes, moins de quinze minutes</h2>
+          <h2 className="mt-4 text-3xl font-bold sm:text-4xl">Commencez par votre site, activez quand vous êtes prêt</h2>
           <div className="mt-8 grid gap-5 md:grid-cols-3">
             {steps.map((step) => (
               <div key={step.id} className="rounded-2xl border bg-card p-6">
@@ -309,14 +315,16 @@ function LandingPage() {
       {/* Appel à l'action final */}
       <section className="bg-ink py-16 text-ink-foreground sm:py-20">
         <div className="mx-auto max-w-3xl px-4 text-center sm:px-6">
-          <h2 className="text-3xl font-bold sm:text-4xl">Vos clients appellent pour leur commande. Répondez-leur.</h2>
+          <h2 className="text-3xl font-bold sm:text-4xl">Votre boutique peut avoir son propre accueil téléphonique IA.</h2>
           <p className="mt-3 text-ink-foreground/70">
-            Lancez la démonstration complète, puis explorez l'espace client : commandes, tickets SAV, transcriptions et
-            réglages de l'agent.
+            Commencez avec l'adresse de votre site. AlloClient prépare votre agent avant de vous demander d'activer un
+            numéro ou un forfait.
           </p>
           <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
             <Button asChild size="lg" className="bg-signal text-signal-foreground hover:bg-signal/90">
-              <Link to="/demo">Tester une conversation</Link>
+              <Link to="/auth" search={{ mode: "signup", next: "/onboarding" }}>
+                Créer mon agent
+              </Link>
             </Button>
             <Button
               asChild
@@ -324,7 +332,7 @@ function LandingPage() {
               variant="outline"
               className="border-white/25 bg-transparent text-ink-foreground hover:bg-white/10 hover:text-ink-foreground"
             >
-              <Link to="/dashboard">Voir la démo</Link>
+              <Link to="/demo">Voir la démo</Link>
             </Button>
           </div>
         </div>
