@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/hooks/use-auth";
-import { lovable } from "@/integrations/lovable/index";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/auth")({
@@ -88,20 +87,31 @@ function AuthPage() {
 
   const google = async () => {
     setBusy(true);
-    const redirectQuery = new URLSearchParams({
-      mode,
-      ...(postAuthTarget === "/onboarding" ? { next: "/onboarding" } : {}),
-    }).toString();
-    const result = await lovable.auth.signInWithOAuth("google", {
-      redirect_uri: `${window.location.origin}/auth?${redirectQuery}`,
-    });
-    if (result.error) {
+    try {
+      // Keep the final app destination outside the OAuth redirect URI. Google/Supabase
+      // must receive a stable callback URL; query-string variants can break the
+      // authorization-code exchange or redirect allow-list matching.
+      sessionStorage.setItem("alloclient:oauth-target", postAuthTarget);
+
+      const { data, error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: `${window.location.origin}/auth/callback`,
+          skipBrowserRedirect: true,
+        },
+      });
+
+      if (error) throw error;
+      if (!data.url) throw new Error("Google n'a pas renvoyé d'URL de connexion.");
+
+      window.location.assign(data.url);
+    } catch (error) {
+      sessionStorage.removeItem("alloclient:oauth-target");
       setBusy(false);
-      toast.error("Connexion Google indisponible pour le moment.");
-      return;
+      toast.error(
+        error instanceof Error ? error.message : "Connexion Google indisponible pour le moment.",
+      );
     }
-    if (result.redirected) return;
-    void navigate({ to: postAuthTarget });
   };
 
   return (
