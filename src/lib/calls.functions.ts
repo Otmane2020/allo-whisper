@@ -16,7 +16,7 @@ export type LiveCall = {
 
 /**
  * Journal des appels téléphoniques réels enregistrés par la passerelle vocale
- * (ligne OVH SIP -> Asterisk/Node.js -> Deepgram Voice Agent -> webhook AlloClient).
+ * (ligne téléphonique -> passerelle vocale -> moteur vocal -> webhook AlloClient).
  */
 export const listLiveCalls = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])

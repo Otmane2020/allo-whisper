@@ -27,12 +27,12 @@ export const Route = createFileRoute("/dashboard/passerelle")({
       {
         name: "description",
         content:
-          "État en direct de la passerelle vocale AlloClient : Asterisk, enregistrement OVH SIP, Deepgram, dernier appel et diagnostic détaillé.",
+          "État en direct de la passerelle vocale AlloClient : téléphonie, moteur vocal, dernier appel et diagnostic détaillé.",
       },
       { property: "og:title", content: "Passerelle vocale — AlloClient" },
       {
         property: "og:description",
-        content: "Supervision de la chaîne vocale OVH SIP → Asterisk → Deepgram → AlloClient.",
+        content: "Supervision de la chaîne téléphonique et vocale reliée à AlloClient.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -173,7 +173,7 @@ function GatewayPage() {
         <div>
           <h1 className="font-display text-2xl font-bold">Passerelle vocale</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Chaîne OVH SIP → Asterisk → Deepgram → AlloClient. L'état est remonté par la passerelle
+            Chaîne téléphonique → passerelle vocale → moteur vocal → AlloClient. L'état est remonté par la passerelle
             toutes les minutes une fois celle-ci déployée sur votre serveur.
           </p>
         </div>
@@ -246,7 +246,7 @@ function GatewayPage() {
           }
         />
         <StatusCard
-          label="Enregistrement OVH"
+          label="Ligne téléphonique"
           icon={Radio}
           state={ovhState}
           detail={
@@ -254,8 +254,8 @@ function GatewayPage() {
               ? "En attente du premier signal de la passerelle."
               : heartbeatFresh
                 ? heartbeat.ovhRegistered
-                  ? "La ligne OVH SIP est enregistrée : les appels entrants sont reçus."
-                  : "La ligne OVH n'est pas enregistrée : vérifiez l'identifiant et le mot de passe SIP sur le serveur."
+                  ? "La ligne téléphonique est connectée : les appels entrants sont reçus."
+                  : "La ligne téléphonique n'est pas connectée : vérifiez les identifiants SIP sur le serveur."
                 : "Aucun signal depuis plus de 3 minutes : la passerelle semble arrêtée."
           }
         />
@@ -346,7 +346,7 @@ function GatewayPage() {
         <a href="/dashboard/telephone" className="font-medium text-foreground underline underline-offset-4">
           Téléphonie
         </a>
-        . Cette page reste dédiée au diagnostic technique Asterisk, OVH et Deepgram.
+        . Cette page reste dédiée au diagnostic technique de la passerelle et du moteur vocal.
       </div>
 
       {/* Test vocal Deepgram */}

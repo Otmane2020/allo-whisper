@@ -58,7 +58,7 @@ export const Route = createFileRoute("/")({
   component: LandingPage,
 });
 
-const partners = ["Shopify", "WooCommerce", "PrestaShop", "OVH Télécom", "Deepgram"];
+const partners = ["Shopify", "WooCommerce", "PrestaShop", "Téléphonie professionnelle", "Deepgram"];
 
 const quickBenefits = [
   {

@@ -89,11 +89,11 @@ export const getGatewayStatus = createServerFn({ method: "POST" })
           : "Secret VOICE_GATEWAY_SECRET manquant : les appels de la passerelle seront refusés (401).",
       },
       {
-        label: "Numéro OVH rattaché à votre entreprise",
+        label: "Numéro téléphonique rattaché à votre entreprise",
         ok: Boolean(ovhNumber),
         detail: ovhNumber
           ? `Les appels vers ${ovhNumber} seront associés à votre entreprise.`
-          : "Renseignez votre numéro OVH dans Configuration → Téléphonie pour que la passerelle identifie votre entreprise.",
+          : "Renseignez votre numéro dans Configuration → Téléphonie pour que la passerelle identifie votre entreprise.",
       },
       {
         label: "Signal de la passerelle",
@@ -251,7 +251,7 @@ export const requestPublicTestCall = createServerFn({ method: "POST" })
 /**
  * Bouton « Être rappelé » : AlloClient demande à la passerelle (endpoint
  * /originate, protégé par le secret partagé) de composer le téléphone de
- * l'utilisateur via la ligne OVH. Une fois décroché, l'appel suit le parcours
+ * l'utilisateur via la ligne téléphonique configurée. Une fois décroché, l'appel suit le parcours
  * d'un appel entrant classique : l'agent IA accueille et converse.
  */
 export const requestTestCall = createServerFn({ method: "POST" })

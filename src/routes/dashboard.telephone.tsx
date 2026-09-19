@@ -147,7 +147,7 @@ function PhonePage() {
               <div>
                 <h2 className="font-display text-xl font-semibold">M'appeler maintenant</h2>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  Saisissez votre mobile. AlloClient vous rappelle via votre ligne OVH et vous pouvez parler à l'agent comme un client.
+                  Saisissez votre mobile. AlloClient vous rappelle via votre ligne téléphonique et vous pouvez parler à l'agent comme un client.
                 </p>
               </div>
             </div>
@@ -172,7 +172,7 @@ function PhonePage() {
 
             {!connected ? (
               <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-                La passerelle n'envoie pas actuellement un signal complet Asterisk + OVH. Le champ de rappel reste disponible,
+                La passerelle n'envoie pas actuellement un signal téléphonique complet. Le champ de rappel reste disponible,
                 mais le test peut échouer tant que la passerelle n'est pas revenue en ligne.
               </div>
             ) : (
@@ -278,7 +278,7 @@ function PhonePage() {
           <section className="rounded-2xl border bg-card p-5 shadow-sm sm:p-6">
             <div className="flex flex-wrap items-center gap-3">
               <PhoneCall className="h-5 w-5 text-primary" />
-              <h2 className="font-display text-xl font-semibold">Votre ligne OVH SIP</h2>
+              <h2 className="font-display text-xl font-semibold">Votre ligne téléphonique</h2>
               <Badge variant={connected ? "default" : "secondary"} className="ml-auto">
                 {connected ? "Passerelle active" : "Signal incomplet"}
               </Badge>
@@ -319,7 +319,7 @@ function PhonePage() {
               <h2 className="font-display text-xl font-semibold">Connexion de la passerelle</h2>
             </div>
             <p className="mt-2 text-sm text-muted-foreground">
-              Chaîne technique : OVH SIP → Asterisk → Deepgram Voice Agent → AlloClient.
+              Chaîne technique : ligne téléphonique → passerelle vocale → agent IA → AlloClient.
             </p>
 
             <div className="mt-4 rounded-xl bg-secondary/50 p-4">
