@@ -3,78 +3,238 @@ import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
-const CATALOG = {
-  essentiel: { name: "Essentiel", monthly: 79, yearly: 790, setup: 49 },
-  boutique: { name: "Boutique", monthly: 149, yearly: 1490, setup: 99 },
-  volume: { name: "Volume", monthly: 149, yearly: 1490, setup: 99 },
-} as const;
+const planSchema = z.enum(["essentiel", "boutique", "volume"]);
+const billingSchema = z.enum(["monthly", "yearly"]);
 
-export const getBillingStatus = createServerFn({ method: "GET" })
+const GENERIC_ERROR = "Le paiement sécurisé est momentanément indisponible. Réessayez plus tard.";
+const NOT_CONFIGURED = "Le paiement sécurisé n'est pas encore activé sur ce compte.";
+
+function appOrigin(): string {
+  const configured = process.env["APP_URL"];
+  if (configured) return configured.replace(/\/$/, "");
+  const request = getRequest();
+  return request ? new URL(request.url).origin : "https://alloclient.fr";
+}
+
+export interface SubscriptionState {
+  configured: boolean;
+  active: boolean;
+  plan: string | null;
+  billingInterval: string | null;
+  status: string | null;
+  currentPeriodEnd: string | null;
+  cancelAtPeriodEnd: boolean;
+}
+
+const EMPTY_STATE: SubscriptionState = {
+  configured: false,
+  active: false,
+  plan: null,
+  billingInterval: null,
+  status: null,
+  currentPeriodEnd: null,
+  cancelAtPeriodEnd: false,
+};
+
+const ACTIVE_STATUSES = new Set(["active", "trialing", "past_due"]);
+
+/* ------------------------------------------------------------------ */
+/* Lecture de l'état réel de l'abonnement                              */
+/* ------------------------------------------------------------------ */
+
+export const getSubscriptionStatus = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data } = await supabaseAdmin
+  .handler(async ({ context }): Promise<SubscriptionState> => {
+    const { isStripeConfigured } = await import("@/lib/stripe.server");
+    const { data, error } = await context.supabase
       .from("subscriptions")
-      .select("plan,status,current_period_end,cancel_at_period_end")
+      .select(
+        "plan,billing_interval,status,current_period_end,cancel_at_period_end,stripe_customer_id",
+      )
       .eq("user_id", context.userId)
       .maybeSingle();
-    return data ?? null;
+
+    if (error) {
+      console.error("[billing] getSubscriptionStatus", error.code ?? error.message);
+      throw new Error(GENERIC_ERROR);
+    }
+
+    const configured = isStripeConfigured();
+    if (!data) return { ...EMPTY_STATE, configured };
+
+    return {
+      configured,
+      active: ACTIVE_STATUSES.has(data.status ?? ""),
+      plan: data.plan,
+      billingInterval: data.billing_interval,
+      status: data.status,
+      currentPeriodEnd: data.current_period_end,
+      cancelAtPeriodEnd: Boolean(data.cancel_at_period_end),
+    };
   });
+
+/* ------------------------------------------------------------------ */
+/* Création d'une session Checkout                                     */
+/* ------------------------------------------------------------------ */
+
+async function findOrCreateCustomer(
+  userId: string,
+  email: string | undefined,
+): Promise<string> {
+  const { stripeRequest } = await import("@/lib/stripe.server");
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+  const { data } = await supabaseAdmin
+    .from("subscriptions")
+    .select("stripe_customer_id")
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (data?.stripe_customer_id) return data.stripe_customer_id;
+
+  const customer = await stripeRequest<{ id: string }>("/customers", {
+    method: "POST",
+    params: { email, "metadata[user_id]": userId },
+  });
+
+  await supabaseAdmin.from("subscriptions").upsert(
+    {
+      user_id: userId,
+      stripe_customer_id: customer.id,
+      status: "incomplete",
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: "user_id" },
+  );
+  return customer.id;
+}
 
 export const createCheckoutSession = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) =>
-    z.object({
-      plan: z.enum(["essentiel", "boutique", "volume"]),
-      billing: z.enum(["monthly", "yearly"]),
-      areaCode: z.enum(["01", "02", "03", "04", "05", "09"]).default("01"),
-    }).parse(input),
+    z.object({ plan: planSchema, billing: billingSchema }).parse(input),
   )
   .handler(async ({ data, context }) => {
-    const secret = process.env["STRIPE_SECRET_KEY"];
-    if (!secret) return { ok: false as const, url: "", message: "Le paiement sécurisé sera disponible dès que Stripe sera connecté." };
-
-    const request = getRequest();
-    const origin = process.env["APP_URL"] || (request ? new URL(request.url).origin : "https://alloclient.com");
-    const plan = CATALOG[data.plan];
-    const amount = data.billing === "yearly" ? plan.yearly : plan.monthly;
-    const interval = data.billing === "yearly" ? "year" : "month";
-    const claims = context.claims as { email?: string };
-    const params = new URLSearchParams({
-      mode: "subscription",
-      locale: "fr",
-      success_url: `${origin}/dashboard/abonnement?paiement=traitement`,
-      cancel_url: `${origin}/dashboard/abonnement?paiement=annule`,
-      allow_promotion_codes: "true",
-      billing_address_collection: "auto",
-      "line_items[0][quantity]": "1",
-      "line_items[0][price_data][currency]": "eur",
-      "line_items[0][price_data][unit_amount]": String(amount * 100),
-      "line_items[0][price_data][recurring][interval]": interval,
-      "line_items[0][price_data][product_data][name]": `AlloClient — forfait ${plan.name}`,
-      "line_items[1][quantity]": "1",
-      "line_items[1][price_data][currency]": "eur",
-      "line_items[1][price_data][unit_amount]": String(plan.setup * 100),
-      "line_items[1][price_data][product_data][name]": "Installation et attribution du numéro français",
-      "metadata[user_id]": context.userId,
-      "metadata[plan]": data.plan,
-      "metadata[area_code]": data.areaCode,
-      "subscription_data[metadata][user_id]": context.userId,
-      "subscription_data[metadata][plan]": data.plan,
-      "subscription_data[metadata][area_code]": data.areaCode,
-    });
-    if (claims.email) params.set("customer_email", claims.email);
-
-    const response = await fetch("https://api.stripe.com/v1/checkout/sessions", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${secret}`, "Content-Type": "application/x-www-form-urlencoded" },
-      body: params,
-      signal: AbortSignal.timeout(15_000),
-    });
-    const payload = (await response.json()) as { url?: string; error?: { message?: string } };
-    if (!response.ok || !payload.url) {
-      console.error("[billing] Stripe checkout", payload.error?.message || response.status);
-      return { ok: false as const, url: "", message: "Impossible d'ouvrir le paiement sécurisé." };
+    const stripe = await import("@/lib/stripe.server");
+    if (!stripe.isStripeConfigured()) {
+      return { ok: false as const, url: "", message: NOT_CONFIGURED };
     }
-    return { ok: true as const, url: payload.url, message: "" };
+
+    try {
+      const priceId = stripe.subscriptionPriceId(data.plan, data.billing);
+      const setupPrice = stripe.setupPriceId(data.plan);
+      const claims = context.claims as { email?: string };
+      const customerId = await findOrCreateCustomer(context.userId, claims.email);
+      const origin = appOrigin();
+
+      const params: Record<string, string> = {
+        mode: "subscription",
+        locale: "fr",
+        customer: customerId,
+        client_reference_id: context.userId,
+        success_url: `${origin}/dashboard/abonnement?session_id={CHECKOUT_SESSION_ID}`,
+        cancel_url: `${origin}/dashboard/abonnement?paiement=annule`,
+        allow_promotion_codes: "true",
+        billing_address_collection: "auto",
+        "line_items[0][price]": priceId,
+        "line_items[0][quantity]": "1",
+        "metadata[user_id]": context.userId,
+        "metadata[plan]": data.plan,
+        "metadata[billing]": data.billing,
+        "subscription_data[metadata][user_id]": context.userId,
+        "subscription_data[metadata][plan]": data.plan,
+        "subscription_data[metadata][billing]": data.billing,
+      };
+      if (setupPrice) {
+        params["line_items[1][price]"] = setupPrice;
+        params["line_items[1][quantity]"] = "1";
+      }
+
+      const session = await stripe.stripeRequest<{ url?: string }>("/checkout/sessions", {
+        method: "POST",
+        params,
+      });
+      if (!session.url) return { ok: false as const, url: "", message: GENERIC_ERROR };
+      return { ok: true as const, url: session.url, message: "" };
+    } catch (error) {
+      if (error instanceof stripe.StripeNotConfiguredError) {
+        console.error("[billing] checkout", error.message);
+        return { ok: false as const, url: "", message: NOT_CONFIGURED };
+      }
+      console.error("[billing] checkout", (error as Error).message);
+      return { ok: false as const, url: "", message: GENERIC_ERROR };
+    }
+  });
+
+/* ------------------------------------------------------------------ */
+/* Vérification serveur d'une session Checkout                         */
+/* ------------------------------------------------------------------ */
+
+export const verifyCheckoutSession = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) =>
+    z.object({ sessionId: z.string().min(10).max(200).regex(/^cs_[A-Za-z0-9_]+$/) }).parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    const stripe = await import("@/lib/stripe.server");
+    if (!stripe.isStripeConfigured()) {
+      return { ok: false as const, paid: false, message: NOT_CONFIGURED };
+    }
+    try {
+      const session = await stripe.stripeRequest<import("@/lib/stripe.server").StripeCheckoutSession>(
+        `/checkout/sessions/${data.sessionId}`,
+      );
+      if (session.metadata?.["user_id"] !== context.userId) {
+        return { ok: false as const, paid: false, message: GENERIC_ERROR };
+      }
+      const subscriptionId = stripe.idOf(session.subscription ?? null);
+      const paid = session.payment_status === "paid" || session.status === "complete";
+      if (!paid || !subscriptionId) {
+        return {
+          ok: true as const,
+          paid: false,
+          message: "Le paiement n'est pas encore confirmé par la banque.",
+        };
+      }
+      const subscription = await stripe.fetchSubscription(subscriptionId);
+      await stripe.persistSubscription(stripe.subscriptionToRow(subscription, context.userId));
+      return { ok: true as const, paid: true, message: "" };
+    } catch (error) {
+      console.error("[billing] verifyCheckoutSession", (error as Error).message);
+      return { ok: false as const, paid: false, message: GENERIC_ERROR };
+    }
+  });
+
+/* ------------------------------------------------------------------ */
+/* Portail client Stripe                                               */
+/* ------------------------------------------------------------------ */
+
+export const createCustomerPortalSession = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const stripe = await import("@/lib/stripe.server");
+    if (!stripe.isStripeConfigured()) {
+      return { ok: false as const, url: "", message: NOT_CONFIGURED };
+    }
+    try {
+      const { data } = await context.supabase
+        .from("subscriptions")
+        .select("stripe_customer_id")
+        .eq("user_id", context.userId)
+        .maybeSingle();
+      if (!data?.stripe_customer_id) {
+        return { ok: false as const, url: "", message: "Aucun abonnement à gérer pour le moment." };
+      }
+      const portal = await stripe.stripeRequest<{ url?: string }>("/billing_portal/sessions", {
+        method: "POST",
+        params: {
+          customer: data.stripe_customer_id,
+          return_url: `${appOrigin()}/dashboard/abonnement`,
+        },
+      });
+      if (!portal.url) return { ok: false as const, url: "", message: GENERIC_ERROR };
+      return { ok: true as const, url: portal.url, message: "" };
+    } catch (error) {
+      console.error("[billing] portal", (error as Error).message);
+      return { ok: false as const, url: "", message: GENERIC_ERROR };
+    }
   });

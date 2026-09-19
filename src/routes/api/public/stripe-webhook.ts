@@ -1,85 +1,115 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
 import { createFileRoute } from "@tanstack/react-router";
-import { z } from "zod";
 
-const eventSchema = z.object({
-  id: z.string().min(3).max(255),
-  type: z.string().min(3).max(120),
-  data: z.object({ object: z.record(z.string(), z.unknown()) }),
-});
-
-function validStripeSignature(raw: string, header: string | null, secret: string) {
-  if (!header) return false;
-  const parts = Object.fromEntries(header.split(",").map((part) => part.split("=", 2))) as Record<string, string>;
-  const timestamp = Number(parts["t"]);
-  const signature = parts["v1"] ?? "";
-  if (!Number.isFinite(timestamp) || Math.abs(Date.now() / 1000 - timestamp) > 300) return false;
-  const expected = createHmac("sha256", secret).update(`${timestamp}.${raw}`).digest("hex");
-  const left = Buffer.from(signature);
-  const right = Buffer.from(expected);
-  return left.length === right.length && timingSafeEqual(left, right);
-}
-
-function stringValue(value: unknown) {
-  return typeof value === "string" ? value : null;
+interface StripeEvent {
+  id: string;
+  type: string;
+  data: { object: Record<string, unknown> };
 }
 
 export const Route = createFileRoute("/api/public/stripe-webhook")({
   server: {
     handlers: {
       POST: async ({ request }) => {
+        const stripe = await import("@/lib/stripe.server");
+        const rawBody = await request.text();
+        const signature = request.headers.get("stripe-signature");
         const secret = process.env["STRIPE_WEBHOOK_SECRET"];
-        if (!secret) return Response.json({ error: "Webhook non configuré" }, { status: 503 });
-        const raw = await request.text();
-        if (!validStripeSignature(raw, request.headers.get("stripe-signature"), secret))
-          return Response.json({ error: "Signature invalide" }, { status: 401 });
-        let json: unknown;
+
+        // Aucune écriture avant validation de la signature.
+        if (!stripe.verifyStripeSignature(rawBody, signature, secret)) {
+          return new Response("Invalid signature", { status: 400 });
+        }
+
+        let event: StripeEvent;
         try {
-          json = JSON.parse(raw);
+          event = JSON.parse(rawBody) as StripeEvent;
         } catch {
-          return Response.json({ error: "JSON invalide" }, { status: 400 });
+          return new Response("Invalid payload", { status: 400 });
         }
-        const parsed = eventSchema.safeParse(json);
-        if (!parsed.success) return Response.json({ error: "Événement invalide" }, { status: 400 });
+        if (!event.id || !event.type) return new Response("Invalid payload", { status: 400 });
 
-        const { id, type, data } = parsed.data;
-        const object = data.object;
-        const metadata = (object["metadata"] ?? {}) as Record<string, unknown>;
-        const userId = stringValue(metadata["user_id"]);
-        const plan = stringValue(metadata["plan"]);
-        const subscriptionId =
-          type === "checkout.session.completed"
-            ? stringValue(object["subscription"])
-            : stringValue(object["id"]);
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-        const { data: known } = await supabaseAdmin.from("stripe_webhook_events").select("id").eq("id", id).maybeSingle();
-        if (known) return Response.json({ received: true });
 
-        if (userId && plan && subscriptionId && ["essentiel", "boutique", "volume"].includes(plan)) {
-          const periodEnd = typeof object["current_period_end"] === "number"
-            ? new Date(object["current_period_end"] * 1000).toISOString()
-            : null;
-          const { error } = await supabaseAdmin.from("subscriptions").upsert({
-            user_id: userId,
-            stripe_customer_id: stringValue(object["customer"]),
-            stripe_subscription_id: subscriptionId,
-            plan,
-            status: type === "customer.subscription.deleted"
-              ? "canceled"
-              : stringValue(object["status"]) ?? (object["payment_status"] === "paid" ? "active" : "incomplete"),
-            current_period_end: periodEnd,
-            cancel_at_period_end: object["cancel_at_period_end"] === true,
-            updated_at: new Date().toISOString(),
-          }, { onConflict: "user_id" });
-          if (error) return Response.json({ error: "Traitement impossible" }, { status: 500 });
+        // Idempotence : un événement déjà traité est ignoré.
+        const { error: insertError } = await supabaseAdmin
+          .from("stripe_webhook_events")
+          .insert({ event_id: event.id, type: event.type });
+        if (insertError) {
+          if (insertError.code === "23505") return Response.json({ received: true, skipped: true });
+          console.error("[stripe-webhook] insert", insertError.code ?? insertError.message);
+          return new Response("Storage error", { status: 500 });
         }
-        const { error: eventError } = await supabaseAdmin.from("stripe_webhook_events").insert({ id, event_type: type });
-        if (eventError?.code !== "23505") return eventError
-          ? Response.json({ error: "Journalisation impossible" }, { status: 500 })
-          : Response.json({ received: true });
+
+        try {
+          await handleEvent(stripe, event);
+        } catch (error) {
+          console.error("[stripe-webhook]", event.type, (error as Error).message);
+          // On retire la trace pour permettre un renvoi Stripe.
+          await supabaseAdmin.from("stripe_webhook_events").delete().eq("event_id", event.id);
+          return new Response("Processing error", { status: 500 });
+        }
+
         return Response.json({ received: true });
       },
-      GET: async () => new Response("Stripe webhook (POST only)", { status: 200 }),
     },
   },
 });
+
+type StripeModule = typeof import("@/lib/stripe.server");
+
+async function userIdForSubscription(
+  stripe: StripeModule,
+  subscription: stripeSubscriptionLike,
+): Promise<string | null> {
+  const fromMetadata = subscription.metadata?.["user_id"];
+  if (fromMetadata) return fromMetadata;
+  const customerId = stripe.idOf(subscription.customer);
+  if (!customerId) return null;
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data } = await supabaseAdmin
+    .from("subscriptions")
+    .select("user_id")
+    .eq("stripe_customer_id", customerId)
+    .maybeSingle();
+  return data?.user_id ?? null;
+}
+
+type stripeSubscriptionLike = import("@/lib/stripe.server").StripeSubscription;
+
+async function handleEvent(stripe: StripeModule, event: StripeEvent): Promise<void> {
+  switch (event.type) {
+    case "checkout.session.completed": {
+      const session = event.data.object as unknown as import("@/lib/stripe.server").StripeCheckoutSession;
+      const subscriptionId = stripe.idOf(session.subscription ?? null);
+      const userId = session.metadata?.["user_id"] ?? null;
+      if (!subscriptionId || !userId) return;
+      const subscription = await stripe.fetchSubscription(subscriptionId);
+      await stripe.persistSubscription(stripe.subscriptionToRow(subscription, userId));
+      return;
+    }
+    case "customer.subscription.created":
+    case "customer.subscription.updated":
+    case "customer.subscription.deleted": {
+      const subscription = event.data.object as unknown as stripeSubscriptionLike;
+      const userId = await userIdForSubscription(stripe, subscription);
+      if (!userId) return;
+      const row = stripe.subscriptionToRow(subscription, userId);
+      if (event.type === "customer.subscription.deleted") row.status = "canceled";
+      await stripe.persistSubscription(row);
+      return;
+    }
+    case "invoice.payment_succeeded":
+    case "invoice.payment_failed": {
+      const invoice = event.data.object as { subscription?: string | { id: string } | null };
+      const subscriptionId = stripe.idOf(invoice.subscription ?? null);
+      if (!subscriptionId) return;
+      const subscription = await stripe.fetchSubscription(subscriptionId);
+      const userId = await userIdForSubscription(stripe, subscription);
+      if (!userId) return;
+      await stripe.persistSubscription(stripe.subscriptionToRow(subscription, userId));
+      return;
+    }
+    default:
+      return;
+  }
+}

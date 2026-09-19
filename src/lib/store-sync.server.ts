@@ -12,7 +12,7 @@ export async function prepareStoreSync() {
   // Preview environments may omit the shared secret although production cron is configured.
   const { data: enabled, error } = await supabaseAdmin.rpc("configure_store_sync", {
     p_secret: secret ?? null,
-  });
+  } as never);
   if (error) throw new Error("La planification de la synchronisation est indisponible.");
   if (enabled) configuredAt = Date.now();
   return enabled === true;
@@ -29,7 +29,9 @@ export async function getSyncStates(client: SupabaseClient<Database>, ids: strin
 
 /** Each invocation handles one durable batch. A DB lease prevents concurrent imports. */
 export async function runStoreSyncBatch(id?: string) {
-  const { data, error } = await supabaseAdmin.rpc("claim_store_sync", { p_store: id ?? null });
+  const { data, error } = await supabaseAdmin.rpc("claim_store_sync", {
+    p_store: id ?? null,
+  } as never);
   if (error) throw new Error("Impossible de démarrer la synchronisation.");
   if (!data) return { processed: false };
   const state = data as {
@@ -95,7 +97,7 @@ export async function runStoreSyncBatch(id?: string) {
       p_cursor: cursor,
       p_more: more,
       p_next: next,
-    });
+    } as never);
     if (applyError || !applied)
       throw new Error("Le lot n'a pas pu être enregistré. Il sera retenté.");
     return {
