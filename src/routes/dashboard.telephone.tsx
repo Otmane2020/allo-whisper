@@ -3,15 +3,12 @@ import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import {
   Activity,
-  Copy,
   History,
   PhoneCall,
   PhoneIncoming,
   PhoneOutgoing,
   RefreshCw,
-  Server,
   Settings2,
-  ShieldCheck,
 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -25,7 +22,6 @@ import { getGatewayStatus, requestTestCall } from "@/lib/gateway.functions";
 import { getLineActivationState } from "@/lib/telephony.functions";
 import { LineActivationPanel } from "@/components/dashboard/line-activation-panel";
 
-const GATEWAY_URL = "https://allo-whisper.lovable.app/api/public/voice-events";
 
 export const Route = createFileRoute("/dashboard/telephone")({
   validateSearch: (search: Record<string, unknown>): { activation?: string } => ({
@@ -94,14 +90,12 @@ function PhonePage() {
     lineReady && heartbeat && heartbeatFresh && heartbeat.asteriskOk && heartbeat.ovhRegistered,
   );
   const connectionIssue = !heartbeat
-    ? "Aucun signal n'a encore été reçu de la passerelle."
+    ? "La connexion de votre ligne est encore en cours de préparation."
     : !heartbeatFresh
-      ? `Le dernier signal date de ${new Date(heartbeat.updatedAt).toLocaleString("fr-FR")}. La passerelle semble arrêtée ou ne parvient plus à joindre AlloClient.`
-      : !heartbeat.asteriskOk
-        ? "La passerelle répond, mais sa connexion à Asterisk est interrompue."
-        : !heartbeat.ovhRegistered
-          ? "Asterisk répond, mais la ligne OVH n'est plus enregistrée auprès du serveur SIP."
-          : null;
+      ? "La connexion de votre ligne doit être rétablie avant de lancer un nouvel appel test."
+      : !heartbeat.asteriskOk || !heartbeat.ovhRegistered
+        ? "Votre ligne est attribuée, mais sa connexion téléphonique n'est pas encore prête."
+        : null;
   const rows = calls.data?.ok ? calls.data.calls : [];
   const lastCallAt = rows[0]?.startedAt ?? null;
 
@@ -134,14 +128,7 @@ function PhonePage() {
     }
   };
 
-  const copyGatewayUrl = async () => {
-    try {
-      await navigator.clipboard.writeText(GATEWAY_URL);
-      toast.success("URL du webhook copiée.");
-    } catch {
-      toast.error("Copie impossible.");
-    }
-  };
+
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 p-4 sm:p-6 lg:p-8">
@@ -187,7 +174,7 @@ function PhonePage() {
           </TabsTrigger>
           <TabsTrigger value="line" className="gap-2 py-2.5">
             <Settings2 className="h-4 w-4" />
-            Ligne & passerelle
+            Ma ligne
           </TabsTrigger>
         </TabsList>
 
@@ -217,7 +204,7 @@ function PhonePage() {
               <Button
                 className="h-11"
                 onClick={() => void onTestCall()}
-                disabled={calling || phone.trim().length < 6}
+                disabled={!connected || calling || phone.trim().length < 6}
               >
                 <PhoneOutgoing className="mr-2 h-4 w-4" />
                 {calling ? "Appel en cours…" : "M'appeler maintenant"}
@@ -226,11 +213,11 @@ function PhonePage() {
 
             {!connected ? (
               <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-                <p className="font-medium">Passerelle à vérifier</p>
+                <p className="font-medium">Ligne pas encore prête pour les tests</p>
                 <p className="mt-1">{connectionIssue}</p>
                 <p className="mt-1 text-amber-800/80">
-                  Le rappel reste accessible, mais il peut échouer tant que ce point n'est pas
-                  rétabli.
+                  Vous n'avez aucune configuration technique à faire ici. Le bouton de rappel
+                  s'activera dès que la ligne sera disponible.
                 </p>
               </div>
             ) : (
@@ -251,8 +238,7 @@ function PhonePage() {
                 depuis votre mobile.
               </p>
               <p className="mt-2 text-xs text-muted-foreground">
-                Évitez d'enregistrer simultanément cette ligne dans Linphone : il peut prendre
-                l'appel à la place de l'agent.
+                Attendez le statut « Ligne prête » avant de tester l'appel entrant.
               </p>
             </div>
 
@@ -263,7 +249,7 @@ function PhonePage() {
               </div>
               <ol className="mt-3 space-y-2 text-sm text-muted-foreground">
                 <li>1. Vérifiez le message d'accueil dans « Mon agent ».</li>
-                <li>2. Vérifiez que la ligne et la passerelle sont prêtes.</li>
+                <li>2. Vérifiez que le statut indique « Ligne prête ».</li>
                 <li>3. Lancez le rappel ou composez directement le numéro.</li>
               </ol>
             </div>
@@ -349,31 +335,32 @@ function PhonePage() {
           <section className="rounded-2xl border bg-card p-5 shadow-sm sm:p-6">
             <div className="flex flex-wrap items-center gap-3">
               <PhoneCall className="h-5 w-5 text-primary" />
-              <h2 className="font-display text-xl font-semibold">Votre ligne téléphonique</h2>
+              <h2 className="font-display text-xl font-semibold">Ma ligne téléphonique</h2>
               <Badge variant={connected ? "default" : "secondary"} className="ml-auto">
-                {connected ? "Passerelle active" : "Signal incomplet"}
+                {connected ? "Ligne prête" : "Connexion en cours"}
               </Badge>
             </div>
 
             <dl className="mt-5 grid gap-3 text-sm sm:grid-cols-2">
               <div className="rounded-xl bg-secondary/50 p-4">
-                <dt className="text-muted-foreground">Numéro affiché aux clients</dt>
+                <dt className="text-muted-foreground">Numéro présenté à vos clients</dt>
                 <dd className="mt-1 font-semibold">{number}</dd>
               </div>
               <div className="rounded-xl bg-secondary/50 p-4">
-                <dt className="text-muted-foreground">Serveur SIP</dt>
-                <dd className="mt-1 font-medium">Configuré sur votre VPS</dd>
+                <dt className="text-muted-foreground">Statut</dt>
+                <dd className="mt-1 font-semibold">{connected ? "Prête à recevoir des appels" : "Connexion en cours"}</dd>
               </div>
               <div className="rounded-xl bg-secondary/50 p-4">
-                <dt className="text-muted-foreground">Identifiant SIP</dt>
-                <dd className="mt-1 font-medium">Conservé sur votre VPS</dd>
-              </div>
-              <div className="rounded-xl bg-secondary/50 p-4">
-                <dt className="text-muted-foreground">Mot de passe SIP</dt>
-                <dd className="mt-1 flex items-center gap-2 font-medium">
-                  <ShieldCheck className="h-4 w-4 text-primary" />
-                  Jamais affiché dans AlloClient
+                <dt className="text-muted-foreground">Configuration choisie</dt>
+                <dd className="mt-1 font-semibold">
+                  {lineActivation.data?.numberMode === "keep"
+                    ? "Numéro actuel conservé"
+                    : "Nouveau numéro AlloClient"}
                 </dd>
+              </div>
+              <div className="rounded-xl bg-secondary/50 p-4">
+                <dt className="text-muted-foreground">Gestion technique</dt>
+                <dd className="mt-1 font-medium">Gérée par AlloClient</dd>
               </div>
             </dl>
 
@@ -382,41 +369,13 @@ function PhonePage() {
                 Dernier appel enregistré le {new Date(lastCallAt).toLocaleString("fr-FR")}.
               </p>
             ) : null}
-          </section>
 
-          <section className="rounded-2xl border bg-card p-5 shadow-sm sm:p-6">
-            <div className="flex items-center gap-2">
-              <Server className="h-5 w-5 text-primary" />
-              <h2 className="font-display text-xl font-semibold">Connexion de la passerelle</h2>
-            </div>
-            <p className="mt-2 text-sm text-muted-foreground">
-              Chaîne technique : ligne téléphonique → passerelle vocale → agent IA → AlloClient.
-            </p>
-
-            <div className="mt-4 rounded-xl bg-secondary/50 p-4">
-              <p className="text-sm font-medium">Webhook des événements</p>
-              <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-center">
-                <code className="min-w-0 flex-1 break-all text-xs">{GATEWAY_URL}</code>
-                <Button variant="outline" size="sm" onClick={() => void copyGatewayUrl()}>
-                  <Copy className="mr-2 h-4 w-4" />
-                  Copier
-                </Button>
-              </div>
-            </div>
-
-            <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
-              Les appels de la passerelle utilisent un secret serveur. Les événements acceptés sont
-              call_started, message et call_ended.
-            </p>
-
-            <div className="mt-5">
-              <Button asChild variant="outline">
-                <Link to="/dashboard/passerelle">
-                  Ouvrir les diagnostics avancés
-                  <Activity className="ml-2 h-4 w-4" />
-                </Link>
-              </Button>
-            </div>
+            {!connected ? (
+              <p className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+                Votre numéro est attribué mais la connexion n'est pas encore finalisée. Les tests
+                seront activés automatiquement dès que la ligne sera prête.
+              </p>
+            ) : null}
           </section>
         </TabsContent>
         </Tabs>
