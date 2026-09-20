@@ -2,7 +2,8 @@
 
 ## 1. Produits et prix
 
-Dans le Dashboard Stripe (**mode Test** d'abord), créez un produit par forfait :
+Les produits et les prix sont créés automatiquement par AlloClient lors du premier paiement
+(**mode Test** d'abord). Les clés de recherche Stripe sont stables, ce qui évite les doublons.
 
 | Forfait   | Prix mensuel | Prix annuel | Frais d'installation (paiement unique) |
 | --------- | ------------ | ----------- | -------------------------------------- |
@@ -13,7 +14,8 @@ Dans le Dashboard Stripe (**mode Test** d'abord), créez un produit par forfait 
 Chaque prix récurrent doit être en EUR. Les frais d'installation sont des prix **ponctuels**
 (one-time) rattachés au même produit ou à un produit « Installation ».
 
-Copiez chaque identifiant `price_…`.
+Vous pouvez ensuite les consulter dans le catalogue Stripe. Il n'est pas nécessaire de copier les
+identifiants `price_…`.
 
 ## 2. Variables d'environnement
 
@@ -22,15 +24,6 @@ Copiez chaque identifiant `price_…`.
 ```
 STRIPE_SECRET_KEY
 STRIPE_WEBHOOK_SECRET
-STRIPE_PRICE_ESSENTIEL_MONTHLY
-STRIPE_PRICE_ESSENTIEL_YEARLY
-STRIPE_PRICE_BOUTIQUE_MONTHLY
-STRIPE_PRICE_BOUTIQUE_YEARLY
-STRIPE_PRICE_VOLUME_MONTHLY
-STRIPE_PRICE_VOLUME_YEARLY
-STRIPE_PRICE_SETUP_ESSENTIEL
-STRIPE_PRICE_SETUP_BOUTIQUE
-STRIPE_PRICE_SETUP_VOLUME
 APP_URL
 ```
 
@@ -70,8 +63,9 @@ la mise à jour du moyen de paiement, puis enregistrez. Le bouton « Gérer mon 
 1. En mode Test : carte `4242 4242 4242 4242`, date future, CVC libre.
 2. Vérifiez que `/dashboard/abonnement` affiche le forfait, le statut et la prochaine échéance.
 3. Vérifiez la réception des webhooks dans Stripe (200).
-4. Passez en mode Live : recréez les produits/prix, recréez le webhook, remplacez
-   `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` et tous les `STRIPE_PRICE_*` par les valeurs live.
+4. Passez en mode Live : recréez le webhook puis remplacez `STRIPE_SECRET_KEY` et
+   `STRIPE_WEBHOOK_SECRET` par leurs valeurs live. Le catalogue live sera créé automatiquement au
+   premier paiement.
 
 ## Sécurité
 

@@ -77,10 +77,7 @@ export const getSubscriptionStatus = createServerFn({ method: "GET" })
 /* Création d'une session Checkout                                     */
 /* ------------------------------------------------------------------ */
 
-async function findOrCreateCustomer(
-  userId: string,
-  email: string | undefined,
-): Promise<string> {
+async function findOrCreateCustomer(userId: string, email: string | undefined): Promise<string> {
   const { stripeRequest } = await import("@/lib/stripe.server");
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
@@ -120,8 +117,10 @@ export const createCheckoutSession = createServerFn({ method: "POST" })
     }
 
     try {
-      const priceId = stripe.subscriptionPriceId(data.plan, data.billing);
-      const setupPrice = stripe.setupPriceId(data.plan);
+      const [priceId, setupPrice] = await Promise.all([
+        stripe.subscriptionPriceId(data.plan, data.billing),
+        stripe.setupPriceId(data.plan),
+      ]);
       const claims = context.claims as { email?: string };
       const customerId = await findOrCreateCustomer(context.userId, claims.email);
       const origin = appOrigin();
@@ -172,7 +171,15 @@ export const createCheckoutSession = createServerFn({ method: "POST" })
 export const verifyCheckoutSession = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) =>
-    z.object({ sessionId: z.string().min(10).max(200).regex(/^cs_[A-Za-z0-9_]+$/) }).parse(input),
+    z
+      .object({
+        sessionId: z
+          .string()
+          .min(10)
+          .max(200)
+          .regex(/^cs_[A-Za-z0-9_]+$/),
+      })
+      .parse(input),
   )
   .handler(async ({ data, context }) => {
     const stripe = await import("@/lib/stripe.server");
@@ -180,9 +187,9 @@ export const verifyCheckoutSession = createServerFn({ method: "POST" })
       return { ok: false as const, paid: false, message: NOT_CONFIGURED };
     }
     try {
-      const session = await stripe.stripeRequest<import("@/lib/stripe.server").StripeCheckoutSession>(
-        `/checkout/sessions/${data.sessionId}`,
-      );
+      const session = await stripe.stripeRequest<
+        import("@/lib/stripe.server").StripeCheckoutSession
+      >(`/checkout/sessions/${data.sessionId}`);
       if (session.metadata?.["user_id"] !== context.userId) {
         return { ok: false as const, paid: false, message: GENERIC_ERROR };
       }

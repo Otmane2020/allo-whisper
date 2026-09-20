@@ -21,16 +21,7 @@ export function isStripeConfigured(): boolean {
   return missingStripeConfiguration().length === 0;
 }
 
-const REQUIRED_STRIPE_ENV = [
-  "STRIPE_SECRET_KEY",
-  "STRIPE_WEBHOOK_SECRET",
-  "STRIPE_PRICE_ESSENTIEL_MONTHLY",
-  "STRIPE_PRICE_ESSENTIEL_YEARLY",
-  "STRIPE_PRICE_BOUTIQUE_MONTHLY",
-  "STRIPE_PRICE_BOUTIQUE_YEARLY",
-  "STRIPE_PRICE_VOLUME_MONTHLY",
-  "STRIPE_PRICE_VOLUME_YEARLY",
-] as const;
+const REQUIRED_STRIPE_ENV = ["STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET"] as const;
 
 /** Vérifie la configuration sans jamais exposer la valeur des secrets. */
 export function missingStripeConfiguration(): string[] {
@@ -50,7 +41,7 @@ function toForm(params: StripeParams): URLSearchParams {
 
 export async function stripeRequest<T>(
   path: string,
-  options: { method?: "GET" | "POST"; params?: StripeParams } = {},
+  options: { method?: "GET" | "POST"; params?: StripeParams; idempotencyKey?: string } = {},
 ): Promise<T> {
   const method = options.method ?? "GET";
   const form = toForm(options.params ?? {});
@@ -62,6 +53,7 @@ export async function stripeRequest<T>(
     headers: {
       Authorization: `Bearer ${stripeSecretKey()}`,
       "Stripe-Version": STRIPE_API_VERSION,
+      ...(options.idempotencyKey ? { "Idempotency-Key": options.idempotencyKey } : {}),
       ...(method === "POST" ? { "Content-Type": "application/x-www-form-urlencoded" } : {}),
     },
     body: method === "POST" ? form : null,
@@ -119,15 +111,73 @@ export const PLAN_IDS = ["essentiel", "boutique", "volume"] as const;
 export type PlanId = (typeof PLAN_IDS)[number];
 export type BillingInterval = "monthly" | "yearly";
 
-export function subscriptionPriceId(plan: PlanId, billing: BillingInterval): string {
-  const name = `STRIPE_PRICE_${plan.toUpperCase()}_${billing.toUpperCase()}`;
-  const value = process.env[name];
-  if (!value) throw new StripeNotConfiguredError(name);
-  return value;
+const CATALOG: Record<PlanId, { name: string; monthly: number; yearly: number; setup: number }> = {
+  essentiel: { name: "AlloClient Essentiel", monthly: 7900, yearly: 79000, setup: 4900 },
+  boutique: { name: "AlloClient Boutique", monthly: 14900, yearly: 149000, setup: 9900 },
+  volume: { name: "AlloClient Volume", monthly: 14900, yearly: 149000, setup: 9900 },
+};
+
+interface StripeList<T> {
+  data: T[];
 }
 
-export function setupPriceId(plan: PlanId): string | undefined {
-  return process.env[`STRIPE_PRICE_SETUP_${plan.toUpperCase()}`] || undefined;
+interface StripeProduct {
+  id: string;
+  metadata?: Record<string, string>;
+}
+
+async function catalogProduct(plan: PlanId): Promise<string> {
+  const products = await stripeRequest<StripeList<StripeProduct>>("/products", {
+    params: { active: true, limit: 100 },
+  });
+  const existing = products.data.find((product) => product.metadata?.["alloclient_plan"] === plan);
+  if (existing) return existing.id;
+
+  const product = await stripeRequest<StripeProduct>("/products", {
+    method: "POST",
+    idempotencyKey: `alloclient-product-${plan}-v1`,
+    params: {
+      name: CATALOG[plan].name,
+      "metadata[alloclient_plan]": plan,
+      "metadata[managed_by]": "alloclient",
+    },
+  });
+  return product.id;
+}
+
+async function catalogPrice(plan: PlanId, kind: BillingInterval | "setup"): Promise<string> {
+  const lookupKey = `alloclient_${plan}_${kind}_v1`;
+  const prices = await stripeRequest<StripeList<{ id: string }>>("/prices", {
+    params: { "lookup_keys[0]": lookupKey, active: true, limit: 1 },
+  });
+  if (prices.data[0]) return prices.data[0].id;
+
+  const product = await catalogProduct(plan);
+  const recurring = kind !== "setup";
+  const price = await stripeRequest<{ id: string }>("/prices", {
+    method: "POST",
+    idempotencyKey: `alloclient-price-${plan}-${kind}-v1`,
+    params: {
+      product,
+      currency: "eur",
+      unit_amount: CATALOG[plan][kind],
+      lookup_key: lookupKey,
+      ...(recurring ? { "recurring[interval]": kind === "monthly" ? "month" : "year" } : {}),
+      "metadata[alloclient_plan]": plan,
+      "metadata[alloclient_kind]": kind,
+    },
+  });
+  return price.id;
+}
+
+export async function subscriptionPriceId(plan: PlanId, billing: BillingInterval): Promise<string> {
+  const name = `STRIPE_PRICE_${plan.toUpperCase()}_${billing.toUpperCase()}`;
+  const value = process.env[name];
+  return value || catalogPrice(plan, billing);
+}
+
+export async function setupPriceId(plan: PlanId): Promise<string> {
+  return process.env[`STRIPE_PRICE_SETUP_${plan.toUpperCase()}`] || catalogPrice(plan, "setup");
 }
 
 /** Retrouve le plan et le cycle à partir d'un price id Stripe. */
