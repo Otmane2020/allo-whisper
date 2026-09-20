@@ -142,7 +142,7 @@ function LandingPage() {
     : callDispatched
       ? "L'appel a bien été lancé."
       : callDelivery?.state === "processing"
-        ? "La passerelle prépare l'appel."
+        ? "AlloClient prépare l'appel."
         : "Demande enregistrée, appel non lancé pour l'instant.";
   const callMessage = callDelivery?.message ?? callResult?.message;
 
