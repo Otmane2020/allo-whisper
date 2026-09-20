@@ -57,6 +57,13 @@
       "when": 1789903968193,
       "tag": "0007_gateway_callback_queue",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1789905138506,
+      "tag": "0008_public_demo_calls_and_superadmin",
+      "breakpoints": true
     }
   ]
 }

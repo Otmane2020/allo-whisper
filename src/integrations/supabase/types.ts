@@ -241,6 +241,7 @@ export type Database = {
           email: string | null
           full_name: string | null
           id: string
+          is_superadmin: boolean
         }
         Insert: {
           agent_settings?: Json
@@ -249,6 +250,7 @@ export type Database = {
           email?: string | null
           full_name?: string | null
           id: string
+          is_superadmin?: boolean
         }
         Update: {
           agent_settings?: Json
@@ -257,6 +259,34 @@ export type Database = {
           email?: string | null
           full_name?: string | null
           id?: string
+          is_superadmin?: boolean
+        }
+        Relationships: []
+      }
+      public_demo_calls: {
+        Row: {
+          id: string
+          ip: string
+          message: string
+          phone: string
+          requested_at: string
+          status: string
+        }
+        Insert: {
+          id?: string
+          ip: string
+          message: string
+          phone: string
+          requested_at?: string
+          status: string
+        }
+        Update: {
+          id?: string
+          ip?: string
+          message?: string
+          phone?: string
+          requested_at?: string
+          status?: string
         }
         Relationships: []
       }
