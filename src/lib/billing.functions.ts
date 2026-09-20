@@ -139,6 +139,7 @@ export const createCheckoutSession = createServerFn({ method: "POST" })
         return_url: `${origin}/onboarding?session_id={CHECKOUT_SESSION_ID}`,
         redirect_on_completion: "if_required",
         allow_promotion_codes: "true",
+        payment_method_collection: "if_required",
         billing_address_collection: "auto",
         "line_items[0][price]": priceId,
         "line_items[0][quantity]": "1",
@@ -230,17 +231,37 @@ export const verifyCheckoutSession = createServerFn({ method: "POST" })
         return { ok: false as const, paid: false, message: GENERIC_ERROR };
       }
       const subscriptionId = stripe.idOf(session.subscription ?? null);
-      const paid = session.payment_status === "paid" || session.status === "complete";
-      if (!paid || !subscriptionId) {
+      const noPaymentRequired =
+        session.payment_status === "no_payment_required" || session.amount_total === 0;
+      const paidNow = session.payment_status === "paid";
+      const checkoutComplete = session.status === "complete";
+
+      if (!checkoutComplete || (!paidNow && !noPaymentRequired) || !subscriptionId) {
         return {
           ok: true as const,
           paid: false,
-          message: "Le paiement n'est pas encore confirmé par la banque.",
+          free: false,
+          message: "La validation Stripe n'est pas encore terminée.",
         };
       }
+
       const subscription = await stripe.fetchSubscription(subscriptionId);
+      if (!["active", "trialing"].includes(subscription.status)) {
+        return {
+          ok: true as const,
+          paid: false,
+          free: noPaymentRequired,
+          message: "L'abonnement n'est pas encore actif chez Stripe.",
+        };
+      }
+
       await stripe.persistSubscription(stripe.subscriptionToRow(subscription, context.userId));
-      return { ok: true as const, paid: true, message: "" };
+      return {
+        ok: true as const,
+        paid: true,
+        free: noPaymentRequired,
+        message: "",
+      };
     } catch (error) {
       console.error("[billing] verifyCheckoutSession", (error as Error).message);
       return { ok: false as const, paid: false, message: GENERIC_ERROR };
