@@ -24,7 +24,13 @@ import { Input } from "@/components/ui/input";
 import { LogoMark } from "@/components/logo-mark";
 import { Textarea } from "@/components/ui/textarea";
 import { useAgentConfig } from "@/hooks/use-agent-config";
-import { createDefaultAgentConfig, formatEuro, intentTemplates, plans } from "@/lib/demo-data";
+import {
+  createDefaultAgentConfig,
+  formatEuro,
+  INSTALLATION_OFFER_ACTIVE,
+  intentTemplates,
+  plans,
+} from "@/lib/demo-data";
 import { createCheckoutSession, verifyCheckoutSession } from "@/lib/billing.functions";
 import {
   type SiteProfile,
@@ -671,7 +677,14 @@ function OnboardingPage() {
                     <span className="text-xs font-normal text-muted-foreground"> / mois</span>
                   </p>
                   <p className="mt-1 text-xs text-muted-foreground">
-                    + {formatEuro(item.setup)} d'installation
+                    {INSTALLATION_OFFER_ACTIVE ? (
+                      <>
+                        <span className="mr-1 line-through">+ {formatEuro(item.setup)}</span>
+                        <span className="font-semibold text-primary">installation offerte</span>
+                      </>
+                    ) : (
+                      <>+ {formatEuro(item.setup)} d'installation</>
+                    )}
                   </p>
                   <p className="mt-3 text-xs font-medium text-primary">{item.minutes}</p>
                 </button>
@@ -737,8 +750,12 @@ function OnboardingPage() {
                   {plans.find((item) => item.id === plan)?.name ?? "Boutique"}
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  {yearly ? "Facturation annuelle" : "Facturation mensuelle"} · +
-                  {formatEuro(plans.find((item) => item.id === plan)?.setup ?? 0)} d'installation
+                  {yearly ? "Facturation annuelle" : "Facturation mensuelle"}
+                  {INSTALLATION_OFFER_ACTIVE ? (
+                    <> · <span className="font-semibold text-primary">installation offerte</span></>
+                  ) : (
+                    <> · +{formatEuro(plans.find((item) => item.id === plan)?.setup ?? 0)} d'installation</>
+                  )}
                 </p>
               </div>
               <p className="font-display text-lg font-bold">
