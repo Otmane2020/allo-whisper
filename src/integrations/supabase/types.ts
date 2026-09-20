@@ -233,6 +233,42 @@ export type Database = {
         }
         Relationships: []
       }
+      onboarding_progress: {
+        Row: {
+          billing_interval: string
+          completed_at: string | null
+          created_at: string
+          selected_plan: string
+          site_profile: Json | null
+          site_url: string | null
+          stage: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          billing_interval?: string
+          completed_at?: string | null
+          created_at?: string
+          selected_plan?: string
+          site_profile?: Json | null
+          site_url?: string | null
+          stage?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          billing_interval?: string
+          completed_at?: string | null
+          created_at?: string
+          selected_plan?: string
+          site_profile?: Json | null
+          site_url?: string | null
+          stage?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           agent_settings: Json
