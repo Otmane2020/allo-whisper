@@ -187,7 +187,7 @@ function SubscriptionPage() {
               </div>
             </div>
             <Button asChild variant="outline">
-              <Link to="/onboarding">Reprendre la mise en place</Link>
+              <Link to="/onboarding">Reprendre là où j'en étais</Link>
             </Button>
           </div>
         )}
