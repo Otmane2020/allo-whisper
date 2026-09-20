@@ -1003,8 +1003,7 @@ export const advantages: Advantage[] = [
   {
     id: "a4",
     title: "Un vrai tableau de bord métier",
-    description:
-      "État de la passerelle, appels, transcriptions, résumés et commandes consultées.",
+    description: "État de la passerelle, appels, transcriptions, résumés et commandes consultées.",
   },
   {
     id: "a5",
@@ -1070,6 +1069,7 @@ export const plans: PricingPlan[] = [
       "Journal d'appels et transcriptions",
     ],
     highlighted: false,
+    note: "5 boutiques pilotes accompagnées",
   },
   {
     id: "boutique",
@@ -1089,7 +1089,6 @@ export const plans: PricingPlan[] = [
       "Suivi de qualité et diagnostics d'appel",
     ],
     highlighted: true,
-    note: "5 boutiques pilotes accompagnées",
   },
   {
     id: "volume",
