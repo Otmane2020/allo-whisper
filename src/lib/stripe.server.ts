@@ -3,6 +3,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 
 const STRIPE_API = "https://api.stripe.com/v1";
 const STRIPE_API_VERSION = "2025-08-27.basil";
+const INSTALLATION_OFFER_ACTIVE = true;
 
 export class StripeNotConfiguredError extends Error {
   constructor(missing: string) {
@@ -245,7 +246,8 @@ export async function subscriptionPriceId(plan: PlanId, billing: BillingInterval
   return catalogPrice(plan, billing);
 }
 
-export async function setupPriceId(plan: PlanId): Promise<string> {
+export async function setupPriceId(plan: PlanId): Promise<string | null> {
+  if (INSTALLATION_OFFER_ACTIVE) return null;
   return catalogPrice(plan, "setup");
 }
 
