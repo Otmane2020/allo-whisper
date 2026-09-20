@@ -115,7 +115,8 @@ export const createCheckoutSession = createServerFn({ method: "POST" })
     if (!stripe.isStripeConfigured()) {
       return {
         ok: false as const,
-        url: "",
+        clientSecret: "",
+        publishableKey: "",
         message: NOT_CONFIGURED,
       };
     }
@@ -134,8 +135,9 @@ export const createCheckoutSession = createServerFn({ method: "POST" })
         locale: "fr",
         customer: customerId,
         client_reference_id: context.userId,
-        success_url: `${origin}/dashboard/abonnement?session_id={CHECKOUT_SESSION_ID}`,
-        cancel_url: `${origin}/dashboard/abonnement?paiement=annule`,
+        ui_mode: "embedded",
+        return_url: `${origin}/dashboard/paiement?session_id={CHECKOUT_SESSION_ID}`,
+        redirect_on_completion: "if_required",
         allow_promotion_codes: "true",
         billing_address_collection: "auto",
         "line_items[0][price]": priceId,
@@ -155,15 +157,18 @@ export const createCheckoutSession = createServerFn({ method: "POST" })
       const session = await stripe.stripeRequest<
         import("@/lib/stripe.server").StripeCheckoutSession
       >("/checkout/sessions", { method: "POST", params });
-      if (!session.url)
+      const publishableKey = stripe.stripePublishableKey();
+      if (!session.client_secret)
         return {
           ok: false as const,
-          url: "",
+          clientSecret: "",
+          publishableKey: "",
           message: GENERIC_ERROR,
         };
       return {
         ok: true as const,
-        url: session.url,
+        clientSecret: session.client_secret,
+        publishableKey,
         message: "",
       };
     } catch (error) {
@@ -171,7 +176,8 @@ export const createCheckoutSession = createServerFn({ method: "POST" })
         console.error("[billing] checkout", error.message);
         return {
           ok: false as const,
-          url: "",
+          clientSecret: "",
+          publishableKey: "",
           message: error.message,
         };
       }
@@ -179,12 +185,18 @@ export const createCheckoutSession = createServerFn({ method: "POST" })
         console.error("[billing] checkout", error.status, error.stripeType);
         return {
           ok: false as const,
-          url: "",
+          clientSecret: "",
+          publishableKey: "",
           message: error.safeMessage,
         };
       }
       console.error("[billing] checkout", (error as Error).message);
-      return { ok: false as const, url: "", message: GENERIC_ERROR };
+      return {
+        ok: false as const,
+        clientSecret: "",
+        publishableKey: "",
+        message: GENERIC_ERROR,
+      };
     }
   });
 
