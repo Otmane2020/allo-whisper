@@ -131,6 +131,17 @@ function SubscriptionPage() {
       setConfirmed(result.paid ? "paid" : "pending");
       if (!result.paid) toast.info(result.message);
       await queryClient.invalidateQueries({ queryKey: ["subscription-status"] });
+      if (result.paid) {
+        toast.success("Paiement confirmé. Activez maintenant votre ligne.");
+        window.setTimeout(() => {
+          void navigate({
+            to: "/dashboard/telephone",
+            search: { activation: "1" },
+            replace: true,
+          });
+        }, 700);
+        return;
+      }
       void navigate({ search: {}, replace: true });
     })();
   }, [sessionId, verify, queryClient, navigate]);
@@ -205,7 +216,7 @@ function SubscriptionPage() {
         <div className="mt-6 rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-emerald-950">
           <p className="font-semibold">Paiement vérifié</p>
           <p className="mt-1 text-sm">
-            Nous préparons maintenant votre numéro français AlloClient.
+            Paiement confirmé. Vous allez maintenant choisir votre numéro et son mode de raccordement.
           </p>
         </div>
       ) : null}
