@@ -169,7 +169,11 @@ async function catalogProduct(plan: PlanId): Promise<string> {
   const products = await stripeRequest<StripeList<StripeProduct>>("/products", {
     params: { active: true, limit: 100 },
   });
-  const existing = products.data.find((product) => product.metadata?.["alloclient_plan"] === plan);
+  const existing = products.data.find(
+    (product) =>
+      product.metadata?.["alloclient_plan"] === plan &&
+      product.metadata?.["alloclient_kind"] !== "setup",
+  );
   if (existing) return existing.id;
 
   const product = await stripeRequest<StripeProduct>("/products", {
@@ -178,6 +182,31 @@ async function catalogProduct(plan: PlanId): Promise<string> {
     params: {
       name: CATALOG[plan].name,
       "metadata[alloclient_plan]": plan,
+      "metadata[alloclient_kind]": "subscription",
+      "metadata[managed_by]": "alloclient",
+    },
+  });
+  return product.id;
+}
+
+async function catalogSetupProduct(plan: PlanId): Promise<string> {
+  const products = await stripeRequest<StripeList<StripeProduct>>("/products", {
+    params: { active: true, limit: 100 },
+  });
+  const existing = products.data.find(
+    (product) =>
+      product.metadata?.["alloclient_plan"] === plan &&
+      product.metadata?.["alloclient_kind"] === "setup",
+  );
+  if (existing) return existing.id;
+
+  const product = await stripeRequest<StripeProduct>("/products", {
+    method: "POST",
+    idempotencyKey: `alloclient-setup-product-${plan}-v2`,
+    params: {
+      name: `Frais d'installation — ${CATALOG[plan].name}`,
+      "metadata[alloclient_plan]": plan,
+      "metadata[alloclient_kind]": "setup",
       "metadata[managed_by]": "alloclient",
     },
   });
@@ -185,17 +214,20 @@ async function catalogProduct(plan: PlanId): Promise<string> {
 }
 
 async function catalogPrice(plan: PlanId, kind: BillingInterval | "setup"): Promise<string> {
-  const lookupKey = `alloclient_${plan}_${kind}_v1`;
+  // v2 uniquement pour les frais d'installation : ils doivent utiliser un Product Stripe
+  // distinct afin que Checkout ne les affiche jamais comme un second abonnement.
+  const version = kind === "setup" ? "v2" : "v1";
+  const lookupKey = `alloclient_${plan}_${kind}_${version}`;
   const prices = await stripeRequest<StripeList<{ id: string }>>("/prices", {
     params: { "lookup_keys[]": lookupKey, active: true, limit: 1 },
   });
   if (prices.data[0]) return prices.data[0].id;
 
-  const product = await catalogProduct(plan);
   const recurring = kind !== "setup";
+  const product = recurring ? await catalogProduct(plan) : await catalogSetupProduct(plan);
   const price = await stripeRequest<{ id: string }>("/prices", {
     method: "POST",
-    idempotencyKey: `alloclient-price-${plan}-${kind}-v1`,
+    idempotencyKey: `alloclient-price-${plan}-${kind}-${version}`,
     params: {
       product,
       currency: "eur",
