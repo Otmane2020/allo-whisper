@@ -6,6 +6,8 @@
 /* Types                                                               */
 /* ------------------------------------------------------------------ */
 
+export const INSTALLATION_OFFER_ACTIVE = true;
+
 export type CallStatus = "resolu" | "transfere" | "ticket" | "rappel";
 
 export type CallReason = "suivi" | "rdv" | "avarie" | "retour" | "reclamation" | "produit";
