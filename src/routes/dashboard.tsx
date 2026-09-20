@@ -68,8 +68,8 @@ function DashboardLayout() {
 
   return (
     <div className="min-h-screen bg-secondary/30 lg:flex">
-      <aside className="hidden w-64 shrink-0 flex-col justify-between gap-9 border-r border-sidebar-border bg-sidebar px-5 py-7 text-sidebar-foreground lg:sticky lg:top-0 lg:flex lg:h-screen">
-        <div className="px-3 pb-9 pt-1">
+      <aside className="hidden w-60 shrink-0 flex-col overflow-hidden border-r border-sidebar-border bg-sidebar px-3 py-4 text-sidebar-foreground lg:sticky lg:top-0 lg:flex lg:h-dvh xl:w-64 xl:px-5 xl:py-5">
+        <div className="shrink-0 px-3 pb-5 pt-1">
           <Link to="/" className="flex items-center gap-3 px-2">
             <LogoMark className="h-9 w-9" />
             <span className="font-display text-xl font-bold leading-none tracking-tight text-sidebar-foreground">
@@ -78,12 +78,15 @@ function DashboardLayout() {
           </Link>
         </div>
 
-        <nav className="flex flex-1 flex-col gap-1.5" aria-label="Navigation principale">
+        <nav
+          className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-3 pr-1 [scrollbar-width:thin]"
+          aria-label="Navigation principale"
+        >
           {mainNav.map((item) => (
             <NavLink key={item.to} item={item} active={isActive(item)} />
           ))}
-          <div className="my-3" />
-          <p className="px-4 pb-1 font-mono text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
+          <div className="my-2" />
+          <p className="px-4 pb-1 pt-1 font-mono text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
             Réglages
           </p>
           {secondaryNav.map((item) => (
@@ -91,21 +94,21 @@ function DashboardLayout() {
           ))}
         </nav>
 
-        <div className="rounded-[20px] border border-sidebar-border bg-background p-[18px]">
-          <span className="text-[15px] font-semibold text-sidebar-foreground">Mode découverte</span>
+        <div className="mt-2 shrink-0 rounded-[18px] border border-sidebar-border bg-background p-3.5 shadow-sm xl:p-4">
+          <span className="text-sm font-semibold text-sidebar-foreground">Mode découverte</span>
           <p className="mt-1 truncate text-xs text-muted-foreground">
             {user?.email ?? "Mon compte"}
           </p>
           <Link
             to="/dashboard/abonnement"
-            className="mt-3 inline-flex items-center text-xs font-semibold text-primary underline-offset-4 hover:underline"
+            className="mt-2 inline-flex items-center text-xs font-semibold text-primary underline-offset-4 hover:underline"
           >
             Choisir un plan
           </Link>
           <Button
             variant="ghost"
             size="sm"
-            className="mt-3 w-full justify-start rounded-xl px-2 text-muted-foreground hover:bg-secondary"
+            className="mt-2 h-8 w-full justify-start rounded-xl px-2 text-xs text-muted-foreground hover:bg-secondary"
             onClick={async () => {
               await supabase.auth.signOut();
               void navigate({ to: "/auth" });
@@ -122,13 +125,33 @@ function DashboardLayout() {
             <LogoMark className="h-9 w-9" />
             AlloClient
           </Link>
-          <Link
-            to="/dashboard/integrations"
-            className="grid h-9 w-9 place-items-center rounded-xl border bg-card"
-            aria-label="Ma boutique et mes outils"
-          >
-            <Plug className="h-4 w-4" />
-          </Link>
+          <div className="flex items-center gap-2">
+            <Link
+              to="/dashboard/abonnement"
+              className="grid h-9 w-9 place-items-center rounded-xl border bg-card"
+              aria-label="Forfait et paiement"
+            >
+              <CreditCard className="h-4 w-4" />
+            </Link>
+            <Link
+              to="/dashboard/integrations"
+              className="grid h-9 w-9 place-items-center rounded-xl border bg-card"
+              aria-label="Ma boutique et mes outils"
+            >
+              <Plug className="h-4 w-4" />
+            </Link>
+            <button
+              type="button"
+              className="grid h-9 w-9 place-items-center rounded-xl border bg-card"
+              aria-label="Se déconnecter"
+              onClick={async () => {
+                await supabase.auth.signOut();
+                void navigate({ to: "/auth" });
+              }}
+            >
+              <LogOut className="h-4 w-4" />
+            </button>
+          </div>
         </header>
 
         <main className="pb-24 lg:pb-0">
@@ -176,7 +199,7 @@ function NavLink({
     <Link
       to={item.to}
       className={cn(
-        "flex items-center gap-3.5 rounded-[14px] px-4 py-3 text-[15px] font-medium transition-colors",
+        "mb-1 flex items-center gap-3 rounded-[13px] px-3.5 py-2.5 text-sm font-medium transition-colors xl:px-4",
         active
           ? "bg-sidebar-primary font-semibold text-sidebar-primary-foreground"
           : "text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
