@@ -22,10 +22,15 @@ import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { listLiveCalls } from "@/lib/calls.functions";
 import { getGatewayStatus, requestTestCall } from "@/lib/gateway.functions";
+import { getLineActivationState } from "@/lib/telephony.functions";
+import { LineActivationPanel } from "@/components/dashboard/line-activation-panel";
 
 const GATEWAY_URL = "https://allo-whisper.lovable.app/api/public/voice-events";
 
 export const Route = createFileRoute("/dashboard/telephone")({
+  validateSearch: (search: Record<string, unknown>): { activation?: string } => ({
+    ...(search["activation"] === "1" ? { activation: "1" } : {}),
+  }),
   head: () => ({
     meta: [
       { title: "Téléphonie — Espace client AlloClient" },
@@ -51,8 +56,10 @@ function cleanEncoding(value: string) {
 }
 
 function PhonePage() {
+  const { activation } = Route.useSearch();
   const fetchCalls = useServerFn(listLiveCalls);
   const fetchStatus = useServerFn(getGatewayStatus);
+  const fetchLineActivation = useServerFn(getLineActivationState);
   const runTestCall = useServerFn(requestTestCall);
 
   const [phone, setPhone] = useState("");
@@ -64,20 +71,27 @@ function PhonePage() {
     refetchInterval: 15000,
   });
 
+  const lineActivation = useQuery({
+    queryKey: ["line-activation-state"],
+    queryFn: () => fetchLineActivation(),
+    refetchInterval: 30000,
+  });
+
   const calls = useQuery({
     queryKey: ["live-calls"],
     queryFn: () => fetchCalls({ data: undefined }),
     refetchInterval: 10000,
   });
 
-  const number = gateway.data?.ovhNumber || "Aucune ligne configurée";
+  const number = lineActivation.data?.lineNumber || gateway.data?.ovhNumber || "";
+  const lineReady = Boolean(lineActivation.data?.lineReady || gateway.data?.ovhNumber);
   const heartbeat = gateway.data?.heartbeat;
   const heartbeatAge = heartbeat
     ? Date.now() - new Date(heartbeat.updatedAt).getTime()
     : Number.POSITIVE_INFINITY;
   const heartbeatFresh = heartbeatAge < 180000;
   const connected = Boolean(
-    heartbeat && heartbeatFresh && heartbeat.asteriskOk && heartbeat.ovhRegistered,
+    lineReady && heartbeat && heartbeatFresh && heartbeat.asteriskOk && heartbeat.ovhRegistered,
   );
   const connectionIssue = !heartbeat
     ? "Aucun signal n'a encore été reçu de la passerelle."
@@ -90,6 +104,21 @@ function PhonePage() {
           : null;
   const rows = calls.data?.ok ? calls.data.calls : [];
   const lastCallAt = rows[0]?.startedAt ?? null;
+
+  const provisioningStatus = lineActivation.data?.provisioningStatus ?? "not_requested";
+  const lineStatusLabel = lineReady
+    ? connected
+      ? "Ligne prête"
+      : "Connexion en cours"
+    : !lineActivation.data?.subscriptionEligible
+      ? "Forfait requis"
+      : provisioningStatus === "requested"
+        ? "Demande reçue"
+        : provisioningStatus === "provisioning"
+          ? "Ligne en préparation"
+          : provisioningStatus === "action_required"
+            ? "Action requise"
+            : "Ligne à activer";
 
   const onTestCall = async () => {
     if (phone.trim().length < 6) return;
@@ -121,21 +150,32 @@ function PhonePage() {
           <p className="text-sm font-medium text-primary">Téléphonie</p>
           <h1 className="mt-1 font-display text-3xl font-bold">Votre ligne et vos appels</h1>
           <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-            Testez l'agent, consultez l'historique et gérez la connexion technique dans des espaces
-            séparés.
+            Activez d'abord votre ligne, puis testez l'agent et consultez l'historique des appels
+            depuis le même espace.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Badge variant={connected ? "default" : "secondary"}>
-            {connected ? "Ligne prête" : "Passerelle à vérifier"}
-          </Badge>
-          <span className="rounded-full border bg-card px-3 py-1 text-sm font-medium">
-            {number}
-          </span>
+          <Badge variant={connected ? "default" : "secondary"}>{lineStatusLabel}</Badge>
+          {lineReady && number ? (
+            <span className="rounded-full border bg-card px-3 py-1 text-sm font-medium">
+              {number}
+            </span>
+          ) : null}
         </div>
       </header>
 
-      <Tabs defaultValue="test" className="space-y-5">
+      {!lineReady ? (
+        <LineActivationPanel
+          state={lineActivation.data}
+          loading={lineActivation.isPending}
+          justPaid={activation === "1"}
+          onChanged={async () => {
+            await lineActivation.refetch();
+            await gateway.refetch();
+          }}
+        />
+      ) : (
+        <Tabs defaultValue="test" className="space-y-5">
         <TabsList className="grid h-auto w-full grid-cols-3 rounded-xl p-1 sm:w-fit sm:min-w-[520px]">
           <TabsTrigger value="test" className="gap-2 py-2.5">
             <PhoneOutgoing className="h-4 w-4" />
@@ -379,7 +419,8 @@ function PhonePage() {
             </div>
           </section>
         </TabsContent>
-      </Tabs>
+        </Tabs>
+      )}
     </div>
   );
 }
