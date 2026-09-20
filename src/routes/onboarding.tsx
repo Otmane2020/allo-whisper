@@ -7,7 +7,6 @@ import {
   Check,
   Globe,
   Loader2,
-  PhoneForwarded,
   Store,
   WandSparkles,
   WalletCards,
@@ -34,19 +33,10 @@ export const Route = createFileRoute("/onboarding")({
   }),
   component: OnboardingPage,
 });
-type Step = "boutique" | "analyse" | "lea" | "numero" | "forfait";
-const areas = [
-  { value: "01", label: "01 · Île-de-France" },
-  { value: "02", label: "02 · Nord-Ouest" },
-  { value: "03", label: "03 · Nord-Est" },
-  { value: "04", label: "04 · Sud-Est" },
-  { value: "05", label: "05 · Sud-Ouest" },
-  { value: "09", label: "09 · Numéro national" },
-] as const;
+type Step = "boutique" | "analyse" | "lea" | "forfait";
 const onboardingSteps: Array<{ label: string; icon: LucideIcon }> = [
   { label: "Ma boutique", icon: Store },
   { label: "Ma conseillère", icon: WandSparkles },
-  { label: "Mon numéro", icon: PhoneForwarded },
   { label: "Mon forfait", icon: WalletCards },
 ];
 
@@ -58,7 +48,6 @@ function OnboardingPage() {
   const [url, setUrl] = useState("");
   const [profile, setProfile] = useState<SiteProfile | null>(null);
   const [progress, setProgress] = useState("");
-  const [areaCode, setAreaCode] = useState<(typeof areas)[number]["value"]>("01");
   const [plan, setPlan] = useState<"essentiel" | "boutique" | "volume">("boutique");
   const [yearly, setYearly] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -155,7 +144,7 @@ function OnboardingPage() {
     }
   };
   const visibleStep =
-    step === "boutique" || step === "analyse" ? 1 : step === "lea" ? 2 : step === "numero" ? 3 : 4;
+    step === "boutique" || step === "analyse" ? 1 : step === "lea" ? 2 : 3;
 
   return (
     <div className="min-h-screen bg-secondary/30">
@@ -169,7 +158,7 @@ function OnboardingPage() {
         </div>
       </header>
       <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-10">
-        <div className="grid grid-cols-4 gap-2 sm:gap-4">
+        <div className="grid grid-cols-3 gap-2 sm:gap-4">
           {onboardingSteps.map(({ label, icon: StepIcon }, index) => (
             <div key={label} className="relative">
               <div
@@ -203,7 +192,7 @@ function OnboardingPage() {
         {step === "boutique" ? (
           <StepCard
             icon={Store}
-            eyebrow="Étape 1 sur 4"
+            eyebrow="Étape 1 sur 3"
             title="Connectons votre boutique"
             description="Entrez simplement l'adresse de votre site. AlloClient prépare automatiquement les premières réponses de Léa."
           >
@@ -246,7 +235,7 @@ function OnboardingPage() {
         {step === "lea" && profile ? (
           <StepCard
             icon={WandSparkles}
-            eyebrow="Étape 2 sur 4"
+            eyebrow="Étape 2 sur 3"
             title="Voici votre conseillère Léa"
             description="Vous pourrez tout modifier plus tard depuis votre espace client."
           >
@@ -292,53 +281,15 @@ function OnboardingPage() {
                 </p>
               ))}
             </div>
-            <StepActions back={() => setStep("boutique")} next={() => setStep("numero")} />
-          </StepCard>
-        ) : null}
-        {step === "numero" ? (
-          <StepCard
-            icon={PhoneForwarded}
-            eyebrow="Étape 3 sur 4"
-            title="Votre nouveau numéro français"
-            description="Après l'activation, un numéro AlloClient est attribué à votre boutique. Léa répondra directement sur ce numéro."
-          >
-            <div className="mt-6 rounded-2xl border bg-secondary/40 p-5">
-              <p className="font-semibold">Choisissez votre zone préférée</p>
-              <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                {areas.map((area) => (
-                  <button
-                    key={area.value}
-                    type="button"
-                    onClick={() => setAreaCode(area.value)}
-                    className={cn(
-                      "rounded-xl border bg-card px-4 py-3 text-left text-sm",
-                      areaCode === area.value && "border-primary ring-2 ring-primary/15",
-                    )}
-                  >
-                    <span className="font-semibold">{area.label}</span>
-                    {areaCode === area.value ? (
-                      <Check className="float-right h-4 w-4 text-primary" />
-                    ) : null}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div className="mt-4 rounded-2xl border border-primary/20 bg-primary/5 p-4">
-              <p className="text-sm font-semibold">Vous gardez aussi votre numéro actuel</p>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Vous pourrez le rediriger vers AlloClient en permanence, hors horaires ou seulement
-                quand personne ne répond.
-              </p>
-            </div>
-            <StepActions back={() => setStep("lea")} next={() => setStep("forfait")} />
+            <StepActions back={() => setStep("boutique")} next={() => setStep("forfait")} />
           </StepCard>
         ) : null}
         {step === "forfait" ? (
           <StepCard
             icon={WalletCards}
-            eyebrow="Étape 4 sur 4"
+            eyebrow="Étape 3 sur 3"
             title="Choisissez votre forfait"
-            description="Paiement sécurisé, sans engagement. L'installation comprend la préparation et l'attribution du numéro."
+            description="Paiement sécurisé. Dès que le paiement est confirmé, vous terminerez l’activation de votre ligne : nouveau numéro ou raccordement de votre numéro actuel."
           >
             <div className="mt-5 flex justify-center">
               <div className="inline-flex rounded-full border bg-background p-1">
@@ -390,6 +341,15 @@ function OnboardingPage() {
                 </button>
               ))}
             </div>
+            <div className="mt-5 rounded-2xl border border-primary/20 bg-primary/5 p-4">
+              <p className="text-sm font-semibold">La ligne est activée après le paiement</p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Vous choisirez ensuite entre un nouveau numéro français (01, 02, 03, 04, 05 ou 09)
+                et le raccordement de votre numéro actuel. Aucun test téléphonique ne sera proposé
+                tant que cette étape n'est pas terminée.
+              </p>
+            </div>
+
             <Button
               size="lg"
               className="mt-6 w-full"
@@ -409,7 +369,7 @@ function OnboardingPage() {
             </button>
             <button
               type="button"
-              onClick={() => setStep("numero")}
+              onClick={() => setStep("lea")}
               className="mt-4 inline-flex items-center text-sm text-muted-foreground"
             >
               <ArrowLeft className="mr-1 h-4 w-4" /> Retour
