@@ -142,7 +142,7 @@ function LandingPage() {
                 style={{ height: 40 }}
               >
                 <span className="live-dot h-2 w-2 rounded-full bg-[#7CB518]" />
-                Testez réellement la voix avant de vous inscrire
+                Démo gratuite · sans carte bancaire · sans inscription
               </div>
 
               <h1 className="font-display text-[44px] font-extrabold leading-[1.05] tracking-[-0.03em] sm:text-6xl lg:text-[72px] lg:leading-[1.02]">
@@ -154,7 +154,7 @@ function LandingPage() {
 
               <p className="max-w-[620px] text-lg leading-relaxed text-[#3E4B44] sm:text-xl">
                 Entrez votre numéro : Léa vous appelle en quelques secondes pour une vraie
-                démonstration. Aucune inscription n'est nécessaire.
+                démonstration. C'est gratuit, sans abonnement et sans carte bancaire.
               </p>
 
               <form
@@ -167,7 +167,7 @@ function LandingPage() {
                     htmlFor="tel"
                     className="mb-2 block font-mono text-[11px] uppercase tracking-[0.14em] text-[#56635C]"
                   >
-                    Votre numéro de téléphone
+                    Votre numéro pour le test gratuit
                   </label>
 
                   <div className="flex min-w-0 items-center gap-2 rounded-[18px] bg-[#F1EEE3] px-3">
@@ -200,13 +200,13 @@ function LandingPage() {
                     ) : (
                       <PhoneOutgoing className="mr-2 h-5 w-5 shrink-0 text-accent" />
                     )}
-                    <span>{calling ? "Appel en préparation…" : "Recevoir l'appel"}</span>
+                    <span>{calling ? "Appel en préparation…" : "Tester gratuitement"}</span>
                   </Button>
                 </div>
 
                 <span className="text-[13px] leading-relaxed text-[#56635C]">
-                  En demandant l'appel, vous acceptez d'être contacté sur ce numéro uniquement
-                  pour cette démonstration.
+                  En demandant l'appel, vous acceptez d'être contacté sur ce numéro uniquement pour
+                  cette démonstration.
                 </span>
 
                 {inboundNumber ? (
@@ -269,7 +269,7 @@ function LandingPage() {
               <div className="flex flex-wrap items-center gap-6">
                 <span className="inline-flex items-center gap-2 text-sm text-[#3E4B44]">
                   <Check className="h-[18px] w-[18px]" />
-                  Test avant inscription
+                  Démo gratuite avant inscription
                 </span>
                 <span className="inline-flex items-center gap-2 text-sm text-[#3E4B44]">
                   <Clock3 className="h-[18px] w-[18px]" />
