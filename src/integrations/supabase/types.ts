@@ -122,39 +122,6 @@ export type Database = {
           },
         ]
       }
-      gateway_callback_jobs: {
-        Row: {
-          claimed_at: string | null
-          completed_at: string | null
-          created_at: string
-          error: string | null
-          id: string
-          line_phone: string
-          status: string
-          target_phone: string
-        }
-        Insert: {
-          claimed_at?: string | null
-          completed_at?: string | null
-          created_at?: string
-          error?: string | null
-          id?: string
-          line_phone: string
-          status?: string
-          target_phone: string
-        }
-        Update: {
-          claimed_at?: string | null
-          completed_at?: string | null
-          created_at?: string
-          error?: string | null
-          id?: string
-          line_phone?: string
-          status?: string
-          target_phone?: string
-        }
-        Relationships: []
-      }
       calls: {
         Row: {
           business_id: string | null
@@ -639,10 +606,6 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      claim_gateway_callback: {
-        Args: { p_line_phone: string }
-        Returns: Database["public"]["Tables"]["gateway_callback_jobs"]["Row"][]
-      }
       apply_store_sync: {
         Args: {
           p_cursor: string

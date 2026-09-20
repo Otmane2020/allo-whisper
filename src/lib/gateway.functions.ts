@@ -230,9 +230,23 @@ export const requestPublicTestCall = createServerFn({ method: "POST" })
 
     try {
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-      const { error } = await supabaseAdmin.from("gateway_callback_jobs").insert({
-        target_phone: phone,
-        line_phone: demoPhoneNumber,
+      const suffix = demoPhoneNumber.replace(/\D/g, "").slice(-9);
+      const { data: configs, error: configError } = await supabaseAdmin
+        .from("telephony_configs")
+        .select("business_id, ovh_number")
+        .not("ovh_number", "is", null);
+      const business = configs?.find(
+        (row) => row.ovh_number?.replace(/\D/g, "").slice(-9) === suffix,
+      );
+      if (configError || !business) throw new Error("Ligne de démonstration inconnue");
+      const { error } = await supabaseAdmin.from("calls").insert({
+        call_sid: `callback:${crypto.randomUUID()}`,
+        business_id: business.business_id,
+        direction: "outbound_demo",
+        from_number: demoPhoneNumber,
+        to_number: phone,
+        status: "callback_pending",
+        summary: "Rappel de démonstration en attente",
       });
       if (error) throw error;
 
@@ -292,9 +306,14 @@ export const requestTestCall = createServerFn({ method: "POST" })
 
     try {
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-      const { error } = await supabaseAdmin.from("gateway_callback_jobs").insert({
-        target_phone: phone,
-        line_phone: ovhNumber,
+      const { error } = await supabaseAdmin.from("calls").insert({
+        call_sid: `callback:${crypto.randomUUID()}`,
+        business_id: userId,
+        direction: "outbound_test",
+        from_number: ovhNumber,
+        to_number: phone,
+        status: "callback_pending",
+        summary: "Rappel de test en attente",
       });
       if (error) throw error;
       return {

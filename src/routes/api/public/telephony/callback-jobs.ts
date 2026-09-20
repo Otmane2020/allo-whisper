@@ -20,30 +20,52 @@ export const Route = createFileRoute("/api/public/telephony/callback-jobs")({
 
         if (body?.action === "claim") {
           if (!body.linePhone) return Response.json({ ok: false, error: "Ligne manquante" }, { status: 400 });
-          const { data, error } = await supabaseAdmin.rpc("claim_gateway_callback", {
-            p_line_phone: body.linePhone,
-          });
+          const suffix = body.linePhone.replace(/\D/g, "").slice(-9);
+          const { data: configs, error: configError } = await supabaseAdmin
+            .from("telephony_configs")
+            .select("business_id, ovh_number")
+            .not("ovh_number", "is", null);
+          const business = configs?.find(
+            (row) => row.ovh_number?.replace(/\D/g, "").slice(-9) === suffix,
+          );
+          if (configError || !business) return Response.json({ ok: false, error: "Ligne inconnue" }, { status: 404 });
+
+          const { data: job, error } = await supabaseAdmin
+            .from("calls")
+            .select("call_sid, to_number, from_number")
+            .eq("business_id", business.business_id)
+            .eq("status", "callback_pending")
+            .order("created_at", { ascending: true })
+            .limit(1)
+            .maybeSingle();
           if (error) {
-            console.error("[callback-jobs] claim failed", error.message);
+            console.error("[callback-jobs] read failed", error.message);
             return Response.json({ ok: false, error: "File de rappels indisponible" }, { status: 503 });
           }
-          const job = data?.[0];
+          if (job) {
+            const { error: claimError } = await supabaseAdmin
+              .from("calls")
+              .update({ status: "callback_processing" })
+              .eq("call_sid", job.call_sid)
+              .eq("status", "callback_pending");
+            if (claimError) return Response.json({ ok: false, error: "File de rappels indisponible" }, { status: 503 });
+          }
           return Response.json({
             ok: true,
-            job: job ? { id: job.id, to: job.target_phone, phoneNumber: job.line_phone } : null,
+            job: job ? { id: job.call_sid, to: job.to_number, phoneNumber: job.from_number } : null,
           });
         }
 
         if (body?.action === "complete" && body.id) {
           const { error } = await supabaseAdmin
-            .from("gateway_callback_jobs")
+            .from("calls")
             .update({
-              status: body.ok ? "completed" : "failed",
-              error: body.ok ? null : (body.error ?? "Échec de la passerelle").slice(0, 500),
-              completed_at: new Date().toISOString(),
+              status: body.ok ? "callback_dispatched" : "callback_failed",
+              summary: body.ok ? "Rappel transmis à la passerelle" : (body.error ?? "Échec de la passerelle").slice(0, 500),
+              ended_at: new Date().toISOString(),
             })
-            .eq("id", body.id)
-            .eq("status", "processing");
+            .eq("call_sid", body.id)
+            .eq("status", "callback_processing");
           if (error) return Response.json({ ok: false }, { status: 503 });
           return Response.json({ ok: true });
         }
