@@ -1,5 +1,5 @@
 import { claimCallbackJob, completeCallbackJob, postVoiceEvent } from "./alloclient.js";
-import { AriClient } from "./ari.js";
+import { AriClient, dialTargets } from "./ari.js";
 import { isOvhRegistered } from "./ami.js";
 import { resolveBusinessId } from "./business.js";
 import { CallSession } from "./call.js";
