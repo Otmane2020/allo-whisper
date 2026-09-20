@@ -475,8 +475,14 @@ export type Database = {
           hold_music_type: string
           hold_music_volume: number
           language: string
+          line_request_submitted_at: string | null
+          connection_mode: string | null
+          existing_number: string | null
           overflow_seconds: number
           ovh_number: string | null
+          provisioning_status: string
+          requested_number_mode: string | null
+          requested_prefix: string | null
           response_delay_seconds: number
           speech_rate: number
           transfer_number: string | null
@@ -498,8 +504,14 @@ export type Database = {
           hold_music_type?: string
           hold_music_volume?: number
           language?: string
+          line_request_submitted_at?: string | null
+          connection_mode?: string | null
+          existing_number?: string | null
           overflow_seconds?: number
           ovh_number?: string | null
+          provisioning_status?: string
+          requested_number_mode?: string | null
+          requested_prefix?: string | null
           response_delay_seconds?: number
           speech_rate?: number
           transfer_number?: string | null
@@ -521,8 +533,14 @@ export type Database = {
           hold_music_type?: string
           hold_music_volume?: number
           language?: string
+          line_request_submitted_at?: string | null
+          connection_mode?: string | null
+          existing_number?: string | null
           overflow_seconds?: number
           ovh_number?: string | null
+          provisioning_status?: string
+          requested_number_mode?: string | null
+          requested_prefix?: string | null
           response_delay_seconds?: number
           speech_rate?: number
           transfer_number?: string | null
