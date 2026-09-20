@@ -1,9 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { toast } from "sonner";
 import { PhoneCall, Radio } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
   Table,
   TableBody,
@@ -15,6 +19,7 @@ import {
 import {
   listLineActivationRequests,
   listPublicDemoCalls,
+  updateLineActivationRequest,
   type LineActivationRequestRow,
   type PublicDemoCallRow,
 } from "@/lib/superadmin.functions";
@@ -91,6 +96,9 @@ function formatOptionalDate(value: string | null) {
 function SuperAdminHome() {
   const load = useServerFn(listPublicDemoCalls);
   const loadLineRequests = useServerFn(listLineActivationRequests);
+  const updateLineRequest = useServerFn(updateLineActivationRequest);
+  const [lineNumbers, setLineNumbers] = useState<Record<string, string>>({});
+  const [updatingBusinessId, setUpdatingBusinessId] = useState<string | null>(null);
   const { data, isLoading } = useQuery({
     queryKey: ["superadmin-public-demo-calls"],
     queryFn: () => load({}),
@@ -105,6 +113,43 @@ function SuperAdminHome() {
   const calls: PublicDemoCallRow[] = data?.ok ? data.calls : [];
   const lineRequests: LineActivationRequestRow[] =
     lineRequestsQuery.data?.ok ? lineRequestsQuery.data.requests : [];
+
+  const runLineAction = async (
+    request: LineActivationRequestRow,
+    action: "start_provisioning" | "action_required" | "activate",
+  ) => {
+    if (updatingBusinessId) return;
+
+    const lineNumber = lineNumbers[request.businessId]?.trim() ?? "";
+    if (action === "activate" && lineNumber.length < 10) {
+      toast.error("Saisissez le numéro AlloClient attribué avant d'activer la ligne.");
+      return;
+    }
+
+    setUpdatingBusinessId(request.businessId);
+    try {
+      const result =
+        action === "activate"
+          ? await updateLineRequest({
+              data: { businessId: request.businessId, action, lineNumber },
+            })
+          : await updateLineRequest({
+              data: { businessId: request.businessId, action },
+            });
+
+      if (!result.ok) {
+        toast.error(result.message);
+        return;
+      }
+
+      toast.success(result.message);
+      await lineRequestsQuery.refetch();
+    } catch {
+      toast.error("La mise à jour de la demande de ligne a échoué.");
+    } finally {
+      setUpdatingBusinessId(null);
+    }
+  };
 
   return (
     <div>
@@ -191,13 +236,14 @@ function SuperAdminHome() {
                 <TableHead>Choix</TableHead>
                 <TableHead>Raccordement</TableHead>
                 <TableHead>Statut</TableHead>
-                <TableHead>Ligne technique</TableHead>
+                <TableHead>Ligne AlloClient</TableHead>
+                <TableHead className="min-w-[270px]">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {lineRequestsQuery.isLoading ? (
                 <TableRow>
-                  <TableCell colSpan={6} className="py-8 text-center text-sm text-muted-foreground">
+                  <TableCell colSpan={7} className="py-8 text-center text-sm text-muted-foreground">
                     Chargement…
                   </TableCell>
                 </TableRow>
@@ -248,6 +294,60 @@ function SuperAdminHome() {
                     </TableCell>
                     <TableCell className="font-mono text-xs">
                       {request.lineNumber || "Non attribuée"}
+                    </TableCell>
+                    <TableCell>
+                      {request.provisioningStatus === "active" ? (
+                        <span className="text-sm text-muted-foreground">Ligne active</span>
+                      ) : (
+                        <div className="space-y-2">
+                          <div className="flex flex-wrap gap-2">
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              disabled={updatingBusinessId === request.businessId}
+                              onClick={() => void runLineAction(request, "start_provisioning")}
+                            >
+                              Prendre en charge
+                            </Button>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              disabled={updatingBusinessId === request.businessId}
+                              onClick={() => void runLineAction(request, "action_required")}
+                            >
+                              Action requise
+                            </Button>
+                          </div>
+                          <div className="flex gap-2">
+                            <Input
+                              type="tel"
+                              value={lineNumbers[request.businessId] ?? request.lineNumber ?? ""}
+                              onChange={(event) =>
+                                setLineNumbers((current) => ({
+                                  ...current,
+                                  [request.businessId]: event.target.value,
+                                }))
+                              }
+                              placeholder={
+                                request.requestedPrefix
+                                  ? `${request.requestedPrefix} xx xx xx xx`
+                                  : "01 23 45 67 89"
+                              }
+                              className="h-9 min-w-[150px] font-mono text-xs"
+                            />
+                            <Button
+                              type="button"
+                              size="sm"
+                              disabled={updatingBusinessId === request.businessId}
+                              onClick={() => void runLineAction(request, "activate")}
+                            >
+                              {updatingBusinessId === request.businessId ? "…" : "Activer"}
+                            </Button>
+                          </div>
+                        </div>
+                      )}
                     </TableCell>
                   </TableRow>
                 ))
