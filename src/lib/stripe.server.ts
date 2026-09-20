@@ -21,7 +21,10 @@ export function isStripeConfigured(): boolean {
   return missingStripeConfiguration().length === 0;
 }
 
-const REQUIRED_STRIPE_ENV = ["STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET"] as const;
+// Checkout peut fonctionner dès que la clé serveur Stripe est disponible.
+// Le secret webhook est contrôlé séparément : il est nécessaire au suivi des
+// renouvellements, mais ne doit pas bloquer le premier paiement vérifié au retour.
+const REQUIRED_STRIPE_ENV = ["STRIPE_SECRET_KEY"] as const;
 
 /** Vérifie la configuration sans jamais exposer la valeur des secrets. */
 export function missingStripeConfiguration(): string[] {

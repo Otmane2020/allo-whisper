@@ -29,6 +29,10 @@ APP_URL
 
 `APP_URL` = `https://alloclient.fr` en production.
 
+`STRIPE_SECRET_KEY` active immédiatement Stripe Checkout. `STRIPE_WEBHOOK_SECRET` reste requis
+avant la mise en production pour suivre correctement les renouvellements, échecs de paiement et
+résiliations, mais son absence ne bloque pas un premier paiement de test.
+
 ## 3. Webhook
 
 URL exacte à déclarer dans Stripe → **Developers → Webhooks → Add endpoint** :
