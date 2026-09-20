@@ -5,7 +5,11 @@ import { Badge } from "@/components/ui/badge";
 import { Slider } from "@/components/ui/slider";
 import { plans } from "@/lib/demo-data";
 
-const euro = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
+const euro = new Intl.NumberFormat("fr-FR", {
+  style: "currency",
+  currency: "EUR",
+  maximumFractionDigits: 0,
+});
 
 export function RoiCalculator() {
   const [callsPerMonth, setCallsPerMonth] = useState(420);
@@ -27,40 +31,85 @@ export function RoiCalculator() {
   }, [callsPerMonth, missedRate, clientValue, conversion, staffCost]);
 
   const fields = [
-    { label: "Appels reçus par mois", value: callsPerMonth, set: setCallsPerMonth, min: 50, max: 3000, step: 10, suffix: "appels" },
-    { label: "Appels manqués aujourd'hui", value: missedRate, set: setMissedRate, min: 0, max: 60, step: 1, suffix: "%" },
-    { label: "Valeur moyenne d'un client", value: clientValue, set: setClientValue, min: 20, max: 1500, step: 10, suffix: "€" },
-    { label: "Taux de transformation d'un appel", value: conversion, set: setConversion, min: 5, max: 90, step: 1, suffix: "%" },
-    { label: "Coût mensuel du standard actuel", value: staffCost, set: setStaffCost, min: 0, max: 5000, step: 50, suffix: "€" },
+    {
+      label: "Appels reçus par mois",
+      value: callsPerMonth,
+      set: setCallsPerMonth,
+      min: 50,
+      max: 3000,
+      step: 10,
+      suffix: "appels",
+    },
+    {
+      label: "Appels manqués aujourd'hui",
+      value: missedRate,
+      set: setMissedRate,
+      min: 0,
+      max: 60,
+      step: 1,
+      suffix: "%",
+    },
+    {
+      label: "Valeur moyenne d'un client",
+      value: clientValue,
+      set: setClientValue,
+      min: 20,
+      max: 1500,
+      step: 10,
+      suffix: "€",
+    },
+    {
+      label: "Taux de transformation d'un appel",
+      value: conversion,
+      set: setConversion,
+      min: 5,
+      max: 90,
+      step: 1,
+      suffix: "%",
+    },
+    {
+      label: "Coût mensuel du standard actuel",
+      value: staffCost,
+      set: setStaffCost,
+      min: 0,
+      max: 5000,
+      step: 50,
+      suffix: "€",
+    },
   ];
 
   return (
-    <section id="roi" className="scroll-mt-24 bg-secondary/50 py-16 sm:py-24">
-      <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <div className="max-w-2xl">
-          <Badge variant="secondary" className="bg-accent text-accent-foreground">
-            Calculateur
-          </Badge>
-          <h2 className="mt-4 text-3xl font-bold sm:text-4xl">Combien vous coûtent les appels manqués ?</h2>
-          <p className="mt-3 text-muted-foreground">
-            Déplacez les curseurs : l'estimation se met à jour instantanément, sur la base de l'offre Pro.
+    <section id="roi" className="scroll-mt-24 bg-[#F1EEE3] py-24">
+      <div className="mx-auto flex max-w-[1440px] flex-col gap-12 px-6 sm:px-10 lg:px-20">
+        <div className="flex flex-col justify-between gap-8 lg:flex-row lg:items-end">
+          <div className="flex max-w-2xl flex-col gap-4">
+            <span className="font-mono text-[13px] uppercase tracking-[0.14em] text-[#56635C]">
+              Calculateur
+            </span>
+            <h2 className="font-display text-4xl font-bold leading-[1.05] tracking-[-0.025em] sm:text-5xl">
+              Combien vous coûtent les{" "}
+              <span className="rounded-2xl bg-accent px-3 py-0.5">appels manqués</span> ?
+            </h2>
+          </div>
+          <p className="max-w-[380px] text-lg leading-relaxed text-[#56635C]">
+            Déplacez les curseurs : l'estimation se met à jour instantanément, sur la base du
+            forfait Boutique.
           </p>
         </div>
 
-        <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
-          <div className="space-y-6 rounded-3xl border bg-card p-5 shadow-sm sm:p-7">
+        <div className="grid gap-6 lg:grid-cols-[520px_minmax(0,1fr)]">
+          <div className="flex flex-col justify-between gap-6 rounded-[28px] border border-border bg-card p-8">
             {fields.map((field) => (
-              <div key={field.label}>
-                <div className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-3">
-                  <label className="truncate text-sm font-medium">{field.label}</label>
-                  <span className="shrink-0 font-display text-base font-bold text-primary">
+              <div key={field.label} className="flex flex-col gap-2.5">
+                <div className="flex items-baseline justify-between">
+                  <label className="text-base font-medium">{field.label}</label>
+                  <span className="shrink-0 font-mono text-base font-medium">
                     {field.suffix === "€"
                       ? euro.format(field.value)
                       : `${field.value} ${field.suffix === "%" ? "%" : field.suffix}`}
                   </span>
                 </div>
                 <Slider
-                  className="mt-3"
                   value={[field.value]}
                   min={field.min}
                   max={field.max}
@@ -72,48 +121,71 @@ export function RoiCalculator() {
             ))}
           </div>
 
-          <div className="rounded-3xl bg-ink p-6 text-ink-foreground shadow-lg">
-            <div className="flex items-center gap-2 text-signal">
-              <TrendingUp className="h-5 w-5" />
-              <p className="font-display text-sm font-semibold uppercase tracking-wide">Votre estimation mensuelle</p>
+          <div className="flex flex-col justify-between gap-5 rounded-[28px] bg-ink p-9 text-ink-foreground">
+            <div className="flex flex-col gap-1">
+              <p className="font-mono text-[13px] uppercase tracking-[0.14em] text-ink-foreground/60">
+                Votre estimation mensuelle
+              </p>
+              <p className="font-display text-6xl font-extrabold leading-[1.05] tracking-[-0.04em] text-accent sm:text-[80px]">
+                {euro.format(result.total)}
+              </p>
+              <p className="text-lg text-ink-foreground/75">de gain net estimé chaque mois</p>
             </div>
 
-            <p className="mt-5 font-display text-4xl font-bold">{euro.format(result.total)}</p>
-            <p className="text-sm text-ink-foreground/65">de gain net estimé chaque mois</p>
+            <div className="grid grid-cols-2 gap-3">
+              <Stat label="Appels aujourd'hui manqués" value={`${result.missed} / mois`} />
+              <Stat label="Clients récupérés par l'IA" value={`${result.recovered} / mois`} />
+              <Stat
+                label="Chiffre d'affaires récupéré"
+                value={euro.format(result.recoveredRevenue)}
+              />
+              <Stat label="Économie sur le standard" value={euro.format(result.savings)} />
+            </div>
 
-            <dl className="mt-6 space-y-3 border-t border-white/10 pt-5 text-sm">
-              <Row label="Appels aujourd'hui manqués" value={`${result.missed} / mois`} />
-              <Row label="Clients récupérés par l'IA" value={`${result.recovered} / mois`} />
-              <Row label="Chiffre d'affaires récupéré" value={euro.format(result.recoveredRevenue)} />
-              <Row label="Économie sur le standard" value={euro.format(result.savings)} />
-              <Row label="Coût AlloClient (Pro)" value={`− ${euro.format(result.planCost)}`} />
-            </dl>
-
-            <div className="mt-6 grid grid-cols-2 gap-3">
-              <div className="rounded-2xl bg-white/10 p-4">
-                <p className="font-display text-2xl font-bold text-signal">×{result.roi}</p>
-                <p className="text-xs text-ink-foreground/65">retour sur investissement</p>
-              </div>
-              <div className="rounded-2xl bg-white/10 p-4">
-                <p className="font-display text-2xl font-bold text-signal">{result.paybackDays} j</p>
-                <p className="text-xs text-ink-foreground/65">pour rentabiliser l'abonnement</p>
+            <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
+              <span className="font-mono text-sm text-ink-foreground/60">
+                Coût AlloClient (forfait Boutique){" "}
+                <span className="text-ink-foreground">− {euro.format(result.planCost)}</span>
+              </span>
+              <div className="flex items-center gap-5">
+                <span className="flex items-baseline gap-2">
+                  <TrendingUp className="h-4 w-4 text-accent" />
+                  <span className="font-display text-3xl font-extrabold text-accent">
+                    ×{result.roi}
+                  </span>
+                  <span className="text-xs text-ink-foreground/60">
+                    retour sur
+                    <br />
+                    investissement
+                  </span>
+                </span>
+                <span className="flex items-baseline gap-2">
+                  <span className="font-display text-3xl font-extrabold text-accent">
+                    {result.paybackDays} j
+                  </span>
+                  <span className="text-xs text-ink-foreground/60">
+                    pour rentabiliser
+                    <br />
+                    l'abonnement
+                  </span>
+                </span>
               </div>
             </div>
-            <p className="mt-4 text-xs text-ink-foreground/50">
-              Estimation indicative calculée à partir des valeurs que vous saisissez.
-            </p>
           </div>
         </div>
+        <p className="text-sm text-[#56635C]">
+          Estimation indicative calculée à partir des valeurs que vous saisissez.
+        </p>
       </div>
     </section>
   );
 }
 
-function Row({ label, value }: { label: string; value: string }) {
+function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-3">
-      <dt className="truncate text-ink-foreground/65">{label}</dt>
-      <dd className="shrink-0 font-medium">{value}</dd>
+    <div className="flex flex-col gap-1 rounded-2xl bg-[#1E2B25] p-5">
+      <span className="text-sm text-ink-foreground/60">{label}</span>
+      <span className="font-display text-2xl font-bold">{value}</span>
     </div>
   );
 }

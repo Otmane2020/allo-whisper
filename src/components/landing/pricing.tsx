@@ -11,22 +11,30 @@ export function Pricing() {
   const [yearly, setYearly] = useState(false);
 
   return (
-    <section id="tarifs" className="scroll-mt-24 py-16 sm:py-24">
-      <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <div className="text-center">
-          <Badge variant="secondary">Tarifs</Badge>
-          <h2 className="mt-4 text-3xl font-bold sm:text-4xl">Installation, abonnement, minutes : tout est affiché</h2>
-          <p className="mx-auto mt-3 max-w-xl text-muted-foreground">
-            Frais d'installation payés une seule fois, puis un abonnement sans engagement avec des minutes incluses.
-          </p>
+    <section id="tarifs" className="scroll-mt-24 bg-card py-24">
+      <div className="mx-auto flex max-w-[1440px] flex-col gap-12 px-6 sm:px-10 lg:px-20">
+        <div className="flex flex-col justify-between gap-8 lg:flex-row lg:items-end">
+          <div className="flex max-w-[780px] flex-col gap-4">
+            <span className="font-mono text-[13px] uppercase tracking-[0.14em] text-[#56635C]">
+              Tarifs
+            </span>
+            <h2 className="font-display text-4xl font-bold leading-[1.05] tracking-[-0.025em] sm:text-5xl">
+              Installation, abonnement, minutes :{" "}
+              <span className="rounded-2xl bg-accent px-3 py-0.5">tout est affiché</span>
+            </h2>
+            <p className="text-lg leading-relaxed text-[#56635C]">
+              Frais d'installation payés une seule fois, puis un abonnement sans engagement avec des
+              minutes incluses.
+            </p>
+          </div>
 
-          <div className="mx-auto mt-6 inline-flex rounded-full border bg-card p-1">
+          <div className="inline-flex gap-1 self-start rounded-full bg-[#F1EEE3] p-1.5">
             <button
               type="button"
               onClick={() => setYearly(false)}
               className={cn(
-                "rounded-full px-4 py-2 text-sm font-medium transition-colors",
-                !yearly ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
+                "h-12 rounded-full px-6 text-base font-semibold transition-colors",
+                !yearly ? "bg-ink text-ink-foreground" : "text-ink hover:bg-ink/5",
               )}
             >
               Mensuel
@@ -35,55 +43,118 @@ export function Pricing() {
               type="button"
               onClick={() => setYearly(true)}
               className={cn(
-                "rounded-full px-4 py-2 text-sm font-medium transition-colors",
-                yearly ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
+                "h-12 rounded-full px-6 text-base font-semibold transition-colors",
+                yearly ? "bg-ink text-ink-foreground" : "text-ink hover:bg-ink/5",
               )}
             >
-              Annuel <span className="ml-1 text-xs opacity-80">−2 mois</span>
+              Annuel −2 mois
             </button>
           </div>
         </div>
 
-        <div className="mt-10 grid gap-6 lg:grid-cols-3">
+        <div className="grid gap-6 lg:grid-cols-3">
           {plans.map((plan) => (
             <div
               key={plan.id}
               className={cn(
-                "flex flex-col rounded-3xl border bg-card p-6 shadow-sm",
-                plan.highlighted && "border-primary ring-2 ring-primary/20",
+                "flex flex-col gap-5 rounded-[28px] border p-9",
+                plan.highlighted
+                  ? "border-transparent bg-ink text-ink-foreground"
+                  : "border-border bg-background",
               )}
             >
-              {plan.note ? (
-                <Badge className="mb-3 w-fit bg-signal text-signal-foreground hover:bg-signal">{plan.note}</Badge>
-              ) : null}
-              <h3 className="font-display text-xl font-bold">{plan.name}</h3>
-              <p className="mt-1 text-sm text-muted-foreground">{plan.tagline}</p>
+              <div className="flex h-8 items-center">
+                {plan.note ? <Badge variant="success">{plan.note}</Badge> : null}
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <h3 className="font-display text-2xl font-bold tracking-[-0.015em]">{plan.name}</h3>
+                <p
+                  className={cn(
+                    "text-base leading-snug",
+                    plan.highlighted ? "text-ink-foreground/70" : "text-[#56635C]",
+                  )}
+                >
+                  {plan.tagline}
+                </p>
+              </div>
 
-              <p className="mt-5 font-display text-4xl font-bold">
-                {formatEuro(yearly ? Math.round(plan.yearly / 12) : plan.monthly)}
-                <span className="text-base font-medium text-muted-foreground"> /mois</span>
+              <p className="flex items-baseline gap-2">
+                <span
+                  className={cn(
+                    "font-display text-[56px] font-extrabold leading-none tracking-[-0.04em] sm:text-[72px]",
+                    plan.highlighted && "text-accent",
+                  )}
+                >
+                  {formatEuro(yearly ? Math.round(plan.yearly / 12) : plan.monthly)}
+                </span>
+                <span
+                  className={cn(
+                    "font-mono text-[15px]",
+                    plan.highlighted ? "text-ink-foreground/60" : "text-[#56635C]",
+                  )}
+                >
+                  /{yearly ? "an" : "mois"}
+                </span>
               </p>
-              <p className="text-sm text-muted-foreground">
-                {yearly
-                  ? `${formatEuro(plan.yearly)} facturés une fois par an`
-                  : "Facturé chaque mois, sans engagement"}
-              </p>
-              <p className="mt-2 inline-flex w-fit rounded-full bg-accent px-3 py-1 text-xs font-medium text-accent-foreground">
-                + {formatEuro(plan.setup)} d'installation, une seule fois
-              </p>
-              <p className="mt-3 text-sm font-medium text-primary">{plan.minutes}</p>
-              <p className="text-xs text-muted-foreground">{plan.extraMinute}</p>
+              <div
+                className={cn(
+                  "flex flex-col gap-1 text-sm",
+                  plan.highlighted ? "text-ink-foreground/60" : "text-[#56635C]",
+                )}
+              >
+                <span>
+                  {yearly
+                    ? `${formatEuro(plan.yearly)} facturés une fois par an`
+                    : "Facturé chaque mois, sans engagement"}
+                </span>
+                <span
+                  className={cn(
+                    "font-semibold",
+                    plan.highlighted ? "text-ink-foreground" : "text-foreground",
+                  )}
+                >
+                  + {formatEuro(plan.setup)} d'installation, une seule fois
+                </span>
+              </div>
 
-              <ul className="mt-5 flex-1 space-y-2.5 text-sm">
+              <div
+                className={cn(
+                  "flex flex-col gap-0.5 border-y py-4",
+                  plan.highlighted ? "border-ink-foreground/15" : "border-border",
+                )}
+              >
+                <span className="text-lg font-semibold">{plan.minutes}</span>
+                <span
+                  className={cn(
+                    "text-[15px]",
+                    plan.highlighted ? "text-ink-foreground/60" : "text-[#56635C]",
+                  )}
+                >
+                  {plan.extraMinute}
+                </span>
+              </div>
+
+              <ul className="flex flex-1 flex-col gap-3 text-base leading-snug">
                 {plan.features.map((feature) => (
-                  <li key={feature} className="flex gap-2">
-                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                  <li key={feature} className="flex gap-2.5">
+                    <Check
+                      className={cn(
+                        "mt-0.5 h-5 w-5 shrink-0",
+                        plan.highlighted ? "text-accent" : "text-foreground",
+                      )}
+                    />
                     <span>{feature}</span>
                   </li>
                 ))}
               </ul>
 
-              <Button asChild className="mt-6" variant={plan.highlighted ? "default" : "outline"}>
+              <Button
+                asChild
+                className={cn(
+                  "h-14 text-base",
+                  plan.highlighted && "bg-accent text-ink hover:bg-accent/90",
+                )}
+              >
                 <Link to="/auth" search={{ mode: "signup", next: "/onboarding" }}>
                   Configurer mon agent
                 </Link>
