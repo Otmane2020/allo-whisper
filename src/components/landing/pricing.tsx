@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { formatEuro, plans } from "@/lib/demo-data";
+import { formatEuro, INSTALLATION_OFFER_ACTIVE, plans } from "@/lib/demo-data";
 
 export function Pricing() {
   const [yearly, setYearly] = useState(false);
@@ -23,8 +23,8 @@ export function Pricing() {
               <span className="rounded-2xl bg-accent px-3 py-0.5">tout est affiché</span>
             </h2>
             <p className="text-lg leading-relaxed text-[#56635C]">
-              Frais d'installation payés une seule fois, puis un abonnement sans engagement avec des
-              minutes incluses.
+              Offre de lancement : les frais d'installation sont offerts. Vous ne payez que votre
+              abonnement et les éventuelles minutes supplémentaires.
             </p>
           </div>
 
@@ -113,7 +113,18 @@ export function Pricing() {
                     plan.highlighted ? "text-ink-foreground" : "text-foreground",
                   )}
                 >
-                  + {formatEuro(plan.setup)} d'installation, une seule fois
+                  {INSTALLATION_OFFER_ACTIVE ? (
+                    <>
+                      <span className="mr-2 line-through opacity-55">
+                        + {formatEuro(plan.setup)} d'installation
+                      </span>
+                      <span className={plan.highlighted ? "text-accent" : "text-primary"}>
+                        OFFERT
+                      </span>
+                    </>
+                  ) : (
+                    <>+ {formatEuro(plan.setup)} d'installation, une seule fois</>
+                  )}
                 </span>
               </div>
 
