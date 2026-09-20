@@ -241,6 +241,7 @@ startHealthServer({
     deepgram_ok: state.deepgramOk,
     active_calls: state.activeCalls,
     last_call: state.lastCall,
+    last_originate: state.lastOriginate,
   }),
 });
 
