@@ -5,6 +5,7 @@ import {
   Activity,
   History,
   PhoneCall,
+  PhoneForwarded,
   PhoneIncoming,
   PhoneOutgoing,
   RefreshCw,
@@ -79,8 +80,10 @@ function PhonePage() {
     refetchInterval: 10000,
   });
 
-  const number = lineActivation.data?.displayNumber || gateway.data?.ovhNumber || "";
-  const lineReady = Boolean(lineActivation.data?.lineReady || gateway.data?.ovhNumber);
+  const serviceNumber = lineActivation.data?.lineNumber || gateway.data?.ovhNumber || "";
+  const publicNumber = lineActivation.data?.displayNumber || serviceNumber;
+  const keepsCurrentNumber = lineActivation.data?.numberMode === "keep";
+  const lineReady = Boolean(lineActivation.data?.lineReady || serviceNumber);
   const heartbeat = gateway.data?.heartbeat;
   const heartbeatAge = heartbeat
     ? Date.now() - new Date(heartbeat.updatedAt).getTime()
@@ -143,9 +146,9 @@ function PhonePage() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Badge variant={connected ? "default" : "secondary"}>{lineStatusLabel}</Badge>
-          {lineReady && number ? (
+          {lineReady && publicNumber ? (
             <span className="rounded-full border bg-card px-3 py-1 text-sm font-medium">
-              {number}
+              {publicNumber}
             </span>
           ) : null}
         </div>
@@ -234,7 +237,8 @@ function PhonePage() {
                 <h3 className="font-display font-semibold">Tester en appelant vous-même</h3>
               </div>
               <p className="mt-3 text-sm text-muted-foreground">
-                Appelez directement <span className="font-semibold text-foreground">{number}</span>{" "}
+                Appelez directement{" "}
+                <span className="font-semibold text-foreground">{serviceNumber}</span>{" "}
                 depuis votre mobile.
               </p>
               <p className="mt-2 text-xs text-muted-foreground">
@@ -344,7 +348,7 @@ function PhonePage() {
             <dl className="mt-5 grid gap-3 text-sm sm:grid-cols-2">
               <div className="rounded-xl bg-secondary/50 p-4">
                 <dt className="text-muted-foreground">Numéro présenté à vos clients</dt>
-                <dd className="mt-1 font-semibold">{number}</dd>
+                <dd className="mt-1 font-semibold">{publicNumber}</dd>
               </div>
               <div className="rounded-xl bg-secondary/50 p-4">
                 <dt className="text-muted-foreground">Statut</dt>
@@ -360,9 +364,45 @@ function PhonePage() {
               </div>
               <div className="rounded-xl bg-secondary/50 p-4">
                 <dt className="text-muted-foreground">Gestion technique</dt>
-                <dd className="mt-1 font-medium">Gérée par AlloClient</dd>
+                <dd className="mt-1 font-medium">
+                  {keepsCurrentNumber ? "Ligne gérée par AlloClient · renvoi chez votre opérateur" : "Gérée par AlloClient"}
+                </dd>
               </div>
             </dl>
+
+            {keepsCurrentNumber && serviceNumber ? (
+              <div className="mt-5 rounded-2xl border border-primary/20 bg-primary/5 p-5">
+                <div className="flex items-start gap-3">
+                  <PhoneForwarded className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
+                  <div className="min-w-0">
+                    <h3 className="font-display text-lg font-semibold">
+                      Renvoyez maintenant votre numéro actuel vers AlloClient
+                    </h3>
+                    <p className="mt-1 text-sm leading-6 text-muted-foreground">
+                      Vos clients continuent d'appeler{" "}
+                      <span className="font-semibold text-foreground">
+                        {lineActivation.data?.existingNumber || publicNumber}
+                      </span>
+                      . Dans les réglages de votre standard ou de votre opérateur, activez le renvoi
+                      d'appel vers le numéro AlloClient ci-dessous.
+                    </p>
+
+                    <div className="mt-4 rounded-xl border bg-background p-4">
+                      <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                        Numéro de destination du renvoi
+                      </p>
+                      <p className="mt-1 font-display text-2xl font-bold">{serviceNumber}</p>
+                    </div>
+
+                    <ol className="mt-4 space-y-2 text-sm text-muted-foreground">
+                      <li>1. Ouvrez les réglages de renvoi d'appel de votre ligne actuelle.</li>
+                      <li>2. Renvoyez les appels vers {serviceNumber}.</li>
+                      <li>3. Appelez votre numéro habituel depuis un mobile pour vérifier que Léa répond.</li>
+                    </ol>
+                  </div>
+                </div>
+              </div>
+            ) : null}
 
             {lastCallAt ? (
               <p className="mt-4 text-sm text-muted-foreground">
