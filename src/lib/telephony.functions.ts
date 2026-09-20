@@ -291,6 +291,7 @@ export type LineActivationState = {
   subscriptionStatus: string | null;
   lineReady: boolean;
   lineNumber: string | null;
+  displayNumber: string | null;
   provisioningStatus: LineProvisioningStatus;
   numberMode: LineNumberMode | null;
   requestedPrefix: string | null;
@@ -370,6 +371,10 @@ export const getLineActivationState = createServerFn({ method: "GET" })
       subscriptionStatus,
       lineReady: Boolean(lineNumber),
       lineNumber,
+      displayNumber:
+        row?.requested_number_mode === "keep" && row?.existing_number
+          ? row.existing_number
+          : lineNumber,
       provisioningStatus,
       numberMode: (row?.requested_number_mode as LineNumberMode | null | undefined) ?? null,
       requestedPrefix: row?.requested_prefix ?? null,
