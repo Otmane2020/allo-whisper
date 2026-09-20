@@ -752,6 +752,12 @@ function OnboardingPage() {
             </div>
 
             <div className="mx-auto mt-5 max-w-md">
+              <div className="mb-3 rounded-xl border border-dashed bg-secondary/30 px-3 py-2.5 text-center">
+                <p className="text-xs font-medium">Vous avez un code promo ?</p>
+                <p className="mt-0.5 text-[11px] text-muted-foreground">
+                  Ajoutez-le directement dans le formulaire de paiement sécurisé ci-dessous.
+                </p>
+              </div>
               {paymentError ? (
                 <div className="rounded-2xl border border-destructive/20 bg-destructive/5 p-4">
                   <p className="text-sm font-semibold text-destructive">Paiement indisponible</p>
