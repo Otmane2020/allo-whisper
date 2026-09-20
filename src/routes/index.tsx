@@ -154,8 +154,8 @@ function LandingPage() {
               </h1>
 
               <p className="max-w-[620px] text-lg leading-relaxed text-[#3E4B44] sm:text-xl">
-                Testez AlloClient comme un vrai client : appelez directement notre agent ou
-                demandez à être rappelé. Aucune inscription n'est nécessaire.
+                Testez AlloClient comme un vrai client : appelez directement Léa ou recevez
+                un appel de démonstration. Aucune inscription n'est nécessaire.
               </p>
 
               <div
