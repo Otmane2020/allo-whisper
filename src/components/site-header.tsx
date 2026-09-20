@@ -11,6 +11,7 @@ const sections = [
   { href: "/#roi", label: "Gains", route: false },
   { href: "/#tarifs", label: "Tarifs", route: false },
   { href: "/#faq", label: "FAQ", route: false },
+  { href: "/blog/", label: "Blog", route: false },
 ];
 
 export function SiteHeader() {
