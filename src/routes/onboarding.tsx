@@ -328,7 +328,7 @@ function OnboardingPage() {
                 >
                   <div className="flex items-center justify-between">
                     <p className="font-display text-lg font-bold">{item.name}</p>
-                    {plan === item.id ? <Badge>Choisi</Badge> : null}
+                    {item.id === "boutique" ? <Badge>Recommandé</Badge> : null}
                   </div>
                   <p className="mt-3 font-display text-2xl font-bold">
                     {formatEuro(yearly ? Math.round(item.yearly / 12) : item.monthly)}
