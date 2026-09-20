@@ -42,10 +42,15 @@ test("utilise le nom de conseillère configuré", () => {
   assert.match(settings.agent.greeting, /je suis Inès/);
   assert.match(settings.agent.think.prompt, /Tu es Inès/);
 });
-test("configure l'audio 8 kHz des deux côtés", () => {
+test("configure l'audio 8 kHz et Flux v2 basse latence", () => {
   const settings = buildAgentSettings(config);
   assert.equal(settings.audio.input.sample_rate, 8000);
   assert.equal(settings.audio.output.sample_rate, 8000);
+  assert.equal(settings.agent.listen.provider.version, "v2");
+  assert.equal(settings.agent.listen.provider.model, "flux-general-multi");
+  assert.deepEqual(settings.agent.listen.provider.language_hints, ["fr"]);
+  assert.equal(settings.agent.listen.provider.eot_threshold, 0.7);
+  assert.equal(settings.agent.listen.provider.eager_eot_threshold, 0.4);
 });
 test("choisit la voix selon le genre", () => {
   assert.equal(buildAgentSettings(config).agent.speak.provider.model, "aura-2-agathe-fr");
@@ -74,7 +79,9 @@ test("expose les données métier, le transfert humain et la fin d'appel", () =>
     ],
   ));
 test("impose un style vocal humain, court, fiable et transparent", () => {
-  assert.match(ECOMMERCE_PROMPT, /français naturel/);
+  assert.match(ECOMMERCE_PROMPT, /conseillère au téléphone/);
+  assert.match(ECOMMERCE_PROMPT, /souriante dans la voix/);
+  assert.match(ECOMMERCE_PROMPT, /première phrase/);
   assert.match(ECOMMERCE_PROMPT, /une ou deux phrases/);
   assert.match(ECOMMERCE_PROMPT, /conseillère téléphonique automatisée/);
   assert.match(ECOMMERCE_PROMPT, /N'invente jamais/);
