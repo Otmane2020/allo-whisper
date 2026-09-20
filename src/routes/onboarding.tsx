@@ -21,7 +21,12 @@ import { LogoMark } from "@/components/logo-mark";
 import { Textarea } from "@/components/ui/textarea";
 import { useAgentConfig } from "@/hooks/use-agent-config";
 import { createDefaultAgentConfig, formatEuro, intentTemplates, plans } from "@/lib/demo-data";
-import { type SiteProfile, analyzeWebsite } from "@/lib/onboarding.functions";
+import {
+  type SiteProfile,
+  analyzeWebsite,
+  getOnboardingProgress,
+  saveOnboardingProgress,
+} from "@/lib/onboarding.functions";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/onboarding")({
@@ -44,6 +49,8 @@ function OnboardingPage() {
   const navigate = useNavigate();
   const { replace } = useAgentConfig();
   const analyze = useServerFn(analyzeWebsite);
+  const loadProgress = useServerFn(getOnboardingProgress);
+  const persistProgress = useServerFn(saveOnboardingProgress);
   const [step, setStep] = useState<Step>("boutique");
   const [url, setUrl] = useState("");
   const [profile, setProfile] = useState<SiteProfile | null>(null);
@@ -51,11 +58,58 @@ function OnboardingPage() {
   const [plan, setPlan] = useState<"essentiel" | "boutique" | "volume">("boutique");
   const [yearly, setYearly] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [restoring, setRestoring] = useState(true);
 
   useEffect(() => {
-    const storedSite = window.sessionStorage.getItem("alloclient:onboarding-site");
-    if (storedSite) setUrl(storedSite);
-  }, []);
+    let live = true;
+    void loadProgress()
+      .then((saved) => {
+        if (!live) return;
+        setUrl(saved.siteUrl);
+        setProfile(saved.siteProfile);
+        setPlan(saved.selectedPlan);
+        setYearly(saved.billingInterval === "yearly");
+
+        if (saved.stage === "paiement") {
+          void navigate({
+            to: "/dashboard/paiement",
+            search: {
+              plan: saved.selectedPlan,
+              billing: saved.billingInterval,
+            },
+            replace: true,
+          });
+          return;
+        }
+        if (saved.stage === "ligne") {
+          void navigate({
+            to: "/dashboard/telephone",
+            search: { activation: "1" },
+            replace: true,
+          });
+          return;
+        }
+        if (saved.stage === "completed") {
+          void navigate({ to: "/dashboard", replace: true });
+          return;
+        }
+
+        if (saved.stage === "lea" && saved.siteProfile) setStep("lea");
+        else if (saved.stage === "forfait") setStep("forfait");
+        else setStep("boutique");
+      })
+      .catch(() => {
+        const storedSite = window.sessionStorage.getItem("alloclient:onboarding-site");
+        if (live && storedSite) setUrl(storedSite);
+      })
+      .finally(() => {
+        if (live) setRestoring(false);
+      });
+
+    return () => {
+      live = false;
+    };
+  }, [loadProgress, navigate]);
 
   const analyzeShop = async () => {
     if (url.trim().length < 3) {
@@ -81,6 +135,19 @@ function OnboardingPage() {
         return setStep("boutique");
       }
       setProfile(result.profile);
+      const saved = await persistProgress({
+        data: {
+          stage: "lea",
+          siteUrl: result.profile.url || url,
+          siteProfile: result.profile,
+          selectedPlan: plan,
+          billingInterval: yearly ? "yearly" : "monthly",
+        },
+      });
+      if (!saved.ok) {
+        toast.error(saved.message);
+        return setStep("boutique");
+      }
       window.sessionStorage.removeItem("alloclient:onboarding-site");
       setStep("lea");
     } catch {
@@ -113,10 +180,43 @@ function OnboardingPage() {
         : intentTemplates.map((intent) => ({ ...intent, keywords: [...intent.keywords] })),
     });
   };
+
+  const continueToPlan = async () => {
+    if (!profile) return;
+    setBusy(true);
+    try {
+      const saved = await persistProgress({
+        data: {
+          stage: "forfait",
+          siteUrl: profile.url || url,
+          siteProfile: profile,
+          selectedPlan: plan,
+          billingInterval: yearly ? "yearly" : "monthly",
+        },
+      });
+      if (!saved.ok) throw new Error(saved.message);
+      setStep("forfait");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Impossible d'enregistrer votre progression.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const openPayment = async () => {
     setBusy(true);
     try {
       await saveAgent();
+      const saved = await persistProgress({
+        data: {
+          stage: "paiement",
+          siteUrl: profile?.url || url || null,
+          siteProfile: profile,
+          selectedPlan: plan,
+          billingInterval: yearly ? "yearly" : "monthly",
+        },
+      });
+      if (!saved.ok) throw new Error(saved.message);
       void navigate({
         to: "/dashboard/paiement",
         search: {
@@ -134,7 +234,17 @@ function OnboardingPage() {
     setBusy(true);
     try {
       await saveAgent();
-      toast.success("Votre espace découverte est prêt.");
+      const saved = await persistProgress({
+        data: {
+          stage: "forfait",
+          siteUrl: profile?.url || url || null,
+          siteProfile: profile,
+          selectedPlan: plan,
+          billingInterval: yearly ? "yearly" : "monthly",
+        },
+      });
+      if (!saved.ok) throw new Error(saved.message);
+      toast.success("Votre progression est enregistrée. Vous pourrez reprendre ici plus tard.");
       void navigate({ to: "/dashboard" });
     } catch {
       toast.error("Impossible d'enregistrer Léa.");
@@ -142,8 +252,43 @@ function OnboardingPage() {
       setBusy(false);
     }
   };
+  const rememberPlan = (
+    nextPlan: "essentiel" | "boutique" | "volume",
+  ) => {
+    setPlan(nextPlan);
+    void persistProgress({
+      data: {
+        stage: "forfait",
+        selectedPlan: nextPlan,
+        billingInterval: yearly ? "yearly" : "monthly",
+      },
+    });
+  };
+
+  const rememberBilling = (nextYearly: boolean) => {
+    setYearly(nextYearly);
+    void persistProgress({
+      data: {
+        stage: "forfait",
+        selectedPlan: plan,
+        billingInterval: nextYearly ? "yearly" : "monthly",
+      },
+    });
+  };
+
   const visibleStep =
     step === "boutique" || step === "analyse" ? 1 : step === "lea" ? 2 : 3;
+
+  if (restoring) {
+    return (
+      <div className="grid min-h-screen place-items-center bg-secondary/30">
+        <div className="text-center">
+          <Loader2 className="mx-auto h-7 w-7 animate-spin text-primary" />
+          <p className="mt-3 text-sm text-muted-foreground">Reprise de votre mise en place…</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-secondary/30">
@@ -280,7 +425,14 @@ function OnboardingPage() {
                 </p>
               ))}
             </div>
-            <StepActions back={() => setStep("boutique")} next={() => setStep("forfait")} />
+            <StepActions
+              back={() => {
+                setStep("boutique");
+                void persistProgress({ data: { stage: "boutique" } });
+              }}
+              next={() => void continueToPlan()}
+              busy={busy}
+            />
           </StepCard>
         ) : null}
         {step === "forfait" ? (
@@ -294,7 +446,7 @@ function OnboardingPage() {
               <div className="inline-flex rounded-full border bg-background p-1">
                 <button
                   type="button"
-                  onClick={() => setYearly(false)}
+                  onClick={() => rememberBilling(false)}
                   className={cn(
                     "rounded-full px-4 py-2 text-sm",
                     !yearly && "bg-primary text-primary-foreground",
@@ -304,7 +456,7 @@ function OnboardingPage() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setYearly(true)}
+                  onClick={() => rememberBilling(true)}
                   className={cn(
                     "rounded-full px-4 py-2 text-sm",
                     yearly && "bg-primary text-primary-foreground",
@@ -319,7 +471,7 @@ function OnboardingPage() {
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => setPlan(item.id)}
+                  onClick={() => rememberPlan(item.id)}
                   className={cn(
                     "rounded-2xl border bg-background p-5 text-left",
                     plan === item.id && "border-primary ring-2 ring-primary/15",
@@ -368,7 +520,10 @@ function OnboardingPage() {
             </button>
             <button
               type="button"
-              onClick={() => setStep("lea")}
+              onClick={() => {
+                setStep("lea");
+                void persistProgress({ data: { stage: "lea", siteProfile: profile } });
+              }}
               className="mt-4 inline-flex items-center text-sm text-muted-foreground"
             >
               <ArrowLeft className="mr-1 h-4 w-4" /> Retour
@@ -405,15 +560,23 @@ function StepCard({
     </section>
   );
 }
-function StepActions({ back, next }: { back: () => void; next: () => void }) {
+function StepActions({
+  back,
+  next,
+  busy = false,
+}: {
+  back: () => void;
+  next: () => void;
+  busy?: boolean;
+}) {
   return (
     <div className="mt-6 flex items-center justify-between gap-3">
       <Button variant="ghost" onClick={back}>
         <ArrowLeft className="mr-2 h-4 w-4" />
         Retour
       </Button>
-      <Button onClick={next}>
-        Continuer
+      <Button onClick={next} disabled={busy}>
+        {busy ? "Enregistrement…" : "Continuer"}
         <ArrowRight className="ml-2 h-4 w-4" />
       </Button>
     </div>
