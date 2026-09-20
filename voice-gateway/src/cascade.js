@@ -30,6 +30,9 @@ export class CascadeSession extends EventEmitter {
     this.generation = 0;
     this.closed = false;
     this.functionWaiters = new Map();
+    this.ttsReady = null;
+    this.ttsWaiter = null;
+    this.ttsGeneration = null;
     // EventEmitter error must not become an unhandled exception before the caller wires it.
     this.on("error", () => {});
   }
@@ -122,8 +125,17 @@ export class CascadeSession extends EventEmitter {
     if (notify) clearTimeout(this.greetingTimer);
     this.generation++;
     this.controller?.abort();
-    this.tts?.terminate();
-    this.tts = null;
+    this.ttsGeneration = null;
+    if (this.ttsWaiter) {
+      this.ttsWaiter.resolve();
+      this.ttsWaiter = null;
+    }
+    if (this.tts?.readyState === WebSocket.OPEN) {
+      this.tts.send(JSON.stringify({ type: "Clear" }));
+    } else if (this.tts?.readyState !== WebSocket.CONNECTING) {
+      this.tts?.terminate?.();
+      this.tts = null;
+    }
     for (const resolve of this.functionWaiters.values()) resolve("Interrompu");
     this.functionWaiters.clear();
     this.pendingAction = null;
@@ -224,59 +236,106 @@ export class CascadeSession extends EventEmitter {
       this.emit("audioDone");
     }
   }
-  async speak(text, generation = this.generation) {
-    if (this.closed || generation !== this.generation) return;
+  async ensureTts() {
+    if (this.tts?.readyState === WebSocket.OPEN) return this.tts;
+    if (this.ttsReady) return this.ttsReady;
     const model = this.cfg.deepgramTtsModel || this.settings.agent.speak.provider.model;
     const query = new URLSearchParams({ model, encoding: "mulaw", sample_rate: "8000" });
     const ws = this.wsFactory(`wss://api.deepgram.com/v1/speak?${query}`, {
       headers: { Authorization: `Token ${this.cfg.deepgramApiKey}` },
     });
     this.tts = ws;
-    await new Promise((resolve, reject) => {
-      let done = false;
-      const finish = (err) => {
-        if (done) return;
-        done = true;
-        clearTimeout(timer);
-        ws.close();
-        if (this.tts === ws) this.tts = null;
-        err ? reject(err) : resolve();
-      };
+    this.ttsReady = new Promise((resolve, reject) => {
+      let settled = false;
       const timer = setTimeout(() => {
         ws.terminate();
-        finish(new Error("TTS : délai dépassé"));
-      }, 12000);
-      ws.on("open", () => {
-        if (this.closed || generation !== this.generation) {
-          finish();
-          return;
+        if (!settled) {
+          settled = true;
+          reject(new Error("TTS : délai de connexion dépassé"));
         }
+      }, 8000);
+      ws.once("open", () => {
+        clearTimeout(timer);
+        if (settled) return;
+        settled = true;
         this.cfg.onServiceStatus?.("deepgram", true);
-        this.emit("text", "assistant", text);
-        ws.send(JSON.stringify({ type: "Speak", text }));
-        ws.send(JSON.stringify({ type: "Flush" }));
+        resolve(ws);
       });
       ws.on("message", (data, binary) => {
-        if (this.closed || generation !== this.generation) return;
-        if (binary) this.emit("audio", data);
-        else {
-          try {
-            const msg = JSON.parse(data.toString());
-            if (msg.type === "Flushed") {
-              this.emit("audioDone");
-              finish();
-            }
-            if (msg.type === "Error") finish(new Error("TTS refusé"));
-          } catch {
-            finish(new Error("Réponse TTS invalide"));
-          }
+        if (binary) {
+          if (!this.closed && this.ttsGeneration === this.generation) this.emit("audio", data);
+          return;
+        }
+        let msg;
+        try {
+          msg = JSON.parse(data.toString());
+        } catch {
+          return;
+        }
+        if (msg.type === "Flushed") {
+          if (this.ttsGeneration === this.generation) this.emit("audioDone");
+          this.ttsWaiter?.resolve();
+          this.ttsWaiter = null;
+          this.ttsGeneration = null;
+        } else if (msg.type === "Cleared") {
+          this.ttsWaiter?.resolve();
+          this.ttsWaiter = null;
+          this.ttsGeneration = null;
+        } else if (msg.type === "Error") {
+          this.ttsWaiter?.reject(new Error("TTS refusé"));
+          this.ttsWaiter = null;
+          this.ttsGeneration = null;
         }
       });
-      ws.once("error", () => finish(new Error("Connexion TTS échouée")));
-      ws.once("close", () => {
-        if (generation !== this.generation || this.closed) finish();
-        else finish(new Error("TTS fermé prématurément"));
+      ws.on("error", () => {
+        clearTimeout(timer);
+        if (!settled) {
+          settled = true;
+          reject(new Error("Connexion TTS échouée"));
+        }
+        this.ttsWaiter?.reject(new Error("Connexion TTS échouée"));
+        this.ttsWaiter = null;
+        if (this.tts === ws) this.tts = null;
       });
+      ws.on("close", () => {
+        clearTimeout(timer);
+        if (!settled) {
+          settled = true;
+          reject(new Error("TTS fermé avant ouverture"));
+        }
+        this.ttsWaiter?.reject(new Error("TTS fermé prématurément"));
+        this.ttsWaiter = null;
+        if (this.tts === ws) this.tts = null;
+      });
+    }).finally(() => {
+      this.ttsReady = null;
+    });
+    return this.ttsReady;
+  }
+  async speak(text, generation = this.generation) {
+    if (this.closed || generation !== this.generation) return;
+    const ws = await this.ensureTts();
+    if (this.closed || generation !== this.generation || ws.readyState !== WebSocket.OPEN) return;
+    this.emit("text", "assistant", text);
+    this.ttsGeneration = generation;
+    await new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        if (this.ttsWaiter?.generation === generation) this.ttsWaiter = null;
+        reject(new Error("TTS : délai dépassé"));
+      }, 12000);
+      this.ttsWaiter = {
+        generation,
+        resolve: () => {
+          clearTimeout(timer);
+          resolve();
+        },
+        reject: (err) => {
+          clearTimeout(timer);
+          reject(err);
+        },
+      };
+      ws.send(JSON.stringify({ type: "Speak", text }));
+      ws.send(JSON.stringify({ type: "Flush" }));
     });
   }
   sendFunctionResponse(id, output) {
@@ -294,5 +353,9 @@ export class CascadeSession extends EventEmitter {
     clearInterval(this.keepAlive);
     this.interrupt();
     this.stt?.close();
+    if (this.tts?.readyState === WebSocket.OPEN)
+      this.tts.send(JSON.stringify({ type: "Close" }));
+    this.tts?.close?.();
+    this.tts = null;
   }
 }
