@@ -17,6 +17,7 @@ import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as DemoRouteImport } from './routes/demo'
 import { Route as MentionsLegalesRouteImport } from './routes/mentions-legales'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
+import { Route as AuthCallbackRouteImport } from './routes/auth.callback'
 import { Route as DashboardIndexRouteImport } from './routes/dashboard.index'
 import { Route as DashboardAbonnementRouteImport } from './routes/dashboard.abonnement'
 import { Route as DashboardAgentRouteImport } from './routes/dashboard.agent'
@@ -34,6 +35,7 @@ import { Route as ApiPublicTwilioProcessRouteImport } from './routes/api/public/
 import { Route as ApiPublicTwilioTestRouteImport } from './routes/api/public/twilio-test'
 import { Route as ApiPublicTwilioVoiceRouteImport } from './routes/api/public/twilio-voice'
 import { Route as ApiPublicVoiceEventsRouteImport } from './routes/api/public/voice-events'
+import { Route as ApiPublicTelephonyCallbackJobsRouteImport } from './routes/api/public/telephony/callback-jobs'
 import { Route as ApiPublicTelephonyLookupRouteImport } from './routes/api/public/telephony/lookup'
 import { Route as ApiPublicTelephonyToolsRouteImport } from './routes/api/public/telephony/tools'
 import { Route as ApiTelephonyConfigBusinessIdRouteImport } from './routes/api/telephony/config.$businessId'
@@ -77,6 +79,11 @@ const OnboardingRoute = OnboardingRouteImport.update({
   id: '/onboarding',
   path: '/onboarding',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AuthCallbackRoute = AuthCallbackRouteImport.update({
+  id: '/callback',
+  path: '/callback',
+  getParentRoute: () => AuthRoute,
 } as any)
 const DashboardIndexRoute = DashboardIndexRouteImport.update({
   id: '/',
@@ -163,6 +170,12 @@ const ApiPublicVoiceEventsRoute = ApiPublicVoiceEventsRouteImport.update({
   path: '/api/public/voice-events',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicTelephonyCallbackJobsRoute =
+  ApiPublicTelephonyCallbackJobsRouteImport.update({
+    id: '/api/public/telephony/callback-jobs',
+    path: '/api/public/telephony/callback-jobs',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicTelephonyLookupRoute =
   ApiPublicTelephonyLookupRouteImport.update({
     id: '/api/public/telephony/lookup',
@@ -183,13 +196,14 @@ const ApiTelephonyConfigBusinessIdRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/auth': typeof AuthRoute
+  '/auth': typeof AuthRouteWithChildren
   '/cgv': typeof CgvRoute
   '/confidentialite': typeof ConfidentialiteRoute
   '/dashboard': typeof DashboardRouteWithChildren
   '/demo': typeof DemoRoute
   '/mentions-legales': typeof MentionsLegalesRoute
   '/onboarding': typeof OnboardingRoute
+  '/auth/callback': typeof AuthCallbackRoute
   '/dashboard/abonnement': typeof DashboardAbonnementRoute
   '/dashboard/agent': typeof DashboardAgentRoute
   '/dashboard/appels': typeof DashboardAppelsRoute
@@ -207,18 +221,20 @@ export interface FileRoutesByFullPath {
   '/api/public/twilio-test': typeof ApiPublicTwilioTestRoute
   '/api/public/twilio-voice': typeof ApiPublicTwilioVoiceRoute
   '/api/public/voice-events': typeof ApiPublicVoiceEventsRoute
+  '/api/public/telephony/callback-jobs': typeof ApiPublicTelephonyCallbackJobsRoute
   '/api/public/telephony/lookup': typeof ApiPublicTelephonyLookupRoute
   '/api/public/telephony/tools': typeof ApiPublicTelephonyToolsRoute
   '/api/telephony/config/$businessId': typeof ApiTelephonyConfigBusinessIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/auth': typeof AuthRoute
+  '/auth': typeof AuthRouteWithChildren
   '/cgv': typeof CgvRoute
   '/confidentialite': typeof ConfidentialiteRoute
   '/demo': typeof DemoRoute
   '/mentions-legales': typeof MentionsLegalesRoute
   '/onboarding': typeof OnboardingRoute
+  '/auth/callback': typeof AuthCallbackRoute
   '/dashboard/abonnement': typeof DashboardAbonnementRoute
   '/dashboard/agent': typeof DashboardAgentRoute
   '/dashboard/appels': typeof DashboardAppelsRoute
@@ -236,6 +252,7 @@ export interface FileRoutesByTo {
   '/api/public/twilio-test': typeof ApiPublicTwilioTestRoute
   '/api/public/twilio-voice': typeof ApiPublicTwilioVoiceRoute
   '/api/public/voice-events': typeof ApiPublicVoiceEventsRoute
+  '/api/public/telephony/callback-jobs': typeof ApiPublicTelephonyCallbackJobsRoute
   '/api/public/telephony/lookup': typeof ApiPublicTelephonyLookupRoute
   '/api/public/telephony/tools': typeof ApiPublicTelephonyToolsRoute
   '/api/telephony/config/$businessId': typeof ApiTelephonyConfigBusinessIdRoute
@@ -243,13 +260,14 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/auth': typeof AuthRoute
+  '/auth': typeof AuthRouteWithChildren
   '/cgv': typeof CgvRoute
   '/confidentialite': typeof ConfidentialiteRoute
   '/dashboard': typeof DashboardRouteWithChildren
   '/demo': typeof DemoRoute
   '/mentions-legales': typeof MentionsLegalesRoute
   '/onboarding': typeof OnboardingRoute
+  '/auth/callback': typeof AuthCallbackRoute
   '/dashboard/abonnement': typeof DashboardAbonnementRoute
   '/dashboard/agent': typeof DashboardAgentRoute
   '/dashboard/appels': typeof DashboardAppelsRoute
@@ -267,6 +285,7 @@ export interface FileRoutesById {
   '/api/public/twilio-test': typeof ApiPublicTwilioTestRoute
   '/api/public/twilio-voice': typeof ApiPublicTwilioVoiceRoute
   '/api/public/voice-events': typeof ApiPublicVoiceEventsRoute
+  '/api/public/telephony/callback-jobs': typeof ApiPublicTelephonyCallbackJobsRoute
   '/api/public/telephony/lookup': typeof ApiPublicTelephonyLookupRoute
   '/api/public/telephony/tools': typeof ApiPublicTelephonyToolsRoute
   '/api/telephony/config/$businessId': typeof ApiTelephonyConfigBusinessIdRoute
@@ -282,6 +301,7 @@ export interface FileRouteTypes {
     | '/demo'
     | '/mentions-legales'
     | '/onboarding'
+    | '/auth/callback'
     | '/dashboard/abonnement'
     | '/dashboard/agent'
     | '/dashboard/appels'
@@ -299,6 +319,7 @@ export interface FileRouteTypes {
     | '/api/public/twilio-test'
     | '/api/public/twilio-voice'
     | '/api/public/voice-events'
+    | '/api/public/telephony/callback-jobs'
     | '/api/public/telephony/lookup'
     | '/api/public/telephony/tools'
     | '/api/telephony/config/$businessId'
@@ -311,6 +332,7 @@ export interface FileRouteTypes {
     | '/demo'
     | '/mentions-legales'
     | '/onboarding'
+    | '/auth/callback'
     | '/dashboard/abonnement'
     | '/dashboard/agent'
     | '/dashboard/appels'
@@ -328,6 +350,7 @@ export interface FileRouteTypes {
     | '/api/public/twilio-test'
     | '/api/public/twilio-voice'
     | '/api/public/voice-events'
+    | '/api/public/telephony/callback-jobs'
     | '/api/public/telephony/lookup'
     | '/api/public/telephony/tools'
     | '/api/telephony/config/$businessId'
@@ -341,6 +364,7 @@ export interface FileRouteTypes {
     | '/demo'
     | '/mentions-legales'
     | '/onboarding'
+    | '/auth/callback'
     | '/dashboard/abonnement'
     | '/dashboard/agent'
     | '/dashboard/appels'
@@ -358,6 +382,7 @@ export interface FileRouteTypes {
     | '/api/public/twilio-test'
     | '/api/public/twilio-voice'
     | '/api/public/voice-events'
+    | '/api/public/telephony/callback-jobs'
     | '/api/public/telephony/lookup'
     | '/api/public/telephony/tools'
     | '/api/telephony/config/$businessId'
@@ -365,7 +390,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  AuthRoute: typeof AuthRoute
+  AuthRoute: typeof AuthRouteWithChildren
   CgvRoute: typeof CgvRoute
   ConfidentialiteRoute: typeof ConfidentialiteRoute
   DashboardRoute: typeof DashboardRouteWithChildren
@@ -378,6 +403,7 @@ export interface RootRouteChildren {
   ApiPublicTwilioTestRoute: typeof ApiPublicTwilioTestRoute
   ApiPublicTwilioVoiceRoute: typeof ApiPublicTwilioVoiceRoute
   ApiPublicVoiceEventsRoute: typeof ApiPublicVoiceEventsRoute
+  ApiPublicTelephonyCallbackJobsRoute: typeof ApiPublicTelephonyCallbackJobsRoute
   ApiPublicTelephonyLookupRoute: typeof ApiPublicTelephonyLookupRoute
   ApiPublicTelephonyToolsRoute: typeof ApiPublicTelephonyToolsRoute
   ApiTelephonyConfigBusinessIdRoute: typeof ApiTelephonyConfigBusinessIdRoute
@@ -440,6 +466,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/onboarding'
       preLoaderRoute: typeof OnboardingRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/auth/callback': {
+      id: '/auth/callback'
+      path: '/callback'
+      fullPath: '/auth/callback'
+      preLoaderRoute: typeof AuthCallbackRouteImport
+      parentRoute: typeof AuthRoute
     }
     '/dashboard/': {
       id: '/dashboard/'
@@ -560,6 +593,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicVoiceEventsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/telephony/callback-jobs': {
+      id: '/api/public/telephony/callback-jobs'
+      path: '/api/public/telephony/callback-jobs'
+      fullPath: '/api/public/telephony/callback-jobs'
+      preLoaderRoute: typeof ApiPublicTelephonyCallbackJobsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/telephony/lookup': {
       id: '/api/public/telephony/lookup'
       path: '/api/public/telephony/lookup'
@@ -583,6 +623,16 @@ declare module '@tanstack/react-router' {
     }
   }
 }
+
+interface AuthRouteChildren {
+  AuthCallbackRoute: typeof AuthCallbackRoute
+}
+
+const AuthRouteChildren: AuthRouteChildren = {
+  AuthCallbackRoute: AuthCallbackRoute,
+}
+
+const AuthRouteWithChildren = AuthRoute._addFileChildren(AuthRouteChildren)
 
 interface DashboardRouteChildren {
   DashboardAbonnementRoute: typeof DashboardAbonnementRoute
@@ -618,7 +668,7 @@ const DashboardRouteWithChildren = DashboardRoute._addFileChildren(
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  AuthRoute: AuthRoute,
+  AuthRoute: AuthRouteWithChildren,
   CgvRoute: CgvRoute,
   ConfidentialiteRoute: ConfidentialiteRoute,
   DashboardRoute: DashboardRouteWithChildren,
@@ -631,6 +681,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicTwilioTestRoute: ApiPublicTwilioTestRoute,
   ApiPublicTwilioVoiceRoute: ApiPublicTwilioVoiceRoute,
   ApiPublicVoiceEventsRoute: ApiPublicVoiceEventsRoute,
+  ApiPublicTelephonyCallbackJobsRoute: ApiPublicTelephonyCallbackJobsRoute,
   ApiPublicTelephonyLookupRoute: ApiPublicTelephonyLookupRoute,
   ApiPublicTelephonyToolsRoute: ApiPublicTelephonyToolsRoute,
   ApiTelephonyConfigBusinessIdRoute: ApiTelephonyConfigBusinessIdRoute,

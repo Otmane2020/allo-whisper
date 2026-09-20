@@ -1,4 +1,9 @@
-import { lookupBusiness, postVoiceEvent } from "./alloclient.js";
+import {
+  claimCallbackJob,
+  completeCallbackJob,
+  lookupBusiness,
+  postVoiceEvent,
+} from "./alloclient.js";
 import { AriClient } from "./ari.js";
 import { isOvhRegistered } from "./ami.js";
 import { CallSession } from "./call.js";
@@ -143,6 +148,31 @@ const originate = async ({ to, phoneNumber, ovhNumber }) => {
   info("Appel sortant de test lancé", { to: number });
   return { to: number };
 };
+
+let callbackPollBusy = false;
+const pollCallbackJobs = async () => {
+  if (callbackPollBusy || state.activeCalls >= 1) return;
+  callbackPollBusy = true;
+  let job;
+  try {
+    job = await claimCallbackJob(cfg);
+    if (!job) return;
+    try {
+      await originate(job);
+      await completeCallbackJob(cfg, job.id, true);
+    } catch (err) {
+      await completeCallbackJob(cfg, job.id, false, err.message).catch(() => {});
+      warn("Rappel public impossible", { message: err.message });
+    }
+  } catch (err) {
+    warn("File de rappels injoignable", { message: err.message });
+  } finally {
+    callbackPollBusy = false;
+  }
+};
+
+setInterval(() => void pollCallbackJobs(), 2000);
+setTimeout(() => void pollCallbackJobs(), 500);
 
 startHealthServer({
   getDiagnostics: () => state.lastCallMetrics ?? null,

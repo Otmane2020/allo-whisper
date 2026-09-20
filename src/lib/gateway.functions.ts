@@ -91,7 +91,7 @@ export const getGatewayStatus = createServerFn({ method: "POST" })
       {
         label: "Numéro téléphonique rattaché à votre entreprise",
         ok: Boolean(lineNumber),
-        detail: ovhNumber
+        detail: lineNumber
           ? `Les appels vers ${lineNumber} seront associés à votre entreprise.`
           : "Renseignez votre numéro dans Configuration → Téléphonie pour que la passerelle identifie votre entreprise.",
       },
@@ -215,48 +215,12 @@ export const requestPublicTestCall = createServerFn({ method: "POST" })
       };
     }
 
-    const gatewayUrl = process.env["VOICE_GATEWAY_URL"];
     const secret = process.env["VOICE_GATEWAY_SECRET"];
     const demoPhoneNumber =
       process.env["PUBLIC_DEMO_PHONE_NUMBER"] ||
       process.env["PUBLIC_DEMO_OVH_NUMBER"] ||
       "+33185099115";
-    if (!gatewayUrl || !secret) {
-      return {
-        ok: false as const,
-        message:
-          "Le rappel téléphonique est temporairement indisponible. Vous pouvez tester l'agent immédiatement dans la démo vocale.",
-      };
-    }
-
-    const baseUrl = gatewayUrl.replace(/\/+$/, "");
-
-    try {
-      const healthResponse = await fetch(`${baseUrl}/health`, {
-        signal: AbortSignal.timeout(5000),
-        redirect: "error",
-      });
-      const health = (await healthResponse.json().catch(() => null)) as
-        | { asterisk_ari?: boolean; line_registered?: boolean; ovh_registered?: boolean }
-        | null;
-      const lineReady = health?.line_registered ?? health?.ovh_registered ?? false;
-      if (!healthResponse.ok || health?.asterisk_ari !== true || lineReady !== true) {
-        console.error("[public-demo-call] voice gateway unavailable", {
-          status: healthResponse.status,
-          asterisk: health?.asterisk_ari ?? null,
-          lineReady,
-        });
-        return {
-          ok: false as const,
-          message:
-            "Le rappel téléphonique est temporairement indisponible. Vous pouvez tester l'agent immédiatement dans la démo vocale.",
-        };
-      }
-    } catch (error) {
-      console.error(
-        "[public-demo-call] health check failed",
-        error instanceof Error ? error.message : error,
-      );
+    if (!secret) {
       return {
         ok: false as const,
         message:
@@ -265,41 +229,23 @@ export const requestPublicTestCall = createServerFn({ method: "POST" })
     }
 
     try {
-      const response = await fetch(`${baseUrl}/originate`, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${secret}`, "Content-Type": "application/json" },
-        body: JSON.stringify({
-          to: phone,
-          phoneNumber: demoPhoneNumber,
-          publicDemo: true,
-        }),
-        signal: AbortSignal.timeout(10000),
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const { error } = await supabaseAdmin.from("gateway_callback_jobs").insert({
+        target_phone: phone,
+        line_phone: demoPhoneNumber,
       });
-      const payload = (await response.json().catch(() => ({}))) as { message?: string };
-      if (!response.ok) {
-        console.error("[public-demo-call] originate refused", {
-          status: response.status,
-          message: payload.message ?? null,
-        });
-        return {
-          ok: false as const,
-          message:
-            response.status === 429
-              ? "La ligne de démonstration est très sollicitée. Réessayez dans une minute."
-              : "Le rappel n'a pas pu démarrer. Réessayez dans quelques instants ou utilisez la démo vocale.",
-        };
-      }
+      if (error) throw error;
 
       recordPublicDemoRequest(`phone:${phone}`);
       recordPublicDemoRequest(`ip:${ip}`);
 
       return {
         ok: true as const,
-        message: "L'agent vous appelle maintenant. Décrochez : vous pouvez lui parler librement.",
+        message: "Demande envoyée. L'agent vous appelle dans quelques secondes.",
       };
     } catch (error) {
       console.error(
-        "[public-demo-call] originate request failed",
+        "[public-demo-call] queue request failed",
         error instanceof Error ? error.message : error,
       );
       return {
@@ -321,12 +267,11 @@ export const requestTestCall = createServerFn({ method: "POST" })
   .inputValidator((data) => z.object({ phone: z.string().min(6).max(20) }).parse(data))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
-    const gatewayUrl = process.env["VOICE_GATEWAY_URL"];
     const secret = process.env["VOICE_GATEWAY_SECRET"];
-    if (!gatewayUrl || !secret) {
+    if (!secret) {
       return {
         ok: false as const,
-        message: "L'adresse de la passerelle n'est pas configurée côté AlloClient.",
+        message: "La passerelle n'est pas configurée côté AlloClient.",
       };
     }
 
@@ -341,31 +286,25 @@ export const requestTestCall = createServerFn({ method: "POST" })
       .eq("business_id", userId)
       .maybeSingle();
     const ovhNumber = configResult.data?.ovh_number ?? null;
+    if (!ovhNumber) {
+      return { ok: false as const, message: "Ajoutez d'abord votre ligne téléphonique." };
+    }
 
     try {
-      const response = await fetch(`${gatewayUrl.replace(/\/+$/, "")}/originate`, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${secret}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ to: phone, ovhNumber }),
-        signal: AbortSignal.timeout(10000),
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const { error } = await supabaseAdmin.from("gateway_callback_jobs").insert({
+        target_phone: phone,
+        line_phone: ovhNumber,
       });
-      const payload = (await response.json().catch(() => ({}))) as { message?: string };
-      if (!response.ok) {
-        return {
-          ok: false as const,
-          message: payload.message
-            ? `Rappel refusé (HTTP ${response.status}) : ${payload.message}`
-            : `Rappel refusé (HTTP ${response.status}). ${response.status === 404 ? "Vérifiez VOICE_GATEWAY_URL : URL de base de la passerelle, sans /health ni /originate." : response.status === 401 || response.status === 403 ? "Vérifiez le secret partagé et l'accès au serveur." : "Vérifiez le diagnostic API de rappel ci-dessus."}`,
-        };
-      }
+      if (error) throw error;
       return {
         ok: true as const,
-        message: `Appel en cours vers ${phone} : décrochez, l'agent IA vous accueillera.`,
+        message: `Demande envoyée vers ${phone}. Votre téléphone va sonner dans quelques secondes.`,
       };
     } catch {
       return {
         ok: false as const,
-        message: "Passerelle injoignable : vérifiez qu'elle est démarrée sur votre serveur.",
+        message: "Le rappel n'a pas pu être planifié. Réessayez dans quelques instants.",
       };
     }
   });

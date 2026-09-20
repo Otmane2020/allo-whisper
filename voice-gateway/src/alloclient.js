@@ -22,6 +22,10 @@ export function eventsUrl(base) {
   return `${base}/api/public/voice-events`;
 }
 
+export function callbackJobsUrl(base) {
+  return `${base}/api/public/telephony/callback-jobs`;
+}
+
 function authHeaders(cfg) {
   return { Authorization: `Bearer ${cfg.gatewaySecret}` };
 }
@@ -61,6 +65,27 @@ export async function postVoiceEvent(cfg, payload) {
     warn("voice-events injoignable", { message: err.message });
     return false;
   }
+}
+
+export async function claimCallbackJob(cfg) {
+  const response = await fetch(callbackJobsUrl(cfg.alloClientUrl), {
+    method: "POST",
+    signal: AbortSignal.timeout(5000),
+    headers: { ...authHeaders(cfg), "Content-Type": "application/json" },
+    body: JSON.stringify({ action: "claim", linePhone: cfg.ovhPhoneNumber }),
+  });
+  if (!response.ok) throw new Error(`file de rappels : HTTP ${response.status}`);
+  return (await response.json()).job ?? null;
+}
+
+export async function completeCallbackJob(cfg, id, ok, error) {
+  const response = await fetch(callbackJobsUrl(cfg.alloClientUrl), {
+    method: "POST",
+    signal: AbortSignal.timeout(5000),
+    headers: { ...authHeaders(cfg), "Content-Type": "application/json" },
+    body: JSON.stringify({ action: "complete", id, ok, error }),
+  });
+  if (!response.ok) throw new Error(`confirmation rappel : HTTP ${response.status}`);
 }
 
 export async function downloadToFile(url, dest) {

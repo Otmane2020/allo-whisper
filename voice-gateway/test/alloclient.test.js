@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { configUrl, eventsUrl, lookupUrl } from "../src/alloclient.js";
+import { callbackJobsUrl, configUrl, eventsUrl, lookupUrl } from "../src/alloclient.js";
 
 const base = "https://allo-whisper.lovable.app";
 
@@ -18,4 +18,11 @@ test("configUrl pointe vers la configuration téléphonique", () => {
 
 test("eventsUrl pointe vers le webhook d'événements", () => {
   assert.equal(eventsUrl(base), `${base}/api/public/voice-events`);
+});
+
+test("callbackJobsUrl pointe vers la file de rappels sécurisée", () => {
+  assert.equal(
+    callbackJobsUrl(base),
+    `${base}/api/public/telephony/callback-jobs`,
+  );
 });
