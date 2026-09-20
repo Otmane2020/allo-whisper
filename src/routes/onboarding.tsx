@@ -85,6 +85,7 @@ function OnboardingPage() {
   const [clientSecret, setClientSecret] = useState("");
   const [publishableKey, setPublishableKey] = useState("");
   const [paymentError, setPaymentError] = useState("");
+  const [paymentAttempt, setPaymentAttempt] = useState(0);
   const [verifyingPayment, setVerifyingPayment] = useState(Boolean(returnedSessionId));
   const restoreStarted = useRef(false);
   const paymentStarted = useRef(false);
@@ -379,6 +380,7 @@ function OnboardingPage() {
     createCheckout,
     plan,
     yearly,
+    paymentAttempt,
   ]);
 
   useEffect(() => {
@@ -761,6 +763,7 @@ function OnboardingPage() {
                       setClientSecret("");
                       setPublishableKey("");
                       paymentStarted.current = false;
+                      setPaymentAttempt((current) => current + 1);
                     }}
                   >
                     Réessayer
