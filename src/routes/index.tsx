@@ -5,6 +5,7 @@ import {
   Clock3,
   Headphones,
   MessageSquareText,
+  Phone,
   PhoneOutgoing,
   Search,
   ShieldCheck,
@@ -14,6 +15,7 @@ import {
   Workflow,
 } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
+import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { SiteHeader } from "@/components/site-header";
@@ -31,8 +33,13 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { capabilities, faq, sectors, testimonials } from "@/lib/demo-data";
-import { requestPublicTestCall } from "@/lib/gateway.functions";
+import { getPublicDemoInboundNumber, requestPublicTestCall } from "@/lib/gateway.functions";
 import { cn } from "@/lib/utils";
+
+function formatFrPhone(e164: string) {
+  const digits = e164.replace(/^\+33/, "0");
+  return digits.replace(/(\d{2})(?=\d)/g, "$1 ").trim();
+}
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -85,9 +92,18 @@ const quickBenefits = [
 
 function LandingPage() {
   const runPublicDemoCall = useServerFn(requestPublicTestCall);
+  const loadInboundNumber = useServerFn(getPublicDemoInboundNumber);
   const [phone, setPhone] = useState("");
   const [calling, setCalling] = useState(false);
   const [callResult, setCallResult] = useState<{ ok: boolean; message: string } | null>(null);
+  const [testMode, setTestMode] = useState<"callback" | "inbound">("callback");
+
+  const { data: inboundData } = useQuery({
+    queryKey: ["public-demo-inbound-number"],
+    queryFn: () => loadInboundNumber(),
+    staleTime: 5 * 60 * 1000,
+  });
+  const inboundNumber = inboundData?.phone ?? null;
 
   const startPhoneDemo = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -141,51 +157,104 @@ function LandingPage() {
                 comme un client : aucune inscription n'est nécessaire pour l'essayer.
               </p>
 
-              <form
-                id="test-ia"
-                onSubmit={startPhoneDemo}
-                className="flex max-w-[620px] flex-col gap-3"
-              >
-                <label
-                  htmlFor="tel"
-                  className="font-mono text-xs uppercase tracking-[0.14em] text-[#56635C]"
-                >
-                  Votre numéro de téléphone
-                </label>
-                <div className="flex items-center gap-2 rounded-[24px] border-2 border-foreground bg-card p-2.5 shadow-[6px_6px_0_var(--accent)]">
-                  <span className="inline-flex h-14 shrink-0 items-center gap-2 rounded-2xl bg-[#F1EEE3] px-4 font-mono text-[15px]">
-                    <span className="text-xl" aria-hidden>
-                      🇫🇷
-                    </span>
-                    +33
-                  </span>
-                  <Input
-                    id="tel"
-                    type="tel"
-                    inputMode="tel"
-                    autoComplete="tel"
-                    value={phone}
-                    onChange={(event) => setPhone(event.target.value)}
-                    placeholder="6 12 34 56 78"
-                    aria-label="Votre numéro de téléphone"
-                    className="h-14 min-w-0 flex-1 border-0 bg-transparent px-0 font-mono text-lg shadow-none focus-visible:ring-0"
-                  />
-                  <Button
-                    type="submit"
-                    className="h-14 shrink-0 px-7 text-base"
-                    disabled={calling || phone.trim().length < 6}
+              {inboundNumber ? (
+                <div className="inline-flex w-fit gap-1 self-start rounded-full bg-[#F1EEE3] p-1">
+                  <button
+                    type="button"
+                    onClick={() => setTestMode("callback")}
+                    className={cn(
+                      "h-10 rounded-full px-4 text-sm font-semibold transition-colors",
+                      testMode === "callback" ? "bg-ink text-ink-foreground" : "text-ink",
+                    )}
                   >
-                    <PhoneOutgoing className="mr-2 h-4 w-4" />
-                    {calling ? "Appel en cours…" : "Je teste l'IA"}
-                  </Button>
+                    On vous appelle
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setTestMode("inbound")}
+                    className={cn(
+                      "h-10 rounded-full px-4 text-sm font-semibold transition-colors",
+                      testMode === "inbound" ? "bg-ink text-ink-foreground" : "text-ink",
+                    )}
+                  >
+                    Vous appelez
+                  </button>
                 </div>
-                <span className="text-[13px] leading-relaxed text-[#56635C]">
-                  En demandant l'appel, vous acceptez d'être contacté sur ce numéro pour cette
-                  démonstration.
-                </span>
-              </form>
+              ) : null}
 
-              {callResult ? (
+              {testMode === "inbound" && inboundNumber ? (
+                <div className="flex max-w-[620px] flex-col gap-3">
+                  <span className="font-mono text-xs uppercase tracking-[0.14em] text-[#56635C]">
+                    Composez ce numéro
+                  </span>
+                  <a
+                    href={`tel:${inboundNumber}`}
+                    className="flex items-center gap-4 rounded-[24px] border-2 border-foreground bg-card p-4 shadow-[6px_6px_0_var(--accent)]"
+                  >
+                    <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-ink text-accent">
+                      <Phone className="h-6 w-6" />
+                    </span>
+                    <span className="flex flex-col">
+                      <span className="font-display text-2xl font-bold tracking-tight">
+                        {formatFrPhone(inboundNumber)}
+                      </span>
+                      <span className="text-sm text-[#56635C]">
+                        Appel gratuit, l'agent répond immédiatement
+                      </span>
+                    </span>
+                  </a>
+                  <span className="text-[13px] leading-relaxed text-[#56635C]">
+                    Depuis votre téléphone : appuyez pour composer directement le numéro de
+                    démonstration.
+                  </span>
+                </div>
+              ) : (
+                <form
+                  id="test-ia"
+                  onSubmit={startPhoneDemo}
+                  className="flex max-w-[620px] flex-col gap-3"
+                >
+                  <label
+                    htmlFor="tel"
+                    className="font-mono text-xs uppercase tracking-[0.14em] text-[#56635C]"
+                  >
+                    Votre numéro de téléphone
+                  </label>
+                  <div className="flex items-center gap-2 rounded-[24px] border-2 border-foreground bg-card p-2.5 shadow-[6px_6px_0_var(--accent)]">
+                    <span className="inline-flex h-14 shrink-0 items-center gap-2 rounded-2xl bg-[#F1EEE3] px-4 font-mono text-[15px]">
+                      <span className="text-xl" aria-hidden>
+                        🇫🇷
+                      </span>
+                      +33
+                    </span>
+                    <Input
+                      id="tel"
+                      type="tel"
+                      inputMode="tel"
+                      autoComplete="tel"
+                      value={phone}
+                      onChange={(event) => setPhone(event.target.value)}
+                      placeholder="6 12 34 56 78"
+                      aria-label="Votre numéro de téléphone"
+                      className="h-14 min-w-0 flex-1 border-0 bg-transparent px-0 font-mono text-lg shadow-none focus-visible:ring-0"
+                    />
+                    <Button
+                      type="submit"
+                      className="h-14 shrink-0 px-7 text-base"
+                      disabled={calling || phone.trim().length < 6}
+                    >
+                      <PhoneOutgoing className="mr-2 h-4 w-4" />
+                      {calling ? "Appel en cours…" : "Je teste l'IA"}
+                    </Button>
+                  </div>
+                  <span className="text-[13px] leading-relaxed text-[#56635C]">
+                    En demandant l'appel, vous acceptez d'être contacté sur ce numéro pour cette
+                    démonstration.
+                  </span>
+                </form>
+              )}
+
+              {testMode === "callback" && callResult ? (
                 <div
                   className={`max-w-[620px] rounded-2xl border px-4 py-3 text-sm ${
                     callResult.ok

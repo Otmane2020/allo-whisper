@@ -156,10 +156,16 @@ function describeOriginateFailure(status: number, gatewayMessage?: string): stri
 }
 
 const normalizeFrPhone = (value: string): string => {
-  const digits = value.replace(/\D/g, "");
-  if (digits.startsWith("0033")) return `+33${digits.slice(4)}`;
-  if (digits.startsWith("33") && digits.length === 11) return `+${digits}`;
-  if (digits.startsWith("0") && digits.length === 10) return `+33${digits.slice(1)}`;
+  let digits = value.replace(/\D/g, "");
+  // Tolère le "+33" affiché juste à côté du champ, tapé une seconde fois par
+  // l'utilisateur (ex. "+33 07 59 70 37 78" en plus du préfixe déjà visible) :
+  // on retire d'abord tout préfixe pays (00 33 / 33) avant de retirer un
+  // éventuel 0 initial restant, quel que soit l'ordre dans lequel ils
+  // apparaissent.
+  if (digits.startsWith("0033")) digits = digits.slice(4);
+  else if (digits.startsWith("33") && digits.length >= 11) digits = digits.slice(2);
+  if (digits.startsWith("0")) digits = digits.slice(1);
+  if (digits.length === 9) return `+33${digits}`;
   return digits ? `+${digits}` : "";
 };
 
@@ -223,6 +229,24 @@ async function logPublicDemoCall(params: {
     );
   }
 }
+
+/**
+ * Numéro de démonstration que n'importe qui peut composer directement pour
+ * entendre l'agent (deuxième option de test, en plus du rappel automatique).
+ * Renvoie `phone: null` tant que PUBLIC_DEMO_INBOUND_NUMBER n'est pas
+ * configuré côté serveur : la landing page masque alors cette option plutôt
+ * que d'afficher un numéro factice.
+ */
+export const getPublicDemoInboundNumber = createServerFn({ method: "GET" }).handler(() => {
+  const raw = process.env["PUBLIC_DEMO_INBOUND_NUMBER"]?.trim();
+  if (!raw) return { ok: true as const, phone: null };
+  const phone = normalizeFrPhone(raw);
+  if (!/^\+33[1-9]\d{8}$/.test(phone)) {
+    console.error("[public-demo-number] PUBLIC_DEMO_INBOUND_NUMBER invalide", raw);
+    return { ok: true as const, phone: null };
+  }
+  return { ok: true as const, phone };
+});
 
 /**
  * Démo publique de la landing page.
