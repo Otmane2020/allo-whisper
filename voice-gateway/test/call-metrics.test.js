@@ -33,8 +33,8 @@ test("French prompt interpolates company, uses supported settings, no DeepSeek o
   assert.match(s.agent.think.prompt, /Maison Martin/);
   assert.ok(!s.agent.think.prompt.includes("{{company_name}}"));
   assert.match(s.agent.greeting, /Maison Martin/);
-  assert.equal(s.agent.listen.provider.language, "fr");
-  assert.equal(s.agent.think.provider.temperature, 0.45);
+  assert.deepEqual(s.agent.listen.provider.language_hints, ["fr"]);
+  assert.equal(s.agent.think.provider.temperature, 0.68);
   assert.equal(s.agent.speak.provider.speed, undefined);
   assert.equal(s.audio.output.encoding, "mulaw");
   assert.ok(!JSON.stringify(s).includes("deepseek"));

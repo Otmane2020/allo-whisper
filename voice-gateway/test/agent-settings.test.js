@@ -30,7 +30,7 @@ test("respecte aussi un accueil personnalisé contenant assistante virtuelle", (
 test("le ton configuré devient une instruction vocale explicite", () => {
   assert.match(
     buildAgentSettings({ ...config, agent_settings: { tone: "Direct" } }).agent.think.prompt,
-    /Ton direct et concis/,
+    /Ton direct, réactif et concis/,
   );
 });
 test("utilise le nom de conseillère configuré", () => {
@@ -39,7 +39,7 @@ test("utilise le nom de conseillère configuré", () => {
     greeting_message: "",
     agent_settings: { agentName: "Inès" },
   });
-  assert.match(settings.agent.greeting, /je suis Inès/);
+  assert.match(settings.agent.greeting, /Inès à l'appareil/);
   assert.match(settings.agent.think.prompt, /Tu es Inès/);
 });
 test("configure l'audio 8 kHz et Flux v2 basse latence", () => {
