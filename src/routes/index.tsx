@@ -4,6 +4,7 @@ import {
   Check,
   Clock3,
   Headphones,
+  LoaderCircle,
   MessageSquareText,
   PhoneOutgoing,
   Search,
@@ -176,7 +177,7 @@ function LandingPage() {
                     disabled={calling || phone.trim().length < 6}
                   >
                     <PhoneOutgoing className="mr-2 h-4 w-4" />
-                    {calling ? "Appel en cours…" : "Je teste l'IA"}
+                    {calling ? "Demande en cours…" : "Recevoir l'appel test"}
                   </Button>
                 </div>
                 <span className="text-[13px] leading-relaxed text-[#56635C]">
@@ -187,24 +188,38 @@ function LandingPage() {
 
               {callResult ? (
                 <div
+                  aria-live="polite"
                   className={`max-w-[620px] rounded-2xl border px-4 py-3 text-sm ${
                     callResult.ok
                       ? "border-primary/25 bg-primary/5 text-foreground"
                       : "bg-secondary/60 text-muted-foreground"
                   }`}
                 >
-                  <p>{callResult.message}</p>
+                  <p className="font-semibold">
+                    {callResult.ok ? "Votre demande est bien partie." : "L'appel n'a pas été lancé."}
+                  </p>
+                  <p className="mt-1">{callResult.message}</p>
                   {callResult.ok ? (
-                    <Button asChild size="sm" className="mt-3">
-                      <Link to="/auth" search={{ mode: "signup", next: "/onboarding" }}>
-                        Créer mon propre assistant
-                        <ArrowRight className="ml-2 h-4 w-4" />
-                      </Link>
-                    </Button>
+                    <p className="mt-2 text-xs text-muted-foreground">
+                      Gardez votre téléphone à portée de main et décrochez l'appel provenant de notre
+                      ligne de démonstration.
+                    </p>
                   ) : (
-                    <Button asChild size="sm" variant="outline" className="mt-3">
-                      <Link to="/demo">Tester la démo vocale maintenant</Link>
-                    </Button>
+                    <div className="mt-3 flex flex-wrap items-center gap-3">
+                      <Button
+                        type="button"
+                        size="sm"
+                        onClick={() => {
+                          setCallResult(null);
+                          document.getElementById("tel")?.focus();
+                        }}
+                      >
+                        Réessayer l'appel
+                      </Button>
+                      <Link to="/demo" className="text-xs font-semibold underline underline-offset-4">
+                        Tester dans le navigateur
+                      </Link>
+                    </div>
                   )}
                 </div>
               ) : null}
@@ -244,14 +259,28 @@ function LandingPage() {
             <div className="w-full flex-none rounded-[32px] border border-border bg-card p-7 shadow-[0_30px_80px_rgba(20,32,27,0.10)] lg:w-[520px]">
               <div className="flex items-start justify-between gap-4">
                 <div className="flex flex-col gap-1">
-                  <span className="font-display text-2xl font-bold">Appel en cours</span>
+                  <span className="font-display text-2xl font-bold">
+                    {calling
+                      ? "Connexion à la ligne…"
+                      : callResult?.ok
+                        ? "Votre appel est demandé"
+                        : "Exemple de conversation"}
+                  </span>
                   <span className="text-[15px] text-[#56635C]">
-                    Votre agent répond avec le contexte utile
+                    {callResult?.ok
+                      ? "Votre téléphone va sonner dans quelques secondes"
+                      : "Découvrez comment l'agent répond à vos clients"}
                   </span>
                 </div>
-                <Badge variant="success" className="gap-2">
-                  <span className="live-dot h-2 w-2 rounded-full bg-[#5E9A00]" />
-                  En ligne
+                <Badge variant={callResult?.ok ? "success" : "secondary"} className="gap-2">
+                  {calling ? (
+                    <LoaderCircle className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <span
+                      className={`h-2 w-2 rounded-full ${callResult?.ok ? "live-dot bg-[#5E9A00]" : "bg-muted-foreground/50"}`}
+                    />
+                  )}
+                  {calling ? "Envoi" : callResult?.ok ? "Demandé" : "Aperçu"}
                 </Badge>
               </div>
 
