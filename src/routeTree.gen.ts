@@ -17,6 +17,8 @@ import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as DemoRouteImport } from './routes/demo'
 import { Route as MentionsLegalesRouteImport } from './routes/mentions-legales'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
+import { Route as SuperadminRouteImport } from './routes/superadmin'
+import { Route as AuthCallbackRouteImport } from './routes/auth.callback'
 import { Route as DashboardIndexRouteImport } from './routes/dashboard.index'
 import { Route as DashboardAbonnementRouteImport } from './routes/dashboard.abonnement'
 import { Route as DashboardAgentRouteImport } from './routes/dashboard.agent'
@@ -28,6 +30,7 @@ import { Route as DashboardModeTestRouteImport } from './routes/dashboard.mode-t
 import { Route as DashboardPasserelleRouteImport } from './routes/dashboard.passerelle'
 import { Route as DashboardTelephoneRouteImport } from './routes/dashboard.telephone'
 import { Route as DashboardTicketsRouteImport } from './routes/dashboard.tickets'
+import { Route as SuperadminIndexRouteImport } from './routes/superadmin.index'
 import { Route as ApiPublicStoreSyncRouteImport } from './routes/api/public/store-sync'
 import { Route as ApiPublicStripeWebhookRouteImport } from './routes/api/public/stripe-webhook'
 import { Route as ApiPublicTwilioProcessRouteImport } from './routes/api/public/twilio-process'
@@ -77,6 +80,16 @@ const OnboardingRoute = OnboardingRouteImport.update({
   id: '/onboarding',
   path: '/onboarding',
   getParentRoute: () => rootRouteImport,
+} as any)
+const SuperadminRoute = SuperadminRouteImport.update({
+  id: '/superadmin',
+  path: '/superadmin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthCallbackRoute = AuthCallbackRouteImport.update({
+  id: '/callback',
+  path: '/callback',
+  getParentRoute: () => AuthRoute,
 } as any)
 const DashboardIndexRoute = DashboardIndexRouteImport.update({
   id: '/',
@@ -133,6 +146,11 @@ const DashboardTicketsRoute = DashboardTicketsRouteImport.update({
   path: '/tickets',
   getParentRoute: () => DashboardRoute,
 } as any)
+const SuperadminIndexRoute = SuperadminIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => SuperadminRoute,
+} as any)
 const ApiPublicStoreSyncRoute = ApiPublicStoreSyncRouteImport.update({
   id: '/api/public/store-sync',
   path: '/api/public/store-sync',
@@ -183,13 +201,15 @@ const ApiTelephonyConfigBusinessIdRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/auth': typeof AuthRoute
+  '/auth': typeof AuthRouteWithChildren
   '/cgv': typeof CgvRoute
   '/confidentialite': typeof ConfidentialiteRoute
   '/dashboard': typeof DashboardRouteWithChildren
   '/demo': typeof DemoRoute
   '/mentions-legales': typeof MentionsLegalesRoute
   '/onboarding': typeof OnboardingRoute
+  '/superadmin': typeof SuperadminRouteWithChildren
+  '/auth/callback': typeof AuthCallbackRoute
   '/dashboard/abonnement': typeof DashboardAbonnementRoute
   '/dashboard/agent': typeof DashboardAgentRoute
   '/dashboard/appels': typeof DashboardAppelsRoute
@@ -201,6 +221,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/telephone': typeof DashboardTelephoneRoute
   '/dashboard/tickets': typeof DashboardTicketsRoute
   '/dashboard/': typeof DashboardIndexRoute
+  '/superadmin/': typeof SuperadminIndexRoute
   '/api/public/store-sync': typeof ApiPublicStoreSyncRoute
   '/api/public/stripe-webhook': typeof ApiPublicStripeWebhookRoute
   '/api/public/twilio-process': typeof ApiPublicTwilioProcessRoute
@@ -213,12 +234,13 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/auth': typeof AuthRoute
+  '/auth': typeof AuthRouteWithChildren
   '/cgv': typeof CgvRoute
   '/confidentialite': typeof ConfidentialiteRoute
   '/demo': typeof DemoRoute
   '/mentions-legales': typeof MentionsLegalesRoute
   '/onboarding': typeof OnboardingRoute
+  '/auth/callback': typeof AuthCallbackRoute
   '/dashboard/abonnement': typeof DashboardAbonnementRoute
   '/dashboard/agent': typeof DashboardAgentRoute
   '/dashboard/appels': typeof DashboardAppelsRoute
@@ -230,6 +252,7 @@ export interface FileRoutesByTo {
   '/dashboard/telephone': typeof DashboardTelephoneRoute
   '/dashboard/tickets': typeof DashboardTicketsRoute
   '/dashboard': typeof DashboardIndexRoute
+  '/superadmin': typeof SuperadminIndexRoute
   '/api/public/store-sync': typeof ApiPublicStoreSyncRoute
   '/api/public/stripe-webhook': typeof ApiPublicStripeWebhookRoute
   '/api/public/twilio-process': typeof ApiPublicTwilioProcessRoute
@@ -243,13 +266,15 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/auth': typeof AuthRoute
+  '/auth': typeof AuthRouteWithChildren
   '/cgv': typeof CgvRoute
   '/confidentialite': typeof ConfidentialiteRoute
   '/dashboard': typeof DashboardRouteWithChildren
   '/demo': typeof DemoRoute
   '/mentions-legales': typeof MentionsLegalesRoute
   '/onboarding': typeof OnboardingRoute
+  '/superadmin': typeof SuperadminRouteWithChildren
+  '/auth/callback': typeof AuthCallbackRoute
   '/dashboard/abonnement': typeof DashboardAbonnementRoute
   '/dashboard/agent': typeof DashboardAgentRoute
   '/dashboard/appels': typeof DashboardAppelsRoute
@@ -261,6 +286,7 @@ export interface FileRoutesById {
   '/dashboard/telephone': typeof DashboardTelephoneRoute
   '/dashboard/tickets': typeof DashboardTicketsRoute
   '/dashboard/': typeof DashboardIndexRoute
+  '/superadmin/': typeof SuperadminIndexRoute
   '/api/public/store-sync': typeof ApiPublicStoreSyncRoute
   '/api/public/stripe-webhook': typeof ApiPublicStripeWebhookRoute
   '/api/public/twilio-process': typeof ApiPublicTwilioProcessRoute
@@ -282,6 +308,8 @@ export interface FileRouteTypes {
     | '/demo'
     | '/mentions-legales'
     | '/onboarding'
+    | '/superadmin'
+    | '/auth/callback'
     | '/dashboard/abonnement'
     | '/dashboard/agent'
     | '/dashboard/appels'
@@ -293,6 +321,7 @@ export interface FileRouteTypes {
     | '/dashboard/telephone'
     | '/dashboard/tickets'
     | '/dashboard/'
+    | '/superadmin/'
     | '/api/public/store-sync'
     | '/api/public/stripe-webhook'
     | '/api/public/twilio-process'
@@ -311,6 +340,7 @@ export interface FileRouteTypes {
     | '/demo'
     | '/mentions-legales'
     | '/onboarding'
+    | '/auth/callback'
     | '/dashboard/abonnement'
     | '/dashboard/agent'
     | '/dashboard/appels'
@@ -322,6 +352,7 @@ export interface FileRouteTypes {
     | '/dashboard/telephone'
     | '/dashboard/tickets'
     | '/dashboard'
+    | '/superadmin'
     | '/api/public/store-sync'
     | '/api/public/stripe-webhook'
     | '/api/public/twilio-process'
@@ -341,6 +372,8 @@ export interface FileRouteTypes {
     | '/demo'
     | '/mentions-legales'
     | '/onboarding'
+    | '/superadmin'
+    | '/auth/callback'
     | '/dashboard/abonnement'
     | '/dashboard/agent'
     | '/dashboard/appels'
@@ -352,6 +385,7 @@ export interface FileRouteTypes {
     | '/dashboard/telephone'
     | '/dashboard/tickets'
     | '/dashboard/'
+    | '/superadmin/'
     | '/api/public/store-sync'
     | '/api/public/stripe-webhook'
     | '/api/public/twilio-process'
@@ -365,13 +399,14 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  AuthRoute: typeof AuthRoute
+  AuthRoute: typeof AuthRouteWithChildren
   CgvRoute: typeof CgvRoute
   ConfidentialiteRoute: typeof ConfidentialiteRoute
   DashboardRoute: typeof DashboardRouteWithChildren
   DemoRoute: typeof DemoRoute
   MentionsLegalesRoute: typeof MentionsLegalesRoute
   OnboardingRoute: typeof OnboardingRoute
+  SuperadminRoute: typeof SuperadminRouteWithChildren
   ApiPublicStoreSyncRoute: typeof ApiPublicStoreSyncRoute
   ApiPublicStripeWebhookRoute: typeof ApiPublicStripeWebhookRoute
   ApiPublicTwilioProcessRoute: typeof ApiPublicTwilioProcessRoute
@@ -440,6 +475,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/onboarding'
       preLoaderRoute: typeof OnboardingRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/superadmin': {
+      id: '/superadmin'
+      path: '/superadmin'
+      fullPath: '/superadmin'
+      preLoaderRoute: typeof SuperadminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/callback': {
+      id: '/auth/callback'
+      path: '/callback'
+      fullPath: '/auth/callback'
+      preLoaderRoute: typeof AuthCallbackRouteImport
+      parentRoute: typeof AuthRoute
     }
     '/dashboard/': {
       id: '/dashboard/'
@@ -518,6 +567,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardTicketsRouteImport
       parentRoute: typeof DashboardRoute
     }
+    '/superadmin/': {
+      id: '/superadmin/'
+      path: '/'
+      fullPath: '/superadmin/'
+      preLoaderRoute: typeof SuperadminIndexRouteImport
+      parentRoute: typeof SuperadminRoute
+    }
     '/api/public/store-sync': {
       id: '/api/public/store-sync'
       path: '/api/public/store-sync'
@@ -584,6 +640,16 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AuthRouteChildren {
+  AuthCallbackRoute: typeof AuthCallbackRoute
+}
+
+const AuthRouteChildren: AuthRouteChildren = {
+  AuthCallbackRoute: AuthCallbackRoute,
+}
+
+const AuthRouteWithChildren = AuthRoute._addFileChildren(AuthRouteChildren)
+
 interface DashboardRouteChildren {
   DashboardAbonnementRoute: typeof DashboardAbonnementRoute
   DashboardAgentRoute: typeof DashboardAgentRoute
@@ -616,15 +682,28 @@ const DashboardRouteWithChildren = DashboardRoute._addFileChildren(
   DashboardRouteChildren,
 )
 
+interface SuperadminRouteChildren {
+  SuperadminIndexRoute: typeof SuperadminIndexRoute
+}
+
+const SuperadminRouteChildren: SuperadminRouteChildren = {
+  SuperadminIndexRoute: SuperadminIndexRoute,
+}
+
+const SuperadminRouteWithChildren = SuperadminRoute._addFileChildren(
+  SuperadminRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  AuthRoute: AuthRoute,
+  AuthRoute: AuthRouteWithChildren,
   CgvRoute: CgvRoute,
   ConfidentialiteRoute: ConfidentialiteRoute,
   DashboardRoute: DashboardRouteWithChildren,
   DemoRoute: DemoRoute,
   MentionsLegalesRoute: MentionsLegalesRoute,
   OnboardingRoute: OnboardingRoute,
+  SuperadminRoute: SuperadminRouteWithChildren,
   ApiPublicStoreSyncRoute: ApiPublicStoreSyncRoute,
   ApiPublicStripeWebhookRoute: ApiPublicStripeWebhookRoute,
   ApiPublicTwilioProcessRoute: ApiPublicTwilioProcessRoute,

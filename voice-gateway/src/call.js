@@ -42,7 +42,7 @@ const FALLBACK_CONFIG = {
  * conversation, interruption naturelle) -> transfert humain ou fin d'appel.
  */
 export class CallSession {
-  constructor({ ari, cfg, rtp, channel, calledNumber, state }) {
+  constructor({ ari, cfg, rtp, channel, calledNumber, callPurpose, state }) {
     this.ari = ari;
     this.cfg = cfg;
     this.rtp = rtp;
@@ -50,6 +50,7 @@ export class CallSession {
     this.channelId = channel.id;
     this.caller = channel.caller?.number ?? "inconnu";
     this.calledNumber = calledNumber;
+    this.callPurpose = callPurpose ?? null;
     this.businessId = null;
     this.config = FALLBACK_CONFIG;
     this.bridgeId = null;
@@ -192,7 +193,7 @@ export class CallSession {
         this.cfg.voiceEngine === "openrouter"
           ? new CascadeSession({
               cfg: this.cfg,
-              settings: buildAgentSettings(this.config),
+              settings: buildAgentSettings(this.config, this.callPurpose),
               businessId: this.businessId,
               callId,
               tools: VOICE_TOOLS,
@@ -201,7 +202,7 @@ export class CallSession {
             })
           : new DeepgramAgentSession({
               apiKey: this.cfg.deepgramApiKey,
-              settings: buildAgentSettings(this.config),
+              settings: buildAgentSettings(this.config, this.callPurpose),
             });
       this.wireDeepgram(callId);
       if (this.openNow === false && this.config.agent_settings?.afterHoursMode === "message")
@@ -255,7 +256,8 @@ export class CallSession {
 
   wireDeepgram(callId) {
     const speed = new VoiceSpeedUp(this.config.voice_speed ?? this.config.speech_rate ?? 1.15);
-    const mulaw = buildAgentSettings(this.config).audio.output.encoding === "mulaw";
+    const mulaw =
+      buildAgentSettings(this.config, this.callPurpose).audio.output.encoding === "mulaw";
     const send = (pcm) => {
       if (pcm.length) this.rtp.pushAudio(mulaw ? encodeMulaw(pcm) : pcm);
     };

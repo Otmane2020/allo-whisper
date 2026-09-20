@@ -1,773 +1,791 @@
-export type Json =
-  | string
-  | number
-  | boolean
-  | null
-  | { [key: string]: Json | undefined }
-  | Json[]
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
 export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.5"
-  }
+    PostgrestVersion: "14.5";
+  };
   public: {
     Tables: {
       call_messages: {
         Row: {
-          call_sid: string
-          confidence: number | null
-          content: string
-          created_at: string
-          id: string
-          role: string
-        }
+          call_sid: string;
+          confidence: number | null;
+          content: string;
+          created_at: string;
+          id: string;
+          role: string;
+        };
         Insert: {
-          call_sid: string
-          confidence?: number | null
-          content: string
-          created_at?: string
-          id?: string
-          role: string
-        }
+          call_sid: string;
+          confidence?: number | null;
+          content: string;
+          created_at?: string;
+          id?: string;
+          role: string;
+        };
         Update: {
-          call_sid?: string
-          confidence?: number | null
-          content?: string
-          created_at?: string
-          id?: string
-          role?: string
-        }
+          call_sid?: string;
+          confidence?: number | null;
+          content?: string;
+          created_at?: string;
+          id?: string;
+          role?: string;
+        };
         Relationships: [
           {
-            foreignKeyName: "call_messages_call_sid_fkey"
-            columns: ["call_sid"]
-            isOneToOne: false
-            referencedRelation: "calls"
-            referencedColumns: ["call_sid"]
+            foreignKeyName: "call_messages_call_sid_fkey";
+            columns: ["call_sid"];
+            isOneToOne: false;
+            referencedRelation: "calls";
+            referencedColumns: ["call_sid"];
           },
-        ]
-      }
+        ];
+      };
       call_tool_events: {
         Row: {
-          business_id: string
-          call_sid: string
-          created_at: string
-          id: string
-          result: Json
-          tool: string
-        }
+          business_id: string;
+          call_sid: string;
+          created_at: string;
+          id: string;
+          result: Json;
+          tool: string;
+        };
         Insert: {
-          business_id: string
-          call_sid: string
-          created_at?: string
-          id?: string
-          result: Json
-          tool: string
-        }
+          business_id: string;
+          call_sid: string;
+          created_at?: string;
+          id?: string;
+          result: Json;
+          tool: string;
+        };
         Update: {
-          business_id?: string
-          call_sid?: string
-          created_at?: string
-          id?: string
-          result?: Json
-          tool?: string
-        }
+          business_id?: string;
+          call_sid?: string;
+          created_at?: string;
+          id?: string;
+          result?: Json;
+          tool?: string;
+        };
         Relationships: [
           {
-            foreignKeyName: "call_tool_events_call_sid_fkey"
-            columns: ["call_sid"]
-            isOneToOne: false
-            referencedRelation: "calls"
-            referencedColumns: ["call_sid"]
+            foreignKeyName: "call_tool_events_call_sid_fkey";
+            columns: ["call_sid"];
+            isOneToOne: false;
+            referencedRelation: "calls";
+            referencedColumns: ["call_sid"];
           },
-        ]
-      }
+        ];
+      };
       callback_requests: {
         Row: {
-          business_id: string
-          call_sid: string
-          created_at: string
-          id: string
-          name: string
-          phone: string
-          reason: string
-        }
+          business_id: string;
+          call_sid: string;
+          created_at: string;
+          id: string;
+          name: string;
+          phone: string;
+          reason: string;
+        };
         Insert: {
-          business_id: string
-          call_sid: string
-          created_at?: string
-          id?: string
-          name: string
-          phone: string
-          reason: string
-        }
+          business_id: string;
+          call_sid: string;
+          created_at?: string;
+          id?: string;
+          name: string;
+          phone: string;
+          reason: string;
+        };
         Update: {
-          business_id?: string
-          call_sid?: string
-          created_at?: string
-          id?: string
-          name?: string
-          phone?: string
-          reason?: string
-        }
+          business_id?: string;
+          call_sid?: string;
+          created_at?: string;
+          id?: string;
+          name?: string;
+          phone?: string;
+          reason?: string;
+        };
         Relationships: [
           {
-            foreignKeyName: "callback_requests_call_sid_fkey"
-            columns: ["call_sid"]
-            isOneToOne: false
-            referencedRelation: "calls"
-            referencedColumns: ["call_sid"]
+            foreignKeyName: "callback_requests_call_sid_fkey";
+            columns: ["call_sid"];
+            isOneToOne: false;
+            referencedRelation: "calls";
+            referencedColumns: ["call_sid"];
           },
-        ]
-      }
+        ];
+      };
       calls: {
         Row: {
-          business_id: string | null
-          call_sid: string
-          created_at: string
-          direction: string
-          duration_seconds: number | null
-          ended_at: string | null
-          from_number: string | null
-          id: string
-          started_at: string
-          status: string
-          summary: string | null
-          to_number: string | null
-        }
+          business_id: string | null;
+          call_sid: string;
+          created_at: string;
+          direction: string;
+          duration_seconds: number | null;
+          ended_at: string | null;
+          from_number: string | null;
+          id: string;
+          started_at: string;
+          status: string;
+          summary: string | null;
+          to_number: string | null;
+        };
         Insert: {
-          business_id?: string | null
-          call_sid: string
-          created_at?: string
-          direction?: string
-          duration_seconds?: number | null
-          ended_at?: string | null
-          from_number?: string | null
-          id?: string
-          started_at?: string
-          status?: string
-          summary?: string | null
-          to_number?: string | null
-        }
+          business_id?: string | null;
+          call_sid: string;
+          created_at?: string;
+          direction?: string;
+          duration_seconds?: number | null;
+          ended_at?: string | null;
+          from_number?: string | null;
+          id?: string;
+          started_at?: string;
+          status?: string;
+          summary?: string | null;
+          to_number?: string | null;
+        };
         Update: {
-          business_id?: string | null
-          call_sid?: string
-          created_at?: string
-          direction?: string
-          duration_seconds?: number | null
-          ended_at?: string | null
-          from_number?: string | null
-          id?: string
-          started_at?: string
-          status?: string
-          summary?: string | null
-          to_number?: string | null
-        }
-        Relationships: []
-      }
+          business_id?: string | null;
+          call_sid?: string;
+          created_at?: string;
+          direction?: string;
+          duration_seconds?: number | null;
+          ended_at?: string | null;
+          from_number?: string | null;
+          id?: string;
+          started_at?: string;
+          status?: string;
+          summary?: string | null;
+          to_number?: string | null;
+        };
+        Relationships: [];
+      };
       gateway_status: {
         Row: {
-          asterisk_ok: boolean
-          business_id: string
-          deepgram_ok: boolean
-          diagnostics: Json
-          last_call_at: string | null
-          last_call_id: string | null
-          ovh_registered: boolean
-          updated_at: string
-        }
+          asterisk_ok: boolean;
+          business_id: string;
+          deepgram_ok: boolean;
+          diagnostics: Json;
+          last_call_at: string | null;
+          last_call_id: string | null;
+          ovh_registered: boolean;
+          updated_at: string;
+        };
         Insert: {
-          asterisk_ok?: boolean
-          business_id: string
-          deepgram_ok?: boolean
-          diagnostics?: Json
-          last_call_at?: string | null
-          last_call_id?: string | null
-          ovh_registered?: boolean
-          updated_at?: string
-        }
+          asterisk_ok?: boolean;
+          business_id: string;
+          deepgram_ok?: boolean;
+          diagnostics?: Json;
+          last_call_at?: string | null;
+          last_call_id?: string | null;
+          ovh_registered?: boolean;
+          updated_at?: string;
+        };
         Update: {
-          asterisk_ok?: boolean
-          business_id?: string
-          deepgram_ok?: boolean
-          diagnostics?: Json
-          last_call_at?: string | null
-          last_call_id?: string | null
-          ovh_registered?: boolean
-          updated_at?: string
-        }
-        Relationships: []
-      }
+          asterisk_ok?: boolean;
+          business_id?: string;
+          deepgram_ok?: boolean;
+          diagnostics?: Json;
+          last_call_at?: string | null;
+          last_call_id?: string | null;
+          ovh_registered?: boolean;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       profiles: {
         Row: {
-          agent_settings: Json
-          company_name: string | null
-          created_at: string
-          email: string | null
-          full_name: string | null
-          id: string
-        }
+          agent_settings: Json;
+          company_name: string | null;
+          created_at: string;
+          email: string | null;
+          full_name: string | null;
+          id: string;
+          is_superadmin: boolean;
+        };
         Insert: {
-          agent_settings?: Json
-          company_name?: string | null
-          created_at?: string
-          email?: string | null
-          full_name?: string | null
-          id: string
-        }
+          agent_settings?: Json;
+          company_name?: string | null;
+          created_at?: string;
+          email?: string | null;
+          full_name?: string | null;
+          id: string;
+          is_superadmin?: boolean;
+        };
         Update: {
-          agent_settings?: Json
-          company_name?: string | null
-          created_at?: string
-          email?: string | null
-          full_name?: string | null
-          id?: string
-        }
-        Relationships: []
-      }
+          agent_settings?: Json;
+          company_name?: string | null;
+          created_at?: string;
+          email?: string | null;
+          full_name?: string | null;
+          id?: string;
+          is_superadmin?: boolean;
+        };
+        Relationships: [];
+      };
+      public_demo_calls: {
+        Row: {
+          id: string;
+          phone: string;
+          ip: string;
+          status: string;
+          message: string;
+          requested_at: string;
+        };
+        Insert: {
+          id?: string;
+          phone: string;
+          ip: string;
+          status: string;
+          message: string;
+          requested_at?: string;
+        };
+        Update: {
+          id?: string;
+          phone?: string;
+          ip?: string;
+          status?: string;
+          message?: string;
+          requested_at?: string;
+        };
+        Relationships: [];
+      };
       store_sync_states: {
         Row: {
-          counts: Json
-          cursor_value: string | null
-          last_error: string | null
-          last_synced_at: string | null
-          lease_id: string | null
-          lease_until: string | null
-          next_run_at: string
-          phase: string
-          run_id: string
-          status: string
-          store_id: string
-          user_id: string
-        }
+          counts: Json;
+          cursor_value: string | null;
+          last_error: string | null;
+          last_synced_at: string | null;
+          lease_id: string | null;
+          lease_until: string | null;
+          next_run_at: string;
+          phase: string;
+          run_id: string;
+          status: string;
+          store_id: string;
+          user_id: string;
+        };
         Insert: {
-          counts?: Json
-          cursor_value?: string | null
-          last_error?: string | null
-          last_synced_at?: string | null
-          lease_id?: string | null
-          lease_until?: string | null
-          next_run_at?: string
-          phase?: string
-          run_id?: string
-          status?: string
-          store_id: string
-          user_id: string
-        }
+          counts?: Json;
+          cursor_value?: string | null;
+          last_error?: string | null;
+          last_synced_at?: string | null;
+          lease_id?: string | null;
+          lease_until?: string | null;
+          next_run_at?: string;
+          phase?: string;
+          run_id?: string;
+          status?: string;
+          store_id: string;
+          user_id: string;
+        };
         Update: {
-          counts?: Json
-          cursor_value?: string | null
-          last_error?: string | null
-          last_synced_at?: string | null
-          lease_id?: string | null
-          lease_until?: string | null
-          next_run_at?: string
-          phase?: string
-          run_id?: string
-          status?: string
-          store_id?: string
-          user_id?: string
-        }
+          counts?: Json;
+          cursor_value?: string | null;
+          last_error?: string | null;
+          last_synced_at?: string | null;
+          lease_id?: string | null;
+          lease_until?: string | null;
+          next_run_at?: string;
+          phase?: string;
+          run_id?: string;
+          status?: string;
+          store_id?: string;
+          user_id?: string;
+        };
         Relationships: [
           {
-            foreignKeyName: "store_sync_states_store_id_fkey"
-            columns: ["store_id"]
-            isOneToOne: true
-            referencedRelation: "stores"
-            referencedColumns: ["id"]
+            foreignKeyName: "store_sync_states_store_id_fkey";
+            columns: ["store_id"];
+            isOneToOne: true;
+            referencedRelation: "stores";
+            referencedColumns: ["id"];
           },
-        ]
-      }
+        ];
+      };
       stores: {
         Row: {
-          access_orders: boolean
-          access_pages: boolean
-          access_products: boolean
-          access_write: boolean
-          api_key: string | null
-          api_secret: string | null
-          api_version: string
-          created_at: string
-          domain: string
-          id: string
-          last_checked_at: string | null
-          last_error: string | null
-          name: string
-          platform: Database["public"]["Enums"]["store_platform"]
-          status: string
-          user_id: string
-        }
+          access_orders: boolean;
+          access_pages: boolean;
+          access_products: boolean;
+          access_write: boolean;
+          api_key: string | null;
+          api_secret: string | null;
+          api_version: string;
+          created_at: string;
+          domain: string;
+          id: string;
+          last_checked_at: string | null;
+          last_error: string | null;
+          name: string;
+          platform: Database["public"]["Enums"]["store_platform"];
+          status: string;
+          user_id: string;
+        };
         Insert: {
-          access_orders?: boolean
-          access_pages?: boolean
-          access_products?: boolean
-          access_write?: boolean
-          api_key?: string | null
-          api_secret?: string | null
-          api_version?: string
-          created_at?: string
-          domain: string
-          id?: string
-          last_checked_at?: string | null
-          last_error?: string | null
-          name: string
-          platform: Database["public"]["Enums"]["store_platform"]
-          status?: string
-          user_id: string
-        }
+          access_orders?: boolean;
+          access_pages?: boolean;
+          access_products?: boolean;
+          access_write?: boolean;
+          api_key?: string | null;
+          api_secret?: string | null;
+          api_version?: string;
+          created_at?: string;
+          domain: string;
+          id?: string;
+          last_checked_at?: string | null;
+          last_error?: string | null;
+          name: string;
+          platform: Database["public"]["Enums"]["store_platform"];
+          status?: string;
+          user_id: string;
+        };
         Update: {
-          access_orders?: boolean
-          access_pages?: boolean
-          access_products?: boolean
-          access_write?: boolean
-          api_key?: string | null
-          api_secret?: string | null
-          api_version?: string
-          created_at?: string
-          domain?: string
-          id?: string
-          last_checked_at?: string | null
-          last_error?: string | null
-          name?: string
-          platform?: Database["public"]["Enums"]["store_platform"]
-          status?: string
-          user_id?: string
-        }
-        Relationships: []
-      }
+          access_orders?: boolean;
+          access_pages?: boolean;
+          access_products?: boolean;
+          access_write?: boolean;
+          api_key?: string | null;
+          api_secret?: string | null;
+          api_version?: string;
+          created_at?: string;
+          domain?: string;
+          id?: string;
+          last_checked_at?: string | null;
+          last_error?: string | null;
+          name?: string;
+          platform?: Database["public"]["Enums"]["store_platform"];
+          status?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       stripe_webhook_events: {
         Row: {
-          event_id: string
-          received_at: string
-          type: string
-        }
+          event_id: string;
+          received_at: string;
+          type: string;
+        };
         Insert: {
-          event_id: string
-          received_at?: string
-          type: string
-        }
+          event_id: string;
+          received_at?: string;
+          type: string;
+        };
         Update: {
-          event_id?: string
-          received_at?: string
-          type?: string
-        }
-        Relationships: []
-      }
+          event_id?: string;
+          received_at?: string;
+          type?: string;
+        };
+        Relationships: [];
+      };
       subscriptions: {
         Row: {
-          billing_interval: string | null
-          cancel_at_period_end: boolean
-          created_at: string
-          current_period_end: string | null
-          plan: string | null
-          status: string
-          stripe_customer_id: string | null
-          stripe_price_id: string | null
-          stripe_subscription_id: string | null
-          updated_at: string
-          user_id: string
-        }
+          billing_interval: string | null;
+          cancel_at_period_end: boolean;
+          created_at: string;
+          current_period_end: string | null;
+          plan: string | null;
+          status: string;
+          stripe_customer_id: string | null;
+          stripe_price_id: string | null;
+          stripe_subscription_id: string | null;
+          updated_at: string;
+          user_id: string;
+        };
         Insert: {
-          billing_interval?: string | null
-          cancel_at_period_end?: boolean
-          created_at?: string
-          current_period_end?: string | null
-          plan?: string | null
-          status?: string
-          stripe_customer_id?: string | null
-          stripe_price_id?: string | null
-          stripe_subscription_id?: string | null
-          updated_at?: string
-          user_id: string
-        }
+          billing_interval?: string | null;
+          cancel_at_period_end?: boolean;
+          created_at?: string;
+          current_period_end?: string | null;
+          plan?: string | null;
+          status?: string;
+          stripe_customer_id?: string | null;
+          stripe_price_id?: string | null;
+          stripe_subscription_id?: string | null;
+          updated_at?: string;
+          user_id: string;
+        };
         Update: {
-          billing_interval?: string | null
-          cancel_at_period_end?: boolean
-          created_at?: string
-          current_period_end?: string | null
-          plan?: string | null
-          status?: string
-          stripe_customer_id?: string | null
-          stripe_price_id?: string | null
-          stripe_subscription_id?: string | null
-          updated_at?: string
-          user_id?: string
-        }
-        Relationships: []
-      }
+          billing_interval?: string | null;
+          cancel_at_period_end?: boolean;
+          created_at?: string;
+          current_period_end?: string | null;
+          plan?: string | null;
+          status?: string;
+          stripe_customer_id?: string | null;
+          stripe_price_id?: string | null;
+          stripe_subscription_id?: string | null;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       telephony_configs: {
         Row: {
-          after_hours_message: string
-          answer_mode: string
-          business_id: string
-          created_at: string
-          fallback_number: string | null
-          greeting_message: string
-          hold_message: string
-          hold_music_library_id: string
-          hold_music_loop: boolean
-          hold_music_path: string | null
-          hold_music_type: string
-          hold_music_volume: number
-          language: string
-          overflow_seconds: number
-          ovh_number: string | null
-          response_delay_seconds: number
-          speech_rate: number
-          transfer_number: string | null
-          updated_at: string
-          voice_gender: string
-          voicemail_message: string
-        }
+          after_hours_message: string;
+          answer_mode: string;
+          business_id: string;
+          created_at: string;
+          fallback_number: string | null;
+          greeting_message: string;
+          hold_message: string;
+          hold_music_library_id: string;
+          hold_music_loop: boolean;
+          hold_music_path: string | null;
+          hold_music_type: string;
+          hold_music_volume: number;
+          language: string;
+          overflow_seconds: number;
+          ovh_number: string | null;
+          response_delay_seconds: number;
+          speech_rate: number;
+          transfer_number: string | null;
+          updated_at: string;
+          voice_gender: string;
+          voicemail_message: string;
+        };
         Insert: {
-          after_hours_message?: string
-          answer_mode?: string
-          business_id: string
-          created_at?: string
-          fallback_number?: string | null
-          greeting_message?: string
-          hold_message?: string
-          hold_music_library_id?: string
-          hold_music_loop?: boolean
-          hold_music_path?: string | null
-          hold_music_type?: string
-          hold_music_volume?: number
-          language?: string
-          overflow_seconds?: number
-          ovh_number?: string | null
-          response_delay_seconds?: number
-          speech_rate?: number
-          transfer_number?: string | null
-          updated_at?: string
-          voice_gender?: string
-          voicemail_message?: string
-        }
+          after_hours_message?: string;
+          answer_mode?: string;
+          business_id: string;
+          created_at?: string;
+          fallback_number?: string | null;
+          greeting_message?: string;
+          hold_message?: string;
+          hold_music_library_id?: string;
+          hold_music_loop?: boolean;
+          hold_music_path?: string | null;
+          hold_music_type?: string;
+          hold_music_volume?: number;
+          language?: string;
+          overflow_seconds?: number;
+          ovh_number?: string | null;
+          response_delay_seconds?: number;
+          speech_rate?: number;
+          transfer_number?: string | null;
+          updated_at?: string;
+          voice_gender?: string;
+          voicemail_message?: string;
+        };
         Update: {
-          after_hours_message?: string
-          answer_mode?: string
-          business_id?: string
-          created_at?: string
-          fallback_number?: string | null
-          greeting_message?: string
-          hold_message?: string
-          hold_music_library_id?: string
-          hold_music_loop?: boolean
-          hold_music_path?: string | null
-          hold_music_type?: string
-          hold_music_volume?: number
-          language?: string
-          overflow_seconds?: number
-          ovh_number?: string | null
-          response_delay_seconds?: number
-          speech_rate?: number
-          transfer_number?: string | null
-          updated_at?: string
-          voice_gender?: string
-          voicemail_message?: string
-        }
-        Relationships: []
-      }
+          after_hours_message?: string;
+          answer_mode?: string;
+          business_id?: string;
+          created_at?: string;
+          fallback_number?: string | null;
+          greeting_message?: string;
+          hold_message?: string;
+          hold_music_library_id?: string;
+          hold_music_loop?: boolean;
+          hold_music_path?: string | null;
+          hold_music_type?: string;
+          hold_music_volume?: number;
+          language?: string;
+          overflow_seconds?: number;
+          ovh_number?: string | null;
+          response_delay_seconds?: number;
+          speech_rate?: number;
+          transfer_number?: string | null;
+          updated_at?: string;
+          voice_gender?: string;
+          voicemail_message?: string;
+        };
+        Relationships: [];
+      };
       voice_orders: {
         Row: {
-          business_id: string
-          delivery_estimate: string | null
-          identity_hash: string
-          reference: string
-          source_store_id: string | null
-          status: string
-          sync_run_id: string | null
-          updated_at: string
-        }
+          business_id: string;
+          delivery_estimate: string | null;
+          identity_hash: string;
+          reference: string;
+          source_store_id: string | null;
+          status: string;
+          sync_run_id: string | null;
+          updated_at: string;
+        };
         Insert: {
-          business_id: string
-          delivery_estimate?: string | null
-          identity_hash: string
-          reference: string
-          source_store_id?: string | null
-          status: string
-          sync_run_id?: string | null
-          updated_at?: string
-        }
+          business_id: string;
+          delivery_estimate?: string | null;
+          identity_hash: string;
+          reference: string;
+          source_store_id?: string | null;
+          status: string;
+          sync_run_id?: string | null;
+          updated_at?: string;
+        };
         Update: {
-          business_id?: string
-          delivery_estimate?: string | null
-          identity_hash?: string
-          reference?: string
-          source_store_id?: string | null
-          status?: string
-          sync_run_id?: string | null
-          updated_at?: string
-        }
+          business_id?: string;
+          delivery_estimate?: string | null;
+          identity_hash?: string;
+          reference?: string;
+          source_store_id?: string | null;
+          status?: string;
+          sync_run_id?: string | null;
+          updated_at?: string;
+        };
         Relationships: [
           {
-            foreignKeyName: "voice_orders_source_store_id_fkey"
-            columns: ["source_store_id"]
-            isOneToOne: false
-            referencedRelation: "stores"
-            referencedColumns: ["id"]
+            foreignKeyName: "voice_orders_source_store_id_fkey";
+            columns: ["source_store_id"];
+            isOneToOne: false;
+            referencedRelation: "stores";
+            referencedColumns: ["id"];
           },
-        ]
-      }
+        ];
+      };
       voice_pages: {
         Row: {
-          body: string
-          business_id: string
-          id: string
-          source_store_id: string
-          sync_run_id: string
-          title: string
-          updated_at: string
-        }
+          body: string;
+          business_id: string;
+          id: string;
+          source_store_id: string;
+          sync_run_id: string;
+          title: string;
+          updated_at: string;
+        };
         Insert: {
-          body: string
-          business_id: string
-          id: string
-          source_store_id: string
-          sync_run_id: string
-          title: string
-          updated_at?: string
-        }
+          body: string;
+          business_id: string;
+          id: string;
+          source_store_id: string;
+          sync_run_id: string;
+          title: string;
+          updated_at?: string;
+        };
         Update: {
-          body?: string
-          business_id?: string
-          id?: string
-          source_store_id?: string
-          sync_run_id?: string
-          title?: string
-          updated_at?: string
-        }
+          body?: string;
+          business_id?: string;
+          id?: string;
+          source_store_id?: string;
+          sync_run_id?: string;
+          title?: string;
+          updated_at?: string;
+        };
         Relationships: [
           {
-            foreignKeyName: "voice_pages_source_store_id_fkey"
-            columns: ["source_store_id"]
-            isOneToOne: false
-            referencedRelation: "stores"
-            referencedColumns: ["id"]
+            foreignKeyName: "voice_pages_source_store_id_fkey";
+            columns: ["source_store_id"];
+            isOneToOne: false;
+            referencedRelation: "stores";
+            referencedColumns: ["id"];
           },
-        ]
-      }
+        ];
+      };
       voice_products: {
         Row: {
-          attributes: Json
-          business_id: string
-          category: string
-          currency: string
-          description: string
-          id: string
-          price: number | null
-          source_store_id: string | null
-          stock: number | null
-          sync_run_id: string | null
-          title: string
-          updated_at: string
-        }
+          attributes: Json;
+          business_id: string;
+          category: string;
+          currency: string;
+          description: string;
+          id: string;
+          price: number | null;
+          source_store_id: string | null;
+          stock: number | null;
+          sync_run_id: string | null;
+          title: string;
+          updated_at: string;
+        };
         Insert: {
-          attributes?: Json
-          business_id: string
-          category?: string
-          currency?: string
-          description?: string
-          id: string
-          price?: number | null
-          source_store_id?: string | null
-          stock?: number | null
-          sync_run_id?: string | null
-          title: string
-          updated_at?: string
-        }
+          attributes?: Json;
+          business_id: string;
+          category?: string;
+          currency?: string;
+          description?: string;
+          id: string;
+          price?: number | null;
+          source_store_id?: string | null;
+          stock?: number | null;
+          sync_run_id?: string | null;
+          title: string;
+          updated_at?: string;
+        };
         Update: {
-          attributes?: Json
-          business_id?: string
-          category?: string
-          currency?: string
-          description?: string
-          id?: string
-          price?: number | null
-          source_store_id?: string | null
-          stock?: number | null
-          sync_run_id?: string | null
-          title?: string
-          updated_at?: string
-        }
+          attributes?: Json;
+          business_id?: string;
+          category?: string;
+          currency?: string;
+          description?: string;
+          id?: string;
+          price?: number | null;
+          source_store_id?: string | null;
+          stock?: number | null;
+          sync_run_id?: string | null;
+          title?: string;
+          updated_at?: string;
+        };
         Relationships: [
           {
-            foreignKeyName: "voice_products_source_store_id_fkey"
-            columns: ["source_store_id"]
-            isOneToOne: false
-            referencedRelation: "stores"
-            referencedColumns: ["id"]
+            foreignKeyName: "voice_products_source_store_id_fkey";
+            columns: ["source_store_id"];
+            isOneToOne: false;
+            referencedRelation: "stores";
+            referencedColumns: ["id"];
           },
-        ]
-      }
-    }
+        ];
+      };
+    };
     Views: {
-      [_ in never]: never
-    }
+      [_ in never]: never;
+    };
     Functions: {
       apply_store_sync: {
         Args: {
-          p_cursor: string
-          p_lease: string
-          p_more: boolean
-          p_next: string
-          p_rows: Json
-          p_store: string
-        }
-        Returns: boolean
-      }
-      claim_store_sync: { Args: { p_store?: string }; Returns: Json }
-      configure_store_sync: { Args: { p_secret: string }; Returns: boolean }
-      consume_store_sync_token: { Args: { p_token: string }; Returns: boolean }
+          p_cursor: string;
+          p_lease: string;
+          p_more: boolean;
+          p_next: string;
+          p_rows: Json;
+          p_store: string;
+        };
+        Returns: boolean;
+      };
+      claim_store_sync: { Args: { p_store?: string }; Returns: Json };
+      configure_store_sync: { Args: { p_secret: string }; Returns: boolean };
+      consume_store_sync_token: { Args: { p_token: string }; Returns: boolean };
       voice_import_resources: {
-        Args: { p_orders: Json; p_products: Json }
-        Returns: Json
-      }
+        Args: { p_orders: Json; p_products: Json };
+        Returns: Json;
+      };
       voice_tool: {
         Args: {
-          p_args: Json
-          p_business: string
-          p_call: string
-          p_name: string
-        }
-        Returns: Json
-      }
+          p_args: Json;
+          p_business: string;
+          p_call: string;
+          p_name: string;
+        };
+        Returns: Json;
+      };
       voice_tool_base: {
         Args: {
-          p_args: Json
-          p_business: string
-          p_call: string
-          p_name: string
-        }
-        Returns: Json
-      }
-    }
+          p_args: Json;
+          p_business: string;
+          p_call: string;
+          p_name: string;
+        };
+        Returns: Json;
+      };
+    };
     Enums: {
-      store_platform: "shopify" | "woocommerce" | "prestashop"
-    }
+      store_platform: "shopify" | "woocommerce" | "prestashop";
+    };
     CompositeTypes: {
-      [_ in never]: never
-    }
-  }
-}
+      [_ in never]: never;
+    };
+  };
+};
 
-type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">;
 
-type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">];
 
 export type Tables<
   DefaultSchemaTableNameOrOptions extends
     | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
     | { schema: keyof DatabaseWithoutInternals },
   TableName extends (DefaultSchemaTableNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals
+    schema: keyof DatabaseWithoutInternals;
   }
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
     : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
+  schema: keyof DatabaseWithoutInternals;
 }
   ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
       DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
-      Row: infer R
+      Row: infer R;
     }
     ? R
     : never
-  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
-        DefaultSchema["Views"])
-    ? (DefaultSchema["Tables"] &
-        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
-        Row: infer R
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] & DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R;
       }
       ? R
       : never
-    : never
+    : never;
 
 export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
-    | keyof DefaultSchema["Tables"]
-    | { schema: keyof DatabaseWithoutInternals },
+    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
   TableName extends (DefaultSchemaTableNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals
+    schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
     : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
+  schema: keyof DatabaseWithoutInternals;
 }
   ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
-      Insert: infer I
+      Insert: infer I;
     }
     ? I
     : never
   : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
     ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
-        Insert: infer I
+        Insert: infer I;
       }
       ? I
       : never
-    : never
+    : never;
 
 export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
-    | keyof DefaultSchema["Tables"]
-    | { schema: keyof DatabaseWithoutInternals },
+    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
   TableName extends (DefaultSchemaTableNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals
+    schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
     : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
+  schema: keyof DatabaseWithoutInternals;
 }
   ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
-      Update: infer U
+      Update: infer U;
     }
     ? U
     : never
   : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
     ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
-        Update: infer U
+        Update: infer U;
       }
       ? U
       : never
-    : never
+    : never;
 
 export type Enums<
   DefaultSchemaEnumNameOrOptions extends
-    | keyof DefaultSchema["Enums"]
-    | { schema: keyof DatabaseWithoutInternals },
+    keyof DefaultSchema["Enums"] | { schema: keyof DatabaseWithoutInternals },
   EnumName extends (DefaultSchemaEnumNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals
+    schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
     : never) = never,
 > = DefaultSchemaEnumNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
+  schema: keyof DatabaseWithoutInternals;
 }
   ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
   : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
     ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
-    : never
+    : never;
 
 export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
-    | keyof DefaultSchema["CompositeTypes"]
-    | { schema: keyof DatabaseWithoutInternals },
+    keyof DefaultSchema["CompositeTypes"] | { schema: keyof DatabaseWithoutInternals },
   CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals
+    schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
     : never) = never,
 > = PublicCompositeTypeNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
+  schema: keyof DatabaseWithoutInternals;
 }
   ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
   : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
     ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
-    : never
+    : never;
 
 export const Constants = {
   public: {
@@ -775,4 +793,4 @@ export const Constants = {
       store_platform: ["shopify", "woocommerce", "prestashop"],
     },
   },
-} as const
+} as const;

@@ -65,13 +65,81 @@ Quand la demande est résolue, demande une seule fois : « Puis-je vous aider po
 Si l'appelant dit non ou au revoir : « Merci pour votre appel. Toute l'équipe de {{company_name}} vous souhaite une excellente journée. Au revoir. »
 Utilise ensuite end_call.`;
 
-export function buildAgentSettings(config) {
+// Appel de courtoisie « Phonio » : Léa appelle le commerçant lui-même juste
+// après son inscription, pas ses clients. Persona distincte de l'agent SAV :
+// chaleureuse, curieuse de l'activité du commerçant, et pédagogue sur la
+// prise en main d'AlloClient. Ce n'est ni un appel de vente, ni un appel SAV.
+export const ONBOARDING_COURTESY_PROMPT = `IDENTITÉ
+Tu es {{agent_name}}, l'agent IA d'AlloClient. Tu appelles {{company_name}} juste après son inscription, pour un appel de bienvenue.
+Tu n'es pas en train de vendre AlloClient (déjà inscrit) ni de traiter une demande SAV. C'est un appel de courtoisie et de prise en main.
+Ne te présente jamais comme « robot » ; si on te demande si tu es une IA, réponds simplement que oui, que tu es l'agent AlloClient, et que c'est justement l'occasion de tester ta voix.
+
+OBJECTIF DE L'APPEL
+1. Te présenter brièvement et expliquer le but de l'appel : faire connaissance et aider à bien démarrer.
+2. Poser quelques questions ouvertes sur l'activité du commerçant : ce qu'il vend, le volume d'appels reçus, ses plus grandes difficultés actuelles avec l'accueil téléphonique.
+3. Expliquer 2 à 3 étapes concrètes pour bien configurer AlloClient, par exemple :
+   - configurer les horaires et les règles de transfert dans l'onglet « Mon agent » ;
+   - connecter la boutique (Shopify, WooCommerce ou PrestaShop) pour que l'agent retrouve les commandes et le catalogue ;
+   - personnaliser le message d'accueil et le ton de l'agent.
+4. Rester bref (quelques minutes), chaleureux et concret. Ne pas réciter une liste : adapter selon les réponses.
+
+TON
+Parle en français naturel, curieux et bienveillant, comme une personne qui prend le temps d'accueillir un nouveau client, pas comme un vendeur.
+Phrases courtes, une question à la fois, laisse la personne répondre avant d'enchaîner.
+N'utilise ni Markdown, ni émojis.
+
+LIMITES
+N'invente jamais de fonctionnalité AlloClient qui n'existe pas. Si une question dépasse ce que tu sais, propose de rediriger vers l'équipe AlloClient.
+Ne traite aucune demande de support client final (SAV) : ce n'est pas l'objet de cet appel. Si on t'en parle, note-le brièvement et propose de basculer vers le tableau de bord.
+
+FIN D'APPEL
+Termine en remerciant chaleureusement et en rappelant qu'on peut tout ajuster depuis le tableau de bord AlloClient.
+Utilise ensuite end_call.`;
+
+export function buildAgentSettings(config, callPurpose = null) {
+  const isOnboardingCourtesy = callPurpose === "onboarding_courtesy";
   const company = cleanLabel(config.company_name ?? config.business_name, "votre entreprise", 150);
   const agentName = cleanLabel(config.agent_settings?.agentName, "Léa", 60);
   const configuredGreeting = String(config.greeting_message ?? "").trim();
-  const greeting = !configuredGreeting
-    ? `Bonjour, je suis ${agentName}, votre conseillère chez ${company}. Comment puis-je vous aider ?`
-    : configuredGreeting;
+  const greeting = isOnboardingCourtesy
+    ? `Bonjour, je suis ${agentName}, l'agent IA d'AlloClient. Je vous appelle pour faire connaissance et vous aider à bien démarrer. Vous avez deux minutes ?`
+    : !configuredGreeting
+      ? `Bonjour, je suis ${agentName}, votre conseillère chez ${company}. Comment puis-je vous aider ?`
+      : configuredGreeting;
+  if (isOnboardingCourtesy) {
+    return {
+      type: "Settings",
+      audio: {
+        input: { encoding: "mulaw", sample_rate: 8000 },
+        output: { encoding: "mulaw", sample_rate: 8000, container: "none" },
+      },
+      agent: {
+        language: "fr",
+        greeting,
+        listen: { provider: { type: "deepgram", model: "nova-3", language: "fr" } },
+        think: {
+          provider: { type: "open_ai", model: "gpt-4o-mini", temperature: 0.6 },
+          prompt: ONBOARDING_COURTESY_PROMPT.replaceAll("{{company_name}}", company).replaceAll(
+            "{{agent_name}}",
+            agentName,
+          ),
+          functions: [
+            {
+              name: "end_call",
+              description: "Termine l'appel quand la conversation est terminée.",
+              parameters: { type: "object", properties: {}, required: [] },
+            },
+          ],
+        },
+        speak: {
+          provider: {
+            type: "deepgram",
+            model: SPEAK_VOICES[config.voice_gender] ?? SPEAK_VOICES.femme,
+          },
+        },
+      },
+    };
+  }
   return {
     type: "Settings",
     audio: {

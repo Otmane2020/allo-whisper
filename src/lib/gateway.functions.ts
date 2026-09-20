@@ -3,6 +3,7 @@ import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { supabaseAdmin } from "@/integrations/supabase/client.server";
 
 export type GatewayHeartbeat = {
   asteriskOk: boolean;
@@ -170,6 +171,44 @@ function recordPublicDemoRequest(key: string) {
   publicDemoRate.set(key, recent);
 }
 
+// Masque partiellement le numéro pour la table de prospection (jamais le
+// numéro complet en clair côté superadmin) : "0759706312" -> "07 59 70 •• ••".
+function maskPhoneForLog(phone: string): string {
+  const digits = phone.replace(/\D/g, "").replace(/^33/, "0");
+  if (digits.length < 6) return "•• •• •• •• ••";
+  const groups = digits.match(/.{1,2}/g) ?? [];
+  return groups.map((group, index) => (index < 3 ? group : "••")).join(" ");
+}
+
+type PublicDemoCallStatus = "ok" | "rate_limited" | "gateway_unavailable" | "failed";
+
+/**
+ * Journalise chaque tentative d'appel test public (succès, limite atteinte,
+ * passerelle indisponible ou échec) pour le suivi de prospection superadmin.
+ * N'affecte jamais la réponse envoyée à l'utilisateur : erreurs avalées.
+ */
+async function logPublicDemoCall(params: {
+  phone: string;
+  ip: string;
+  status: PublicDemoCallStatus;
+  message: string;
+}) {
+  try {
+    const { error } = await supabaseAdmin.from("public_demo_calls").insert({
+      phone: maskPhoneForLog(params.phone),
+      ip: params.ip,
+      status: params.status,
+      message: params.message,
+    });
+    if (error) console.error("[public-demo-call] journalisation impossible", error.message);
+  } catch (error) {
+    console.error(
+      "[public-demo-call] journalisation impossible",
+      error instanceof Error ? error.message : error,
+    );
+  }
+}
+
 /**
  * Démo publique de la landing page.
  * Elle permet d'entendre réellement l'agent avant inscription, tout en limitant
@@ -187,12 +226,6 @@ export const requestPublicTestCall = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }) => {
     const phone = normalizeFrPhone(data.phone);
-    if (!/^\+33[1-9]\d{8}$/.test(phone)) {
-      return {
-        ok: false as const,
-        message: "Entrez un numéro français valide, par exemple 06 12 34 56 78.",
-      };
-    }
 
     const request = getRequest();
     const forwarded = request?.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
@@ -202,17 +235,33 @@ export const requestPublicTestCall = createServerFn({ method: "POST" })
       request?.headers.get("cf-connecting-ip") ||
       "unknown";
 
-    if (!canRequestPublicDemo(`phone:${phone}`, 1)) {
-      return {
+    const respond = <T extends { ok: boolean; message: string }>(
+      status: PublicDemoCallStatus,
+      result: T,
+    ) => {
+      void logPublicDemoCall({ phone, ip, status, message: result.message });
+      return result;
+    };
+
+    if (!/^\+33[1-9]\d{8}$/.test(phone)) {
+      return respond("failed", {
         ok: false as const,
-        message: "Ce numéro a déjà demandé un appel test récemment. Réessayez dans environ une heure.",
-      };
+        message: "Entrez un numéro français valide, par exemple 06 12 34 56 78.",
+      });
+    }
+
+    if (!canRequestPublicDemo(`phone:${phone}`, 1)) {
+      return respond("rate_limited", {
+        ok: false as const,
+        message:
+          "Ce numéro a déjà demandé un appel test récemment. Réessayez dans environ une heure.",
+      });
     }
     if (!canRequestPublicDemo(`ip:${ip}`, 5)) {
-      return {
+      return respond("rate_limited", {
         ok: false as const,
         message: "Trop de demandes de test depuis cette connexion. Réessayez plus tard.",
-      };
+      });
     }
 
     const gatewayUrl = process.env["VOICE_GATEWAY_URL"];
@@ -222,11 +271,11 @@ export const requestPublicTestCall = createServerFn({ method: "POST" })
       process.env["PUBLIC_DEMO_OVH_NUMBER"] ||
       "+33185099115";
     if (!gatewayUrl || !secret) {
-      return {
+      return respond("gateway_unavailable", {
         ok: false as const,
         message:
           "Le rappel téléphonique est temporairement indisponible. Vous pouvez tester l'agent immédiatement dans la démo vocale.",
-      };
+      });
     }
 
     const baseUrl = gatewayUrl.replace(/\/+$/, "");
@@ -236,9 +285,11 @@ export const requestPublicTestCall = createServerFn({ method: "POST" })
         signal: AbortSignal.timeout(5000),
         redirect: "error",
       });
-      const health = (await healthResponse.json().catch(() => null)) as
-        | { asterisk_ari?: boolean; line_registered?: boolean; ovh_registered?: boolean }
-        | null;
+      const health = (await healthResponse.json().catch(() => null)) as {
+        asterisk_ari?: boolean;
+        line_registered?: boolean;
+        ovh_registered?: boolean;
+      } | null;
       const lineReady = health?.line_registered ?? health?.ovh_registered ?? false;
       if (!healthResponse.ok || health?.asterisk_ari !== true || lineReady !== true) {
         console.error("[public-demo-call] voice gateway unavailable", {
@@ -246,22 +297,22 @@ export const requestPublicTestCall = createServerFn({ method: "POST" })
           asterisk: health?.asterisk_ari ?? null,
           lineReady,
         });
-        return {
+        return respond("gateway_unavailable", {
           ok: false as const,
           message:
             "Le rappel téléphonique est temporairement indisponible. Vous pouvez tester l'agent immédiatement dans la démo vocale.",
-        };
+        });
       }
     } catch (error) {
       console.error(
         "[public-demo-call] health check failed",
         error instanceof Error ? error.message : error,
       );
-      return {
+      return respond("gateway_unavailable", {
         ok: false as const,
         message:
           "Le rappel téléphonique est temporairement indisponible. Vous pouvez tester l'agent immédiatement dans la démo vocale.",
-      };
+      });
     }
 
     try {
@@ -281,32 +332,32 @@ export const requestPublicTestCall = createServerFn({ method: "POST" })
           status: response.status,
           message: payload.message ?? null,
         });
-        return {
+        return respond("failed", {
           ok: false as const,
           message:
             response.status === 429
               ? "La ligne de démonstration est très sollicitée. Réessayez dans une minute."
               : "Le rappel n'a pas pu démarrer. Réessayez dans quelques instants ou utilisez la démo vocale.",
-        };
+        });
       }
 
       recordPublicDemoRequest(`phone:${phone}`);
       recordPublicDemoRequest(`ip:${ip}`);
 
-      return {
+      return respond("ok", {
         ok: true as const,
         message: "L'agent vous appelle maintenant. Décrochez : vous pouvez lui parler librement.",
-      };
+      });
     } catch (error) {
       console.error(
         "[public-demo-call] originate request failed",
         error instanceof Error ? error.message : error,
       );
-      return {
+      return respond("failed", {
         ok: false as const,
         message:
           "Le rappel téléphonique est temporairement indisponible. Vous pouvez tester l'agent immédiatement dans la démo vocale.",
-      };
+      });
     }
   });
 
@@ -361,6 +412,68 @@ export const requestTestCall = createServerFn({ method: "POST" })
       return {
         ok: true as const,
         message: `Appel en cours vers ${phone} : décrochez, l'agent IA vous accueillera.`,
+      };
+    } catch {
+      return {
+        ok: false as const,
+        message: "Passerelle injoignable : vérifiez qu'elle est démarrée sur votre serveur.",
+      };
+    }
+  });
+
+/**
+ * Appel de courtoisie « Phonio » : Léa appelle le commerçant lui-même (pas
+ * ses clients) peu après son inscription pour se présenter, comprendre son
+ * activité et l'aider à bien configurer AlloClient. Même mécanisme que
+ * requestTestCall (endpoint /originate de la passerelle), mais avec
+ * callPurpose="onboarding_courtesy" pour que la passerelle choisisse la
+ * persona d'accueil dédiée plutôt que l'agent SAV habituel.
+ */
+export const requestOnboardingCourtesyCall = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data) => z.object({ phone: z.string().min(6).max(20) }).parse(data))
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    const gatewayUrl = process.env["VOICE_GATEWAY_URL"];
+    const secret = process.env["VOICE_GATEWAY_SECRET"];
+    if (!gatewayUrl || !secret) {
+      return {
+        ok: false as const,
+        message: "L'adresse de la passerelle n'est pas configurée côté AlloClient.",
+      };
+    }
+
+    const phone = normalizeFrPhone(data.phone);
+    if (!/^\+\d{10,14}$/.test(phone)) {
+      return { ok: false as const, message: "Numéro invalide. Exemple : 07 12 34 56 78." };
+    }
+
+    const configResult = await supabase
+      .from("telephony_configs")
+      .select("ovh_number")
+      .eq("business_id", userId)
+      .maybeSingle();
+    const ovhNumber = configResult.data?.ovh_number ?? null;
+
+    try {
+      const response = await fetch(`${gatewayUrl.replace(/\/+$/, "")}/originate`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${secret}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ to: phone, ovhNumber, callPurpose: "onboarding_courtesy" }),
+        signal: AbortSignal.timeout(10000),
+      });
+      const payload = (await response.json().catch(() => ({}))) as { message?: string };
+      if (!response.ok) {
+        return {
+          ok: false as const,
+          message: payload.message
+            ? `Rappel refusé (HTTP ${response.status}) : ${payload.message}`
+            : `Rappel refusé (HTTP ${response.status}). ${response.status === 404 ? "Vérifiez VOICE_GATEWAY_URL : URL de base de la passerelle, sans /health ni /originate." : response.status === 401 || response.status === 403 ? "Vérifiez le secret partagé et l'accès au serveur." : "Vérifiez le diagnostic API de rappel ci-dessus."}`,
+        };
+      }
+      return {
+        ok: true as const,
+        message: `Léa vous appelle : décrochez pour faire connaissance et configurer votre agent ensemble.`,
       };
     } catch {
       return {
