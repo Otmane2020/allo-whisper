@@ -14,6 +14,7 @@ import {
 import { useEffect } from "react";
 
 import { Button } from "@/components/ui/button";
+import { LogoMark } from "@/components/logo-mark";
 import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
@@ -70,9 +71,7 @@ function DashboardLayout() {
       <aside className="hidden w-64 shrink-0 flex-col justify-between gap-9 border-r border-sidebar-border bg-sidebar px-5 py-7 text-sidebar-foreground lg:sticky lg:top-0 lg:flex lg:h-screen">
         <div className="px-3 pb-9 pt-1">
           <Link to="/" className="flex items-center gap-3 px-2">
-            <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-ink text-signal">
-              <PhoneCall className="h-4.5 w-4.5" />
-            </span>
+            <LogoMark className="h-9 w-9" />
             <span className="font-display text-xl font-bold leading-none tracking-tight text-sidebar-foreground">
               AlloClient
             </span>
@@ -120,9 +119,7 @@ function DashboardLayout() {
       <div className="min-w-0 flex-1">
         <header className="sticky top-0 z-30 flex items-center justify-between border-b bg-background/95 px-4 py-3 backdrop-blur lg:hidden">
           <Link to="/dashboard" className="flex items-center gap-2 font-display font-bold">
-            <span className="grid h-9 w-9 place-items-center rounded-xl bg-primary text-primary-foreground">
-              <PhoneCall className="h-4 w-4" />
-            </span>
+            <LogoMark className="h-9 w-9" />
             AlloClient
           </Link>
           <Link

@@ -1,11 +1,11 @@
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
-import { PhoneCall } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { LogoMark } from "@/components/logo-mark";
 import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -92,9 +92,7 @@ function AuthPage() {
     <div className="grid min-h-screen bg-ink text-ink-foreground lg:grid-cols-2">
       <div className="hidden flex-col justify-between p-10 lg:flex">
         <Link to="/" className="flex items-center gap-2">
-          <span className="grid h-9 w-9 place-items-center rounded-xl bg-signal text-signal-foreground">
-            <PhoneCall className="h-5 w-5" />
-          </span>
+          <LogoMark inverted className="h-9 w-9" />
           <span className="font-display text-lg font-bold">AlloClient</span>
         </Link>
         <div className="max-w-md">

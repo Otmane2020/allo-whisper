@@ -141,6 +141,20 @@ export const getGatewayStatus = createServerFn({ method: "POST" })
 
 // Normalisation française : 07XXXXXXXX, 00337XXXXXXXX et +337XXXXXXXX
 // donnent tous +337XXXXXXXX (E.164).
+function describeOriginateFailure(status: number, gatewayMessage?: string): string {
+  if (gatewayMessage) return `Rappel refusé (HTTP ${status}) : ${gatewayMessage}`;
+  if (status === 404) {
+    return `Rappel refusé (HTTP 404). Vérifiez VOICE_GATEWAY_URL : URL de base de la passerelle, sans /health ni /originate.`;
+  }
+  if (status === 401) {
+    return `Rappel refusé (HTTP 401). Le secret envoyé ne correspond pas à VOICE_GATEWAY_SECRET côté passerelle : vérifiez que les deux valeurs sont identiques.`;
+  }
+  if (status === 403) {
+    return `Rappel refusé (HTTP 403). La passerelle AlloClient ne renvoie jamais ce code elle-même (401 pour un secret invalide) : un élément placé devant elle (reverse proxy, pare-feu OVH, protection Cloudflare/hébergeur) bloque la requête avant qu'elle n'atteigne le serveur. Vérifiez que VOICE_GATEWAY_URL est bien accessible publiquement en HTTPS depuis l'extérieur, sans protection d'accès (IP allowlist, Basic Auth, Cloudflare Access…) devant le port /originate.`;
+  }
+  return `Rappel refusé (HTTP ${status}). Vérifiez le diagnostic API de rappel ci-dessus.`;
+}
+
 const normalizeFrPhone = (value: string): string => {
   const digits = value.replace(/\D/g, "");
   if (digits.startsWith("0033")) return `+33${digits.slice(4)}`;
@@ -404,9 +418,7 @@ export const requestTestCall = createServerFn({ method: "POST" })
       if (!response.ok) {
         return {
           ok: false as const,
-          message: payload.message
-            ? `Rappel refusé (HTTP ${response.status}) : ${payload.message}`
-            : `Rappel refusé (HTTP ${response.status}). ${response.status === 404 ? "Vérifiez VOICE_GATEWAY_URL : URL de base de la passerelle, sans /health ni /originate." : response.status === 401 || response.status === 403 ? "Vérifiez le secret partagé et l'accès au serveur." : "Vérifiez le diagnostic API de rappel ci-dessus."}`,
+          message: describeOriginateFailure(response.status, payload.message),
         };
       }
       return {
@@ -466,9 +478,7 @@ export const requestOnboardingCourtesyCall = createServerFn({ method: "POST" })
       if (!response.ok) {
         return {
           ok: false as const,
-          message: payload.message
-            ? `Rappel refusé (HTTP ${response.status}) : ${payload.message}`
-            : `Rappel refusé (HTTP ${response.status}). ${response.status === 404 ? "Vérifiez VOICE_GATEWAY_URL : URL de base de la passerelle, sans /health ni /originate." : response.status === 401 || response.status === 403 ? "Vérifiez le secret partagé et l'accès au serveur." : "Vérifiez le diagnostic API de rappel ci-dessus."}`,
+          message: describeOriginateFailure(response.status, payload.message),
         };
       }
       return {

@@ -1,8 +1,9 @@
 import { Outlet, createFileRoute, useNavigate } from "@tanstack/react-router";
-import { LogOut, ShieldCheck } from "lucide-react";
+import { LogOut } from "lucide-react";
 import { useEffect } from "react";
 
 import { Button } from "@/components/ui/button";
+import { LogoMark } from "@/components/logo-mark";
 import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -37,9 +38,7 @@ function SuperAdminLayout() {
     <div className="min-h-screen bg-secondary/30">
       <header className="flex items-center justify-between border-b border-border bg-card px-5 py-4 sm:px-8">
         <div className="flex items-center gap-2.5">
-          <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-ink text-signal">
-            <ShieldCheck className="h-4.5 w-4.5" />
-          </span>
+          <LogoMark className="h-9 w-9" />
           <span className="font-display text-lg font-bold tracking-tight">
             AlloClient — Superadmin
           </span>
