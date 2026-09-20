@@ -104,6 +104,7 @@ function SubscriptionPage() {
     queryKey: ["subscription-status"],
     queryFn: () => fetchStatus(),
   });
+  const subscription = statusQuery.data;
 
   const [yearly, setYearly] = useState(requestedBilling === "yearly");
   const [selected, setSelected] = useState<"essentiel" | "boutique" | "volume">(
@@ -199,7 +200,6 @@ function SubscriptionPage() {
     onError: () => toast.error("Le portail de gestion n'a pas pu s'ouvrir."),
   });
 
-  const subscription = statusQuery.data;
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
