@@ -79,6 +79,11 @@ ari.on("StasisEnd", (msg) => {
   }
 });
 ari.on("ChannelDestroyed", (msg) => {
+  // Mémorisé pour expliquer un rappel qui ne sonne pas (cause opérateur).
+  if (msg.channel?.id) {
+    if (state.hangupCauses.size > 50) state.hangupCauses.clear();
+    state.hangupCauses.set(msg.channel.id, msg.cause_txt ?? `cause ${msg.cause ?? "inconnue"}`);
+  }
   for (const session of sessions.values())
     void session
       .onHumanUnavailable(msg.channel.id)
