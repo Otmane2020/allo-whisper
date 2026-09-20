@@ -118,11 +118,10 @@ function OnboardingPage() {
     try {
       await saveAgent();
       void navigate({
-        to: "/dashboard/abonnement",
+        to: "/dashboard/paiement",
         search: {
           plan,
           billing: yearly ? "yearly" : "monthly",
-          checkout: "1",
         },
       });
     } catch {
@@ -356,7 +355,7 @@ function OnboardingPage() {
               disabled={busy}
               onClick={() => void openPayment()}
             >
-              {busy ? "Préparation…" : "Continuer vers le paiement sécurisé"}{" "}
+              {busy ? "Préparation…" : "Continuer"}{" "}
               <ArrowRight className="ml-2 h-4 w-4" />
             </Button>
             <button
