@@ -1,0 +1,36 @@
+# AlloClient
+
+> AlloClient est une solution d'accueil téléphonique et d'agent vocal IA pour entreprises et e-commerce.
+
+## Ressources principales
+
+- [Accueil](/)
+- [Blog](/blog/)
+- [Démo](/demo)
+
+## Guides agent vocal IA, SEO et GEO
+
+- [Assistant téléphonique IA : le guide complet pour les entreprises](/blog/assistant-telephonique-ia-guide-complet)
+- [Standard téléphonique IA pour PME : fonctionnement, avantages et mise en place](/blog/standard-telephonique-ia-pme)
+- [Agent vocal IA pour e-commerce : transformer le téléphone en canal de service client](/blog/agent-vocal-ia-ecommerce)
+- [Accueil téléphonique 24/7 avec l'IA : ce qu'il faut réellement automatiser](/blog/accueil-telephonique-24-7-ia)
+- [Automatiser le service client par téléphone avec l'IA sans perdre la qualité](/blog/automatiser-service-client-telephone-ia)
+- [Réduire les appels manqués grâce à un assistant IA](/blog/reduire-appels-manques-entreprise-ia)
+- [Prise de rendez-vous par téléphone avec une IA : méthode et garde-fous](/blog/prise-rendez-vous-telephone-ia)
+- [Assistant vocal IA pour Shopify : commandes, produits et support téléphonique](/blog/assistant-vocal-ia-shopify)
+- [Assistant vocal IA pour WooCommerce : automatiser le support sans perdre le contexte](/blog/assistant-vocal-ia-woocommerce)
+- [Assistant vocal IA pour PrestaShop : connecter commandes, catalogue et support](/blog/assistant-vocal-ia-prestashop)
+- [Standard téléphonique IA vs SVI classique : quelles différences ?](/blog/standard-telephonique-ia-vs-svi)
+- [Combien coûte un standard téléphonique IA ? Les postes de coût à comparer](/blog/cout-standard-telephonique-ia)
+- [Calculer le ROI d'un assistant téléphonique IA sans chiffres artificiels](/blog/roi-assistant-telephonique-ia)
+- [Comment choisir un assistant téléphonique IA pour son entreprise](/blog/choisir-assistant-telephonique-ia)
+- [RGPD et assistant téléphonique IA : les points à cadrer avant le déploiement](/blog/rgpd-assistant-telephonique-ia)
+- [Comment écrire le script d'un agent vocal IA sans le rendre robotique](/blog/script-agent-vocal-ia)
+- [Latence d'un agent vocal IA : pourquoi elle change toute l'expérience téléphonique](/blog/latence-agent-vocal-ia)
+- [Transfert d'appel avec un agent vocal IA : concevoir une escalade vraiment utile](/blog/transfert-appel-agent-vocal-ia)
+- [Base de connaissances pour agent vocal IA : quoi connecter et comment la maintenir](/blog/base-connaissances-agent-vocal-ia)
+- [GEO pour les solutions d'agent vocal IA : comment être compris par les moteurs de réponse](/blog/geo-agent-vocal-ia-visibilite-ia)
+
+## À propos de ces contenus
+
+Les guides donnent des réponses directes, expliquent les limites et les conditions d'usage, utilisent une structure H1/H2 claire, une FAQ visible et un maillage interne. Les pages évitent les chiffres de performance non vérifiés et renvoient vers un test du produit lorsque cela est pertinent.
