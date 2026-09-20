@@ -290,14 +290,16 @@ export const requestPublicTestCall = createServerFn({ method: "POST" })
       });
     }
 
-    if (!canRequestPublicDemo(`phone:${phone}`, 1)) {
+    // Trois essais permettent de rappeler après un appel manqué ou un incident
+    // de passerelle, tout en empêchant l'utilisation abusive de la ligne.
+    if (!canRequestPublicDemo(`phone:${phone}`, 3)) {
       return respond("rate_limited", {
         ok: false as const,
         message:
-          "Ce numéro a déjà demandé un appel test récemment. Réessayez dans environ une heure.",
+          "Ce numéro a déjà lancé trois démonstrations durant la dernière heure. Réessayez un peu plus tard.",
       });
     }
-    if (!canRequestPublicDemo(`ip:${ip}`, 5)) {
+    if (!canRequestPublicDemo(`ip:${ip}`, 10)) {
       return respond("rate_limited", {
         ok: false as const,
         message: "Trop de demandes de test depuis cette connexion. Réessayez plus tard.",
