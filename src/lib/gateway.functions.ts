@@ -335,8 +335,9 @@ export const requestPublicTestCall = createServerFn({ method: "POST" })
             "Ligne de démonstration inconnue. Vous pouvez tester l'agent immédiatement dans la démo vocale.",
         });
       }
+      const callId = `callback:${crypto.randomUUID()}`;
       const { error } = await supabaseAdmin.from("calls").insert({
-        call_sid: `callback:${crypto.randomUUID()}`,
+        call_sid: callId,
         business_id: business.business_id,
         direction: "outbound_demo",
         from_number: demoPhoneNumber,
@@ -351,7 +352,8 @@ export const requestPublicTestCall = createServerFn({ method: "POST" })
 
       return respond("ok", {
         ok: true as const,
-        message: "Demande envoyée. L'agent vous appelle dans quelques secondes.",
+        callId,
+        message: "Demande enregistrée. Nous attendons la confirmation de la passerelle.",
       });
     } catch (error) {
       console.error(
@@ -364,6 +366,65 @@ export const requestPublicTestCall = createServerFn({ method: "POST" })
           "Le rappel téléphonique est temporairement indisponible. Vous pouvez tester l'agent immédiatement dans la démo vocale.",
       });
     }
+  });
+
+/**
+ * Confirme publiquement l'acheminement d'une demande de démonstration à partir
+ * de son identifiant aléatoire. Aucune donnée personnelle n'est retournée.
+ */
+export const getPublicDemoCallStatus = createServerFn({ method: "POST" })
+  .inputValidator((data) =>
+    z.object({ callId: z.string().regex(/^callback:[0-9a-f-]{36}$/i) }).parse(data),
+  )
+  .handler(async ({ data }) => {
+    const { data: call, error } = await supabaseAdmin
+      .from("calls")
+      .select("status, summary, created_at")
+      .eq("call_sid", data.callId)
+      .maybeSingle();
+
+    if (error || !call) {
+      return {
+        ok: false as const,
+        state: "unknown" as const,
+        message: "État du rappel indisponible.",
+      };
+    }
+    if (call.status === "callback_failed") {
+      return {
+        ok: false as const,
+        state: "failed" as const,
+        message: call.summary || "La passerelle n'a pas pu lancer l'appel.",
+      };
+    }
+    if (call.status === "callback_dispatched") {
+      return {
+        ok: true as const,
+        state: "dispatched" as const,
+        message: "La passerelle a composé votre numéro. Votre téléphone devrait sonner.",
+      };
+    }
+    if (call.status === "callback_processing") {
+      return {
+        ok: true as const,
+        state: "processing" as const,
+        message: "La passerelle prépare maintenant votre appel.",
+      };
+    }
+    const queuedForMs = Date.now() - new Date(call.created_at).getTime();
+    if (Number.isFinite(queuedForMs) && queuedForMs > 20_000) {
+      return {
+        ok: false as const,
+        state: "stalled" as const,
+        message:
+          "La passerelle VPS n'a pas pris en charge la demande dans les 20 secondes. Vérifiez qu'elle est en ligne et que le service de rappels est déployé.",
+      };
+    }
+    return {
+      ok: true as const,
+      state: "queued" as const,
+      message: "Demande enregistrée, en attente de prise en charge par la passerelle.",
+    };
   });
 
 /**

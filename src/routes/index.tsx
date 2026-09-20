@@ -34,7 +34,11 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { capabilities, faq, sectors, testimonials } from "@/lib/demo-data";
-import { getPublicDemoInboundNumber, requestPublicTestCall } from "@/lib/gateway.functions";
+import {
+  getPublicDemoCallStatus,
+  getPublicDemoInboundNumber,
+  requestPublicTestCall,
+} from "@/lib/gateway.functions";
 import { cn } from "@/lib/utils";
 
 function formatFrPhone(e164: string) {
@@ -93,10 +97,15 @@ const quickBenefits = [
 
 function LandingPage() {
   const runPublicDemoCall = useServerFn(requestPublicTestCall);
+  const loadPublicDemoCallStatus = useServerFn(getPublicDemoCallStatus);
   const loadInboundNumber = useServerFn(getPublicDemoInboundNumber);
   const [phone, setPhone] = useState("");
   const [calling, setCalling] = useState(false);
-  const [callResult, setCallResult] = useState<{ ok: boolean; message: string } | null>(null);
+  const [callResult, setCallResult] = useState<{
+    ok: boolean;
+    message: string;
+    callId?: string;
+  } | null>(null);
 
   const { data: inboundData } = useQuery({
     queryKey: ["public-demo-inbound-number"],
@@ -104,6 +113,38 @@ function LandingPage() {
     staleTime: 5 * 60 * 1000,
   });
   const inboundNumber = inboundData?.phone ?? null;
+
+  const callStatusQuery = useQuery({
+    queryKey: ["public-demo-call-status", callResult?.callId],
+    queryFn: () =>
+      loadPublicDemoCallStatus({
+        data: { callId: callResult?.callId ?? "" },
+      }),
+    enabled: Boolean(callResult?.ok && callResult.callId),
+    refetchInterval: (query) => {
+      const state = query.state.data?.state;
+      return state === "dispatched" || state === "failed" || state === "stalled" ? false : 1_500;
+    },
+    staleTime: 0,
+  });
+  const callDelivery = callStatusQuery.data;
+  const callFailed =
+    !callResult?.ok ||
+    callDelivery?.state === "failed" ||
+    callDelivery?.state === "stalled" ||
+    callDelivery?.state === "unknown";
+  const callDispatched = callDelivery?.state === "dispatched";
+  const callPending = Boolean(
+    callResult?.ok && callResult.callId && !callFailed && !callDispatched,
+  );
+  const callHeading = callFailed
+    ? "L'appel n'a pas été lancé."
+    : callDispatched
+      ? "L'appel a bien été lancé."
+      : callDelivery?.state === "processing"
+        ? "La passerelle prépare l'appel."
+        : "Demande enregistrée, appel non lancé pour l'instant.";
+  const callMessage = callDelivery?.message ?? callResult?.message;
 
   const startPhoneDemo = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -227,23 +268,24 @@ function LandingPage() {
                 <div
                   aria-live="polite"
                   className={`max-w-[620px] rounded-2xl border px-4 py-3 text-sm ${
-                    callResult.ok
+                    callDispatched
                       ? "border-primary/25 bg-primary/5 text-foreground"
-                      : "bg-secondary/60 text-muted-foreground"
+                      : callPending
+                        ? "border-amber-300 bg-amber-50 text-amber-950"
+                        : "bg-secondary/60 text-muted-foreground"
                   }`}
                 >
-                  <p className="font-semibold">
-                    {callResult.ok
-                      ? "Votre demande est bien partie."
-                      : "L'appel n'a pas été lancé."}
+                  <p className="flex items-center gap-2 font-semibold">
+                    {callPending ? <LoaderCircle className="h-4 w-4 animate-spin" /> : null}
+                    {callHeading}
                   </p>
-                  <p className="mt-1">{callResult.message}</p>
-                  {callResult.ok ? (
+                  <p className="mt-1">{callMessage}</p>
+                  {callDispatched ? (
                     <p className="mt-2 text-xs text-muted-foreground">
-                      Gardez votre téléphone à portée de main et décrochez l'appel provenant de
-                      notre ligne de démonstration.
+                      Gardez votre téléphone à portée de main. Cette confirmation signifie que la
+                      passerelle a réellement demandé à OVH de composer votre numéro.
                     </p>
-                  ) : (
+                  ) : callFailed ? (
                     <div className="mt-3 flex flex-wrap items-center gap-3">
                       <Button
                         type="button"
@@ -262,7 +304,7 @@ function LandingPage() {
                         Tester dans le navigateur
                       </Link>
                     </div>
-                  )}
+                  ) : null}
                 </div>
               ) : null}
 
@@ -304,25 +346,35 @@ function LandingPage() {
                   <span className="font-display text-2xl font-bold">
                     {calling
                       ? "Connexion à la ligne…"
-                      : callResult?.ok
-                        ? "Votre appel est demandé"
-                        : "Exemple de conversation"}
+                      : callDispatched
+                        ? "Votre appel a été lancé"
+                        : callPending
+                          ? "En attente de la passerelle"
+                          : "Exemple de conversation"}
                   </span>
                   <span className="text-[15px] text-[#56635C]">
-                    {callResult?.ok
-                      ? "Votre téléphone va sonner dans quelques secondes"
-                      : "Découvrez comment l'agent répond à vos clients"}
+                    {callDispatched
+                      ? "OVH compose maintenant votre numéro"
+                      : callPending
+                        ? "La demande est enregistrée, mais l'appel n'est pas encore confirmé"
+                        : "Découvrez comment l'agent répond à vos clients"}
                   </span>
                 </div>
-                <Badge variant={callResult?.ok ? "success" : "secondary"} className="gap-2">
-                  {calling ? (
+                <Badge variant={callDispatched ? "success" : "secondary"} className="gap-2">
+                  {calling || callPending ? (
                     <LoaderCircle className="h-3.5 w-3.5 animate-spin" />
                   ) : (
                     <span
-                      className={`h-2 w-2 rounded-full ${callResult?.ok ? "live-dot bg-[#5E9A00]" : "bg-muted-foreground/50"}`}
+                      className={`h-2 w-2 rounded-full ${callDispatched ? "live-dot bg-[#5E9A00]" : "bg-muted-foreground/50"}`}
                     />
                   )}
-                  {calling ? "Envoi" : callResult?.ok ? "Demandé" : "Aperçu"}
+                  {calling
+                    ? "Envoi"
+                    : callPending
+                      ? "En attente"
+                      : callDispatched
+                        ? "Lancé"
+                        : "Aperçu"}
                 </Badge>
               </div>
 
