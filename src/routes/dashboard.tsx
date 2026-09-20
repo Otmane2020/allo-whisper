@@ -29,7 +29,13 @@ const mainNav = [
   { to: "/dashboard", label: "Accueil", icon: LayoutDashboard, exact: true },
   { to: "/dashboard/appels", label: "Appels", icon: PhoneCall, exact: false },
   { to: "/dashboard/commandes", label: "Commandes", icon: Boxes, exact: false },
-  { to: "/dashboard/tickets", label: "Demandes SAV", shortLabel: "SAV", icon: TicketCheck, exact: false },
+  {
+    to: "/dashboard/tickets",
+    label: "Demandes SAV",
+    shortLabel: "SAV",
+    icon: TicketCheck,
+    exact: false,
+  },
   { to: "/dashboard/agent", label: "Mon agent", shortLabel: "Léa", icon: Bot, exact: false },
 ] as const;
 
@@ -61,25 +67,24 @@ function DashboardLayout() {
 
   return (
     <div className="min-h-screen bg-secondary/30 lg:flex">
-      <aside className="hidden w-64 shrink-0 flex-col border-r bg-sidebar text-sidebar-foreground lg:sticky lg:top-0 lg:flex lg:h-screen">
-        <div className="border-b border-sidebar-border px-5 py-5">
-          <Link to="/" className="flex items-center gap-3">
-            <span className="grid h-10 w-10 place-items-center rounded-2xl bg-sidebar-primary text-sidebar-primary-foreground shadow-sm">
-              <PhoneCall className="h-5 w-5" />
+      <aside className="hidden w-64 shrink-0 flex-col justify-between gap-9 border-r border-sidebar-border bg-sidebar px-5 py-7 text-sidebar-foreground lg:sticky lg:top-0 lg:flex lg:h-screen">
+        <div className="px-3 pb-9 pt-1">
+          <Link to="/" className="flex items-center gap-3 px-2">
+            <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-ink text-signal">
+              <PhoneCall className="h-4.5 w-4.5" />
             </span>
-            <div>
-              <span className="block font-display text-lg font-bold leading-none">AlloClient</span>
-              <span className="mt-1 block text-xs text-sidebar-foreground/55">Espace client</span>
-            </div>
+            <span className="font-display text-xl font-bold leading-none tracking-tight text-sidebar-foreground">
+              AlloClient
+            </span>
           </Link>
         </div>
 
-        <nav className="flex-1 space-y-1 px-3 py-5" aria-label="Navigation principale">
+        <nav className="flex flex-1 flex-col gap-1.5" aria-label="Navigation principale">
           {mainNav.map((item) => (
             <NavLink key={item.to} item={item} active={isActive(item)} />
           ))}
-          <div className="my-4 border-t border-sidebar-border" />
-          <p className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-wider text-sidebar-foreground/45">
+          <div className="my-3" />
+          <p className="px-4 pb-1 font-mono text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
             Réglages
           </p>
           {secondaryNav.map((item) => (
@@ -87,26 +92,28 @@ function DashboardLayout() {
           ))}
         </nav>
 
-        <div className="border-t border-sidebar-border p-3">
-          <div className="rounded-2xl bg-sidebar-accent p-4">
-            <div className="flex items-center gap-2 text-sm font-semibold text-sidebar-accent-foreground">
-              <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
-              Léa est prête
-            </div>
-            <p className="mt-1 truncate text-xs text-sidebar-foreground/55">{user?.email ?? "Mon compte"}</p>
-            <div className="mt-3 flex items-center justify-between rounded-xl bg-sidebar-background/25 px-3 py-2 text-xs"><span>Mode découverte</span><Link to="/dashboard/abonnement" className="font-semibold text-sidebar-primary">Choisir un plan</Link></div>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="mt-3 w-full justify-start px-2 text-sidebar-foreground/70 hover:bg-sidebar-background/40"
-              onClick={async () => {
-                await supabase.auth.signOut();
-                void navigate({ to: "/auth" });
-              }}
-            >
-              <LogOut className="mr-2 h-4 w-4" /> Se déconnecter
-            </Button>
-          </div>
+        <div className="rounded-[20px] border border-sidebar-border bg-background p-[18px]">
+          <span className="text-[15px] font-semibold text-sidebar-foreground">Mode découverte</span>
+          <p className="mt-1 truncate text-xs text-muted-foreground">
+            {user?.email ?? "Mon compte"}
+          </p>
+          <Link
+            to="/dashboard/abonnement"
+            className="mt-3 inline-flex items-center text-xs font-semibold text-primary underline-offset-4 hover:underline"
+          >
+            Choisir un plan
+          </Link>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="mt-3 w-full justify-start rounded-xl px-2 text-muted-foreground hover:bg-secondary"
+            onClick={async () => {
+              await supabase.auth.signOut();
+              void navigate({ to: "/auth" });
+            }}
+          >
+            <LogOut className="mr-2 h-4 w-4" /> Se déconnecter
+          </Button>
         </div>
       </aside>
 
@@ -149,7 +156,9 @@ function DashboardLayout() {
               )}
             >
               <Icon className={cn("h-5 w-5", active && "stroke-[2.5]")} />
-              <span className="max-w-full truncate">{("shortLabel" in item && item.shortLabel) || item.label}</span>
+              <span className="max-w-full truncate">
+                {("shortLabel" in item && item.shortLabel) || item.label}
+              </span>
             </Link>
           );
         })}
@@ -170,13 +179,13 @@ function NavLink({
     <Link
       to={item.to}
       className={cn(
-        "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors",
+        "flex items-center gap-3.5 rounded-[14px] px-4 py-3 text-[15px] font-medium transition-colors",
         active
-          ? "bg-sidebar-primary text-sidebar-primary-foreground shadow-sm"
-          : "text-sidebar-foreground/68 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
+          ? "bg-sidebar-primary font-semibold text-sidebar-primary-foreground"
+          : "text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
       )}
     >
-      <Icon className="h-[18px] w-[18px] shrink-0" />
+      <Icon className="h-[18px] w-[18px] shrink-0" strokeWidth={1.9} />
       <span>{item.label}</span>
     </Link>
   );
