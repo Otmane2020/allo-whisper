@@ -35,7 +35,7 @@ function AuthPage() {
   const navigate = useNavigate();
   const { mode: requestedMode, next } = Route.useSearch();
   const { session, loading } = useAuth();
-  const [mode, setMode] = useState<"login" | "signup">(requestedMode);
+  const [mode, setMode] = useState<"login" | "signup">(requestedMode ?? "login");
   const postAuthTarget = next === "/onboarding" || mode === "signup" ? "/onboarding" : "/dashboard";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -43,7 +43,7 @@ function AuthPage() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    setMode(requestedMode);
+    setMode(requestedMode ?? "login");
   }, [requestedMode]);
 
   useEffect(() => {
