@@ -13,7 +13,7 @@ import {
   createCheckoutSession,
   verifyCheckoutSession,
 } from "@/lib/billing.functions";
-import { formatEuro, plans } from "@/lib/demo-data";
+import { formatEuro, INSTALLATION_OFFER_ACTIVE, plans } from "@/lib/demo-data";
 import { saveOnboardingProgress } from "@/lib/onboarding.functions";
 
 type PlanId = "essentiel" | "boutique" | "volume";
@@ -204,7 +204,14 @@ function PaymentPage() {
               {billing === "yearly" ? "Facturation annuelle" : "Facturation mensuelle"}
             </p>
             <p className="mt-1 text-xs text-muted-foreground">
-              + {formatEuro(selectedPlan.setup)} d'installation une seule fois
+              {INSTALLATION_OFFER_ACTIVE ? (
+                <>
+                  <span className="mr-1 line-through">+ {formatEuro(selectedPlan.setup)}</span>
+                  <span className="font-semibold text-primary">installation offerte</span>
+                </>
+              ) : (
+                <>+ {formatEuro(selectedPlan.setup)} d'installation une seule fois</>
+              )}
             </p>
           </div>
 
