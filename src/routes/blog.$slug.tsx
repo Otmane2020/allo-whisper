@@ -296,6 +296,19 @@ function BlogArticlePage() {
                 )}
               </div>
             </section>
+
+            <section className="mt-10 rounded-2xl border border-primary/20 bg-primary/5 p-6 text-center">
+              <p className="font-display text-2xl font-bold">Prêt à tester sur vos propres appels ?</p>
+              <p className="mx-auto mt-2 max-w-xl text-sm leading-6 text-muted-foreground">
+                Créez votre agent AlloClient, personnalisez son accueil et testez-le avant activation.
+              </p>
+              <Button asChild className="mt-5">
+                <a href="/auth?mode=signup&next=/onboarding">
+                  Créer mon agent gratuitement
+                  <ArrowRight className="ml-2 h-4 w-4" />
+                </a>
+              </Button>
+            </section>
           </article>
         </div>
       </main>
