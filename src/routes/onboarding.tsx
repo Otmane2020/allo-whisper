@@ -9,7 +9,6 @@ import {
   Globe,
   Loader2,
   Phone,
-  PhoneCall,
   ShoppingBag,
   Sparkles,
 } from "lucide-react";
@@ -18,6 +17,7 @@ import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { LogoMark } from "@/components/logo-mark";
 import { Textarea } from "@/components/ui/textarea";
 import { useAgentConfig } from "@/hooks/use-agent-config";
 import { createCheckoutSession } from "@/lib/billing.functions";
@@ -157,9 +157,7 @@ function OnboardingPage() {
       <header className="border-b bg-background">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-4 sm:px-6">
           <Link to="/" className="flex items-center gap-2 font-display text-lg font-bold">
-            <span className="grid h-9 w-9 place-items-center rounded-xl bg-primary text-primary-foreground">
-              <PhoneCall className="h-4 w-4" />
-            </span>
+            <LogoMark className="h-9 w-9" />
             AlloClient
           </Link>
           <span className="text-xs text-muted-foreground">Environ 5 minutes</span>

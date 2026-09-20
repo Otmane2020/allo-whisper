@@ -3,6 +3,7 @@ import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { supabaseAdmin } from "@/integrations/supabase/client.server";
 
 export type GatewayHeartbeat = {
   asteriskOk: boolean;
@@ -140,11 +141,31 @@ export const getGatewayStatus = createServerFn({ method: "POST" })
 
 // Normalisation française : 07XXXXXXXX, 00337XXXXXXXX et +337XXXXXXXX
 // donnent tous +337XXXXXXXX (E.164).
+function describeOriginateFailure(status: number, gatewayMessage?: string): string {
+  if (gatewayMessage) return `Rappel refusé (HTTP ${status}) : ${gatewayMessage}`;
+  if (status === 404) {
+    return `Rappel refusé (HTTP 404). Vérifiez VOICE_GATEWAY_URL : URL de base de la passerelle, sans /health ni /originate.`;
+  }
+  if (status === 401) {
+    return `Rappel refusé (HTTP 401). Le secret envoyé ne correspond pas à VOICE_GATEWAY_SECRET côté passerelle : vérifiez que les deux valeurs sont identiques.`;
+  }
+  if (status === 403) {
+    return `Rappel refusé (HTTP 403). La passerelle AlloClient ne renvoie jamais ce code elle-même (401 pour un secret invalide) : un élément placé devant elle (reverse proxy, pare-feu OVH, protection Cloudflare/hébergeur) bloque la requête avant qu'elle n'atteigne le serveur. Vérifiez que VOICE_GATEWAY_URL est bien accessible publiquement en HTTPS depuis l'extérieur, sans protection d'accès (IP allowlist, Basic Auth, Cloudflare Access…) devant le port /originate.`;
+  }
+  return `Rappel refusé (HTTP ${status}). Vérifiez le diagnostic API de rappel ci-dessus.`;
+}
+
 const normalizeFrPhone = (value: string): string => {
-  const digits = value.replace(/\D/g, "");
-  if (digits.startsWith("0033")) return `+33${digits.slice(4)}`;
-  if (digits.startsWith("33") && digits.length === 11) return `+${digits}`;
-  if (digits.startsWith("0") && digits.length === 10) return `+33${digits.slice(1)}`;
+  let digits = value.replace(/\D/g, "");
+  // Tolère le "+33" affiché juste à côté du champ, tapé une seconde fois par
+  // l'utilisateur (ex. "+33 07 59 70 37 78" en plus du préfixe déjà visible) :
+  // on retire d'abord tout préfixe pays (00 33 / 33) avant de retirer un
+  // éventuel 0 initial restant, quel que soit l'ordre dans lequel ils
+  // apparaissent.
+  if (digits.startsWith("0033")) digits = digits.slice(4);
+  else if (digits.startsWith("33") && digits.length >= 11) digits = digits.slice(2);
+  if (digits.startsWith("0")) digits = digits.slice(1);
+  if (digits.length === 9) return `+33${digits}`;
   return digits ? `+${digits}` : "";
 };
 
@@ -170,6 +191,62 @@ function recordPublicDemoRequest(key: string) {
   publicDemoRate.set(key, recent);
 }
 
+// Masque partiellement le numéro pour la table de prospection (jamais le
+// numéro complet en clair côté superadmin) : "0759706312" -> "07 59 70 •• ••".
+function maskPhoneForLog(phone: string): string {
+  const digits = phone.replace(/\D/g, "").replace(/^33/, "0");
+  if (digits.length < 6) return "•• •• •• •• ••";
+  const groups = digits.match(/.{1,2}/g) ?? [];
+  return groups.map((group, index) => (index < 3 ? group : "••")).join(" ");
+}
+
+type PublicDemoCallStatus = "ok" | "rate_limited" | "not_configured" | "failed";
+
+/**
+ * Journalise chaque tentative d'appel test public (succès, limite atteinte,
+ * passerelle indisponible ou échec) pour le suivi de prospection superadmin.
+ * N'affecte jamais la réponse envoyée à l'utilisateur : erreurs avalées.
+ */
+async function logPublicDemoCall(params: {
+  phone: string;
+  ip: string;
+  status: PublicDemoCallStatus;
+  message: string;
+}) {
+  try {
+    const { error } = await supabaseAdmin.from("public_demo_calls").insert({
+      phone: maskPhoneForLog(params.phone),
+      ip: params.ip,
+      status: params.status,
+      message: params.message,
+    });
+    if (error) console.error("[public-demo-call] journalisation impossible", error.message);
+  } catch (error) {
+    console.error(
+      "[public-demo-call] journalisation impossible",
+      error instanceof Error ? error.message : error,
+    );
+  }
+}
+
+/**
+ * Numéro de démonstration que n'importe qui peut composer directement pour
+ * entendre l'agent (deuxième option de test, en plus du rappel automatique).
+ * Renvoie `phone: null` tant que PUBLIC_DEMO_INBOUND_NUMBER n'est pas
+ * configuré côté serveur : la landing page masque alors cette option plutôt
+ * que d'afficher un numéro factice.
+ */
+export const getPublicDemoInboundNumber = createServerFn({ method: "GET" }).handler(() => {
+  const raw = process.env["PUBLIC_DEMO_INBOUND_NUMBER"]?.trim();
+  if (!raw) return { ok: true as const, phone: null };
+  const phone = normalizeFrPhone(raw);
+  if (!/^\+33[1-9]\d{8}$/.test(phone)) {
+    console.error("[public-demo-number] PUBLIC_DEMO_INBOUND_NUMBER invalide", raw);
+    return { ok: true as const, phone: null };
+  }
+  return { ok: true as const, phone };
+});
+
 /**
  * Démo publique de la landing page.
  * Elle permet d'entendre réellement l'agent avant inscription, tout en limitant
@@ -187,12 +264,6 @@ export const requestPublicTestCall = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }) => {
     const phone = normalizeFrPhone(data.phone);
-    if (!/^\+33[1-9]\d{8}$/.test(phone)) {
-      return {
-        ok: false as const,
-        message: "Entrez un numéro français valide, par exemple 06 12 34 56 78.",
-      };
-    }
 
     const request = getRequest();
     const forwarded = request?.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
@@ -202,17 +273,33 @@ export const requestPublicTestCall = createServerFn({ method: "POST" })
       request?.headers.get("cf-connecting-ip") ||
       "unknown";
 
-    if (!canRequestPublicDemo(`phone:${phone}`, 1)) {
-      return {
+    const respond = <T extends { ok: boolean; message: string }>(
+      status: PublicDemoCallStatus,
+      result: T,
+    ) => {
+      void logPublicDemoCall({ phone, ip, status, message: result.message });
+      return result;
+    };
+
+    if (!/^\+33[1-9]\d{8}$/.test(phone)) {
+      return respond("failed", {
         ok: false as const,
-        message: "Ce numéro a déjà demandé un appel test récemment. Réessayez dans environ une heure.",
-      };
+        message: "Entrez un numéro français valide, par exemple 06 12 34 56 78.",
+      });
+    }
+
+    if (!canRequestPublicDemo(`phone:${phone}`, 1)) {
+      return respond("rate_limited", {
+        ok: false as const,
+        message:
+          "Ce numéro a déjà demandé un appel test récemment. Réessayez dans environ une heure.",
+      });
     }
     if (!canRequestPublicDemo(`ip:${ip}`, 5)) {
-      return {
+      return respond("rate_limited", {
         ok: false as const,
         message: "Trop de demandes de test depuis cette connexion. Réessayez plus tard.",
-      };
+      });
     }
 
     const secret = process.env["VOICE_GATEWAY_SECRET"];
@@ -221,15 +308,14 @@ export const requestPublicTestCall = createServerFn({ method: "POST" })
       process.env["PUBLIC_DEMO_OVH_NUMBER"] ||
       "+33185099115";
     if (!secret) {
-      return {
+      return respond("not_configured", {
         ok: false as const,
         message:
-          "Le rappel téléphonique est temporairement indisponible. Vous pouvez tester l'agent immédiatement dans la démo vocale.",
-      };
+          "Le rappel téléphonique public n'est pas encore activé côté AlloClient. Vous pouvez tester l'agent immédiatement dans la démo vocale.",
+      });
     }
 
     try {
-      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
       const suffix = demoPhoneNumber.replace(/\D/g, "").slice(-9);
       const { data: configs, error: configError } = await supabaseAdmin
         .from("telephony_configs")
@@ -238,7 +324,13 @@ export const requestPublicTestCall = createServerFn({ method: "POST" })
       const business = configs?.find(
         (row) => row.ovh_number?.replace(/\D/g, "").slice(-9) === suffix,
       );
-      if (configError || !business) throw new Error("Ligne de démonstration inconnue");
+      if (configError || !business) {
+        return respond("not_configured", {
+          ok: false as const,
+          message:
+            "Ligne de démonstration inconnue. Vous pouvez tester l'agent immédiatement dans la démo vocale.",
+        });
+      }
       const { error } = await supabaseAdmin.from("calls").insert({
         call_sid: `callback:${crypto.randomUUID()}`,
         business_id: business.business_id,
@@ -253,20 +345,20 @@ export const requestPublicTestCall = createServerFn({ method: "POST" })
       recordPublicDemoRequest(`phone:${phone}`);
       recordPublicDemoRequest(`ip:${ip}`);
 
-      return {
+      return respond("ok", {
         ok: true as const,
         message: "Demande envoyée. L'agent vous appelle dans quelques secondes.",
-      };
+      });
     } catch (error) {
       console.error(
         "[public-demo-call] queue request failed",
         error instanceof Error ? error.message : error,
       );
-      return {
+      return respond("failed", {
         ok: false as const,
         message:
           "Le rappel téléphonique est temporairement indisponible. Vous pouvez tester l'agent immédiatement dans la démo vocale.",
-      };
+      });
     }
   });
 
@@ -324,6 +416,66 @@ export const requestTestCall = createServerFn({ method: "POST" })
       return {
         ok: false as const,
         message: "Le rappel n'a pas pu être planifié. Réessayez dans quelques instants.",
+      };
+    }
+  });
+
+/**
+ * Appel de courtoisie « Phonio » : Léa appelle le commerçant lui-même (pas
+ * ses clients) peu après son inscription pour se présenter, comprendre son
+ * activité et l'aider à bien configurer AlloClient. Même mécanisme que
+ * requestTestCall (endpoint /originate de la passerelle), mais avec
+ * callPurpose="onboarding_courtesy" pour que la passerelle choisisse la
+ * persona d'accueil dédiée plutôt que l'agent SAV habituel.
+ */
+export const requestOnboardingCourtesyCall = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data) => z.object({ phone: z.string().min(6).max(20) }).parse(data))
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    const gatewayUrl = process.env["VOICE_GATEWAY_URL"];
+    const secret = process.env["VOICE_GATEWAY_SECRET"];
+    if (!gatewayUrl || !secret) {
+      return {
+        ok: false as const,
+        message: "L'adresse de la passerelle n'est pas configurée côté AlloClient.",
+      };
+    }
+
+    const phone = normalizeFrPhone(data.phone);
+    if (!/^\+\d{10,14}$/.test(phone)) {
+      return { ok: false as const, message: "Numéro invalide. Exemple : 07 12 34 56 78." };
+    }
+
+    const configResult = await supabase
+      .from("telephony_configs")
+      .select("ovh_number")
+      .eq("business_id", userId)
+      .maybeSingle();
+    const ovhNumber = configResult.data?.ovh_number ?? null;
+
+    try {
+      const response = await fetch(`${gatewayUrl.replace(/\/+$/, "")}/originate`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${secret}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ to: phone, ovhNumber, callPurpose: "onboarding_courtesy" }),
+        signal: AbortSignal.timeout(10000),
+      });
+      const payload = (await response.json().catch(() => ({}))) as { message?: string };
+      if (!response.ok) {
+        return {
+          ok: false as const,
+          message: describeOriginateFailure(response.status, payload.message),
+        };
+      }
+      return {
+        ok: true as const,
+        message: `Léa vous appelle : décrochez pour faire connaissance et configurer votre agent ensemble.`,
+      };
+    } catch {
+      return {
+        ok: false as const,
+        message: "Passerelle injoignable : vérifiez qu'elle est démarrée sur votre serveur.",
       };
     }
   });

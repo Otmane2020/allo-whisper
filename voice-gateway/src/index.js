@@ -46,12 +46,21 @@ ari.on("StasisStart", (msg) => {
   const [scenario, ...rest] = msg.args ?? [];
   if (scenario === "inbound") {
     const calledNumber = rest[0] ?? "inconnu";
+    const callPurpose = rest[1] || null;
     if (state.activeCalls >= 1) {
       warn("Appel simultané refusé (passerelle mono-appel)", { from: msg.channel?.caller?.number });
       void ari.hangup(msg.channel.id);
       return;
     }
-    const session = new CallSession({ ari, cfg, rtp, channel: msg.channel, calledNumber, state });
+    const session = new CallSession({
+      ari,
+      cfg,
+      rtp,
+      channel: msg.channel,
+      calledNumber,
+      callPurpose,
+      state,
+    });
     sessions.set(msg.channel.id, session);
     void session.start();
   } else if (scenario === "transfer") {
@@ -135,17 +144,19 @@ setInterval(() => void heartbeat(), cfg.heartbeatSeconds * 1000);
 // Appel sortant de test demandé depuis AlloClient : on compose le numéro du
 // client via la ligne OVH, puis l'appel suit le parcours entrant classique
 // (décroché, pont RTP, agent Deepgram).
-const originate = async ({ to, phoneNumber, ovhNumber }) => {
+const originate = async ({ to, phoneNumber, ovhNumber, callPurpose }) => {
   if (!ari.connected) throw new Error("Le service téléphonique est indisponible");
   if (state.activeCalls >= 1)
     throw new Error("Un appel est déjà en cours, réessayez dans un instant");
   if (!state.ovhRegistered) throw new Error("La ligne téléphonique n'est pas disponible");
   const number = normalizePhone(to ?? "");
   if (!/^\+\d{10,14}$/.test(number)) throw new Error("Numéro de téléphone invalide");
-  const calledNumber =
-    normalizePhone(phoneNumber ?? ovhNumber ?? "") || cfg.ovhSipUsername;
-  await ari.originateCall(number, `inbound,${calledNumber}`, calledNumber);
-  info("Appel sortant de test lancé", { to: number });
+  const calledNumber = normalizePhone(phoneNumber ?? ovhNumber ?? "") || cfg.ovhSipUsername;
+  const appArgs = callPurpose
+    ? `inbound,${calledNumber},${callPurpose}`
+    : `inbound,${calledNumber}`;
+  await ari.originateCall(number, appArgs, calledNumber);
+  info("Appel sortant de test lancé", { to: number, callPurpose: callPurpose ?? null });
   return { to: number };
 };
 
