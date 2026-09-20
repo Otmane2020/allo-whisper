@@ -18,7 +18,23 @@ export function stripeSecretKey(): string {
 }
 
 export function isStripeConfigured(): boolean {
-  return Boolean(process.env["STRIPE_SECRET_KEY"]);
+  return missingStripeConfiguration().length === 0;
+}
+
+const REQUIRED_STRIPE_ENV = [
+  "STRIPE_SECRET_KEY",
+  "STRIPE_WEBHOOK_SECRET",
+  "STRIPE_PRICE_ESSENTIEL_MONTHLY",
+  "STRIPE_PRICE_ESSENTIEL_YEARLY",
+  "STRIPE_PRICE_BOUTIQUE_MONTHLY",
+  "STRIPE_PRICE_BOUTIQUE_YEARLY",
+  "STRIPE_PRICE_VOLUME_MONTHLY",
+  "STRIPE_PRICE_VOLUME_YEARLY",
+] as const;
+
+/** Vérifie la configuration sans jamais exposer la valeur des secrets. */
+export function missingStripeConfiguration(): string[] {
+  return REQUIRED_STRIPE_ENV.filter((name) => !process.env[name]);
 }
 
 type StripeParams = Record<string, string | number | boolean | undefined>;
@@ -38,7 +54,8 @@ export async function stripeRequest<T>(
 ): Promise<T> {
   const method = options.method ?? "GET";
   const form = toForm(options.params ?? {});
-  const url = method === "GET" && form.size ? `${STRIPE_API}${path}?${form}` : `${STRIPE_API}${path}`;
+  const url =
+    method === "GET" && form.size ? `${STRIPE_API}${path}?${form}` : `${STRIPE_API}${path}`;
 
   const response = await fetch(url, {
     method,
@@ -114,9 +131,10 @@ export function setupPriceId(plan: PlanId): string | undefined {
 }
 
 /** Retrouve le plan et le cycle à partir d'un price id Stripe. */
-export function planFromPriceId(
-  priceId: string | null | undefined,
-): { plan: PlanId | null; billing: BillingInterval | null } {
+export function planFromPriceId(priceId: string | null | undefined): {
+  plan: PlanId | null;
+  billing: BillingInterval | null;
+} {
   if (!priceId) return { plan: null, billing: null };
   for (const plan of PLAN_IDS) {
     for (const billing of ["monthly", "yearly"] as const) {

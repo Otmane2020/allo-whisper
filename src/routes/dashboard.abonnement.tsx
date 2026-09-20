@@ -1,7 +1,15 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, Check, CreditCard, Loader2, PhoneCall, ShieldCheck, Sparkles } from "lucide-react";
+import {
+  AlertTriangle,
+  Check,
+  CreditCard,
+  Loader2,
+  PhoneCall,
+  ShieldCheck,
+  Sparkles,
+} from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
@@ -16,7 +24,9 @@ import { formatEuro, plans } from "@/lib/demo-data";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/dashboard/abonnement")({
-  validateSearch: (search: Record<string, unknown>): { paiement?: string; session_id?: string } => ({
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { paiement?: string; session_id?: string } => ({
     ...(typeof search["paiement"] === "string" ? { paiement: search["paiement"] } : {}),
     ...(typeof search["session_id"] === "string" ? { session_id: search["session_id"] } : {}),
   }),
@@ -138,7 +148,9 @@ function SubscriptionPage() {
       {confirmed === "paid" ? (
         <div className="mt-6 rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-emerald-950">
           <p className="font-semibold">Paiement vérifié</p>
-          <p className="mt-1 text-sm">Nous préparons maintenant votre numéro français AlloClient.</p>
+          <p className="mt-1 text-sm">
+            Nous préparons maintenant votre numéro français AlloClient.
+          </p>
         </div>
       ) : null}
       {confirmed === "pending" ? (
@@ -155,6 +167,16 @@ function SubscriptionPage() {
           <p className="font-semibold">Paiement annulé</p>
           <p className="mt-1 text-sm text-muted-foreground">
             Aucun montant n'a été débité. Vous pouvez relancer le paiement quand vous voulez.
+          </p>
+        </div>
+      ) : null}
+
+      {subscription && !subscription.configured ? (
+        <div className="mt-6 rounded-2xl border border-amber-200 bg-amber-50 p-5 text-amber-950">
+          <p className="font-semibold">Paiement bientôt disponible</p>
+          <p className="mt-1 text-sm">
+            La connexion sécurisée à Stripe est en cours d'activation. Aucun paiement ne peut être
+            lancé ni débité tant qu'elle n'est pas terminée.
           </p>
         </div>
       ) : null}
@@ -297,9 +319,13 @@ function SubscriptionPage() {
         <Button
           className="mt-4 w-full bg-signal text-signal-foreground hover:bg-signal/90 sm:mt-0 sm:w-auto"
           onClick={() => checkoutMutation.mutate()}
-          disabled={checkoutMutation.isPending}
+          disabled={checkoutMutation.isPending || !subscription?.configured}
         >
-          {checkoutMutation.isPending ? "Ouverture…" : "Continuer vers le paiement"}
+          {checkoutMutation.isPending
+            ? "Ouverture…"
+            : subscription?.configured
+              ? "Continuer vers le paiement"
+              : "Paiement en cours d'activation"}
         </Button>
       </section>
 
