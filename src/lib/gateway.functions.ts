@@ -308,8 +308,9 @@ export const requestPublicTestCall = createServerFn({ method: "POST" })
 
     const demoPhoneNumber =
       process.env["PUBLIC_DEMO_PHONE_NUMBER"] ||
-      process.env["PUBLIC_DEMO_OVH_NUMBER"];
-    if (!process.env["VOICE_GATEWAY_SECRET"] || !demoPhoneNumber) {
+      process.env["PUBLIC_DEMO_OVH_NUMBER"] ||
+      "+33185099115";
+    if (!process.env["VOICE_GATEWAY_SECRET"]) {
       return respond("not_configured", {
         ok: false as const,
         message:
