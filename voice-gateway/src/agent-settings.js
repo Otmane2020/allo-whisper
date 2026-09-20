@@ -1,5 +1,4 @@
-// Voix françaises réellement disponibles chez Deepgram (vérifié via /v1/models).
-const SPEAK_VOICES = { femme: "aura-2-agathe-fr", homme: "aura-2-hector-fr" };
+import { buildSpeakConfig, energyFromTone } from "./tts-providers.js";
 
 export const ECOMMERCE_PROMPT = `IDENTITÉ
 Tu es {{agent_name}}, conseillère téléphonique de {{company_name}}.
@@ -96,8 +95,15 @@ FIN D'APPEL
 Termine en remerciant chaleureusement et en rappelant qu'on peut tout ajuster depuis le tableau de bord AlloClient.
 Utilise ensuite end_call.`;
 
-export function buildAgentSettings(config, callPurpose = null) {
+export function buildAgentSettings(config, callPurpose = null, gatewayCfg = {}) {
   const isOnboardingCourtesy = callPurpose === "onboarding_courtesy";
+  const speak = buildSpeakConfig({
+    voiceGender: config.voice_gender,
+    energy: energyFromTone(config.agent_settings?.tone),
+    provider: config.agent_settings?.ttsProvider ?? "deepgram",
+    elevenLabsApiKey: gatewayCfg.elevenLabsApiKey,
+    elevenLabsVoiceId: config.agent_settings?.elevenLabsVoiceId,
+  });
   const company = cleanLabel(config.company_name ?? config.business_name, "votre entreprise", 150);
   const agentName = cleanLabel(config.agent_settings?.agentName, "Léa", 60);
   const configuredGreeting = String(config.greeting_message ?? "").trim();
@@ -131,12 +137,7 @@ export function buildAgentSettings(config, callPurpose = null) {
             },
           ],
         },
-        speak: {
-          provider: {
-            type: "deepgram",
-            model: SPEAK_VOICES[config.voice_gender] ?? SPEAK_VOICES.femme,
-          },
-        },
+        speak,
       },
     };
   }
@@ -253,12 +254,7 @@ export function buildAgentSettings(config, callPurpose = null) {
           },
         ],
       },
-      speak: {
-        provider: {
-          type: "deepgram",
-          model: SPEAK_VOICES[config.voice_gender] ?? SPEAK_VOICES.femme,
-        },
-      },
+      speak,
     },
   };
 }

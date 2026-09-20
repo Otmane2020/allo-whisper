@@ -19,6 +19,10 @@ Renseignez les secrets uniquement dans ce fichier privé. Choisissez des identif
 
 Ne remplacez pas le registrar/proxy SIP d'une ligne OVH déjà opérationnelle par une valeur générique. Ne lancez pas l'installation neuve sur votre VPS existant sans conserver sa configuration Asterisk et son `.env`. Déployez d'abord les fichiers de la passerelle, le Dockerfile et son package-lock, puis reconstruisez seulement gateway avec `docker compose up -d --build --no-deps gateway`. Faites une sauvegarde privée avant toute modification et attendez la fin des appels actifs.
 
+## Voix (TTS)
+
+Deepgram Aura-2 reste le fournisseur de voix par défaut et le seul entièrement vérifié en production (2 voix françaises : `aura-2-agathe-fr`, `aura-2-hector-fr`). `ELEVENLABS_API_KEY` est optionnel et n'active rien à lui seul : il ne prend effet que pour un business dont `agent_settings.ttsProvider` vaut `"eleven_labs"` **et** qui a renseigné `agent_settings.elevenLabsVoiceId`. Sans les deux, la passerelle reste silencieusement sur Deepgram. Ce chemin ElevenLabs est un best-effort non testé contre un vrai compte : validez-le en environnement de test avant de l'activer pour un client (voir `voice-gateway/src/tts-providers.js`).
+
 ## Interface et données
 
 Publiez les routes AlloClient depuis Lovable après synchronisation GitHub. Les migrations `20260918081233_voice_tools_and_catalog.sql` et `20260918081537_voice_resource_import.sql` créent les tables et RPC isolées par entreprise. L'interface Commandes permet un import JSON de données réelles ; aucune synchronisation automatique boutique n'est encore fournie. Les stocks importés sont des instantanés, pas des garanties de disponibilité. L'identité de commande est stockée sous forme d'empreinte ; ne transmettez aucune donnée bancaire.
