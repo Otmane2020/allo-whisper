@@ -283,7 +283,11 @@ function OnboardingPage() {
 
       await queryClient.invalidateQueries({ queryKey: ["subscription-status"] });
       await queryClient.invalidateQueries({ queryKey: ["line-activation-state"] });
-      toast.success("Paiement confirmé. Choisissez maintenant votre ligne.");
+      toast.success(
+        result.free
+          ? "Offre 100 % appliquée : 0 € à payer. Choisissez maintenant votre ligne."
+          : "Paiement confirmé. Choisissez maintenant votre ligne.",
+      );
       void navigate({
         to: "/dashboard/telephone",
         search: { activation: "1" },
