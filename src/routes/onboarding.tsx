@@ -1,10 +1,12 @@
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft,
   ArrowRight,
   BadgeCheck,
   Check,
+  CreditCard,
   Globe,
   Loader2,
   Store,
@@ -12,8 +14,10 @@ import {
   WalletCards,
   type LucideIcon,
 } from "lucide-react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
+import { EmbeddedCheckout, EmbeddedCheckoutProvider } from "@stripe/react-stripe-js";
+import { loadStripe, type Stripe } from "@stripe/stripe-js";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,6 +25,7 @@ import { LogoMark } from "@/components/logo-mark";
 import { Textarea } from "@/components/ui/textarea";
 import { useAgentConfig } from "@/hooks/use-agent-config";
 import { createDefaultAgentConfig, formatEuro, intentTemplates, plans } from "@/lib/demo-data";
+import { createCheckoutSession, verifyCheckoutSession } from "@/lib/billing.functions";
 import {
   type SiteProfile,
   analyzeWebsite,
@@ -30,6 +35,11 @@ import {
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/onboarding")({
+  validateSearch: (search: Record<string, unknown>): { session_id?: string } => ({
+    ...(typeof search["session_id"] === "string"
+      ? { session_id: search["session_id"] }
+      : {}),
+  }),
   head: () => ({
     meta: [
       { title: "Mise en place — AlloClient" },
@@ -38,19 +48,24 @@ export const Route = createFileRoute("/onboarding")({
   }),
   component: OnboardingPage,
 });
-type Step = "boutique" | "analyse" | "lea" | "forfait";
+type Step = "boutique" | "analyse" | "lea" | "forfait" | "paiement";
 const onboardingSteps: Array<{ label: string; icon: LucideIcon }> = [
   { label: "Ma boutique", icon: Store },
   { label: "Ma conseillère", icon: WandSparkles },
   { label: "Mon forfait", icon: WalletCards },
+  { label: "Paiement", icon: CreditCard },
 ];
 
 function OnboardingPage() {
   const navigate = useNavigate();
+  const { session_id: returnedSessionId } = Route.useSearch();
+  const queryClient = useQueryClient();
   const { replace } = useAgentConfig();
   const analyze = useServerFn(analyzeWebsite);
   const loadProgress = useServerFn(getOnboardingProgress);
   const persistProgress = useServerFn(saveOnboardingProgress);
+  const createCheckout = useServerFn(createCheckoutSession);
+  const verifyCheckout = useServerFn(verifyCheckoutSession);
   const [step, setStep] = useState<Step>("boutique");
   const [url, setUrl] = useState("");
   const [profile, setProfile] = useState<SiteProfile | null>(null);
@@ -59,7 +74,18 @@ function OnboardingPage() {
   const [yearly, setYearly] = useState(false);
   const [busy, setBusy] = useState(false);
   const [restoring, setRestoring] = useState(true);
+  const [clientSecret, setClientSecret] = useState("");
+  const [publishableKey, setPublishableKey] = useState("");
+  const [paymentError, setPaymentError] = useState("");
+  const [verifyingPayment, setVerifyingPayment] = useState(Boolean(returnedSessionId));
   const restoreStarted = useRef(false);
+  const paymentStarted = useRef(false);
+  const verifiedSession = useRef<string | null>(null);
+
+  const stripePromise = useMemo<Promise<Stripe | null> | null>(
+    () => (publishableKey ? loadStripe(publishableKey) : null),
+    [publishableKey],
+  );
 
   useEffect(() => {
     if (restoreStarted.current) return;
@@ -84,14 +110,7 @@ function OnboardingPage() {
         });
 
         if (saved.stage === "paiement") {
-          void navigate({
-            to: "/dashboard/paiement",
-            search: {
-              plan: saved.selectedPlan,
-              billing: saved.billingInterval,
-            },
-            replace: true,
-          });
+          setStep("paiement");
           return;
         }
         if (saved.stage === "ligne") {
@@ -290,7 +309,13 @@ function OnboardingPage() {
   };
 
   const visibleStep =
-    step === "boutique" || step === "analyse" ? 1 : step === "lea" ? 2 : 3;
+    step === "boutique" || step === "analyse"
+      ? 1
+      : step === "lea"
+        ? 2
+        : step === "forfait"
+          ? 3
+          : 4;
 
   if (restoring) {
     return (
@@ -315,7 +340,7 @@ function OnboardingPage() {
         </div>
       </header>
       <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-10">
-        <div className="grid grid-cols-3 gap-2 sm:gap-4">
+        <div className="grid grid-cols-4 gap-2 sm:gap-4">
           {onboardingSteps.map(({ label, icon: StepIcon }, index) => (
             <div key={label} className="relative">
               <div
@@ -349,7 +374,7 @@ function OnboardingPage() {
         {step === "boutique" ? (
           <StepCard
             icon={Store}
-            eyebrow="Étape 1 sur 3"
+            eyebrow="Étape 1 sur 4"
             title="Connectons votre boutique"
             description="Entrez simplement l'adresse de votre site. AlloClient prépare automatiquement les premières réponses de Léa."
           >
@@ -404,7 +429,7 @@ function OnboardingPage() {
         {step === "lea" && profile ? (
           <StepCard
             icon={WandSparkles}
-            eyebrow="Étape 2 sur 3"
+            eyebrow="Étape 2 sur 4"
             title="Voici votre conseillère Léa"
             description="Vous pourrez tout modifier plus tard depuis votre espace client."
           >
@@ -481,7 +506,7 @@ function OnboardingPage() {
         {step === "forfait" ? (
           <StepCard
             icon={WalletCards}
-            eyebrow="Étape 3 sur 3"
+            eyebrow="Étape 3 sur 4"
             title="Choisissez votre forfait"
             description="Paiement sécurisé. Dès que le paiement est confirmé, vous terminerez l’activation de votre ligne : nouveau numéro ou raccordement de votre numéro actuel."
           >
