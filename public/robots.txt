@@ -1,14 +1,17 @@
-User-agent: Googlebot
-Allow: /
-
-User-agent: Bingbot
-Allow: /
-
-User-agent: Twitterbot
-Allow: /
-
-User-agent: facebookexternalhit
-Allow: /
-
 User-agent: *
 Allow: /
+Disallow: /api/
+Disallow: /auth
+Disallow: /auth/
+Disallow: /onboarding
+Disallow: /dashboard
+Disallow: /dashboard/
+Disallow: /superadmin
+Disallow: /superadmin/
+
+# Public content for search engines and AI crawlers
+Allow: /blog/
+Allow: /demo
+Allow: /llms.txt
+
+Sitemap: https://alloclient.fr/sitemap.xml
