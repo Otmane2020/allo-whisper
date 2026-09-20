@@ -15,6 +15,7 @@ import { useEffect } from "react";
 
 import { Button } from "@/components/ui/button";
 import { LogoMark } from "@/components/logo-mark";
+import { LineActivationBanner } from "@/components/dashboard/line-activation-banner";
 import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
@@ -155,6 +156,7 @@ function DashboardLayout() {
         </header>
 
         <main className="pb-24 lg:pb-0">
+          <LineActivationBanner />
           <Outlet />
         </main>
       </div>
