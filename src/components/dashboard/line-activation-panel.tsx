@@ -10,7 +10,6 @@ import { Input } from "@/components/ui/input";
 import {
   requestLineActivation,
   type LineActivationState,
-  type LineConnectionMode,
   type LineNumberMode,
 } from "@/lib/telephony.functions";
 import { cn } from "@/lib/utils";
@@ -23,33 +22,6 @@ const AREAS = [
   { value: "05", label: "05 · Sud-Ouest" },
   { value: "09", label: "09 · Numéro national" },
 ] as const;
-
-const CONNECTIONS: Array<{
-  value: Exclude<LineConnectionMode, "new_number">;
-  title: string;
-  description: string;
-}> = [
-  {
-    value: "forward_all",
-    title: "Tous les appels",
-    description: "Votre numéro actuel reste public et les appels sont redirigés vers AlloClient.",
-  },
-  {
-    value: "forward_overflow",
-    title: "Seulement si personne ne répond",
-    description: "Votre équipe garde la priorité ; AlloClient prend le relais après non-réponse.",
-  },
-  {
-    value: "forward_off_hours",
-    title: "Uniquement hors horaires",
-    description: "Votre équipe répond pendant les heures d'ouverture, AlloClient prend le relais ensuite.",
-  },
-  {
-    value: "portability",
-    title: "Portabilité de mon numéro",
-    description: "Vous souhaitez transférer durablement votre numéro vers la solution AlloClient.",
-  },
-];
 
 function statusCopy(status: LineActivationState["provisioningStatus"]) {
   if (status === "provisioning") {
@@ -88,8 +60,6 @@ export function LineActivationPanel({
   const [numberMode, setNumberMode] = useState<LineNumberMode>("new");
   const [prefix, setPrefix] = useState<(typeof AREAS)[number]["value"]>("01");
   const [existingNumber, setExistingNumber] = useState("");
-  const [connectionMode, setConnectionMode] =
-    useState<Exclude<LineConnectionMode, "new_number">>("forward_all");
   const [submitting, setSubmitting] = useState(false);
 
   if (loading) {
@@ -168,8 +138,7 @@ export function LineActivationPanel({
                 ? state.requestedPrefix
                   ? `Préfixe souhaité ${state.requestedPrefix}`
                   : "Nouveau numéro"
-                : CONNECTIONS.find((item) => item.value === state.connectionMode)?.title ??
-                  "À confirmer"}
+                : "Renvoi vers la ligne AlloClient"}
             </dd>
           </div>
           {state.existingNumber ? (
@@ -207,7 +176,7 @@ export function LineActivationPanel({
                 numberMode: "keep",
                 requestedPrefix: "",
                 existingNumber,
-                connectionMode,
+                connectionMode: "forward_all",
               },
             });
 
@@ -313,27 +282,22 @@ export function LineActivationPanel({
                 placeholder="01 23 45 67 89"
                 className="mt-3 max-w-md"
               />
+              <p className="mt-2 max-w-2xl text-xs leading-5 text-muted-foreground">
+                Ce numéro reste celui que vos clients connaissent et continuent d'appeler.
+              </p>
             </div>
-            <div>
-              <p className="text-sm font-semibold">3. Comment voulez-vous raccorder les appels ?</p>
-              <div className="mt-3 grid gap-3 md:grid-cols-2">
-                {CONNECTIONS.map((item) => (
-                  <button
-                    key={item.value}
-                    type="button"
-                    onClick={() => setConnectionMode(item.value)}
-                    className={cn(
-                      "rounded-2xl border p-4 text-left",
-                      connectionMode === item.value &&
-                        "border-primary bg-primary/5 ring-2 ring-primary/10",
-                    )}
-                  >
-                    <p className="font-semibold">{item.title}</p>
-                    <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                      {item.description}
-                    </p>
-                  </button>
-                ))}
+
+            <div className="rounded-2xl border border-primary/20 bg-primary/5 p-4">
+              <div className="flex items-start gap-3">
+                <PhoneForwarded className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
+                <div>
+                  <p className="text-sm font-semibold">Le raccordement se fait par renvoi d'appel</p>
+                  <p className="mt-1 text-sm leading-6 text-muted-foreground">
+                    AlloClient prépare d'abord votre ligne dédiée. Dès qu'elle est active, nous vous
+                    affichons le numéro de destination. Vous configurez ensuite un renvoi depuis
+                    votre standard ou votre opérateur vers ce numéro AlloClient.
+                  </p>
+                </div>
               </div>
             </div>
           </>
@@ -342,9 +306,9 @@ export function LineActivationPanel({
         <div className="rounded-2xl border border-primary/20 bg-primary/5 p-4">
           <p className="text-sm font-semibold">Ce qui se passe ensuite</p>
           <p className="mt-1 text-sm leading-6 text-muted-foreground">
-            AlloClient enregistre votre demande, prépare la ligne puis vous indique quand elle est
-            prête. Les réglages techniques restent gérés en arrière-plan : vous n'avez pas à
-            manipuler de compte opérateur ou de mot de passe téléphonique dans l'espace client.
+            {numberMode === "keep"
+              ? "AlloClient prépare votre ligne dédiée. Une fois active, le numéro à utiliser pour votre renvoi d'appel sera affiché ici. Votre numéro actuel reste public."
+              : "AlloClient enregistre votre demande, prépare votre nouveau numéro puis vous indique dès que la ligne est prête."}
           </p>
         </div>
 
@@ -353,7 +317,11 @@ export function LineActivationPanel({
           onClick={() => void submit()}
           disabled={submitting || (numberMode === "keep" && existingNumber.trim().length < 10)}
         >
-          {submitting ? "Envoi de la demande…" : "Demander l'activation de ma ligne"}
+          {submitting
+            ? "Envoi de la demande…"
+            : numberMode === "keep"
+              ? "Préparer ma ligne AlloClient"
+              : "Demander l'activation de ma ligne"}
         </Button>
       </div>
     </section>
