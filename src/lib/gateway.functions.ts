@@ -92,7 +92,7 @@ export const getGatewayStatus = createServerFn({ method: "POST" })
       {
         label: "Numéro téléphonique rattaché à votre entreprise",
         ok: Boolean(lineNumber),
-        detail: ovhNumber
+        detail: lineNumber
           ? `Les appels vers ${lineNumber} seront associés à votre entreprise.`
           : "Renseignez votre numéro dans Configuration → Téléphonie pour que la passerelle identifie votre entreprise.",
       },
@@ -194,7 +194,8 @@ function maskPhoneForLog(phone: string): string {
   return groups.map((group, index) => (index < 3 ? group : "••")).join(" ");
 }
 
-type PublicDemoCallStatus = "ok" | "rate_limited" | "gateway_unavailable" | "failed";
+type PublicDemoCallStatus =
+  "ok" | "rate_limited" | "not_configured" | "line_not_ready" | "gateway_unreachable" | "failed";
 
 /**
  * Journalise chaque tentative d'appel test public (succès, limite atteinte,
@@ -285,10 +286,11 @@ export const requestPublicTestCall = createServerFn({ method: "POST" })
       process.env["PUBLIC_DEMO_OVH_NUMBER"] ||
       "+33185099115";
     if (!gatewayUrl || !secret) {
-      return respond("gateway_unavailable", {
+      console.error("[public-demo-call] VOICE_GATEWAY_URL/VOICE_GATEWAY_SECRET non configurés");
+      return respond("not_configured", {
         ok: false as const,
         message:
-          "Le rappel téléphonique est temporairement indisponible. Vous pouvez tester l'agent immédiatement dans la démo vocale.",
+          "Le rappel téléphonique public n'est pas encore activé côté AlloClient. Vous pouvez tester l'agent immédiatement dans la démo vocale.",
       });
     }
 
@@ -311,10 +313,10 @@ export const requestPublicTestCall = createServerFn({ method: "POST" })
           asterisk: health?.asterisk_ari ?? null,
           lineReady,
         });
-        return respond("gateway_unavailable", {
+        return respond("line_not_ready", {
           ok: false as const,
           message:
-            "Le rappel téléphonique est temporairement indisponible. Vous pouvez tester l'agent immédiatement dans la démo vocale.",
+            "La ligne téléphonique de démonstration n'est pas encore enregistrée côté passerelle. Vous pouvez tester l'agent immédiatement dans la démo vocale.",
         });
       }
     } catch (error) {
@@ -322,10 +324,10 @@ export const requestPublicTestCall = createServerFn({ method: "POST" })
         "[public-demo-call] health check failed",
         error instanceof Error ? error.message : error,
       );
-      return respond("gateway_unavailable", {
+      return respond("gateway_unreachable", {
         ok: false as const,
         message:
-          "Le rappel téléphonique est temporairement indisponible. Vous pouvez tester l'agent immédiatement dans la démo vocale.",
+          "La passerelle vocale est injoignable (VOICE_GATEWAY_URL). Vous pouvez tester l'agent immédiatement dans la démo vocale.",
       });
     }
 

@@ -24,6 +24,9 @@ export const Route = createFileRoute("/superadmin/")({
 const STATUS_LABEL: Record<string, string> = {
   ok: "Appel lancé",
   rate_limited: "Limité",
+  not_configured: "Passerelle non configurée",
+  line_not_ready: "Ligne non enregistrée",
+  gateway_unreachable: "Passerelle injoignable",
   gateway_unavailable: "Passerelle indisponible",
   failed: "Échec",
 };
@@ -31,7 +34,14 @@ const STATUS_LABEL: Record<string, string> = {
 function statusVariant(status: string): "success" | "warning" | "neutral" | "destructive" {
   if (status === "ok") return "success";
   if (status === "rate_limited") return "neutral";
-  if (status === "gateway_unavailable") return "warning";
+  if (
+    status === "not_configured" ||
+    status === "line_not_ready" ||
+    status === "gateway_unreachable" ||
+    status === "gateway_unavailable"
+  ) {
+    return "warning";
+  }
   return "destructive";
 }
 
