@@ -84,6 +84,14 @@ function formatDate(value: string | null): string {
   });
 }
 
+function checkoutSessionIdFromClientSecret(clientSecret: string): string | null {
+  const marker = "_secret_";
+  const index = clientSecret.indexOf(marker);
+  if (index <= 0) return null;
+  const sessionId = clientSecret.slice(0, index);
+  return /^cs_[A-Za-z0-9_]+$/.test(sessionId) ? sessionId : null;
+}
+
 function SubscriptionPage() {
   const {
     paiement,
@@ -187,6 +195,36 @@ function SubscriptionPage() {
     checkoutMutation,
     embeddedCheckout,
   ]);
+
+  const handleEmbeddedCheckoutComplete = async () => {
+    const clientSecret = embeddedCheckout?.clientSecret;
+    const checkoutSessionId = clientSecret
+      ? checkoutSessionIdFromClientSecret(clientSecret)
+      : null;
+
+    if (!checkoutSessionId) {
+      toast.info("Paiement reçu. Vérification de votre abonnement…");
+      await queryClient.invalidateQueries({ queryKey: ["subscription-status"] });
+      return;
+    }
+
+    const result = await verify({ data: { sessionId: checkoutSessionId } });
+    if (!result.ok || !result.paid) {
+      setConfirmed("pending");
+      toast.info(result.message || "Paiement en cours de confirmation.");
+      await queryClient.invalidateQueries({ queryKey: ["subscription-status"] });
+      return;
+    }
+
+    setConfirmed("paid");
+    await queryClient.invalidateQueries({ queryKey: ["subscription-status"] });
+    toast.success("Paiement confirmé. Activez maintenant votre ligne.");
+    void navigate({
+      to: "/dashboard/telephone",
+      search: { activation: "1" },
+      replace: true,
+    });
+  };
 
   const portalMutation = useMutation({
     mutationFn: () => portal({}),
@@ -417,7 +455,12 @@ function SubscriptionPage() {
           <div className="overflow-hidden rounded-2xl border bg-background p-2 sm:p-4">
             <EmbeddedCheckoutProvider
               stripe={loadStripe(embeddedCheckout.publishableKey)}
-              options={{ clientSecret: embeddedCheckout.clientSecret }}
+              options={{
+                clientSecret: embeddedCheckout.clientSecret,
+                onComplete: () => {
+                  void handleEmbeddedCheckoutComplete();
+                },
+              }}
             >
               <EmbeddedCheckout />
             </EmbeddedCheckoutProvider>
