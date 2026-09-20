@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
 
 import { requireSuperAdmin } from "@/integrations/supabase/superadmin-middleware";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
@@ -132,4 +133,112 @@ export const listLineActivationRequests = createServerFn({ method: "POST" })
     });
 
     return { ok: true as const, requests };
+  });
+
+
+const lineActivationAdminSchema = z.discriminatedUnion("action", [
+  z.object({
+    businessId: z.string().uuid(),
+    action: z.literal("start_provisioning"),
+  }),
+  z.object({
+    businessId: z.string().uuid(),
+    action: z.literal("action_required"),
+  }),
+  z.object({
+    businessId: z.string().uuid(),
+    action: z.literal("activate"),
+    lineNumber: z
+      .string()
+      .trim()
+      .min(10)
+      .max(20)
+      .refine(
+        (value) => /^(?:\+33|0)[1-9](?:[ .-]?\d{2}){4}$/.test(value),
+        "Numéro français invalide.",
+      ),
+  }),
+]);
+
+function normalizeFrenchLineNumber(value: string): string {
+  const compact = value.trim().replace(/[ .-]/g, "");
+  return compact.startsWith("+33") ? compact : `+33${compact.slice(1)}`;
+}
+
+/** Actions opérationnelles superadmin sur une demande de ligne. */
+export const updateLineActivationRequest = createServerFn({ method: "POST" })
+  .middleware([requireSuperAdmin])
+  .inputValidator((input: unknown) => lineActivationAdminSchema.parse(input))
+  .handler(async ({ data }) => {
+    const now = new Date().toISOString();
+
+    const { data: current, error: currentError } = await supabaseAdmin
+      .from("telephony_configs")
+      .select("business_id,provisioning_status,requested_number_mode,requested_prefix,existing_number")
+      .eq("business_id", data.businessId)
+      .maybeSingle();
+
+    if (currentError || !current) {
+      console.error(
+        "[superadmin] demande ligne introuvable",
+        currentError?.message ?? data.businessId,
+      );
+      return { ok: false as const, message: "Demande de ligne introuvable." };
+    }
+
+    if (data.action === "start_provisioning") {
+      const { error } = await supabaseAdmin
+        .from("telephony_configs")
+        .update({
+          provisioning_status: "provisioning",
+          updated_at: now,
+        })
+        .eq("business_id", data.businessId);
+
+      if (error) {
+        console.error("[superadmin] prise en charge ligne", error.message);
+        return { ok: false as const, message: "Impossible de prendre en charge la demande." };
+      }
+      return { ok: true as const, message: "Demande prise en charge." };
+    }
+
+    if (data.action === "action_required") {
+      const { error } = await supabaseAdmin
+        .from("telephony_configs")
+        .update({
+          provisioning_status: "action_required",
+          updated_at: now,
+        })
+        .eq("business_id", data.businessId);
+
+      if (error) {
+        console.error("[superadmin] action requise ligne", error.message);
+        return { ok: false as const, message: "Impossible de mettre la demande en attente." };
+      }
+      return { ok: true as const, message: "Demande marquée comme action requise." };
+    }
+
+    const lineNumber = normalizeFrenchLineNumber(data.lineNumber);
+    const { error } = await supabaseAdmin
+      .from("telephony_configs")
+      .update({
+        ovh_number: lineNumber,
+        provisioning_status: "active",
+        updated_at: now,
+      })
+      .eq("business_id", data.businessId);
+
+    if (error) {
+      console.error("[superadmin] activation ligne", error.message);
+      return { ok: false as const, message: "Impossible d'activer la ligne." };
+    }
+
+    return {
+      ok: true as const,
+      message:
+        current.requested_number_mode === "keep"
+          ? "Ligne AlloClient activée. Le client verra maintenant le numéro de destination du renvoi."
+          : "Nouveau numéro AlloClient activé.",
+      lineNumber,
+    };
   });
