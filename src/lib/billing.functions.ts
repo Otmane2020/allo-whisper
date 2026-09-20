@@ -116,8 +116,6 @@ export const createCheckoutSession = createServerFn({ method: "POST" })
       return {
         ok: false as const,
         url: "",
-        clientSecret: "",
-        publishableKey: "",
         message: NOT_CONFIGURED,
       };
     }
@@ -136,9 +134,8 @@ export const createCheckoutSession = createServerFn({ method: "POST" })
         locale: "fr",
         customer: customerId,
         client_reference_id: context.userId,
-        ui_mode: "embedded",
-        return_url: `${origin}/dashboard/abonnement?session_id={CHECKOUT_SESSION_ID}`,
-        redirect_on_completion: "if_required",
+        success_url: `${origin}/dashboard/abonnement?session_id={CHECKOUT_SESSION_ID}`,
+        cancel_url: `${origin}/dashboard/abonnement?paiement=annule`,
         allow_promotion_codes: "true",
         billing_address_collection: "auto",
         "line_items[0][price]": priceId,
@@ -158,20 +155,15 @@ export const createCheckoutSession = createServerFn({ method: "POST" })
       const session = await stripe.stripeRequest<
         import("@/lib/stripe.server").StripeCheckoutSession
       >("/checkout/sessions", { method: "POST", params });
-      const publishableKey = stripe.stripePublishableKey();
-      if (!session.client_secret)
+      if (!session.url)
         return {
           ok: false as const,
           url: "",
-          clientSecret: "",
-          publishableKey: "",
           message: GENERIC_ERROR,
         };
       return {
         ok: true as const,
-        url: "",
-        clientSecret: session.client_secret,
-        publishableKey,
+        url: session.url,
         message: "",
       };
     } catch (error) {
@@ -180,8 +172,6 @@ export const createCheckoutSession = createServerFn({ method: "POST" })
         return {
           ok: false as const,
           url: "",
-          clientSecret: "",
-          publishableKey: "",
           message: error.message,
         };
       }
@@ -190,8 +180,6 @@ export const createCheckoutSession = createServerFn({ method: "POST" })
         return {
           ok: false as const,
           url: "",
-          clientSecret: "",
-          publishableKey: "",
           message: error.safeMessage,
         };
       }
