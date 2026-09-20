@@ -339,7 +339,7 @@ function SubscriptionPage() {
             >
               <div className="flex items-center justify-between gap-3">
                 <h2 className="font-display text-xl font-bold">{plan.name}</h2>
-                {active ? <Badge>Choisi</Badge> : null}
+                {plan.id === "boutique" ? <Badge>Recommandé</Badge> : null}
               </div>
               <p className="mt-1 text-sm text-muted-foreground">{plan.tagline}</p>
               <p className="mt-5 font-display text-3xl font-bold">
