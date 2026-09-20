@@ -149,6 +149,14 @@ function LandingPage() {
   const startPhoneDemo = async (event: React.FormEvent) => {
     event.preventDefault();
     if (calling) return;
+    if (phone.trim().length < 6) {
+      setCallResult({
+        ok: false,
+        message: "Entrez votre numéro pour recevoir votre appel de démonstration gratuit.",
+      });
+      document.getElementById("tel")?.focus();
+      return;
+    }
     setCalling(true);
     setCallResult(null);
     try {
@@ -172,6 +180,17 @@ function LandingPage() {
 
   return (
     <div className="min-h-screen bg-background">
+      <div className="border-b border-ink/10 bg-accent text-ink">
+        <div className="mx-auto flex min-h-10 max-w-[1440px] flex-wrap items-center justify-center gap-x-2 gap-y-1 px-4 py-2 text-center text-sm font-semibold sm:px-10">
+          <Sparkles className="h-4 w-4 shrink-0" />
+          <span>Offre de lancement : frais d'installation offerts</span>
+          <span className="hidden text-ink/55 sm:inline">·</span>
+          <span className="font-normal">jusqu'à 99 € économisés</span>
+          <a href="#tarifs" className="ml-1 underline underline-offset-4">
+            Voir l'offre
+          </a>
+        </div>
+      </div>
       <SiteHeader />
 
       <main>
@@ -201,67 +220,94 @@ function LandingPage() {
               <form
                 id="test-ia"
                 onSubmit={startPhoneDemo}
-                className="flex w-full max-w-[520px] flex-col gap-3"
+                className="w-full max-w-[560px]"
               >
-                <div className="rounded-[28px] border-2 border-ink bg-card p-3 shadow-[6px_6px_0_var(--accent)] sm:p-4">
-                  <label
-                    htmlFor="tel"
-                    className="mb-2 block font-mono text-[11px] uppercase tracking-[0.14em] text-[#56635C]"
-                  >
-                    Votre numéro pour le test gratuit
-                  </label>
-
-                  <div className="flex min-w-0 items-center gap-2 rounded-[18px] bg-[#F1EEE3] px-3">
-                    <span className="inline-flex h-14 shrink-0 items-center gap-2 border-r border-[#D9D4C4] pr-3 font-mono text-[15px] text-ink">
-                      <span className="text-xl" aria-hidden>
-                        🇫🇷
+                <div className="overflow-hidden rounded-[30px] border-2 border-ink bg-card shadow-[7px_7px_0_var(--accent)]">
+                  <div className="border-b border-border bg-ink px-5 py-4 text-ink-foreground sm:px-6">
+                    <div className="flex items-center gap-3">
+                      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-accent text-ink">
+                        <PhoneOutgoing className="h-5 w-5" />
                       </span>
-                      +33
-                    </span>
-                    <Input
-                      id="tel"
-                      type="tel"
-                      inputMode="tel"
-                      autoComplete="tel"
-                      value={phone}
-                      onChange={(event) => setPhone(event.target.value)}
-                      placeholder="6 12 34 56 78"
-                      aria-label="Votre numéro de téléphone"
-                      className="h-14 min-w-0 flex-1 border-0 bg-transparent px-1 font-mono text-base shadow-none placeholder:text-[#8B918C] focus-visible:ring-0 sm:text-lg"
-                    />
+                      <div>
+                        <p className="font-display text-lg font-bold">Testez Léa maintenant</p>
+                        <p className="text-xs text-ink-foreground/65">
+                          Un vrai appel, gratuit, sans compte et sans carte bancaire.
+                        </p>
+                      </div>
+                    </div>
                   </div>
 
-                  <Button
-                    type="submit"
-                    className="mt-3 h-14 w-full rounded-[18px] bg-ink px-5 text-base font-bold text-ink-foreground hover:bg-ink/90"
-                    disabled={calling || phone.trim().length < 6}
-                  >
-                    {calling ? (
-                      <LoaderCircle className="mr-2 h-5 w-5 shrink-0 animate-spin" />
-                    ) : (
-                      <PhoneOutgoing className="mr-2 h-5 w-5 shrink-0 text-accent" />
-                    )}
-                    <span>{calling ? "Appel en préparation…" : "Tester gratuitement"}</span>
-                  </Button>
+                  <div className="p-4 sm:p-5">
+                    <label
+                      htmlFor="tel"
+                      className="mb-2 block text-sm font-semibold text-foreground"
+                    >
+                      Sur quel numéro Léa doit-elle vous appeler ?
+                    </label>
+
+                    <div className="flex min-w-0 items-center gap-2 rounded-[18px] border-2 border-ink/15 bg-[#F7F5EE] px-3 transition focus-within:border-ink">
+                      <span className="inline-flex h-14 shrink-0 items-center gap-2 border-r border-[#D9D4C4] pr-3 font-mono text-[15px] text-ink">
+                        <span className="text-xl" aria-hidden>
+                          🇫🇷
+                        </span>
+                        +33
+                      </span>
+                      <Input
+                        id="tel"
+                        type="tel"
+                        inputMode="tel"
+                        autoComplete="tel"
+                        value={phone}
+                        onChange={(event) => setPhone(event.target.value)}
+                        placeholder="6 12 34 56 78"
+                        aria-label="Votre numéro de téléphone"
+                        className="h-14 min-w-0 flex-1 border-0 bg-transparent px-1 font-mono text-base shadow-none placeholder:text-[#8B918C] focus-visible:ring-0 sm:text-lg"
+                      />
+                    </div>
+
+                    <Button
+                      type="submit"
+                      className="mt-3 h-14 w-full rounded-[18px] bg-accent px-5 text-base font-extrabold text-ink shadow-sm hover:bg-accent/90 disabled:opacity-100"
+                      disabled={calling}
+                    >
+                      {calling ? (
+                        <LoaderCircle className="mr-2 h-5 w-5 shrink-0 animate-spin" />
+                      ) : (
+                        <PhoneOutgoing className="mr-2 h-5 w-5 shrink-0" />
+                      )}
+                      <span>
+                        {calling ? "Léa prépare votre appel…" : "Recevoir mon appel gratuit"}
+                      </span>
+                    </Button>
+
+                    <div className="mt-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[12px] text-[#56635C]">
+                      <span>✓ Gratuit</span>
+                      <span>✓ Sans inscription</span>
+                      <span>✓ Appel en quelques secondes</span>
+                    </div>
+
+                    {inboundNumber ? (
+                      <div className="mt-4 border-t border-border pt-4">
+                        <p className="mb-2 text-center text-xs text-muted-foreground">
+                          Vous préférez appeler vous-même ?
+                        </p>
+                        <a
+                          href={`tel:${inboundNumber}`}
+                          className="group flex h-12 w-full items-center justify-center gap-2 rounded-[16px] border-2 border-ink bg-background text-sm font-bold text-ink transition hover:bg-secondary"
+                        >
+                          <Phone className="h-4 w-4" />
+                          Appeler Léa maintenant · {formatFrPhone(inboundNumber)}
+                          <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+                        </a>
+                      </div>
+                    ) : null}
+                  </div>
                 </div>
 
-                <span className="text-[13px] leading-relaxed text-[#56635C]">
+                <p className="mt-3 text-center text-[12px] leading-relaxed text-[#68716C]">
                   En demandant l'appel, vous acceptez d'être contacté sur ce numéro uniquement pour
                   cette démonstration.
-                </span>
-
-                {inboundNumber ? (
-                  <a
-                    href={`tel:${inboundNumber}`}
-                    className="group inline-flex w-fit items-center gap-2 text-sm font-semibold text-[#56635C] transition-colors hover:text-ink"
-                  >
-                    <Phone className="h-4 w-4" />
-                    <span className="underline decoration-[#B9B4A2] underline-offset-4 group-hover:decoration-ink">
-                      Ou appeler directement le {formatFrPhone(inboundNumber)}
-                    </span>
-                    <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-                  </a>
-                ) : null}
+                </p>
               </form>
 
               {callResult ? (
@@ -282,8 +328,8 @@ function LandingPage() {
                   <p className="mt-1">{callMessage}</p>
                   {callDispatched ? (
                     <p className="mt-2 text-xs text-muted-foreground">
-                      Gardez votre téléphone à portée de main. Cette confirmation signifie que la
-                      passerelle a réellement demandé à OVH de composer votre numéro.
+                      Gardez votre téléphone à portée de main. AlloClient est en train de composer
+                      votre numéro.
                     </p>
                   ) : callFailed ? (
                     <div className="mt-3 flex flex-wrap items-center gap-3">
@@ -349,12 +395,12 @@ function LandingPage() {
                       : callDispatched
                         ? "Votre appel a été lancé"
                         : callPending
-                          ? "En attente de la passerelle"
+                          ? "Préparation de votre appel"
                           : "Exemple de conversation"}
                   </span>
                   <span className="text-[15px] text-[#56635C]">
                     {callDispatched
-                      ? "OVH compose maintenant votre numéro"
+                      ? "AlloClient compose maintenant votre numéro"
                       : callPending
                         ? "La demande est enregistrée, mais l'appel n'est pas encore confirmé"
                         : "Découvrez comment l'agent répond à vos clients"}
