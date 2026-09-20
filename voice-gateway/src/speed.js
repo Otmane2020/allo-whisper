@@ -1,6 +1,6 @@
 // Streaming WSOLA, PCM signed little-endian, mono 8 kHz.
 const HOP = 80, WIN = 160, SEARCH = 32;
-export const DEFAULT_VOICE_SPEED = 1.15;
+export const DEFAULT_VOICE_SPEED = 1.2;
 export const MIN_VOICE_SPEED = 1;
 export const MAX_VOICE_SPEED = 1.4;
 export function clampVoiceSpeed(value) {
