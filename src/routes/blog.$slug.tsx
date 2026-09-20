@@ -40,6 +40,17 @@ export const Route = createFileRoute("/blog/$slug")({
   component: BlogArticlePage,
 });
 
+function formatArticleDate(value: string) {
+  const date = new Date(`${value}T12:00:00Z`);
+  if (Number.isNaN(date.getTime())) return value;
+  return new Intl.DateTimeFormat("fr-FR", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(date);
+}
+
 function BlogArticlePage() {
   const article = Route.useLoaderData();
   const related = article.relatedSlugs
@@ -140,7 +151,7 @@ function BlogArticlePage() {
               </span>
               <span className="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
                 <CalendarDays className="h-4 w-4" />
-                20 septembre 2026
+                {formatArticleDate(article.publishedAt)}
               </span>
             </div>
 
