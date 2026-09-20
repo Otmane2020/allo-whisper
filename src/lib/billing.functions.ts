@@ -182,8 +182,17 @@ export const createCheckoutSession = createServerFn({ method: "POST" })
           url: "",
           clientSecret: "",
           publishableKey: "",
-          message:
-            "Ajoutez STRIPE_PUBLISHABLE_KEY dans les secrets Lovable pour afficher le paiement intégré.",
+          message: error.message,
+        };
+      }
+      if (error instanceof stripe.StripeRequestError) {
+        console.error("[billing] checkout", error.status, error.stripeType);
+        return {
+          ok: false as const,
+          url: "",
+          clientSecret: "",
+          publishableKey: "",
+          message: error.safeMessage,
         };
       }
       console.error("[billing] checkout", (error as Error).message);

@@ -6,20 +6,38 @@ const STRIPE_API_VERSION = "2025-08-27.basil";
 
 export class StripeNotConfiguredError extends Error {
   constructor(missing: string) {
-    super(`Stripe n'est pas configuré (${missing} manquant).`);
+    super(`Configuration Stripe incorrecte : ${missing}.`);
     this.name = "StripeNotConfiguredError";
   }
 }
 
+export class StripeRequestError extends Error {
+  constructor(
+    public readonly status: number,
+    public readonly stripeType: string,
+    public readonly safeMessage: string,
+  ) {
+    super(`Stripe API ${status}: ${stripeType}`);
+    this.name = "StripeRequestError";
+  }
+}
+
 export function stripeSecretKey(): string {
-  const key = process.env["STRIPE_SECRET_KEY"];
+  const key = process.env["STRIPE_SECRET_KEY"]?.trim();
   if (!key) throw new StripeNotConfiguredError("STRIPE_SECRET_KEY");
+  if (!/^sk_(test|live)_/.test(key))
+    throw new StripeNotConfiguredError("STRIPE_SECRET_KEY invalide");
   return key;
 }
 
 export function stripePublishableKey(): string {
-  const key = process.env["STRIPE_PUBLISHABLE_KEY"];
+  const key = process.env["STRIPE_PUBLISHABLE_KEY"]?.trim();
   if (!key) throw new StripeNotConfiguredError("STRIPE_PUBLISHABLE_KEY");
+  if (!/^pk_(test|live)_/.test(key))
+    throw new StripeNotConfiguredError("STRIPE_PUBLISHABLE_KEY invalide");
+  const secretLive = stripeSecretKey().startsWith("sk_live_");
+  if (secretLive !== key.startsWith("pk_live_"))
+    throw new StripeNotConfiguredError("clés Stripe test/live incompatibles");
   return key;
 }
 
@@ -69,11 +87,23 @@ export async function stripeRequest<T>(
     signal: AbortSignal.timeout(15_000),
   });
 
-  const payload = (await response.json()) as { error?: { message?: string; type?: string } };
+  const payload = (await response.json()) as {
+    error?: { message?: string; type?: string; code?: string };
+  };
   if (!response.ok) {
     // Ne jamais renvoyer le détail Stripe au navigateur : on le journalise seulement.
     console.error("[stripe]", method, path, response.status, payload.error?.type ?? "");
-    throw new Error("stripe_request_failed");
+    const safeMessage =
+      response.status === 401
+        ? "La clé secrète Stripe est refusée. Vérifiez qu'elle est complète et active."
+        : response.status === 403
+          ? "La clé Stripe n'autorise pas la gestion des produits et abonnements."
+          : payload.error?.message || "Stripe a refusé la création du paiement.";
+    throw new StripeRequestError(
+      response.status,
+      payload.error?.code || payload.error?.type || "stripe_error",
+      safeMessage,
+    );
   }
   return payload as T;
 }
@@ -180,13 +210,11 @@ async function catalogPrice(plan: PlanId, kind: BillingInterval | "setup"): Prom
 }
 
 export async function subscriptionPriceId(plan: PlanId, billing: BillingInterval): Promise<string> {
-  const name = `STRIPE_PRICE_${plan.toUpperCase()}_${billing.toUpperCase()}`;
-  const value = process.env[name];
-  return value || catalogPrice(plan, billing);
+  return catalogPrice(plan, billing);
 }
 
 export async function setupPriceId(plan: PlanId): Promise<string> {
-  return process.env[`STRIPE_PRICE_SETUP_${plan.toUpperCase()}`] || catalogPrice(plan, "setup");
+  return catalogPrice(plan, "setup");
 }
 
 /** Retrouve le plan et le cycle à partir d'un price id Stripe. */
