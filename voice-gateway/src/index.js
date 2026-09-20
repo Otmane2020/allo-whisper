@@ -18,6 +18,8 @@ const state = {
   ovhRegistered: false,
   businessId: null,
   lastCall: null,
+  lastOriginate: null,
+  hangupCauses: new Map(),
   serviceStatus: {},
 };
 cfg.onServiceStatus = (service, reachable) => {
