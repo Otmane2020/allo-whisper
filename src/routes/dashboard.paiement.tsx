@@ -14,6 +14,7 @@ import {
   verifyCheckoutSession,
 } from "@/lib/billing.functions";
 import { formatEuro, plans } from "@/lib/demo-data";
+import { saveOnboardingProgress } from "@/lib/onboarding.functions";
 
 type PlanId = "essentiel" | "boutique" | "volume";
 type BillingInterval = "monthly" | "yearly";
@@ -63,6 +64,7 @@ function PaymentPage() {
   const queryClient = useQueryClient();
   const checkout = useServerFn(createCheckoutSession);
   const verify = useServerFn(verifyCheckoutSession);
+  const persistProgress = useServerFn(saveOnboardingProgress);
 
   const [clientSecret, setClientSecret] = useState("");
   const [publishableKey, setPublishableKey] = useState("");
@@ -94,6 +96,17 @@ function PaymentPage() {
         return;
       }
 
+      const saved = await persistProgress({
+        data: {
+          stage: "ligne",
+          selectedPlan: plan,
+          billingInterval: billing,
+        },
+      });
+      if (!saved.ok) {
+        console.error("[onboarding] paiement confirmé mais progression non enregistrée");
+      }
+
       await queryClient.invalidateQueries({ queryKey: ["subscription-status"] });
       await queryClient.invalidateQueries({ queryKey: ["line-activation-state"] });
       toast.success("Paiement confirmé. Configurez maintenant votre ligne.");
@@ -121,6 +134,18 @@ function PaymentPage() {
 
     void (async () => {
       try {
+        const saved = await persistProgress({
+          data: {
+            stage: "paiement",
+            selectedPlan: plan,
+            billingInterval: billing,
+          },
+        });
+        if (!saved.ok) {
+          setError(saved.message);
+          return;
+        }
+
         const result = await checkout({ data: { plan, billing } });
         if (!result.ok || !result.clientSecret || !result.publishableKey) {
           setError(result.message || "Le paiement sécurisé n'a pas pu être préparé.");
@@ -132,7 +157,7 @@ function PaymentPage() {
         setError("Le paiement sécurisé n'a pas pu être préparé.");
       }
     })();
-  }, [returnedSessionId, checkout, plan, billing]);
+  }, [returnedSessionId, checkout, persistProgress, plan, billing]);
 
   const onComplete = async () => {
     const sessionId = sessionIdFromClientSecret(clientSecret);
