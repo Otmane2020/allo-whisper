@@ -129,6 +129,13 @@ setInterval(() => void heartbeat(), cfg.heartbeatSeconds * 1000);
 // Appel sortant de test demandé depuis AlloClient : on compose le numéro du
 // client via la ligne OVH, puis l'appel suit le parcours entrant classique
 // (décroché, pont RTP, agent Deepgram).
+//
+// La ligne OVH peut refuser un format de numérotation : on essaie les formats
+// successifs (national, 00…, +…) et on vérifie que le canal survit quelques
+// secondes, sinon le « rappel » serait annoncé comme parti alors qu'Asterisk
+// l'a raccroché immédiatement.
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
 const originate = async ({ to, phoneNumber, ovhNumber, callPurpose }) => {
   if (!ari.connected) throw new Error("Le service téléphonique est indisponible");
   if (state.activeCalls >= 1)
@@ -140,9 +147,46 @@ const originate = async ({ to, phoneNumber, ovhNumber, callPurpose }) => {
   const appArgs = callPurpose
     ? `inbound,${calledNumber},${callPurpose}`
     : `inbound,${calledNumber}`;
-  await ari.originateCall(number, appArgs, calledNumber);
-  info("Appel sortant de test lancé", { to: number, callPurpose: callPurpose ?? null });
-  return { to: number };
+
+  const attempts = [];
+  for (const target of dialTargets(number)) {
+    let channel;
+    try {
+      channel = await ari.originateCall(target, appArgs, calledNumber);
+    } catch (err) {
+      attempts.push({ target, outcome: "refusé par Asterisk", detail: err.message });
+      continue;
+    }
+    const channelId = channel?.id;
+    if (!channelId) {
+      attempts.push({ target, outcome: "aucun canal créé" });
+      continue;
+    }
+    // Un rejet opérateur (format invalide, appel sortant non autorisé) détruit
+    // le canal en moins de deux secondes ; une sonnerie le maintient vivant.
+    let alive = true;
+    for (let i = 0; i < 6 && alive; i += 1) {
+      await sleep(500);
+      if (state.hangupCauses.has(channelId) || !(await ari.getChannel(channelId))) alive = false;
+    }
+    if (alive) {
+      state.lastOriginate = { at: Date.now(), to: number, target, status: "en cours" };
+      info("Appel sortant lancé", { to: number, target, callPurpose: callPurpose ?? null });
+      return { to: number, target };
+    }
+    attempts.push({
+      target,
+      outcome: "raccroché par l'opérateur",
+      detail: state.hangupCauses.get(channelId) ?? null,
+    });
+  }
+
+  state.lastOriginate = { at: Date.now(), to: number, status: "échec", attempts };
+  warn("Appel sortant refusé par la ligne", { to: number, attempts });
+  const detail = attempts.map((a) => `${a.target} : ${a.detail ?? a.outcome}`).join(" ; ");
+  throw new Error(
+    `La ligne téléphonique a refusé l'appel vers ${number}. Vérifiez que les appels sortants sont autorisés sur la ligne (${detail})`,
+  );
 };
 
 let callbackPollBusy = false;
