@@ -288,6 +288,7 @@ export interface StripeCheckoutSession {
   mode?: string;
   status?: string;
   payment_status?: string;
+  amount_total?: number | null;
   customer?: string | { id: string } | null;
   customer_email?: string | null;
   subscription?: string | { id: string } | null;
