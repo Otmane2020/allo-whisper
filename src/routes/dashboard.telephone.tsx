@@ -1,4 +1,4 @@
-import { Link, createFileRoute } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -79,7 +79,7 @@ function PhonePage() {
     refetchInterval: 10000,
   });
 
-  const number = lineActivation.data?.lineNumber || gateway.data?.ovhNumber || "";
+  const number = lineActivation.data?.displayNumber || gateway.data?.ovhNumber || "";
   const lineReady = Boolean(lineActivation.data?.lineReady || gateway.data?.ovhNumber);
   const heartbeat = gateway.data?.heartbeat;
   const heartbeatAge = heartbeat
