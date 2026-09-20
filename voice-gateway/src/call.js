@@ -193,7 +193,7 @@ export class CallSession {
         this.cfg.voiceEngine === "openrouter"
           ? new CascadeSession({
               cfg: this.cfg,
-              settings: buildAgentSettings(this.config, this.callPurpose, this.cfg),
+              settings: buildAgentSettings(this.config, this.callPurpose),
               businessId: this.businessId,
               callId,
               tools: VOICE_TOOLS,
@@ -202,7 +202,7 @@ export class CallSession {
             })
           : new DeepgramAgentSession({
               apiKey: this.cfg.deepgramApiKey,
-              settings: buildAgentSettings(this.config, this.callPurpose, this.cfg),
+              settings: buildAgentSettings(this.config, this.callPurpose),
             });
       this.wireDeepgram(callId);
       if (this.openNow === false && this.config.agent_settings?.afterHoursMode === "message")

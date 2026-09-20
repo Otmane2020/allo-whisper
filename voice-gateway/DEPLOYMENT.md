@@ -21,7 +21,7 @@ Ne remplacez pas le registrar/proxy SIP d'une ligne OVH déjà opérationnelle p
 
 ## Voix (TTS)
 
-Deepgram Aura-2 reste le fournisseur de voix par défaut et le seul entièrement vérifié en production (2 voix françaises : `aura-2-agathe-fr`, `aura-2-hector-fr`). `ELEVENLABS_API_KEY` est optionnel et n'active rien à lui seul : il ne prend effet que pour un business dont `agent_settings.ttsProvider` vaut `"eleven_labs"` **et** qui a renseigné `agent_settings.elevenLabsVoiceId`. Sans les deux, la passerelle reste silencieusement sur Deepgram. Ce chemin ElevenLabs est un best-effort non testé contre un vrai compte : validez-le en environnement de test avant de l'activer pour un client (voir `voice-gateway/src/tts-providers.js`).
+Deepgram Aura-2 est le seul fournisseur de voix pris en charge (2 voix françaises : `aura-2-agathe-fr`, `aura-2-hector-fr`). Voir `voice-gateway/src/tts-providers.js`.
 
 ## Interface et données
 

@@ -59,40 +59,6 @@ test("reste sur Deepgram par défaut (compatibilité) même avec un ton configur
   assert.equal(settings.agent.speak.provider.type, "deepgram");
   assert.equal(settings.agent.speak.provider.model, "aura-2-agathe-fr");
 });
-test("le fournisseur ElevenLabs ne s'active jamais sans clé API ET voix configurées", () => {
-  const withTtsProviderOnly = buildAgentSettings({
-    ...config,
-    agent_settings: { ttsProvider: "eleven_labs" },
-  });
-  assert.equal(withTtsProviderOnly.agent.speak.provider.type, "deepgram");
-
-  const withVoiceButNoKey = buildAgentSettings(
-    { ...config, agent_settings: { ttsProvider: "eleven_labs", elevenLabsVoiceId: "abc123" } },
-    null,
-    {},
-  );
-  assert.equal(withVoiceButNoKey.agent.speak.provider.type, "deepgram");
-
-  const withKeyOnly = buildAgentSettings(
-    { ...config, agent_settings: { ttsProvider: "eleven_labs" } },
-    null,
-    { elevenLabsApiKey: "sk-test" },
-  );
-  assert.equal(withKeyOnly.agent.speak.provider.type, "deepgram");
-});
-test("le fournisseur ElevenLabs s'active seulement quand tout est configuré", () => {
-  const settings = buildAgentSettings(
-    {
-      ...config,
-      agent_settings: { ttsProvider: "eleven_labs", elevenLabsVoiceId: "abc123", tone: "Direct" },
-    },
-    null,
-    { elevenLabsApiKey: "sk-test" },
-  );
-  assert.equal(settings.agent.speak.provider.type, "eleven_labs");
-  assert.equal(settings.agent.speak.provider.voice_id, "abc123");
-  assert.ok(settings.agent.speak.provider.voice_settings);
-});
 test("expose les données métier, le transfert humain et la fin d'appel", () =>
   assert.deepEqual(
     buildAgentSettings(config).agent.think.functions.map((fn) => fn.name),

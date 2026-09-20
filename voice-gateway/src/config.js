@@ -35,12 +35,6 @@ export function loadConfig(env = process.env) {
     ovhPhoneNumber: env.OVH_PHONE_NUMBER || env.OVH_SIP_USERNAME,
     ovhSipServer: env.OVH_SIP_SERVER,
     deepgramApiKey: env.DEEPGRAM_API_KEY,
-    // Optionnel : active le chemin TTS ElevenLabs (best-effort, cf.
-    // voice-gateway/src/tts-providers.js) uniquement pour les businesses
-    // qui l'ont explicitement configuré. Absent par défaut : la passerelle
-    // reste sur Deepgram Aura-2 sans jamais planter ni changer de
-    // comportement.
-    elevenLabsApiKey: env.ELEVENLABS_API_KEY || null,
     // Respect the exact application URL configured on the server. Rewriting the
     // hostname here can silently break authenticated callbacks and heartbeats.
     alloClientUrl: env.ALLOCLIENT_API_URL.replace(/\/+$/, ""),

@@ -1,4 +1,4 @@
-import { buildSpeakConfig, energyFromTone } from "./tts-providers.js";
+import { buildSpeakConfig } from "./tts-providers.js";
 
 export const ECOMMERCE_PROMPT = `IDENTITÉ
 Tu es {{agent_name}}, conseillère téléphonique de {{company_name}}.
@@ -95,15 +95,9 @@ FIN D'APPEL
 Termine en remerciant chaleureusement et en rappelant qu'on peut tout ajuster depuis le tableau de bord AlloClient.
 Utilise ensuite end_call.`;
 
-export function buildAgentSettings(config, callPurpose = null, gatewayCfg = {}) {
+export function buildAgentSettings(config, callPurpose = null) {
   const isOnboardingCourtesy = callPurpose === "onboarding_courtesy";
-  const speak = buildSpeakConfig({
-    voiceGender: config.voice_gender,
-    energy: energyFromTone(config.agent_settings?.tone),
-    provider: config.agent_settings?.ttsProvider ?? "deepgram",
-    elevenLabsApiKey: gatewayCfg.elevenLabsApiKey,
-    elevenLabsVoiceId: config.agent_settings?.elevenLabsVoiceId,
-  });
+  const speak = buildSpeakConfig({ voiceGender: config.voice_gender });
   const company = cleanLabel(config.company_name ?? config.business_name, "votre entreprise", 150);
   const agentName = cleanLabel(config.agent_settings?.agentName, "Léa", 60);
   const configuredGreeting = String(config.greeting_message ?? "").trim();
