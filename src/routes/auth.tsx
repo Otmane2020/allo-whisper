@@ -9,6 +9,27 @@ import { LogoMark } from "@/components/logo-mark";
 import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 
+function authErrorMessage(error: unknown) {
+  const message = error instanceof Error ? error.message : "";
+  const normalized = message.toLowerCase();
+  if (normalized.includes("weak") || normalized.includes("easy to guess")) {
+    return "Ce mot de passe est trop facile à deviner. Choisissez au moins 8 caractères et mélangez lettres, chiffres et symbole.";
+  }
+  if (normalized.includes("same password")) {
+    return "Le nouveau mot de passe doit être différent de l'ancien.";
+  }
+  if (normalized.includes("password") && normalized.includes("short")) {
+    return "Le mot de passe est trop court. Utilisez au moins 8 caractères.";
+  }
+  if (normalized.includes("invalid login credentials")) {
+    return "E-mail ou mot de passe incorrect.";
+  }
+  if (normalized.includes("rate limit")) {
+    return "Trop de tentatives. Attendez quelques minutes avant de réessayer.";
+  }
+  return message || "Une erreur est survenue. Réessayez dans quelques instants.";
+}
+
 export const Route = createFileRoute("/auth")({
   validateSearch: (search: Record<string, unknown>) => {
     const result: { mode?: "signup" | "forgot" | "reset"; next?: "/onboarding" } = {};
@@ -101,7 +122,10 @@ function AuthPage() {
         void navigate({ to: postAuthTarget });
       }
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Connexion impossible.");
+      toast.error("Action impossible", {
+        description: authErrorMessage(error),
+        duration: 8_000,
+      });
     } finally {
       setBusy(false);
     }
@@ -183,9 +207,15 @@ function AuthPage() {
                 autoComplete={mode === "login" ? "current-password" : "new-password"}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                minLength={6}
+                minLength={8}
                 required
               />
+              {mode !== "login" ? (
+                <p className="text-xs leading-relaxed text-muted-foreground">
+                  8 caractères minimum. Évitez les mots courants et utilisez des lettres, des
+                  chiffres et un symbole.
+                </p>
+              ) : null}
               </div>
             ) : null}
             {mode === "login" ? (
