@@ -252,11 +252,13 @@ function OnboardingPage() {
     try {
       const result = await verifyCheckout({ data: { sessionId } });
       if (!result.ok) {
+        verifiedSession.current = null;
         setPaymentError(result.message);
         toast.error(result.message);
         return;
       }
       if (!result.paid) {
+        verifiedSession.current = null;
         setPaymentError(result.message || "Le paiement est encore en cours de confirmation.");
         toast.info(result.message || "Paiement en cours de confirmation.");
         return;
@@ -282,6 +284,7 @@ function OnboardingPage() {
         replace: true,
       });
     } catch {
+      verifiedSession.current = null;
       setPaymentError("Le paiement a été reçu, mais sa vérification n'a pas abouti. Réessayez.");
       toast.error("Impossible de vérifier le paiement.");
     } finally {
@@ -760,13 +763,18 @@ function OnboardingPage() {
                     className="mt-3"
                     onClick={() => {
                       setPaymentError("");
+                      if (returnedSessionId) {
+                        verifiedSession.current = null;
+                        void finishPayment(returnedSessionId);
+                        return;
+                      }
                       setClientSecret("");
                       setPublishableKey("");
                       paymentStarted.current = false;
                       setPaymentAttempt((current) => current + 1);
                     }}
                   >
-                    Réessayer
+                    {returnedSessionId ? "Vérifier à nouveau" : "Réessayer"}
                   </Button>
                 </div>
               ) : verifyingPayment || !clientSecret || !stripePromise ? (
