@@ -24,15 +24,15 @@ export function LineActivationBanner() {
     data.provisioningStatus === "action_required";
 
   const title = !data.subscriptionEligible
-    ? "Activez votre forfait pour obtenir votre ligne"
+    ? "Étape 1 sur 2 · Choisissez et payez votre forfait"
     : hasRequest
       ? data.provisioningStatus === "action_required"
-        ? "Votre activation de ligne nécessite une action"
-        : "Votre ligne est en cours d'activation"
-      : "Dernière étape : activez votre ligne";
+        ? "Étape 2 sur 2 · Votre ligne nécessite une action"
+        : "Étape 2 sur 2 · Votre ligne est en cours d'activation"
+      : "Étape 2 sur 2 · Choisissez et activez votre ligne";
 
   const description = !data.subscriptionEligible
-    ? "Vous pouvez configurer votre agent en mode découverte, mais les appels restent désactivés tant qu'aucun forfait n'est actif."
+    ? "Aucune ligne n'est commandée avant le paiement. Vous pouvez continuer à configurer votre agent en mode découverte."
     : hasRequest
       ? "Votre demande a bien été enregistrée. Les tests téléphoniques seront disponibles dès que la ligne sera prête."
       : "Choisissez un nouveau numéro français ou gardez votre numéro actuel et indiquez comment les appels doivent être raccordés.";
@@ -54,7 +54,7 @@ export function LineActivationBanner() {
         {!data.subscriptionEligible ? (
           <Button asChild size="sm" className="shrink-0">
             <Link to="/dashboard/abonnement">
-              Activer mon forfait
+              Choisir et payer mon forfait
               <ArrowRight className="ml-2 h-4 w-4" />
             </Link>
           </Button>
