@@ -22,6 +22,8 @@ import {
 } from "@/lib/billing.functions";
 import { formatEuro, plans } from "@/lib/demo-data";
 import { cn } from "@/lib/utils";
+import { EmbeddedCheckout, EmbeddedCheckoutProvider } from "@stripe/react-stripe-js";
+import { loadStripe } from "@stripe/stripe-js";
 
 export const Route = createFileRoute("/dashboard/abonnement")({
   validateSearch: (
@@ -87,6 +89,10 @@ function SubscriptionPage() {
   const [yearly, setYearly] = useState(false);
   const [selected, setSelected] = useState<"essentiel" | "boutique" | "volume">("boutique");
   const [confirmed, setConfirmed] = useState<null | "paid" | "pending">(null);
+  const [embeddedCheckout, setEmbeddedCheckout] = useState<{
+    clientSecret: string;
+    publishableKey: string;
+  } | null>(null);
   const verifiedRef = useRef<string | null>(null);
 
   // Le paramètre d'URL ne prouve rien : on vérifie la session auprès du serveur.
@@ -115,7 +121,10 @@ function SubscriptionPage() {
         toast.error(result.message);
         return;
       }
-      window.location.assign(result.url);
+      setEmbeddedCheckout({
+        clientSecret: result.clientSecret,
+        publishableKey: result.publishableKey,
+      });
     },
     onError: () => toast.error("Le paiement sécurisé n'a pas pu s'ouvrir."),
   });
@@ -316,18 +325,44 @@ function SubscriptionPage() {
             Carte bancaire via Stripe. Aucun numéro de carte n'est conservé par AlloClient.
           </p>
         </div>
-        <Button
-          className="mt-4 w-full bg-signal text-signal-foreground hover:bg-signal/90 sm:mt-0 sm:w-auto"
-          onClick={() => checkoutMutation.mutate()}
-          disabled={checkoutMutation.isPending || !subscription?.configured}
-        >
-          {checkoutMutation.isPending
-            ? "Ouverture…"
-            : subscription?.configured
-              ? "Continuer vers le paiement"
-              : "Paiement en cours d'activation"}
-        </Button>
+        {!embeddedCheckout ? (
+          <Button
+            className="mt-4 w-full bg-signal text-signal-foreground hover:bg-signal/90 sm:mt-0 sm:w-auto"
+            onClick={() => checkoutMutation.mutate()}
+            disabled={checkoutMutation.isPending || !subscription?.configured}
+          >
+            {checkoutMutation.isPending
+              ? "Ouverture…"
+              : subscription?.configured
+                ? "Continuer vers le paiement"
+                : "Paiement en cours d'activation"}
+          </Button>
+        ) : null}
       </section>
+
+      {embeddedCheckout ? (
+        <section className="mt-6 rounded-3xl border bg-card p-4 shadow-sm sm:p-6">
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <div>
+              <p className="font-semibold">Finaliser votre abonnement</p>
+              <p className="text-sm text-muted-foreground">
+                Paiement sécurisé, directement dans AlloClient.
+              </p>
+            </div>
+            <Button variant="ghost" size="sm" onClick={() => setEmbeddedCheckout(null)}>
+              Modifier
+            </Button>
+          </div>
+          <div className="overflow-hidden rounded-2xl border bg-background p-2 sm:p-4">
+            <EmbeddedCheckoutProvider
+              stripe={loadStripe(embeddedCheckout.publishableKey)}
+              options={{ clientSecret: embeddedCheckout.clientSecret }}
+            >
+              <EmbeddedCheckout />
+            </EmbeddedCheckoutProvider>
+          </div>
+        </section>
+      ) : null}
 
       <div className="mt-5 flex flex-wrap justify-center gap-4 text-xs text-muted-foreground">
         <span className="flex items-center gap-1">

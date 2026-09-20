@@ -17,6 +17,12 @@ export function stripeSecretKey(): string {
   return key;
 }
 
+export function stripePublishableKey(): string {
+  const key = process.env["STRIPE_PUBLISHABLE_KEY"];
+  if (!key) throw new StripeNotConfiguredError("STRIPE_PUBLISHABLE_KEY");
+  return key;
+}
+
 export function isStripeConfigured(): boolean {
   return missingStripeConfiguration().length === 0;
 }
@@ -151,7 +157,7 @@ async function catalogProduct(plan: PlanId): Promise<string> {
 async function catalogPrice(plan: PlanId, kind: BillingInterval | "setup"): Promise<string> {
   const lookupKey = `alloclient_${plan}_${kind}_v1`;
   const prices = await stripeRequest<StripeList<{ id: string }>>("/prices", {
-    params: { "lookup_keys[0]": lookupKey, active: true, limit: 1 },
+    params: { "lookup_keys[]": lookupKey, active: true, limit: 1 },
   });
   if (prices.data[0]) return prices.data[0].id;
 
@@ -225,6 +231,7 @@ export interface StripeCheckoutSession {
   subscription?: string | { id: string } | null;
   metadata?: Record<string, string>;
   url?: string;
+  client_secret?: string;
 }
 
 export function idOf(value: string | { id: string } | null | undefined): string | null {

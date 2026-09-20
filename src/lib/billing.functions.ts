@@ -113,7 +113,13 @@ export const createCheckoutSession = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const stripe = await import("@/lib/stripe.server");
     if (!stripe.isStripeConfigured()) {
-      return { ok: false as const, url: "", message: NOT_CONFIGURED };
+      return {
+        ok: false as const,
+        url: "",
+        clientSecret: "",
+        publishableKey: "",
+        message: NOT_CONFIGURED,
+      };
     }
 
     try {
@@ -130,8 +136,9 @@ export const createCheckoutSession = createServerFn({ method: "POST" })
         locale: "fr",
         customer: customerId,
         client_reference_id: context.userId,
-        success_url: `${origin}/dashboard/abonnement?session_id={CHECKOUT_SESSION_ID}`,
-        cancel_url: `${origin}/dashboard/abonnement?paiement=annule`,
+        ui_mode: "embedded",
+        return_url: `${origin}/dashboard/abonnement?session_id={CHECKOUT_SESSION_ID}`,
+        redirect_on_completion: "if_required",
         allow_promotion_codes: "true",
         billing_address_collection: "auto",
         "line_items[0][price]": priceId,
@@ -148,16 +155,36 @@ export const createCheckoutSession = createServerFn({ method: "POST" })
         params["line_items[1][quantity]"] = "1";
       }
 
-      const session = await stripe.stripeRequest<{ url?: string }>("/checkout/sessions", {
-        method: "POST",
-        params,
-      });
-      if (!session.url) return { ok: false as const, url: "", message: GENERIC_ERROR };
-      return { ok: true as const, url: session.url, message: "" };
+      const session = await stripe.stripeRequest<
+        import("@/lib/stripe.server").StripeCheckoutSession
+      >("/checkout/sessions", { method: "POST", params });
+      const publishableKey = stripe.stripePublishableKey();
+      if (!session.client_secret)
+        return {
+          ok: false as const,
+          url: "",
+          clientSecret: "",
+          publishableKey: "",
+          message: GENERIC_ERROR,
+        };
+      return {
+        ok: true as const,
+        url: "",
+        clientSecret: session.client_secret,
+        publishableKey,
+        message: "",
+      };
     } catch (error) {
       if (error instanceof stripe.StripeNotConfiguredError) {
         console.error("[billing] checkout", error.message);
-        return { ok: false as const, url: "", message: NOT_CONFIGURED };
+        return {
+          ok: false as const,
+          url: "",
+          clientSecret: "",
+          publishableKey: "",
+          message:
+            "Ajoutez STRIPE_PUBLISHABLE_KEY dans les secrets Lovable pour afficher le paiement intégré.",
+        };
       }
       console.error("[billing] checkout", (error as Error).message);
       return { ok: false as const, url: "", message: GENERIC_ERROR };

@@ -21,7 +21,6 @@ import { Input } from "@/components/ui/input";
 import { LogoMark } from "@/components/logo-mark";
 import { Textarea } from "@/components/ui/textarea";
 import { useAgentConfig } from "@/hooks/use-agent-config";
-import { createCheckoutSession } from "@/lib/billing.functions";
 import { createDefaultAgentConfig, formatEuro, intentTemplates, plans } from "@/lib/demo-data";
 import { type SiteProfile, analyzeWebsite } from "@/lib/onboarding.functions";
 import { cn } from "@/lib/utils";
@@ -55,7 +54,6 @@ function OnboardingPage() {
   const navigate = useNavigate();
   const { replace } = useAgentConfig();
   const analyze = useServerFn(analyzeWebsite);
-  const checkout = useServerFn(createCheckoutSession);
   const [step, setStep] = useState<Step>("boutique");
   const [url, setUrl] = useState("");
   const [profile, setProfile] = useState<SiteProfile | null>(null);
@@ -130,14 +128,7 @@ function OnboardingPage() {
     setBusy(true);
     try {
       await saveAgent();
-      const result = await checkout({
-        data: { plan, billing: yearly ? "yearly" : "monthly", areaCode },
-      });
-      if (!result.ok) {
-        toast.error(result.message);
-        return;
-      }
-      window.location.assign(result.url);
+      void navigate({ to: "/dashboard/abonnement" });
     } catch {
       toast.error("Impossible de préparer le paiement.");
     } finally {

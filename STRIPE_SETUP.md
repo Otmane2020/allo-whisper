@@ -23,6 +23,7 @@ identifiants `price_…`.
 
 ```
 STRIPE_SECRET_KEY
+STRIPE_PUBLISHABLE_KEY
 STRIPE_WEBHOOK_SECRET
 APP_URL
 ```
@@ -32,6 +33,10 @@ APP_URL
 `STRIPE_SECRET_KEY` active immédiatement Stripe Checkout. `STRIPE_WEBHOOK_SECRET` reste requis
 avant la mise en production pour suivre correctement les renouvellements, échecs de paiement et
 résiliations, mais son absence ne bloque pas un premier paiement de test.
+
+`STRIPE_PUBLISHABLE_KEY` (`pk_test_…` en test ou `pk_live_…` en production) est la clé publique
+utilisée uniquement pour afficher le formulaire Stripe intégré. Elle ne doit jamais être remplacée
+par la clé secrète `sk_…`.
 
 ## 3. Webhook
 
