@@ -23,6 +23,7 @@ import { Route as BlogIndexRouteImport } from './routes/blog.index'
 import { Route as BlogSlugRouteImport } from './routes/blog.$slug'
 import { Route as DashboardIndexRouteImport } from './routes/dashboard.index'
 import { Route as DashboardAbonnementRouteImport } from './routes/dashboard.abonnement'
+import { Route as DashboardPaiementRouteImport } from './routes/dashboard.paiement'
 import { Route as DashboardAgentRouteImport } from './routes/dashboard.agent'
 import { Route as DashboardAppelsRouteImport } from './routes/dashboard.appels'
 import { Route as DashboardAssistantRouteImport } from './routes/dashboard.assistant'
@@ -112,6 +113,11 @@ const DashboardIndexRoute = DashboardIndexRouteImport.update({
 const DashboardAbonnementRoute = DashboardAbonnementRouteImport.update({
   id: '/abonnement',
   path: '/abonnement',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardPaiementRoute = DashboardPaiementRouteImport.update({
+  id: '/paiement',
+  path: '/paiement',
   getParentRoute: () => DashboardRoute,
 } as any)
 const DashboardAgentRoute = DashboardAgentRouteImport.update({
@@ -231,6 +237,7 @@ export interface FileRoutesByFullPath {
   '/auth/callback': typeof AuthCallbackRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/dashboard/abonnement': typeof DashboardAbonnementRoute
+  '/dashboard/paiement': typeof DashboardPaiementRoute
   '/dashboard/agent': typeof DashboardAgentRoute
   '/dashboard/appels': typeof DashboardAppelsRoute
   '/dashboard/assistant': typeof DashboardAssistantRoute
@@ -265,6 +272,7 @@ export interface FileRoutesByTo {
   '/auth/callback': typeof AuthCallbackRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/dashboard/abonnement': typeof DashboardAbonnementRoute
+  '/dashboard/paiement': typeof DashboardPaiementRoute
   '/dashboard/agent': typeof DashboardAgentRoute
   '/dashboard/appels': typeof DashboardAppelsRoute
   '/dashboard/assistant': typeof DashboardAssistantRoute
@@ -302,6 +310,7 @@ export interface FileRoutesById {
   '/auth/callback': typeof AuthCallbackRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/dashboard/abonnement': typeof DashboardAbonnementRoute
+  '/dashboard/paiement': typeof DashboardPaiementRoute
   '/dashboard/agent': typeof DashboardAgentRoute
   '/dashboard/appels': typeof DashboardAppelsRoute
   '/dashboard/assistant': typeof DashboardAssistantRoute
@@ -340,6 +349,7 @@ export interface FileRouteTypes {
     | '/auth/callback'
     | '/blog/$slug'
     | '/dashboard/abonnement'
+    | '/dashboard/paiement'
     | '/dashboard/agent'
     | '/dashboard/appels'
     | '/dashboard/assistant'
@@ -374,6 +384,7 @@ export interface FileRouteTypes {
     | '/auth/callback'
     | '/blog/$slug'
     | '/dashboard/abonnement'
+    | '/dashboard/paiement'
     | '/dashboard/agent'
     | '/dashboard/appels'
     | '/dashboard/assistant'
@@ -410,6 +421,7 @@ export interface FileRouteTypes {
     | '/auth/callback'
     | '/blog/$slug'
     | '/dashboard/abonnement'
+    | '/dashboard/paiement'
     | '/dashboard/agent'
     | '/dashboard/appels'
     | '/dashboard/assistant'
@@ -556,6 +568,13 @@ declare module '@tanstack/react-router' {
       path: '/abonnement'
       fullPath: '/dashboard/abonnement'
       preLoaderRoute: typeof DashboardAbonnementRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/paiement': {
+      id: '/dashboard/paiement'
+      path: '/paiement'
+      fullPath: '/dashboard/paiement'
+      preLoaderRoute: typeof DashboardPaiementRouteImport
       parentRoute: typeof DashboardRoute
     }
     '/dashboard/agent': {
@@ -713,6 +732,7 @@ const AuthRouteWithChildren = AuthRoute._addFileChildren(AuthRouteChildren)
 
 interface DashboardRouteChildren {
   DashboardAbonnementRoute: typeof DashboardAbonnementRoute
+  DashboardPaiementRoute: typeof DashboardPaiementRoute
   DashboardAgentRoute: typeof DashboardAgentRoute
   DashboardAppelsRoute: typeof DashboardAppelsRoute
   DashboardAssistantRoute: typeof DashboardAssistantRoute
@@ -727,6 +747,7 @@ interface DashboardRouteChildren {
 
 const DashboardRouteChildren: DashboardRouteChildren = {
   DashboardAbonnementRoute: DashboardAbonnementRoute,
+  DashboardPaiementRoute: DashboardPaiementRoute,
   DashboardAgentRoute: DashboardAgentRoute,
   DashboardAppelsRoute: DashboardAppelsRoute,
   DashboardAssistantRoute: DashboardAssistantRoute,
