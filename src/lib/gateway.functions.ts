@@ -239,12 +239,12 @@ async function logPublicDemoCall(params: {
 export const getPublicDemoInboundNumber = createServerFn({ method: "GET" }).handler(() => {
   const raw =
     process.env["PUBLIC_DEMO_INBOUND_NUMBER"]?.trim() ||
-    process.env["PUBLIC_DEMO_PHONE_NUMBER"]?.trim() ||
-    "+33185099115";
+    process.env["PUBLIC_DEMO_PHONE_NUMBER"]?.trim();
+  if (!raw) return { ok: true as const, phone: null };
   const phone = normalizeFrPhone(raw);
   if (!/^\+33[1-9]\d{8}$/.test(phone)) {
     console.error("[public-demo-number] Numéro de démonstration invalide");
-    return { ok: true as const, phone: "+33185099115" };
+    return { ok: true as const, phone: null };
   }
   return { ok: true as const, phone };
 });
@@ -306,13 +306,10 @@ export const requestPublicTestCall = createServerFn({ method: "POST" })
       });
     }
 
-    const secret = process.env["VOICE_GATEWAY_SECRET"];
-    const gatewayUrl = process.env["VOICE_GATEWAY_URL"];
     const demoPhoneNumber =
       process.env["PUBLIC_DEMO_PHONE_NUMBER"] ||
-      process.env["PUBLIC_DEMO_OVH_NUMBER"] ||
-      "+33185099115";
-    if (!secret || !gatewayUrl) {
+      process.env["PUBLIC_DEMO_OVH_NUMBER"];
+    if (!process.env["VOICE_GATEWAY_SECRET"] || !demoPhoneNumber) {
       return respond("not_configured", {
         ok: false as const,
         message:
@@ -351,65 +348,11 @@ export const requestPublicTestCall = createServerFn({ method: "POST" })
       recordPublicDemoRequest(`phone:${phone}`);
       recordPublicDemoRequest(`ip:${ip}`);
 
-      await supabaseAdmin
-        .from("calls")
-        .update({ status: "callback_processing" })
-        .eq("call_sid", callId);
-
-      try {
-        const response = await fetch(`${gatewayUrl.replace(/\/+$/, "")}/originate`, {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${secret}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            to: phone,
-            phoneNumber: demoPhoneNumber,
-            ovhNumber: demoPhoneNumber,
-            callPurpose: "public_demo",
-          }),
-          signal: AbortSignal.timeout(15_000),
-        });
-        const payload = (await response.json().catch(() => ({}))) as { message?: string };
-        if (!response.ok) {
-          const message = describeOriginateFailure(response.status, payload.message);
-          await supabaseAdmin
-            .from("calls")
-            .update({
-              status: "callback_failed",
-              summary: message.slice(0, 500),
-              ended_at: new Date().toISOString(),
-            })
-            .eq("call_sid", callId);
-          return respond("failed", { ok: false as const, callId, message });
-        }
-
-        await supabaseAdmin
-          .from("calls")
-          .update({
-            status: "callback_dispatched",
-            summary: "Rappel transmis directement à la passerelle",
-          })
-          .eq("call_sid", callId);
-        return respond("ok", {
-          ok: true as const,
-          callId,
-          message: "AlloClient a lancé votre appel. Votre téléphone devrait sonner.",
-        });
-      } catch {
-        const message =
-          "Le service d'appel est momentanément indisponible. Réessayez dans quelques instants.";
-        await supabaseAdmin
-          .from("calls")
-          .update({
-            status: "callback_failed",
-            summary: message,
-            ended_at: new Date().toISOString(),
-          })
-          .eq("call_sid", callId);
-        return respond("failed", { ok: false as const, callId, message });
-      }
+      return respond("ok", {
+        ok: true as const,
+        callId,
+        message: "Demande enregistrée. La passerelle prépare votre appel.",
+      });
     } catch (error) {
       console.error(
         "[public-demo-call] queue request failed",
