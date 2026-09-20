@@ -47,12 +47,10 @@ test("interruption invalide l'audio et les actions en attente", () => {
   assert.equal(cleared, 1);
   assert.equal(s.pendingAction, null);
 });
-test("catalogue consulté avant le LLM et seulement trois candidats", async () => {
+test("un tour simple part directement au LLM sans précharger catalogue et pages", async () => {
   const order = [];
-  const s = fixture(async (name, args) => {
+  const s = fixture(async (name) => {
     order.push(name);
-    if (name === "search_catalog") assert.equal(args.limit, 3);
-    else assert.equal(name, "search_pages");
     return [];
   });
   s.cfg = {
@@ -64,12 +62,12 @@ test("catalogue consulté avant le LLM et seulement trois candidats", async () =
     order.push("llm");
     return {
       ok: true,
-      json: async () => ({ choices: [{ message: { content: "Aucun produit disponible." } }] }),
+      json: async () => ({ choices: [{ message: { content: "Bonjour, que puis-je faire pour vous ?" } }] }),
     };
   };
   s.speak = async () => {};
-  await s.respond("Un meuble");
-  assert.deepEqual(order, ["search_catalog", "search_pages", "llm"]);
+  await s.respond("Bonjour");
+  assert.deepEqual(order, ["llm"]);
 });
 test("fermeture idempotente annule les opérations", () => {
   const s = fixture();

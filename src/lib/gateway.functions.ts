@@ -237,12 +237,14 @@ async function logPublicDemoCall(params: {
  * que d'afficher un numéro factice.
  */
 export const getPublicDemoInboundNumber = createServerFn({ method: "GET" }).handler(() => {
-  const raw = process.env["PUBLIC_DEMO_INBOUND_NUMBER"]?.trim();
-  if (!raw) return { ok: true as const, phone: null };
+  const raw =
+    process.env["PUBLIC_DEMO_INBOUND_NUMBER"]?.trim() ||
+    process.env["PUBLIC_DEMO_PHONE_NUMBER"]?.trim() ||
+    "+33185099115";
   const phone = normalizeFrPhone(raw);
   if (!/^\+33[1-9]\d{8}$/.test(phone)) {
-    console.error("[public-demo-number] PUBLIC_DEMO_INBOUND_NUMBER invalide", raw);
-    return { ok: true as const, phone: null };
+    console.error("[public-demo-number] Numéro de démonstration invalide");
+    return { ok: true as const, phone: "+33185099115" };
   }
   return { ok: true as const, phone };
 });

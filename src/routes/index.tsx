@@ -153,50 +153,96 @@ function LandingPage() {
                 </span>
               </h1>
 
-              <p className="max-w-[560px] text-lg leading-relaxed text-[#3E4B44] sm:text-xl">
-                Entrez votre numéro et recevez un vrai appel de démonstration. Parlez à l'agent
-                comme un client : aucune inscription n'est nécessaire pour l'essayer.
+              <p className="max-w-[620px] text-lg leading-relaxed text-[#3E4B44] sm:text-xl">
+                Testez AlloClient comme un vrai client : appelez directement notre agent ou
+                demandez à être rappelé. Aucune inscription n'est nécessaire.
               </p>
 
-              {inboundNumber ? (
-                <div className="inline-flex w-fit gap-1 self-start rounded-full bg-[#F1EEE3] p-1">
-                  <button
-                    type="button"
-                    onClick={() => setTestMode("callback")}
-                    className={cn(
-                      "h-10 rounded-full px-4 text-sm font-semibold transition-colors",
-                      testMode === "callback" ? "bg-ink text-ink-foreground" : "text-ink",
-                    )}
-                  >
-                    On vous appelle
-                  </button>
+              <div
+                className="grid w-full max-w-[620px] grid-cols-1 gap-2 sm:grid-cols-2"
+                role="group"
+                aria-label="Choisir comment tester AlloClient"
+              >
                   <button
                     type="button"
                     onClick={() => setTestMode("inbound")}
+                    aria-pressed={testMode === "inbound"}
                     className={cn(
-                      "h-10 rounded-full px-4 text-sm font-semibold transition-colors",
-                      testMode === "inbound" ? "bg-ink text-ink-foreground" : "text-ink",
+                      "flex min-h-[68px] items-center gap-3 rounded-[20px] border-2 px-4 py-3 text-left transition-all",
+                      testMode === "inbound"
+                        ? "border-ink bg-ink text-ink-foreground shadow-[4px_4px_0_var(--accent)]"
+                        : "border-[#DDD8C8] bg-card text-ink hover:border-ink/50",
                     )}
                   >
-                    Vous appelez
+                    <span
+                      className={cn(
+                        "grid h-10 w-10 shrink-0 place-items-center rounded-xl",
+                        testMode === "inbound" ? "bg-white/10 text-accent" : "bg-[#F1EEE3]",
+                      )}
+                    >
+                      <Phone className="h-5 w-5" />
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block font-display text-base font-bold">Appeler</span>
+                      <span
+                        className={cn(
+                          "mt-0.5 block text-xs",
+                          testMode === "inbound" ? "text-ink-foreground/70" : "text-[#56635C]",
+                        )}
+                      >
+                        Vous appelez directement Léa
+                      </span>
+                    </span>
                   </button>
-                </div>
-              ) : null}
 
-              {testMode === "inbound" && inboundNumber ? (
+                  <button
+                    type="button"
+                    onClick={() => setTestMode("callback")}
+                    aria-pressed={testMode === "callback"}
+                    className={cn(
+                      "flex min-h-[68px] items-center gap-3 rounded-[20px] border-2 px-4 py-3 text-left transition-all",
+                      testMode === "callback"
+                        ? "border-ink bg-ink text-ink-foreground shadow-[4px_4px_0_var(--accent)]"
+                        : "border-[#DDD8C8] bg-card text-ink hover:border-ink/50",
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        "grid h-10 w-10 shrink-0 place-items-center rounded-xl",
+                        testMode === "callback" ? "bg-white/10 text-accent" : "bg-[#F1EEE3]",
+                      )}
+                    >
+                      <PhoneOutgoing className="h-5 w-5" />
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block font-display text-base font-bold">Recevoir un appel</span>
+                      <span
+                        className={cn(
+                          "mt-0.5 block text-xs",
+                          testMode === "callback" ? "text-ink-foreground/70" : "text-[#56635C]",
+                        )}
+                      >
+                        Entrez votre numéro, on vous appelle
+                      </span>
+                    </span>
+                  </button>
+              </div>
+
+              {testMode === "inbound" ? (
+                inboundNumber ? (
                 <div className="flex max-w-[620px] flex-col gap-3">
                   <span className="font-mono text-xs uppercase tracking-[0.14em] text-[#56635C]">
                     Composez ce numéro
                   </span>
                   <a
                     href={`tel:${inboundNumber}`}
-                    className="flex items-center gap-4 rounded-[24px] border-2 border-foreground bg-card p-4 shadow-[6px_6px_0_var(--accent)]"
+                    className="flex w-full items-center gap-3 rounded-[24px] border-2 border-foreground bg-card p-3 shadow-[5px_5px_0_var(--accent)] transition-transform hover:-translate-y-0.5 sm:gap-4 sm:p-4"
                   >
                     <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-ink text-accent">
                       <Phone className="h-6 w-6" />
                     </span>
                     <span className="flex flex-col">
-                      <span className="font-display text-2xl font-bold tracking-tight">
+                      <span className="font-display text-xl font-bold tracking-tight sm:text-2xl">
                         {formatFrPhone(inboundNumber)}
                       </span>
                       <span className="text-sm text-[#56635C]">
@@ -209,6 +255,12 @@ function LandingPage() {
                     démonstration.
                   </span>
                 </div>
+                ) : (
+                  <div className="flex max-w-[620px] items-center gap-3 rounded-[24px] border-2 border-[#DDD8C8] bg-card p-4 text-sm text-[#56635C]">
+                    <LoaderCircle className="h-5 w-5 animate-spin" />
+                    Chargement du numéro de démonstration…
+                  </div>
+                )
               ) : (
                 <form
                   id="test-ia"
@@ -221,31 +273,33 @@ function LandingPage() {
                   >
                     Votre numéro de téléphone
                   </label>
-                  <div className="flex items-center gap-2 rounded-[24px] border-2 border-foreground bg-card p-2.5 shadow-[6px_6px_0_var(--accent)]">
-                    <span className="inline-flex h-14 shrink-0 items-center gap-2 rounded-2xl bg-[#F1EEE3] px-4 font-mono text-[15px]">
-                      <span className="text-xl" aria-hidden>
-                        🇫🇷
+                  <div className="rounded-[24px] border-2 border-foreground bg-card p-2.5 shadow-[5px_5px_0_var(--accent)] sm:p-3">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <span className="inline-flex h-14 shrink-0 items-center gap-2 rounded-2xl bg-[#F1EEE3] px-3 font-mono text-[15px] sm:px-4">
+                        <span className="text-xl" aria-hidden>
+                          🇫🇷
+                        </span>
+                        +33
                       </span>
-                      +33
-                    </span>
-                    <Input
-                      id="tel"
-                      type="tel"
-                      inputMode="tel"
-                      autoComplete="tel"
-                      value={phone}
-                      onChange={(event) => setPhone(event.target.value)}
-                      placeholder="6 12 34 56 78"
-                      aria-label="Votre numéro de téléphone"
-                      className="h-14 min-w-0 flex-1 border-0 bg-transparent px-0 font-mono text-lg shadow-none focus-visible:ring-0"
-                    />
+                      <Input
+                        id="tel"
+                        type="tel"
+                        inputMode="tel"
+                        autoComplete="tel"
+                        value={phone}
+                        onChange={(event) => setPhone(event.target.value)}
+                        placeholder="6 12 34 56 78"
+                        aria-label="Votre numéro de téléphone"
+                        className="h-14 min-w-0 flex-1 border-0 bg-transparent px-1 font-mono text-base shadow-none focus-visible:ring-0 sm:text-lg"
+                      />
+                    </div>
                     <Button
                       type="submit"
-                      className="h-14 shrink-0 px-7 text-base"
+                      className="mt-2 h-14 w-full rounded-2xl px-5 text-base font-bold"
                       disabled={calling || phone.trim().length < 6}
                     >
-                      <PhoneOutgoing className="mr-2 h-4 w-4" />
-                      {calling ? "Demande en cours…" : "Recevoir l'appel test"}
+                      <PhoneOutgoing className="mr-2 h-5 w-5 shrink-0" />
+                      <span>{calling ? "Demande en cours…" : "Recevoir l'appel"}</span>
                     </Button>
                   </div>
                   <span className="text-[13px] leading-relaxed text-[#56635C]">
