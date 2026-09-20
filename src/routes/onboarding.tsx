@@ -56,6 +56,14 @@ const onboardingSteps: Array<{ label: string; icon: LucideIcon }> = [
   { label: "Paiement", icon: CreditCard },
 ];
 
+function checkoutSessionIdFromClientSecret(clientSecret: string): string | null {
+  const marker = "_secret_";
+  const index = clientSecret.indexOf(marker);
+  if (index <= 0) return null;
+  const sessionId = clientSecret.slice(0, index);
+  return /^cs_[A-Za-z0-9_]+$/.test(sessionId) ? sessionId : null;
+}
+
 function OnboardingPage() {
   const navigate = useNavigate();
   const { session_id: returnedSessionId } = Route.useSearch();
@@ -235,6 +243,51 @@ function OnboardingPage() {
     }
   };
 
+  const finishPayment = async (sessionId: string) => {
+    if (verifiedSession.current === sessionId) return;
+    verifiedSession.current = sessionId;
+    setVerifyingPayment(true);
+    setPaymentError("");
+    try {
+      const result = await verifyCheckout({ data: { sessionId } });
+      if (!result.ok) {
+        setPaymentError(result.message);
+        toast.error(result.message);
+        return;
+      }
+      if (!result.paid) {
+        setPaymentError(result.message || "Le paiement est encore en cours de confirmation.");
+        toast.info(result.message || "Paiement en cours de confirmation.");
+        return;
+      }
+
+      const saved = await persistProgress({
+        data: {
+          stage: "ligne",
+          selectedPlan: plan,
+          billingInterval: yearly ? "yearly" : "monthly",
+        },
+      });
+      if (!saved.ok) {
+        console.error("[onboarding] paiement confirmé mais progression non enregistrée");
+      }
+
+      await queryClient.invalidateQueries({ queryKey: ["subscription-status"] });
+      await queryClient.invalidateQueries({ queryKey: ["line-activation-state"] });
+      toast.success("Paiement confirmé. Choisissez maintenant votre ligne.");
+      void navigate({
+        to: "/dashboard/telephone",
+        search: { activation: "1" },
+        replace: true,
+      });
+    } catch {
+      setPaymentError("Le paiement a été reçu, mais sa vérification n'a pas abouti. Réessayez.");
+      toast.error("Impossible de vérifier le paiement.");
+    } finally {
+      setVerifyingPayment(false);
+    }
+  };
+
   const openPayment = async () => {
     setBusy(true);
     try {
@@ -249,19 +302,19 @@ function OnboardingPage() {
         },
       });
       if (!saved.ok) throw new Error(saved.message);
-      void navigate({
-        to: "/dashboard/paiement",
-        search: {
-          plan,
-          billing: yearly ? "yearly" : "monthly",
-        },
-      });
+
+      setPaymentError("");
+      setClientSecret("");
+      setPublishableKey("");
+      paymentStarted.current = false;
+      setStep("paiement");
     } catch {
       toast.error("Impossible de préparer le paiement.");
     } finally {
       setBusy(false);
     }
   };
+
   const discovery = async () => {
     setBusy(true);
     try {
@@ -284,6 +337,65 @@ function OnboardingPage() {
       setBusy(false);
     }
   };
+  // Préparation du checkout embarqué uniquement lorsque l'étape Paiement est affichée.
+  useEffect(() => {
+    if (
+      restoring ||
+      step !== "paiement" ||
+      returnedSessionId ||
+      clientSecret ||
+      paymentStarted.current
+    ) {
+      return;
+    }
+
+    paymentStarted.current = true;
+    setPaymentError("");
+    void (async () => {
+      try {
+        const result = await createCheckout({
+          data: {
+            plan,
+            billing: yearly ? "yearly" : "monthly",
+          },
+        });
+        if (!result.ok || !result.clientSecret || !result.publishableKey) {
+          paymentStarted.current = false;
+          setPaymentError(result.message || "Le paiement sécurisé n'a pas pu être préparé.");
+          return;
+        }
+        setClientSecret(result.clientSecret);
+        setPublishableKey(result.publishableKey);
+      } catch {
+        paymentStarted.current = false;
+        setPaymentError("Le paiement sécurisé n'a pas pu être préparé.");
+      }
+    })();
+  }, [
+    restoring,
+    step,
+    returnedSessionId,
+    clientSecret,
+    createCheckout,
+    plan,
+    yearly,
+  ]);
+
+  useEffect(() => {
+    if (restoring || !returnedSessionId) return;
+    setStep("paiement");
+    void finishPayment(returnedSessionId);
+  }, [restoring, returnedSessionId]);
+
+  const completeEmbeddedPayment = async () => {
+    const sessionId = checkoutSessionIdFromClientSecret(clientSecret);
+    if (!sessionId) {
+      setPaymentError("Paiement terminé. Impossible de vérifier automatiquement la session.");
+      return;
+    }
+    await finishPayment(sessionId);
+  };
+
   const rememberPlan = (
     nextPlan: "essentiel" | "boutique" | "volume",
   ) => {
@@ -597,6 +709,113 @@ function OnboardingPage() {
               <ArrowLeft className="mr-1 h-4 w-4" /> Retour
             </button>
           </StepCard>
+        ) : null}
+        {step === "paiement" ? (
+          <section className="mx-auto mt-8 max-w-xl rounded-3xl border bg-card p-5 shadow-sm sm:p-6">
+            <div className="text-center">
+              <span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-primary/10 text-primary">
+                <CreditCard className="h-5 w-5" />
+              </span>
+              <p className="mt-4 text-xs font-semibold uppercase tracking-wider text-primary">
+                Étape 4 sur 4
+              </p>
+              <h1 className="mt-2 font-display text-2xl font-bold">Finaliser votre abonnement</h1>
+              <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-muted-foreground">
+                Le paiement reste dans votre mise en place AlloClient. Une fois confirmé, vous
+                passerez directement au choix de votre ligne.
+              </p>
+            </div>
+
+            <div className="mx-auto mt-5 flex max-w-md items-center justify-between rounded-2xl bg-secondary/50 px-4 py-3">
+              <div>
+                <p className="font-semibold">
+                  {plans.find((item) => item.id === plan)?.name ?? "Boutique"}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {yearly ? "Facturation annuelle" : "Facturation mensuelle"} · +
+                  {formatEuro(plans.find((item) => item.id === plan)?.setup ?? 0)} d'installation
+                </p>
+              </div>
+              <p className="font-display text-lg font-bold">
+                {formatEuro(
+                  yearly
+                    ? Math.round((plans.find((item) => item.id === plan)?.yearly ?? 0) / 12)
+                    : (plans.find((item) => item.id === plan)?.monthly ?? 0),
+                )}
+                <span className="text-xs font-normal text-muted-foreground"> / mois</span>
+              </p>
+            </div>
+
+            <div className="mx-auto mt-5 max-w-md">
+              {paymentError ? (
+                <div className="rounded-2xl border border-destructive/20 bg-destructive/5 p-4">
+                  <p className="text-sm font-semibold text-destructive">Paiement indisponible</p>
+                  <p className="mt-1 text-xs leading-5 text-muted-foreground">{paymentError}</p>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="mt-3"
+                    onClick={() => {
+                      setPaymentError("");
+                      setClientSecret("");
+                      setPublishableKey("");
+                      paymentStarted.current = false;
+                    }}
+                  >
+                    Réessayer
+                  </Button>
+                </div>
+              ) : verifyingPayment || !clientSecret || !stripePromise ? (
+                <div className="grid min-h-48 place-items-center rounded-2xl border bg-background">
+                  <div className="text-center">
+                    <Loader2 className="mx-auto h-6 w-6 animate-spin text-primary" />
+                    <p className="mt-3 text-sm text-muted-foreground">
+                      {verifyingPayment
+                        ? "Vérification du paiement…"
+                        : "Préparation du paiement sécurisé…"}
+                    </p>
+                  </div>
+                </div>
+              ) : (
+                <div className="overflow-hidden rounded-2xl border bg-background p-2">
+                  <EmbeddedCheckoutProvider
+                    stripe={stripePromise}
+                    options={{
+                      clientSecret,
+                      onComplete: () => {
+                        void completeEmbeddedPayment();
+                      },
+                    }}
+                  >
+                    <EmbeddedCheckout />
+                  </EmbeddedCheckoutProvider>
+                </div>
+              )}
+            </div>
+
+            <button
+              type="button"
+              className="mx-auto mt-5 flex items-center text-sm text-muted-foreground hover:text-foreground"
+              onClick={() => {
+                setStep("forfait");
+                setClientSecret("");
+                setPublishableKey("");
+                setPaymentError("");
+                paymentStarted.current = false;
+                void persistProgress({
+                  data: {
+                    stage: "forfait",
+                    selectedPlan: plan,
+                    billingInterval: yearly ? "yearly" : "monthly",
+                  },
+                });
+              }}
+            >
+              <ArrowLeft className="mr-1 h-4 w-4" />
+              Modifier mon forfait
+            </button>
+          </section>
         ) : null}
       </div>
     </div>
