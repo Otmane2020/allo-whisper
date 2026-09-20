@@ -18,7 +18,7 @@ import {
   createCustomerPortalSession,
   getSubscriptionStatus,
 } from "@/lib/billing.functions";
-import { formatEuro, plans } from "@/lib/demo-data";
+import { formatEuro, INSTALLATION_OFFER_ACTIVE, plans } from "@/lib/demo-data";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/dashboard/abonnement")({
@@ -241,7 +241,14 @@ function SubscriptionPage() {
                 <span className="text-sm font-normal text-muted-foreground"> / mois</span>
               </p>
               <p className="mt-1 text-xs text-muted-foreground">
-                + {formatEuro(plan.setup)} d'installation une seule fois
+                {INSTALLATION_OFFER_ACTIVE ? (
+                  <>
+                    <span className="mr-1 line-through">+ {formatEuro(plan.setup)}</span>
+                    <span className="font-semibold text-primary">installation offerte</span>
+                  </>
+                ) : (
+                  <>+ {formatEuro(plan.setup)} d'installation une seule fois</>
+                )}
               </p>
               <p className="mt-3 text-sm font-semibold text-primary">{plan.minutes}</p>
               <ul className="mt-5 space-y-2 text-sm">
