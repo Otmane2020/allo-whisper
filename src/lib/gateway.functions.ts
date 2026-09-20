@@ -316,7 +316,7 @@ export const requestPublicTestCall = createServerFn({ method: "POST" })
       return respond("not_configured", {
         ok: false as const,
         message:
-          "Le rappel téléphonique public n'est pas complètement configuré côté AlloClient. Vérifiez VOICE_GATEWAY_URL et VOICE_GATEWAY_SECRET.",
+          "La démonstration téléphonique est momentanément indisponible. Réessayez dans quelques instants.",
       });
     }
 
@@ -395,11 +395,11 @@ export const requestPublicTestCall = createServerFn({ method: "POST" })
         return respond("ok", {
           ok: true as const,
           callId,
-          message: "La passerelle a composé votre numéro.",
+          message: "AlloClient a lancé votre appel. Votre téléphone devrait sonner.",
         });
       } catch {
         const message =
-          "La passerelle VPS est injoignable depuis AlloClient. Vérifiez VOICE_GATEWAY_URL et son accès HTTPS public.";
+          "Le service d'appel est momentanément indisponible. Réessayez dans quelques instants.";
         await supabaseAdmin
           .from("calls")
           .update({
@@ -449,21 +449,21 @@ export const getPublicDemoCallStatus = createServerFn({ method: "POST" })
       return {
         ok: false as const,
         state: "failed" as const,
-        message: call.summary || "La passerelle n'a pas pu lancer l'appel.",
+        message: "L'appel n'a pas pu être lancé. Réessayez dans quelques instants.",
       };
     }
     if (call.status === "callback_dispatched") {
       return {
         ok: true as const,
         state: "dispatched" as const,
-        message: "La passerelle a composé votre numéro. Votre téléphone devrait sonner.",
+        message: "AlloClient a lancé votre appel. Votre téléphone devrait sonner.",
       };
     }
     if (call.status === "callback_processing") {
       return {
         ok: true as const,
         state: "processing" as const,
-        message: "La passerelle prépare maintenant votre appel.",
+        message: "AlloClient prépare maintenant votre appel.",
       };
     }
     const queuedForMs = Date.now() - new Date(call.created_at).getTime();
@@ -472,13 +472,13 @@ export const getPublicDemoCallStatus = createServerFn({ method: "POST" })
         ok: false as const,
         state: "stalled" as const,
         message:
-          "La passerelle VPS n'a pas pris en charge la demande dans les 20 secondes. Vérifiez qu'elle est en ligne et que le service de rappels est déployé.",
+          "L'appel prend plus de temps que prévu. Réessayez dans quelques instants.",
       };
     }
     return {
       ok: true as const,
       state: "queued" as const,
-      message: "Demande enregistrée, en attente de prise en charge par la passerelle.",
+      message: "Demande enregistrée. Votre appel est en cours de préparation.",
     };
   });
 
