@@ -469,7 +469,7 @@ export const getOnboardingProgress = createServerFn({ method: "GET" })
           .maybeSingle(),
         context.supabase
           .from("subscriptions")
-          .select("status")
+          .select("status,plan,billing_interval")
           .eq("user_id", context.userId)
           .maybeSingle(),
         context.supabase
@@ -515,15 +515,45 @@ export const getOnboardingProgress = createServerFn({ method: "GET" })
     if (hasPaidSubscription && !lineReady) stage = "ligne";
     if (lineReady) stage = "completed";
 
+    const selectedPlan =
+      (row?.selected_plan as "essentiel" | "boutique" | "volume" | null | undefined) ??
+      (subscriptionResult.data?.plan as "essentiel" | "boutique" | "volume" | null | undefined) ??
+      "boutique";
+    const billingInterval =
+      (row?.billing_interval as "monthly" | "yearly" | null | undefined) ??
+      (subscriptionResult.data?.billing_interval as "monthly" | "yearly" | null | undefined) ??
+      "monthly";
+
+    if (lineReady && row?.stage !== "completed") {
+      const now = new Date().toISOString();
+      const { error: completionError } = await context.supabase
+        .from("onboarding_progress")
+        .upsert(
+          {
+            user_id: context.userId,
+            stage: "completed",
+            site_url: row?.site_url ?? recoveredProfile?.url ?? null,
+            site_profile:
+              row?.site_profile ??
+              (recoveredProfile ? (recoveredProfile as unknown as Json) : null),
+            selected_plan: selectedPlan,
+            billing_interval: billingInterval,
+            completed_at: row?.completed_at ?? now,
+            updated_at: now,
+          },
+          { onConflict: "user_id" },
+        );
+      if (completionError) {
+        console.error("[onboarding] finalisation progression", completionError.message);
+      }
+    }
+
     return {
       stage,
       siteUrl: row?.site_url ?? recoveredProfile?.url ?? "",
       siteProfile: recoveredProfile,
-      selectedPlan:
-        (row?.selected_plan as "essentiel" | "boutique" | "volume" | null | undefined) ??
-        "boutique",
-      billingInterval:
-        (row?.billing_interval as "monthly" | "yearly" | null | undefined) ?? "monthly",
+      selectedPlan,
+      billingInterval,
       completed: stage === "completed" || Boolean(row?.completed_at),
       updatedAt: row?.updated_at ?? null,
     };
