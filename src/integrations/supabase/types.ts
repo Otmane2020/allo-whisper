@@ -620,6 +620,23 @@ export type Database = {
       claim_store_sync: { Args: { p_store?: string }; Returns: Json }
       configure_store_sync: { Args: { p_secret: string }; Returns: boolean }
       consume_store_sync_token: { Args: { p_token: string }; Returns: boolean }
+      list_my_stores_safe: {
+        Args: never
+        Returns: {
+          access_orders: boolean
+          access_pages: boolean
+          access_products: boolean
+          access_write: boolean
+          api_version: string
+          domain: string
+          id: string
+          last_checked_at: string
+          last_error: string
+          name: string
+          platform: Database["public"]["Enums"]["store_platform"]
+          status: string
+        }[]
+      }
       voice_import_resources: {
         Args: { p_orders: Json; p_products: Json }
         Returns: Json
