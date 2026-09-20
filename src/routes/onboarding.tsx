@@ -776,7 +776,8 @@ function OnboardingPage() {
               <div className="mb-3 rounded-xl border border-dashed bg-secondary/30 px-3 py-2.5 text-center">
                 <p className="text-xs font-medium">Vous avez un code promo ?</p>
                 <p className="mt-0.5 text-[11px] text-muted-foreground">
-                  Ajoutez-le directement dans le formulaire de paiement sécurisé ci-dessous.
+                  Ajoutez-le directement ci-dessous. Si la remise ramène le total à 0 €, aucune
+                  carte bancaire ne sera demandée.
                 </p>
               </div>
               {paymentError ? (
