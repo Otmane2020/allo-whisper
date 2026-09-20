@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import {
   AlertTriangle,
   Check,
@@ -10,15 +10,13 @@ import {
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
-  createCheckoutSession,
   createCustomerPortalSession,
   getSubscriptionStatus,
-  verifyCheckoutSession,
 } from "@/lib/billing.functions";
 import { formatEuro, plans } from "@/lib/demo-data";
 import { cn } from "@/lib/utils";
@@ -27,21 +25,15 @@ export const Route = createFileRoute("/dashboard/abonnement")({
   validateSearch: (
     search: Record<string, unknown>,
   ): {
-    paiement?: string;
-    session_id?: string;
     plan?: "essentiel" | "boutique" | "volume";
     billing?: "monthly" | "yearly";
-    checkout?: string;
   } => ({
-    ...(typeof search["paiement"] === "string" ? { paiement: search["paiement"] } : {}),
-    ...(typeof search["session_id"] === "string" ? { session_id: search["session_id"] } : {}),
     ...(["essentiel", "boutique", "volume"].includes(String(search["plan"]))
       ? { plan: search["plan"] as "essentiel" | "boutique" | "volume" }
       : {}),
     ...(["monthly", "yearly"].includes(String(search["billing"]))
       ? { billing: search["billing"] as "monthly" | "yearly" }
       : {}),
-    ...(search["checkout"] === "1" ? { checkout: "1" } : {}),
   }),
   head: () => ({
     meta: [
@@ -83,19 +75,10 @@ function formatDate(value: string | null): string {
 }
 
 function SubscriptionPage() {
-  const {
-    paiement,
-    session_id: sessionId,
-    plan: requestedPlan,
-    billing: requestedBilling,
-    checkout: requestedCheckout,
-  } = Route.useSearch();
+  const { plan: requestedPlan, billing: requestedBilling } = Route.useSearch();
   const navigate = Route.useNavigate();
-  const queryClient = useQueryClient();
 
   const fetchStatus = useServerFn(getSubscriptionStatus);
-  const checkout = useServerFn(createCheckoutSession);
-  const verify = useServerFn(verifyCheckoutSession);
   const portal = useServerFn(createCustomerPortalSession);
 
   const statusQuery = useQuery({
@@ -108,69 +91,6 @@ function SubscriptionPage() {
   const [selected, setSelected] = useState<"essentiel" | "boutique" | "volume">(
     requestedPlan ?? "boutique",
   );
-  const [confirmed, setConfirmed] = useState<null | "paid" | "pending">(null);
-  const verifiedRef = useRef<string | null>(null);
-  const onboardingCheckoutStarted = useRef(false);
-
-  // Le paramètre d'URL ne prouve rien : on vérifie la session auprès du serveur.
-  useEffect(() => {
-    if (!sessionId || verifiedRef.current === sessionId) return;
-    verifiedRef.current = sessionId;
-    void (async () => {
-      const result = await verify({ data: { sessionId } });
-      if (!result.ok) {
-        toast.error(result.message);
-        setConfirmed("pending");
-        return;
-      }
-      setConfirmed(result.paid ? "paid" : "pending");
-      if (!result.paid) toast.info(result.message);
-      await queryClient.invalidateQueries({ queryKey: ["subscription-status"] });
-      if (result.paid) {
-        toast.success("Paiement confirmé. Activez maintenant votre ligne.");
-        window.setTimeout(() => {
-          void navigate({
-            to: "/dashboard/telephone",
-            search: { activation: "1" },
-            replace: true,
-          });
-        }, 700);
-        return;
-      }
-      void navigate({ search: {}, replace: true });
-    })();
-  }, [sessionId, verify, queryClient, navigate]);
-
-  const checkoutMutation = useMutation({
-    mutationFn: () =>
-      checkout({ data: { plan: selected, billing: yearly ? "yearly" : "monthly" } }),
-    onSuccess: (result) => {
-      if (!result.ok || !result.url) {
-        toast.error(result.message || "Le paiement sécurisé n'a pas pu s'ouvrir.");
-        return;
-      }
-      window.location.assign(result.url);
-    },
-    onError: () => toast.error("Le paiement sécurisé n'a pas pu s'ouvrir."),
-  });
-
-  useEffect(() => {
-    if (
-      requestedCheckout !== "1" ||
-      !subscription?.configured ||
-      onboardingCheckoutStarted.current ||
-      checkoutMutation.isPending
-    ) {
-      return;
-    }
-    onboardingCheckoutStarted.current = true;
-    checkoutMutation.mutate();
-  }, [
-    requestedCheckout,
-    subscription?.configured,
-    checkoutMutation,
-  ]);
-
   const portalMutation = useMutation({
     mutationFn: () => portal({}),
     onSuccess: (result) => {
@@ -187,39 +107,13 @@ function SubscriptionPage() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
       <header>
-        <Badge variant="secondary">Étape 1 sur 2 · Paiement</Badge>
+        <Badge variant="secondary">Forfait</Badge>
         <h1 className="mt-3 text-2xl font-bold sm:text-3xl">Choisissez votre forfait</h1>
         <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-          Payez d'abord votre forfait sur la page sécurisée Stripe. Une fois le paiement confirmé,
-          vous reviendrez automatiquement dans AlloClient pour choisir et activer votre ligne.
+          Sélectionnez votre offre et votre rythme de facturation. Le paiement sécurisé s'ouvrira
+          à l'étape suivante, directement dans votre espace AlloClient.
         </p>
       </header>
-
-      {confirmed === "paid" ? (
-        <div className="mt-6 rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-emerald-950">
-          <p className="font-semibold">Paiement vérifié</p>
-          <p className="mt-1 text-sm">
-            Paiement confirmé. Vous allez maintenant choisir votre numéro et son mode de raccordement.
-          </p>
-        </div>
-      ) : null}
-      {confirmed === "pending" ? (
-        <div className="mt-6 rounded-2xl border border-amber-200 bg-amber-50 p-5 text-amber-950">
-          <p className="font-semibold">Paiement en cours de confirmation</p>
-          <p className="mt-1 text-sm">
-            Votre banque n'a pas encore validé le paiement. Actualisez cette page dans quelques
-            instants.
-          </p>
-        </div>
-      ) : null}
-      {paiement === "annule" ? (
-        <div className="mt-6 rounded-2xl border border-muted bg-muted/40 p-5">
-          <p className="font-semibold">Paiement annulé</p>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Aucun montant n'a été débité. Vous pouvez relancer le paiement quand vous voulez.
-          </p>
-        </div>
-      ) : null}
 
       {subscription && !subscription.configured ? (
         <div className="mt-6 rounded-2xl border border-amber-200 bg-amber-50 p-5 text-amber-950">
@@ -287,7 +181,7 @@ function SubscriptionPage() {
                 </p>
                 <p className="text-sm text-muted-foreground">
                   {subscription?.status === "incomplete"
-                    ? "Aucun forfait n'est actif tant que le paiement Stripe n'est pas terminé."
+                    ? "Aucun forfait n'est actif tant que le paiement n'est pas terminé."
                     : "Choisissez un forfait puis finalisez le paiement sécurisé."}
                 </p>
               </div>
@@ -369,20 +263,24 @@ function SubscriptionPage() {
             <CreditCard className="h-5 w-5 text-signal" /> Paiement sécurisé
           </p>
           <p className="mt-1 text-sm text-ink-foreground/65">
-            Vous allez être redirigé vers la page sécurisée Stripe, puis ramené automatiquement
-            dans AlloClient après le paiement.
+            Le formulaire de paiement s'ouvrira sur une page dédiée de votre espace, avec la
+            navigation AlloClient toujours visible.
           </p>
         </div>
         <Button
           className="mt-4 w-full bg-signal text-signal-foreground hover:bg-signal/90 sm:mt-0 sm:w-auto"
-          onClick={() => checkoutMutation.mutate()}
-          disabled={checkoutMutation.isPending || !subscription?.configured}
+          disabled={!subscription?.configured}
+          onClick={() =>
+            void navigate({
+              to: "/dashboard/paiement",
+              search: {
+                plan: selected,
+                billing: yearly ? "yearly" : "monthly",
+              },
+            })
+          }
         >
-          {checkoutMutation.isPending
-            ? "Ouverture de Stripe…"
-            : subscription?.configured
-              ? "Payer sur Stripe"
-              : "Paiement en cours d'activation"}
+          {subscription?.configured ? "Continuer" : "Paiement en cours d'activation"}
         </Button>
       </section>
 
@@ -390,7 +288,7 @@ function SubscriptionPage() {
       <div className="mt-6 rounded-2xl border border-primary/20 bg-primary/5 p-4">
         <p className="text-sm font-semibold">Étape 2 après paiement : votre ligne</p>
         <p className="mt-1 text-sm text-muted-foreground">
-          Après confirmation Stripe, vous choisirez soit un nouveau numéro français (01, 02, 03,
+          Après confirmation du paiement, vous choisirez soit un nouveau numéro français (01, 02, 03,
           04, 05 ou 09), soit le raccordement de votre numéro actuel.
         </p>
       </div>
