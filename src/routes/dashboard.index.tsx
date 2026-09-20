@@ -44,6 +44,8 @@ function DashboardHome() {
     calls.reduce((total, call) => total + (call.durationSeconds ?? 0), 0) / 60,
   );
   const recent = calls.slice(0, 4);
+  const active = calls.find((call) => call.status === "en_cours");
+  const weeklyVolume = buildWeeklyVolume(calls);
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
@@ -135,6 +137,78 @@ function DashboardHome() {
             highlighted
           />
           <Stat label="Minutes utilisées" value={String(minutes)} suffix="ce mois-ci" />
+        </div>
+      </section>
+
+      <section className="mt-6 grid gap-4 lg:grid-cols-[1.45fr_1fr]">
+        <div className="flex flex-col gap-4 rounded-[22px] border bg-card p-5 shadow-sm sm:p-6">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="font-display text-lg font-semibold">Appel en cours</h2>
+            {active ? (
+              <Badge variant="success" className="gap-2">
+                <span className="live-dot h-2 w-2 rounded-full bg-[#5E9A00]" />
+                En ligne
+              </Badge>
+            ) : (
+              <Badge variant="neutral">Aucun appel</Badge>
+            )}
+          </div>
+          {active ? (
+            <div className="flex flex-1 flex-col gap-4 sm:flex-row">
+              <div className="flex w-full flex-col justify-between gap-4 rounded-2xl bg-ink p-4 text-ink-foreground sm:w-56">
+                <div>
+                  <p className="font-mono text-[11px] text-ink-foreground/60">Numéro</p>
+                  <p className="text-sm font-semibold">{active.from}</p>
+                </div>
+                <Waveform />
+              </div>
+              <div className="flex flex-1 flex-col justify-center gap-2">
+                {active.transcript.slice(-3).map((message, index) => (
+                  <div
+                    key={index}
+                    className={cn(
+                      "max-w-[90%] rounded-2xl px-4 py-2.5 text-sm leading-snug",
+                      message.role === "assistant"
+                        ? "self-start rounded-bl-sm bg-secondary"
+                        : "self-end rounded-br-sm bg-ink text-ink-foreground",
+                    )}
+                  >
+                    {message.content}
+                  </div>
+                ))}
+                {active.transcript.length === 0 && (
+                  <p className="text-sm text-muted-foreground">La conversation démarre…</p>
+                )}
+              </div>
+            </div>
+          ) : (
+            <div className="flex flex-1 items-center justify-center py-8 text-center">
+              <p className="text-sm text-muted-foreground">Aucun appel en cours pour le moment.</p>
+            </div>
+          )}
+        </div>
+
+        <div className="flex flex-col gap-4 rounded-[22px] border bg-card p-5 shadow-sm sm:p-6">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="font-display text-lg font-semibold">Volume d'appels</h2>
+            <span className="font-mono text-[11px] uppercase tracking-[0.1em] text-muted-foreground">
+              7 derniers jours
+            </span>
+          </div>
+          <div className="flex flex-1 items-end justify-between gap-2.5">
+            {weeklyVolume.map((day) => (
+              <div
+                key={day.label}
+                className="flex h-full flex-1 flex-col items-center justify-end gap-2"
+              >
+                <div
+                  className={cn("w-full rounded-[10px]", day.isMax ? "bg-ink" : "bg-muted")}
+                  style={{ height: `${day.height}%` }}
+                />
+                <span className="font-mono text-[11px] text-muted-foreground">{day.label}</span>
+              </div>
+            ))}
+          </div>
         </div>
       </section>
 
@@ -232,6 +306,53 @@ function QuickLink({
       </span>
     </Link>
   );
+}
+
+const WAVEFORM_HEIGHTS = [12, 30, 23, 19, 26, 31, 22, 30, 53, 65, 72, 53, 35, 24];
+
+function Waveform() {
+  return (
+    <div className="flex h-16 items-center justify-between gap-[3px]" aria-hidden="true">
+      {WAVEFORM_HEIGHTS.map((height, index) => (
+        <div
+          key={index}
+          className="waveform-bar w-1.5 rounded-full bg-signal"
+          style={{ height: `${height}px`, animationDelay: `-${(index * 0.14).toFixed(2)}s` }}
+        />
+      ))}
+    </div>
+  );
+}
+
+const WEEKDAY_LABELS = ["Dim", "Lun", "Mar", "Mer", "Jeu", "Ven", "Sam"];
+
+function buildWeeklyVolume(calls: { startedAt: string }[]) {
+  const counts = new Array(7).fill(0) as number[];
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  for (const call of calls) {
+    const date = new Date(call.startedAt);
+    if (Number.isNaN(date.getTime())) continue;
+    const daysAgo = Math.floor((today.getTime() - date.setHours(0, 0, 0, 0)) / 86_400_000);
+    if (daysAgo >= 0 && daysAgo < 7) {
+      counts[6 - daysAgo] = (counts[6 - daysAgo] ?? 0) + 1;
+    }
+  }
+
+  const max = Math.max(...counts, 1);
+  const start = new Date(today);
+  start.setDate(start.getDate() - 6);
+
+  return counts.map((count, index) => {
+    const date = new Date(start);
+    date.setDate(start.getDate() + index);
+    return {
+      label: WEEKDAY_LABELS[date.getDay()],
+      height: count === 0 ? 6 : Math.max(12, Math.round((count / max) * 100)),
+      isMax: count === max && max > 0,
+    };
+  });
 }
 
 function Stat({
