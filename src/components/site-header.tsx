@@ -10,7 +10,7 @@ const sections = [
   { href: "/#secteurs", label: "Cas d'usage", route: false },
   { href: "/#roi", label: "Gains", route: false },
   { href: "/#tarifs", label: "Tarifs", route: false },
-  { href: "/#faq", label: "FAQ", route: false },
+  { href: "/#faq", label: "FAQ", route: false },\n  { href: "/blog/", label: "Blog", route: false },
 ];
 
 export function SiteHeader() {
