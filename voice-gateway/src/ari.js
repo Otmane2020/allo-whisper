@@ -3,10 +3,25 @@ import WebSocket from "ws";
 import { error as logError, info, warn } from "./logger.js";
 
 /**
+ * Formats de numérotation à tenter sur la ligne OVH, dans l'ordre. Certains
+ * opérateurs (dont OVH) rejettent le format international avec « + » : on
+ * essaie donc d'abord le format national français, puis 00…, puis +…
+ */
+export function dialTargets(number) {
+  const candidates = [
+    number.startsWith("+33") ? `0${number.slice(3)}` : null,
+    number.startsWith("+") ? `00${number.slice(1)}` : null,
+    number,
+  ].filter(Boolean);
+  return [...new Set(candidates)];
+}
+
+/**
  * Client ARI (Asterisk REST Interface) : REST pour les actions (décrocher,
  * pont, canal RTP externe, transfert) et WebSocket pour les événements
  * Stasis. Reconnexion automatique en cas de perte d'Asterisk.
  */
+
 export class AriClient {
   constructor({ url, wsUrl, user, password, app }) {
     this.url = url;
