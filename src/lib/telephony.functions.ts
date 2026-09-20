@@ -264,3 +264,199 @@ export const deleteHoldMusic = createServerFn({ method: "POST" })
     }
     return { ok: true as const, message: "" };
   });
+
+
+/* ------------------------------------------------------------------ */
+/* Activation de ligne après paiement                                  */
+/* ------------------------------------------------------------------ */
+
+export type LineProvisioningStatus =
+  | "not_requested"
+  | "requested"
+  | "provisioning"
+  | "action_required"
+  | "active";
+
+export type LineNumberMode = "new" | "keep";
+
+export type LineConnectionMode =
+  | "new_number"
+  | "forward_all"
+  | "forward_overflow"
+  | "forward_off_hours"
+  | "portability";
+
+export type LineActivationState = {
+  subscriptionEligible: boolean;
+  subscriptionStatus: string | null;
+  lineReady: boolean;
+  lineNumber: string | null;
+  provisioningStatus: LineProvisioningStatus;
+  numberMode: LineNumberMode | null;
+  requestedPrefix: string | null;
+  existingNumber: string | null;
+  connectionMode: LineConnectionMode | null;
+  submittedAt: string | null;
+};
+
+const ELIGIBLE_LINE_SUBSCRIPTION_STATUSES = new Set(["active", "trialing"]);
+const LINE_PREFIXES = ["01", "02", "03", "04", "05", "09"] as const;
+
+const lineRequestSchema = z.discriminatedUnion("numberMode", [
+  z.object({
+    numberMode: z.literal("new"),
+    requestedPrefix: z.enum(LINE_PREFIXES),
+    connectionMode: z.literal("new_number"),
+    existingNumber: z.string().max(32).optional().default(""),
+  }),
+  z.object({
+    numberMode: z.literal("keep"),
+    requestedPrefix: z.string().max(0).optional().default(""),
+    existingNumber: z
+      .string()
+      .trim()
+      .min(10)
+      .max(20)
+      .refine(
+        (value) => /^(?:\+33|0)[1-9](?:[ .-]?\d{2}){4}$/.test(value),
+        "Numéro français invalide.",
+      ),
+    connectionMode: z.enum([
+      "forward_all",
+      "forward_overflow",
+      "forward_off_hours",
+      "portability",
+    ]),
+  }),
+]);
+
+function normalizeFrenchDisplayNumber(value: string): string {
+  return value.trim().replace(/[ .-]/g, "");
+}
+
+export const getLineActivationState = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<LineActivationState> => {
+    const [subscriptionResult, telephonyResult] = await Promise.all([
+      context.supabase
+        .from("subscriptions")
+        .select("status")
+        .eq("user_id", context.userId)
+        .maybeSingle(),
+      context.supabase
+        .from("telephony_configs")
+        .select(
+          "ovh_number,provisioning_status,requested_number_mode,requested_prefix,existing_number,connection_mode,line_request_submitted_at",
+        )
+        .eq("business_id", context.userId)
+        .maybeSingle(),
+    ]);
+
+    if (subscriptionResult.error) {
+      console.error("[telephony] lecture abonnement pour activation", subscriptionResult.error.message);
+    }
+    if (telephonyResult.error) {
+      console.error("[telephony] lecture activation ligne", telephonyResult.error.message);
+    }
+
+    const subscriptionStatus = subscriptionResult.data?.status ?? null;
+    const row = telephonyResult.data;
+    const lineNumber = row?.ovh_number ?? null;
+    const storedStatus = (row?.provisioning_status ?? "not_requested") as LineProvisioningStatus;
+    const provisioningStatus: LineProvisioningStatus = lineNumber ? "active" : storedStatus;
+
+    return {
+      subscriptionEligible: ELIGIBLE_LINE_SUBSCRIPTION_STATUSES.has(subscriptionStatus ?? ""),
+      subscriptionStatus,
+      lineReady: Boolean(lineNumber),
+      lineNumber,
+      provisioningStatus,
+      numberMode: (row?.requested_number_mode as LineNumberMode | null | undefined) ?? null,
+      requestedPrefix: row?.requested_prefix ?? null,
+      existingNumber: row?.existing_number ?? null,
+      connectionMode: (row?.connection_mode as LineConnectionMode | null | undefined) ?? null,
+      submittedAt: row?.line_request_submitted_at ?? null,
+    };
+  });
+
+export const requestLineActivation = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => lineRequestSchema.parse(input))
+  .handler(async ({ data, context }) => {
+    const [subscriptionResult, currentConfigResult] = await Promise.all([
+      context.supabase
+        .from("subscriptions")
+        .select("status")
+        .eq("user_id", context.userId)
+        .maybeSingle(),
+      context.supabase
+        .from("telephony_configs")
+        .select("ovh_number,provisioning_status")
+        .eq("business_id", context.userId)
+        .maybeSingle(),
+    ]);
+
+    if (subscriptionResult.error) {
+      console.error("[telephony] vérification abonnement activation", subscriptionResult.error.message);
+      return { ok: false as const, message: "Impossible de vérifier votre forfait pour le moment." };
+    }
+
+    const subscriptionStatus = subscriptionResult.data?.status ?? null;
+    if (!ELIGIBLE_LINE_SUBSCRIPTION_STATUSES.has(subscriptionStatus ?? "")) {
+      return {
+        ok: false as const,
+        message: "Activez d'abord votre forfait avant de demander une ligne.",
+      };
+    }
+
+    if (currentConfigResult.error) {
+      console.error("[telephony] vérification ligne existante", currentConfigResult.error.message);
+      return { ok: false as const, message: "Impossible de vérifier votre ligne pour le moment." };
+    }
+
+    if (currentConfigResult.data?.ovh_number) {
+      return { ok: false as const, message: "Votre ligne est déjà active." };
+    }
+
+    if (currentConfigResult.data?.provisioning_status === "provisioning") {
+      return {
+        ok: false as const,
+        message: "Votre ligne est déjà en cours de préparation. Contactez le support pour la modifier.",
+      };
+    }
+
+    const submittedAt = new Date().toISOString();
+    const existingNumber =
+      data.numberMode === "keep" ? normalizeFrenchDisplayNumber(data.existingNumber) : null;
+    const requestedPrefix = data.numberMode === "new" ? data.requestedPrefix : null;
+
+    const { error } = await context.supabase.from("telephony_configs").upsert(
+      {
+        business_id: context.userId,
+        provisioning_status: "requested",
+        requested_number_mode: data.numberMode,
+        requested_prefix: requestedPrefix,
+        existing_number: existingNumber,
+        connection_mode: data.connectionMode,
+        line_request_submitted_at: submittedAt,
+        updated_at: submittedAt,
+      },
+      { onConflict: "business_id" },
+    );
+
+    if (error) {
+      console.error("[telephony] demande activation ligne", error.message);
+      return {
+        ok: false as const,
+        message: "La demande d'activation n'a pas pu être enregistrée. Réessayez.",
+      };
+    }
+
+    return {
+      ok: true as const,
+      message:
+        data.numberMode === "new"
+          ? "Votre demande de numéro a été enregistrée. Nous préparons maintenant votre ligne."
+          : "Votre demande de raccordement a été enregistrée. Nous préparons la prochaine étape.",
+    };
+  });
