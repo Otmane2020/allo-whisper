@@ -70,6 +70,16 @@ function OnboardingPage() {
         setPlan(saved.selectedPlan);
         setYearly(saved.billingInterval === "yearly");
 
+        void persistProgress({
+          data: {
+            stage: saved.stage,
+            siteUrl: saved.siteUrl || null,
+            siteProfile: saved.siteProfile,
+            selectedPlan: saved.selectedPlan,
+            billingInterval: saved.billingInterval,
+          },
+        });
+
         if (saved.stage === "paiement") {
           void navigate({
             to: "/dashboard/paiement",
@@ -109,7 +119,7 @@ function OnboardingPage() {
     return () => {
       live = false;
     };
-  }, [loadProgress, navigate]);
+  }, [loadProgress, navigate, persistProgress]);
 
   const analyzeShop = async () => {
     if (url.trim().length < 3) {
@@ -356,6 +366,18 @@ function OnboardingPage() {
                   id="shop-url"
                   value={url}
                   onChange={(event) => setUrl(event.target.value)}
+                  onBlur={() => {
+                    if (url.trim()) {
+                      void persistProgress({
+                        data: {
+                          stage: "boutique",
+                          siteUrl: url.trim(),
+                          selectedPlan: plan,
+                          billingInterval: yearly ? "yearly" : "monthly",
+                        },
+                      });
+                    }
+                  }}
                   placeholder="https://maboutique.fr"
                   className="border-0 px-0 shadow-none focus-visible:ring-0"
                 />
@@ -401,6 +423,15 @@ function OnboardingPage() {
                     className="mt-1.5"
                     value={profile.agentName}
                     onChange={(event) => setProfile({ ...profile, agentName: event.target.value })}
+                    onBlur={() =>
+                      void persistProgress({
+                        data: {
+                          stage: "lea",
+                          siteUrl: profile.url || url || null,
+                          siteProfile: profile,
+                        },
+                      })
+                    }
                   />
                 </label>
                 <label className="block text-sm font-medium">
@@ -410,6 +441,15 @@ function OnboardingPage() {
                     rows={3}
                     value={profile.greeting}
                     onChange={(event) => setProfile({ ...profile, greeting: event.target.value })}
+                    onBlur={() =>
+                      void persistProgress({
+                        data: {
+                          stage: "lea",
+                          siteUrl: profile.url || url || null,
+                          siteProfile: profile,
+                        },
+                      })
+                    }
                   />
                 </label>
               </div>
