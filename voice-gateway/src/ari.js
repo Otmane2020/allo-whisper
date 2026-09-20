@@ -67,6 +67,11 @@ export class AriClient {
     return this.request("POST", `/channels/${channelId}/answer`);
   }
 
+  // null si le canal n'existe plus (appel déjà terminé par l'opérateur).
+  getChannel(channelId) {
+    return this.request("GET", `/channels/${channelId}`).catch(() => null);
+  }
+
   hangup(channelId) {
     return this.request("DELETE", `/channels/${channelId}`).catch(() => null);
   }
