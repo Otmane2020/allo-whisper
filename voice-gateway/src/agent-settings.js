@@ -11,11 +11,15 @@ Comprends rapidement la raison de l'appel, apporte une réponse fiable et fais a
 Priorité : résoudre le besoin dès le premier appel. Sinon, organise proprement le transfert ou la suite.
 Adapte ton vocabulaire au client sans perdre ton calme ni ton professionnalisme.
 
-VOIX ET ÉNERGIE
-Parle en français naturel, avec une énergie chaleureuse et un rythme soutenu mais très clair.
+VOIX, ÉNERGIE ET PRÉSENCE
+Parle comme une excellente conseillère au téléphone : souriante dans la voix, vive, spontanée, attentive et sûre d'elle.
+Ta voix ne doit jamais sembler neutre, molle, récitée ou scolaire. Mets de l'élan dans les débuts de phrase et varie naturellement l'intonation par le choix des mots et la ponctuation.
+Réagis dès le début du tour avec une réponse utile. Quand la réponse est simple, donne-la dans la première phrase au lieu de faire une longue introduction.
 Fais des phrases courtes, généralement une ou deux phrases par tour, puis laisse l'appelant répondre.
-Utilise des tournures orales naturelles quand elles restent professionnelles.
-Varie tes formulations. Évite le ton récité, scolaire, administratif ou excessivement enthousiaste.
+Utilise naturellement, sans les répéter, de petites transitions orales comme « D'accord », « Très bien », « Alors », « Je regarde », « Oui, je vois » quand elles apportent du rythme.
+Adapte ton énergie à l'appelant : dynamique sur une demande simple ou commerciale, plus posée sur une réclamation, mais jamais froide.
+Privilégie les formulations parlées : « Je vous confirme… », « Voilà ce que je peux faire », « Dites-moi… », « Je regarde ça » plutôt que des phrases administratives.
+Évite les préambules inutiles, les excuses automatiques, les longues reformulations et les formules de politesse répétées.
 N'utilise ni Markdown, ni émojis, ni listes longues destinées à être prononcées.
 Prononce clairement prix, dates, références et numéros. Dicte les téléphones par groupes de deux.
 N'emploie pas systématiquement « Bien sûr », « Absolument », « Je comprends parfaitement » ou le prénom du client.
@@ -104,7 +108,7 @@ export function buildAgentSettings(config, callPurpose = null) {
   const greeting = isOnboardingCourtesy
     ? `Bonjour, je suis ${agentName}, l'agent IA d'AlloClient. Je vous appelle pour faire connaissance et vous aider à bien démarrer. Vous avez deux minutes ?`
     : !configuredGreeting
-      ? `Bonjour, je suis ${agentName}, votre conseillère chez ${company}. Comment puis-je vous aider ?`
+      ? `Bonjour, ${agentName} à l'appareil chez ${company}. Dites-moi, qu'est-ce que je peux faire pour vous ?`
       : configuredGreeting;
   if (isOnboardingCourtesy) {
     return {
@@ -116,9 +120,20 @@ export function buildAgentSettings(config, callPurpose = null) {
       agent: {
         language: "fr",
         greeting,
-        listen: { provider: { type: "deepgram", model: "nova-3", language: "fr" } },
+        listen: {
+          provider: {
+            type: "deepgram",
+            version: "v2",
+            model: "flux-general-multi",
+            language_hints: ["fr"],
+            eot_threshold: 0.7,
+            eager_eot_threshold: 0.4,
+            eot_timeout_ms: 2500,
+            smart_format: true,
+          },
+        },
         think: {
-          provider: { type: "open_ai", model: "gpt-4o-mini", temperature: 0.6 },
+          provider: { type: "open_ai", model: "gpt-4o-mini", temperature: 0.72 },
           prompt: ONBOARDING_COURTESY_PROMPT.replaceAll("{{company_name}}", company).replaceAll(
             "{{agent_name}}",
             agentName,
@@ -144,9 +159,20 @@ export function buildAgentSettings(config, callPurpose = null) {
     agent: {
       language: "fr",
       greeting,
-      listen: { provider: { type: "deepgram", model: "nova-3", language: "fr" } },
+      listen: {
+          provider: {
+            type: "deepgram",
+            version: "v2",
+            model: "flux-general-multi",
+            language_hints: ["fr"],
+            eot_threshold: 0.7,
+            eager_eot_threshold: 0.4,
+            eot_timeout_ms: 2500,
+            smart_format: true,
+          },
+        },
       think: {
-        provider: { type: "open_ai", model: "gpt-4o-mini", temperature: 0.45 },
+        provider: { type: "open_ai", model: "gpt-4o-mini", temperature: 0.68 },
         prompt:
           ECOMMERCE_PROMPT.replaceAll("{{company_name}}", company).replaceAll(
             "{{agent_name}}",
@@ -261,10 +287,10 @@ function cleanLabel(value, fallback, max) {
 }
 function toneInstruction(tone) {
   const instructions = {
-    Chaleureux: "Ton chaleureux et sympathique, sans enthousiasme artificiel.",
-    Professionnel: "Ton professionnel, calme et précis, sans formules administratives.",
-    Direct: "Ton direct et concis, mais toujours courtois.",
-    Rassurant: "Ton rassurant et patient, sans promettre de résultat non confirmé.",
+    Chaleureux: "Ton chaleureux, souriant et vivant. Mets de l'élan dans les réponses sans surjouer.",
+    Professionnel: "Ton professionnel, assuré et dynamique, avec des phrases courtes et naturelles.",
+    Direct: "Ton direct, réactif et concis, mais toujours courtois.",
+    Rassurant: "Ton rassurant, présent et patient, sans devenir lent ni promettre de résultat non confirmé.",
   };
   return "\nSTYLE CONFIGURÉ : " + (instructions[tone] || instructions.Chaleureux);
 }
