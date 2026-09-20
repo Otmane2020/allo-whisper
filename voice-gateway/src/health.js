@@ -38,10 +38,10 @@ const readBody = (req) =>
 
 /**
  * Endpoint /health : état technique de la passerelle (Asterisk, enregistrement
- * OVH, Deepgram, appels en cours). Aucun secret n'y figure.
+ * téléphonique, Deepgram, appels en cours). Aucun secret n'y figure.
  *
  * Endpoint /originate (POST, protégé par VOICE_GATEWAY_SECRET) : demande à
- * Asterisk d'appeler un numéro via la ligne OVH, puis de brancher l'appel sur
+ * Asterisk d'appeler un numéro via la ligne téléphonique, puis de brancher l'appel sur
  * l'agent IA comme un appel entrant. Utilisé par le bouton « Être rappelé »
  * du tableau de bord AlloClient.
  */

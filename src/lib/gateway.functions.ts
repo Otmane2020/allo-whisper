@@ -75,7 +75,7 @@ export const getGatewayStatus = createServerFn({ method: "POST" })
         }
       : null;
 
-    const ovhNumber = configResult.data?.ovh_number ?? null;
+    const lineNumber = configResult.data?.ovh_number ?? null;
     const secretConfigured = Boolean(process.env["VOICE_GATEWAY_SECRET"]);
     const heartbeatFresh =
       heartbeat !== null && Date.now() - new Date(heartbeat.updatedAt).getTime() < 3 * 60 * 1000;
@@ -90,9 +90,9 @@ export const getGatewayStatus = createServerFn({ method: "POST" })
       },
       {
         label: "Numéro téléphonique rattaché à votre entreprise",
-        ok: Boolean(ovhNumber),
+        ok: Boolean(lineNumber),
         detail: ovhNumber
-          ? `Les appels vers ${ovhNumber} seront associés à votre entreprise.`
+          ? `Les appels vers ${lineNumber} seront associés à votre entreprise.`
           : "Renseignez votre numéro dans Configuration → Téléphonie pour que la passerelle identifie votre entreprise.",
       },
       {
@@ -135,7 +135,7 @@ export const getGatewayStatus = createServerFn({ method: "POST" })
       }
     }
 
-    return { ok: true as const, heartbeat, lastCall, ovhNumber, diagnostics };
+    return { ok: true as const, heartbeat, lastCall, ovhNumber: lineNumber, diagnostics };
   });
 
 // Normalisation française : 07XXXXXXXX, 00337XXXXXXXX et +337XXXXXXXX
@@ -151,18 +151,23 @@ const normalizeFrPhone = (value: string): string => {
 const publicDemoRate = new Map<string, number[]>();
 const PUBLIC_DEMO_WINDOW_MS = 60 * 60 * 1000;
 
-function consumePublicDemoRate(key: string, limit: number): boolean {
+function recentPublicDemoRequests(key: string) {
   const now = Date.now();
   const recent = (publicDemoRate.get(key) ?? []).filter(
     (timestamp) => now - timestamp < PUBLIC_DEMO_WINDOW_MS,
   );
-  if (recent.length >= limit) {
-    publicDemoRate.set(key, recent);
-    return false;
-  }
-  recent.push(now);
   publicDemoRate.set(key, recent);
-  return true;
+  return recent;
+}
+
+function canRequestPublicDemo(key: string, limit: number): boolean {
+  return recentPublicDemoRequests(key).length < limit;
+}
+
+function recordPublicDemoRequest(key: string) {
+  const recent = recentPublicDemoRequests(key);
+  recent.push(Date.now());
+  publicDemoRate.set(key, recent);
 }
 
 /**
@@ -197,13 +202,13 @@ export const requestPublicTestCall = createServerFn({ method: "POST" })
       request?.headers.get("cf-connecting-ip") ||
       "unknown";
 
-    if (!consumePublicDemoRate(`phone:${phone}`, 1)) {
+    if (!canRequestPublicDemo(`phone:${phone}`, 1)) {
       return {
         ok: false as const,
         message: "Ce numéro a déjà demandé un appel test récemment. Réessayez dans environ une heure.",
       };
     }
-    if (!consumePublicDemoRate(`ip:${ip}`, 5)) {
+    if (!canRequestPublicDemo(`ip:${ip}`, 5)) {
       return {
         ok: false as const,
         message: "Trop de demandes de test depuis cette connexion. Réessayez plus tard.",
@@ -212,38 +217,95 @@ export const requestPublicTestCall = createServerFn({ method: "POST" })
 
     const gatewayUrl = process.env["VOICE_GATEWAY_URL"];
     const secret = process.env["VOICE_GATEWAY_SECRET"];
-    const demoOvhNumber = process.env["PUBLIC_DEMO_OVH_NUMBER"] || "+33185099115";
+    const demoPhoneNumber =
+      process.env["PUBLIC_DEMO_PHONE_NUMBER"] ||
+      process.env["PUBLIC_DEMO_OVH_NUMBER"] ||
+      "+33185099115";
     if (!gatewayUrl || !secret) {
       return {
         ok: false as const,
-        message: "L'appel test est momentanément indisponible. Vous pouvez utiliser la démo interactive.",
+        message:
+          "Le rappel téléphonique est temporairement indisponible. Vous pouvez tester l'agent immédiatement dans la démo vocale.",
+      };
+    }
+
+    const baseUrl = gatewayUrl.replace(/\/+$/, "");
+
+    try {
+      const healthResponse = await fetch(`${baseUrl}/health`, {
+        signal: AbortSignal.timeout(5000),
+        redirect: "error",
+      });
+      const health = (await healthResponse.json().catch(() => null)) as
+        | { asterisk_ari?: boolean; line_registered?: boolean; ovh_registered?: boolean }
+        | null;
+      const lineReady = health?.line_registered ?? health?.ovh_registered ?? false;
+      if (!healthResponse.ok || health?.asterisk_ari !== true || lineReady !== true) {
+        console.error("[public-demo-call] voice gateway unavailable", {
+          status: healthResponse.status,
+          asterisk: health?.asterisk_ari ?? null,
+          lineReady,
+        });
+        return {
+          ok: false as const,
+          message:
+            "Le rappel téléphonique est temporairement indisponible. Vous pouvez tester l'agent immédiatement dans la démo vocale.",
+        };
+      }
+    } catch (error) {
+      console.error(
+        "[public-demo-call] health check failed",
+        error instanceof Error ? error.message : error,
+      );
+      return {
+        ok: false as const,
+        message:
+          "Le rappel téléphonique est temporairement indisponible. Vous pouvez tester l'agent immédiatement dans la démo vocale.",
       };
     }
 
     try {
-      const response = await fetch(`${gatewayUrl.replace(/\/+$/, "")}/originate`, {
+      const response = await fetch(`${baseUrl}/originate`, {
         method: "POST",
         headers: { Authorization: `Bearer ${secret}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ to: phone, ovhNumber: demoOvhNumber, publicDemo: true }),
+        body: JSON.stringify({
+          to: phone,
+          phoneNumber: demoPhoneNumber,
+          publicDemo: true,
+        }),
         signal: AbortSignal.timeout(10000),
       });
       const payload = (await response.json().catch(() => ({}))) as { message?: string };
       if (!response.ok) {
+        console.error("[public-demo-call] originate refused", {
+          status: response.status,
+          message: payload.message ?? null,
+        });
         return {
           ok: false as const,
           message:
-            payload.message ||
-            "L'appel test n'a pas pu démarrer. Réessayez ou ouvrez la démo interactive.",
+            response.status === 429
+              ? "La ligne de démonstration est très sollicitée. Réessayez dans une minute."
+              : "Le rappel n'a pas pu démarrer. Réessayez dans quelques instants ou utilisez la démo vocale.",
         };
       }
+
+      recordPublicDemoRequest(`phone:${phone}`);
+      recordPublicDemoRequest(`ip:${ip}`);
+
       return {
         ok: true as const,
         message: "L'agent vous appelle maintenant. Décrochez : vous pouvez lui parler librement.",
       };
-    } catch {
+    } catch (error) {
+      console.error(
+        "[public-demo-call] originate request failed",
+        error instanceof Error ? error.message : error,
+      );
       return {
         ok: false as const,
-        message: "La ligne de démonstration ne répond pas pour le moment. Réessayez dans quelques instants.",
+        message:
+          "Le rappel téléphonique est temporairement indisponible. Vous pouvez tester l'agent immédiatement dans la démo vocale.",
       };
     }
   });

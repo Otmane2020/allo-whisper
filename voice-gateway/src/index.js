@@ -91,6 +91,7 @@ const heartbeat = async () => {
     event: "gateway_status",
     business_id: state.businessId,
     asterisk_ok: ari.connected,
+    line_registered: state.ovhRegistered,
     ovh_registered: state.ovhRegistered,
     deepgram_ok: state.deepgramOk,
     last_call_id: state.lastCall?.id,
@@ -129,14 +130,15 @@ setInterval(() => void heartbeat(), cfg.heartbeatSeconds * 1000);
 // Appel sortant de test demandé depuis AlloClient : on compose le numéro du
 // client via la ligne OVH, puis l'appel suit le parcours entrant classique
 // (décroché, pont RTP, agent Deepgram).
-const originate = async ({ to, ovhNumber }) => {
-  if (!ari.connected) throw new Error("Asterisk injoignable");
+const originate = async ({ to, phoneNumber, ovhNumber }) => {
+  if (!ari.connected) throw new Error("Le service téléphonique est indisponible");
   if (state.activeCalls >= 1)
     throw new Error("Un appel est déjà en cours, réessayez dans un instant");
-  if (!state.ovhRegistered) throw new Error("La ligne OVH n'est pas enregistrée");
+  if (!state.ovhRegistered) throw new Error("La ligne téléphonique n'est pas disponible");
   const number = normalizePhone(to ?? "");
   if (!/^\+\d{10,14}$/.test(number)) throw new Error("Numéro de téléphone invalide");
-  const calledNumber = normalizePhone(ovhNumber ?? "") || cfg.ovhSipUsername;
+  const calledNumber =
+    normalizePhone(phoneNumber ?? ovhNumber ?? "") || cfg.ovhSipUsername;
   await ari.originateCall(number, `inbound,${calledNumber}`, calledNumber);
   info("Appel sortant de test lancé", { to: number });
   return { to: number };

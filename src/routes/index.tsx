@@ -185,7 +185,11 @@ function LandingPage() {
                       <ArrowRight className="ml-2 h-4 w-4" />
                     </Link>
                   </Button>
-                ) : null}
+                ) : (
+                  <Button asChild size="sm" variant="outline" className="mt-3">
+                    <Link to="/demo">Tester la démo vocale maintenant</Link>
+                  </Button>
+                )}
               </div>
             ) : null}
 

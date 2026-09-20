@@ -437,18 +437,18 @@ export function TelephonySettings() {
 
       {/* Votre numéro AlloClient */}
       <div className="rounded-2xl border bg-card p-5 shadow-sm">
-        <h2 className="font-display text-lg font-semibold">Ligne OVH</h2>
+        <h2 className="font-display text-lg font-semibold">Votre ligne téléphonique</h2>
         <p className="mt-1 text-sm text-muted-foreground">
           Le numéro que vos clients composent. Il permet à la passerelle vocale de retrouver votre
           entreprise et d'appliquer vos réglages à chaque appel.
         </p>
         <div className="mt-4">
-          <label htmlFor="tel-ovh" className="text-sm font-medium">
+          <label htmlFor="tel-line" className="text-sm font-medium">
             Numéro attribué à votre accueil
           </label>
           <div className="mt-1.5">
             <Input
-              id="tel-ovh"
+              id="tel-line"
               placeholder="01 85 09 91 15"
               value={config.ovhNumber}
               onChange={(e) => patch("ovhNumber", e.target.value)}
