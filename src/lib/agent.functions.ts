@@ -8,8 +8,7 @@ export function emptyAgentConfig(): AgentConfig {
   return {
     ...createDefaultAgentConfig(),
     companyName: "votre entreprise",
-    greeting:
-      "Bonjour et bienvenue. Je suis votre assistante virtuelle. Comment puis-je vous aider ?",
+    greeting: "Bonjour, vous êtes bien chez votre entreprise. Léa à votre écoute. Comment puis-je vous aider ?",
     knowledge: [],
     transfers: [],
     intents: [],

@@ -45,6 +45,12 @@ function firstMatch(html: string, regex: RegExp) {
   return match?.[1] ? decodeEntities(match[1]).trim() : "";
 }
 
+function professionalGreeting(companyName: string, agentName = "Léa") {
+  const company = companyName.trim() || "votre entreprise";
+  const agent = agentName.trim() || "Léa";
+  return `Bonjour, vous êtes bien chez ${company}. ${agent} à votre écoute. Comment puis-je vous aider ?`;
+}
+
 function extractJson(raw: string): unknown {
   const fenced = /```(?:json)?\s*([\s\S]*?)```/.exec(raw);
   const candidate = fenced?.[1] ?? raw;
@@ -236,7 +242,7 @@ export const analyzeWebsite = createServerFn({ method: "POST" })
       agentName: "Léa",
       sector: "Commerce en ligne",
       tagline: description || `Assistante téléphonique IA de ${title || host}`,
-      greeting: `Bonjour, vous êtes bien chez ${title || host}. Je suis Léa, l'assistante du service client. Que puis-je faire pour vous ?`,
+      greeting: professionalGreeting(title || host),
       returnPolicy: "Retour possible sous 14 jours après réception, produit non utilisé et dans son emballage d'origine.",
       phone,
       email,
@@ -257,6 +263,7 @@ export const analyzeWebsite = createServerFn({ method: "POST" })
       "knowledge (3 à 4 éléments : question, answer).",
       "Tout est rédigé en français, au vouvoiement, avec les informations réelles du site quand elles existent.",
       "L'agent s'appelle par un prénom court et féminin ou masculin crédible.",
+      "Le message d'accueil doit être direct et professionnel, sous cette forme : Bonjour, vous êtes bien chez [entreprise]. [prénom] à votre écoute. Comment puis-je vous aider ?",
       "Chaque réponse fait au maximum 2 phrases.",
     ].join("\n");
 
@@ -281,12 +288,17 @@ export const analyzeWebsite = createServerFn({ method: "POST" })
         answer = await callFallback(apiKey, system, input);
       }
       const parsed = aiShape.parse(extractJson(answer));
+      const companyName = parsed.companyName.trim() || fallbackProfile.companyName;
+      const agentName = parsed.agentName.trim() || fallbackProfile.agentName;
       return {
         ok: true as const,
         message: "",
         profile: {
           ...fallbackProfile,
           ...parsed,
+          companyName,
+          agentName,
+          greeting: professionalGreeting(companyName, agentName),
           url: target.toString(),
           phone,
           email,
