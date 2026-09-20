@@ -257,7 +257,7 @@ function OrdersPage() {
           </section>
         </>
       )}
-      <VoiceResources />
+      {!loading && stores.length === 0 ? <VoiceResources /> : null}
     </div>
   );
 }
