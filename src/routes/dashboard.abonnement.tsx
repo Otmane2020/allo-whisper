@@ -28,9 +28,22 @@ import { loadStripe } from "@stripe/stripe-js";
 export const Route = createFileRoute("/dashboard/abonnement")({
   validateSearch: (
     search: Record<string, unknown>,
-  ): { paiement?: string; session_id?: string } => ({
+  ): {
+    paiement?: string;
+    session_id?: string;
+    plan?: "essentiel" | "boutique" | "volume";
+    billing?: "monthly" | "yearly";
+    checkout?: string;
+  } => ({
     ...(typeof search["paiement"] === "string" ? { paiement: search["paiement"] } : {}),
     ...(typeof search["session_id"] === "string" ? { session_id: search["session_id"] } : {}),
+    ...(["essentiel", "boutique", "volume"].includes(String(search["plan"]))
+      ? { plan: search["plan"] as "essentiel" | "boutique" | "volume" }
+      : {}),
+    ...(["monthly", "yearly"].includes(String(search["billing"]))
+      ? { billing: search["billing"] as "monthly" | "yearly" }
+      : {}),
+    ...(search["checkout"] === "1" ? { checkout: "1" } : {}),
   }),
   head: () => ({
     meta: [
@@ -72,7 +85,13 @@ function formatDate(value: string | null): string {
 }
 
 function SubscriptionPage() {
-  const { paiement, session_id: sessionId } = Route.useSearch();
+  const {
+    paiement,
+    session_id: sessionId,
+    plan: requestedPlan,
+    billing: requestedBilling,
+    checkout: requestedCheckout,
+  } = Route.useSearch();
   const navigate = Route.useNavigate();
   const queryClient = useQueryClient();
 
@@ -86,14 +105,17 @@ function SubscriptionPage() {
     queryFn: () => fetchStatus(),
   });
 
-  const [yearly, setYearly] = useState(false);
-  const [selected, setSelected] = useState<"essentiel" | "boutique" | "volume">("boutique");
+  const [yearly, setYearly] = useState(requestedBilling === "yearly");
+  const [selected, setSelected] = useState<"essentiel" | "boutique" | "volume">(
+    requestedPlan ?? "boutique",
+  );
   const [confirmed, setConfirmed] = useState<null | "paid" | "pending">(null);
   const [embeddedCheckout, setEmbeddedCheckout] = useState<{
     clientSecret: string;
     publishableKey: string;
   } | null>(null);
   const verifiedRef = useRef<string | null>(null);
+  const onboardingCheckoutStarted = useRef(false);
 
   // Le paramètre d'URL ne prouve rien : on vérifie la session auprès du serveur.
   useEffect(() => {
@@ -125,9 +147,34 @@ function SubscriptionPage() {
         clientSecret: result.clientSecret,
         publishableKey: result.publishableKey,
       });
+      window.setTimeout(() => {
+        document.getElementById("paiement-stripe")?.scrollIntoView({
+          behavior: "smooth",
+          block: "start",
+        });
+      }, 100);
     },
     onError: () => toast.error("Le paiement sécurisé n'a pas pu s'ouvrir."),
   });
+
+  useEffect(() => {
+    if (
+      requestedCheckout !== "1" ||
+      !subscription?.configured ||
+      onboardingCheckoutStarted.current ||
+      checkoutMutation.isPending ||
+      embeddedCheckout
+    ) {
+      return;
+    }
+    onboardingCheckoutStarted.current = true;
+    checkoutMutation.mutate();
+  }, [
+    requestedCheckout,
+    subscription?.configured,
+    checkoutMutation,
+    embeddedCheckout,
+  ]);
 
   const portalMutation = useMutation({
     mutationFn: () => portal({}),
@@ -341,7 +388,10 @@ function SubscriptionPage() {
       </section>
 
       {embeddedCheckout ? (
-        <section className="mt-6 rounded-3xl border bg-card p-4 shadow-sm sm:p-6">
+        <section
+          id="paiement-stripe"
+          className="mt-6 scroll-mt-6 rounded-3xl border bg-card p-4 shadow-sm sm:p-6"
+        >
           <div className="mb-4 flex items-center justify-between gap-3">
             <div>
               <p className="font-semibold">Finaliser votre abonnement</p>

@@ -128,7 +128,14 @@ function OnboardingPage() {
     setBusy(true);
     try {
       await saveAgent();
-      void navigate({ to: "/dashboard/abonnement" });
+      void navigate({
+        to: "/dashboard/abonnement",
+        search: {
+          plan,
+          billing: yearly ? "yearly" : "monthly",
+          checkout: "1",
+        },
+      });
     } catch {
       toast.error("Impossible de préparer le paiement.");
     } finally {
