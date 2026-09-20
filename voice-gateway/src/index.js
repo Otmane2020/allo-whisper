@@ -98,30 +98,6 @@ const checkRegistration = async () => {
 void checkRegistration();
 setInterval(() => void checkRegistration(), 30000);
 
-// Identification de l'entreprise à partir du numéro de la ligne. Tant qu'elle
-// échoue (AlloClient indisponible au démarrage, publication en cours…), elle
-// est retentée à chaque battement : sans cela la passerelle resterait
-// silencieuse jusqu'à un redémarrage manuel.
-export const resolveBusinessId = async (deps) => {
-  const { cfg: config, state: st, lookup = lookupBusiness, warn: log = warn } = deps;
-  if (st.businessId) return st.businessId;
-  try {
-    const id = await lookup(config, config.ovhSipUsername);
-    if (id) {
-      st.businessId = id;
-      return id;
-    }
-    log(
-      "Ce numéro n'est rattaché à aucune entreprise AlloClient (renseignez-le dans Configuration → Téléphonie).",
-    );
-  } catch (err) {
-    log("Identification de l'entreprise impossible, nouvelle tentative plus tard", {
-      message: err.message,
-    });
-  }
-  return null;
-};
-
 // Signal de vie vers AlloClient (page « Passerelle vocale » du tableau de bord).
 const heartbeat = async () => {
   if (!(await resolveBusinessId({ cfg, state }))) return;
