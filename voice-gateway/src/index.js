@@ -148,20 +148,9 @@ const heartbeat = async () => {
   cfg.onServiceStatus("alloclient", ok);
 };
 
-// Identification de l'entreprise dès le démarrage grâce au numéro OVH de la
-// ligne : le premier signal de vie part sans attendre le premier appel.
-lookupBusiness(cfg, cfg.ovhSipUsername)
-  .then((id) => {
-    if (id) {
-      state.businessId = id;
-      void heartbeat();
-    } else {
-      warn(
-        "Ce numéro OVH n'est rattaché à aucune entreprise AlloClient (renseignez-le dans Configuration → Téléphonie).",
-      );
-    }
-  })
-  .catch((err) => warn("Identification initiale impossible", { message: err.message }));
+// Premier signal de vie dès le démarrage, sans attendre le premier appel.
+// En cas d'échec, le battement suivant retentera l'identification.
+void heartbeat();
 
 setInterval(() => void heartbeat(), cfg.heartbeatSeconds * 1000);
 
