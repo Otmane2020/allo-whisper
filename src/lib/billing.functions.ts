@@ -136,7 +136,7 @@ export const createCheckoutSession = createServerFn({ method: "POST" })
         customer: customerId,
         client_reference_id: context.userId,
         ui_mode: "embedded",
-        return_url: `${origin}/dashboard/paiement?session_id={CHECKOUT_SESSION_ID}`,
+        return_url: `${origin}/onboarding?session_id={CHECKOUT_SESSION_ID}`,
         redirect_on_completion: "if_required",
         allow_promotion_codes: "true",
         billing_address_collection: "auto",
