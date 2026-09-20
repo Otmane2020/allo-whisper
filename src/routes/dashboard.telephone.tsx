@@ -72,12 +72,22 @@ function PhonePage() {
 
   const number = gateway.data?.ovhNumber || "Aucune ligne configurée";
   const heartbeat = gateway.data?.heartbeat;
+  const heartbeatAge = heartbeat
+    ? Date.now() - new Date(heartbeat.updatedAt).getTime()
+    : Number.POSITIVE_INFINITY;
+  const heartbeatFresh = heartbeatAge < 180000;
   const connected = Boolean(
-    heartbeat &&
-      Date.now() - new Date(heartbeat.updatedAt).getTime() < 180000 &&
-      heartbeat.asteriskOk &&
-      heartbeat.ovhRegistered,
+    heartbeat && heartbeatFresh && heartbeat.asteriskOk && heartbeat.ovhRegistered,
   );
+  const connectionIssue = !heartbeat
+    ? "Aucun signal n'a encore été reçu de la passerelle."
+    : !heartbeatFresh
+      ? `Le dernier signal date de ${new Date(heartbeat.updatedAt).toLocaleString("fr-FR")}. La passerelle semble arrêtée ou ne parvient plus à joindre AlloClient.`
+      : !heartbeat.asteriskOk
+        ? "La passerelle répond, mais sa connexion à Asterisk est interrompue."
+        : !heartbeat.ovhRegistered
+          ? "Asterisk répond, mais la ligne OVH n'est plus enregistrée auprès du serveur SIP."
+          : null;
   const rows = calls.data?.ok ? calls.data.calls : [];
   const lastCallAt = rows[0]?.startedAt ?? null;
 
@@ -111,14 +121,17 @@ function PhonePage() {
           <p className="text-sm font-medium text-primary">Téléphonie</p>
           <h1 className="mt-1 font-display text-3xl font-bold">Votre ligne et vos appels</h1>
           <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-            Testez l'agent, consultez l'historique et gérez la connexion technique dans des espaces séparés.
+            Testez l'agent, consultez l'historique et gérez la connexion technique dans des espaces
+            séparés.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Badge variant={connected ? "default" : "secondary"}>
             {connected ? "Ligne prête" : "Passerelle à vérifier"}
           </Badge>
-          <span className="rounded-full border bg-card px-3 py-1 text-sm font-medium">{number}</span>
+          <span className="rounded-full border bg-card px-3 py-1 text-sm font-medium">
+            {number}
+          </span>
         </div>
       </header>
 
@@ -147,7 +160,8 @@ function PhonePage() {
               <div>
                 <h2 className="font-display text-xl font-semibold">M'appeler maintenant</h2>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  Saisissez votre mobile. AlloClient vous rappelle via votre ligne téléphonique et vous pouvez parler à l'agent comme un client.
+                  Saisissez votre mobile. AlloClient vous rappelle via votre ligne téléphonique et
+                  vous pouvez parler à l'agent comme un client.
                 </p>
               </div>
             </div>
@@ -172,8 +186,12 @@ function PhonePage() {
 
             {!connected ? (
               <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-                La passerelle n'envoie pas actuellement un signal téléphonique complet. Le champ de rappel reste disponible,
-                mais le test peut échouer tant que la passerelle n'est pas revenue en ligne.
+                <p className="font-medium">Passerelle à vérifier</p>
+                <p className="mt-1">{connectionIssue}</p>
+                <p className="mt-1 text-amber-800/80">
+                  Le rappel reste accessible, mais il peut échouer tant que ce point n'est pas
+                  rétabli.
+                </p>
               </div>
             ) : (
               <p className="mt-4 text-sm text-muted-foreground">
@@ -189,10 +207,12 @@ function PhonePage() {
                 <h3 className="font-display font-semibold">Tester en appelant vous-même</h3>
               </div>
               <p className="mt-3 text-sm text-muted-foreground">
-                Appelez directement <span className="font-semibold text-foreground">{number}</span> depuis votre mobile.
+                Appelez directement <span className="font-semibold text-foreground">{number}</span>{" "}
+                depuis votre mobile.
               </p>
               <p className="mt-2 text-xs text-muted-foreground">
-                Évitez d'enregistrer simultanément cette ligne dans Linphone : il peut prendre l'appel à la place de l'agent.
+                Évitez d'enregistrer simultanément cette ligne dans Linphone : il peut prendre
+                l'appel à la place de l'agent.
               </p>
             </div>
 
@@ -218,7 +238,12 @@ function PhonePage() {
                 Les transcriptions sont repliées par défaut pour garder la page lisible.
               </p>
             </div>
-            <Button variant="outline" size="sm" onClick={() => void calls.refetch()} disabled={calls.isFetching}>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => void calls.refetch()}
+              disabled={calls.isFetching}
+            >
               <RefreshCw className={`mr-2 h-4 w-4 ${calls.isFetching ? "animate-spin" : ""}`} />
               Actualiser
             </Button>
@@ -235,7 +260,9 @@ function PhonePage() {
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-semibold">{row.from}</span>
                     <span className="text-sm text-muted-foreground">→ {row.to}</span>
-                    <Badge variant="secondary">{row.direction === "outbound" ? "Sortant" : "Entrant"}</Badge>
+                    <Badge variant="secondary">
+                      {row.direction === "outbound" ? "Sortant" : "Entrant"}
+                    </Badge>
                     <Badge variant={row.status === "termine" ? "secondary" : "default"}>
                       {row.status === "termine" ? "Terminé" : row.status}
                     </Badge>
@@ -259,14 +286,18 @@ function PhonePage() {
                       <div className="space-y-2 border-t px-4 py-4 text-sm">
                         {row.transcript.map((line, index) => (
                           <p key={`${row.callSid}-${index}`}>
-                            <span className="font-medium">{line.role === "caller" ? "Client" : "Agent"} : </span>
+                            <span className="font-medium">
+                              {line.role === "caller" ? "Client" : "Agent"} :{" "}
+                            </span>
                             {cleanEncoding(line.content)}
                           </p>
                         ))}
                       </div>
                     </details>
                   ) : (
-                    <p className="mt-3 text-xs text-muted-foreground">Aucune transcription disponible pour cet appel.</p>
+                    <p className="mt-3 text-xs text-muted-foreground">
+                      Aucune transcription disponible pour cet appel.
+                    </p>
                   )}
                 </article>
               ))}
@@ -334,7 +365,8 @@ function PhonePage() {
             </div>
 
             <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
-              Les appels de la passerelle utilisent un secret serveur. Les événements acceptés sont call_started, message et call_ended.
+              Les appels de la passerelle utilisent un secret serveur. Les événements acceptés sont
+              call_started, message et call_ended.
             </p>
 
             <div className="mt-5">

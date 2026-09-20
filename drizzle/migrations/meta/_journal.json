@@ -50,6 +50,13 @@
       "when": 1789802185126,
       "tag": "0006_create_subscriptions_and_stripe_events",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1789903968193,
+      "tag": "0007_gateway_callback_queue",
+      "breakpoints": true
     }
   ]
 }

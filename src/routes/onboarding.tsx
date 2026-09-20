@@ -5,12 +5,13 @@ import {
   ArrowRight,
   BadgeCheck,
   Check,
-  CreditCard,
   Globe,
   Loader2,
-  Phone,
-  ShoppingBag,
-  Sparkles,
+  PhoneForwarded,
+  Store,
+  WandSparkles,
+  WalletCards,
+  type LucideIcon,
 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { toast } from "sonner";
@@ -43,6 +44,12 @@ const areas = [
   { value: "05", label: "05 · Sud-Ouest" },
   { value: "09", label: "09 · Numéro national" },
 ] as const;
+const onboardingSteps: Array<{ label: string; icon: LucideIcon }> = [
+  { label: "Ma boutique", icon: Store },
+  { label: "Ma conseillère", icon: WandSparkles },
+  { label: "Mon numéro", icon: PhoneForwarded },
+  { label: "Mon forfait", icon: WalletCards },
+];
 
 function OnboardingPage() {
   const navigate = useNavigate();
@@ -164,29 +171,40 @@ function OnboardingPage() {
         </div>
       </header>
       <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-10">
-        <div className="grid grid-cols-4 gap-2">
-          {["Ma boutique", "Ma conseillère", "Mon numéro", "Mon forfait"].map((label, index) => (
-            <div key={label}>
+        <div className="grid grid-cols-4 gap-2 sm:gap-4">
+          {onboardingSteps.map(({ label, icon: StepIcon }, index) => (
+            <div key={label} className="relative">
               <div
                 className={cn(
-                  "h-1.5 rounded-full",
-                  index + 1 <= visibleStep ? "bg-primary" : "bg-border",
+                  "h-1 rounded-full transition-colors",
+                  index + 1 <= visibleStep ? "bg-primary" : "bg-border/80",
                 )}
               />
-              <p
+              <div
                 className={cn(
-                  "mt-2 hidden text-xs sm:block",
-                  index + 1 === visibleStep ? "font-semibold" : "text-muted-foreground",
+                  "mt-3 flex items-center gap-2 text-xs transition-colors",
+                  index + 1 === visibleStep
+                    ? "font-semibold text-foreground"
+                    : "text-muted-foreground",
                 )}
               >
-                {label}
-              </p>
+                <span
+                  className={cn(
+                    "grid size-8 shrink-0 place-items-center rounded-full border bg-card shadow-sm",
+                    index + 1 <= visibleStep && "border-primary/30 bg-primary/10 text-primary",
+                    index + 1 === visibleStep && "ring-4 ring-primary/10",
+                  )}
+                >
+                  <StepIcon className="size-3.5" strokeWidth={1.8} />
+                </span>
+                <span className="hidden sm:block">{label}</span>
+              </div>
             </div>
           ))}
         </div>
         {step === "boutique" ? (
           <StepCard
-            icon={ShoppingBag}
+            icon={Store}
             eyebrow="Étape 1 sur 4"
             title="Connectons votre boutique"
             description="Entrez simplement l'adresse de votre site. AlloClient prépare automatiquement les premières réponses de Léa."
@@ -229,7 +247,7 @@ function OnboardingPage() {
         ) : null}
         {step === "lea" && profile ? (
           <StepCard
-            icon={Sparkles}
+            icon={WandSparkles}
             eyebrow="Étape 2 sur 4"
             title="Voici votre conseillère Léa"
             description="Vous pourrez tout modifier plus tard depuis votre espace client."
@@ -281,7 +299,7 @@ function OnboardingPage() {
         ) : null}
         {step === "numero" ? (
           <StepCard
-            icon={Phone}
+            icon={PhoneForwarded}
             eyebrow="Étape 3 sur 4"
             title="Votre nouveau numéro français"
             description="Après l'activation, un numéro AlloClient est attribué à votre boutique. Léa répondra directement sur ce numéro."
@@ -319,7 +337,7 @@ function OnboardingPage() {
         ) : null}
         {step === "forfait" ? (
           <StepCard
-            icon={CreditCard}
+            icon={WalletCards}
             eyebrow="Étape 4 sur 4"
             title="Choisissez votre forfait"
             description="Paiement sécurisé, sans engagement. L'installation comprend la préparation et l'attribution du numéro."
@@ -411,7 +429,7 @@ function StepCard({
   description,
   children,
 }: {
-  icon: typeof Sparkles;
+  icon: LucideIcon;
   eyebrow: string;
   title: string;
   description: string;
@@ -419,8 +437,9 @@ function StepCard({
 }) {
   return (
     <section className="mx-auto mt-8 max-w-3xl rounded-3xl border bg-card p-6 shadow-sm sm:p-8">
-      <span className="grid h-12 w-12 place-items-center rounded-2xl bg-accent">
-        <Icon className="h-6 w-6" />
+      <span className="relative grid h-14 w-14 place-items-center rounded-2xl border border-primary/15 bg-gradient-to-br from-primary/15 via-accent to-background text-primary shadow-[0_12px_30px_-16px_hsl(var(--primary)/0.65)]">
+        <span className="absolute inset-1 rounded-xl border border-background/70" />
+        <Icon className="relative h-6 w-6" strokeWidth={1.7} />
       </span>
       <p className="mt-5 text-xs font-semibold uppercase tracking-wider text-primary">{eyebrow}</p>
       <h1 className="mt-2 font-display text-2xl font-bold sm:text-3xl">{title}</h1>

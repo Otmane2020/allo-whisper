@@ -269,7 +269,7 @@ export const listStores = createServerFn({ method: "GET" })
     const sync = await getSyncStates(
       context.supabase,
       rows.map((row) => row.id),
-    ).catch(() => ({}));
+    ).catch(() => ({}) as Record<string, never>);
 
     return rows.map((row) => ({
       ...row,

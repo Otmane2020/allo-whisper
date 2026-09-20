@@ -161,6 +161,39 @@ export type Database = {
         };
         Relationships: [];
       };
+      gateway_callback_jobs: {
+        Row: {
+          claimed_at: string | null;
+          completed_at: string | null;
+          created_at: string;
+          error: string | null;
+          id: string;
+          line_phone: string;
+          status: string;
+          target_phone: string;
+        };
+        Insert: {
+          claimed_at?: string | null;
+          completed_at?: string | null;
+          created_at?: string;
+          error?: string | null;
+          id?: string;
+          line_phone: string;
+          status?: string;
+          target_phone: string;
+        };
+        Update: {
+          claimed_at?: string | null;
+          completed_at?: string | null;
+          created_at?: string;
+          error?: string | null;
+          id?: string;
+          line_phone?: string;
+          status?: string;
+          target_phone?: string;
+        };
+        Relationships: [];
+      };
       gateway_status: {
         Row: {
           asterisk_ok: boolean;
@@ -640,6 +673,25 @@ export type Database = {
           p_store: string;
         };
         Returns: boolean;
+      };
+      claim_gateway_callback: {
+        Args: { p_line_phone: string };
+        Returns: {
+          claimed_at: string | null;
+          completed_at: string | null;
+          created_at: string;
+          error: string | null;
+          id: string;
+          line_phone: string;
+          status: string;
+          target_phone: string;
+        }[];
+        SetofOptions: {
+          from: "*";
+          to: "gateway_callback_jobs";
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
       };
       claim_store_sync: { Args: { p_store?: string }; Returns: Json };
       configure_store_sync: { Args: { p_secret: string }; Returns: boolean };

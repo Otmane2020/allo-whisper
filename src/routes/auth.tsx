@@ -10,10 +10,12 @@ import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/auth")({
-  validateSearch: (search: Record<string, unknown>) => ({
-    mode: search.mode === "signup" ? ("signup" as const) : ("login" as const),
-    next: search.next === "/onboarding" ? ("/onboarding" as const) : undefined,
-  }),
+  validateSearch: (search: Record<string, unknown>) => {
+    const result: { mode?: "signup"; next?: "/onboarding" } = {};
+    if (search["mode"] === "signup") result.mode = "signup";
+    if (search["next"] === "/onboarding") result.next = "/onboarding";
+    return result;
+  },
   head: () => ({
     meta: [
       { title: "Connexion — Espace client AlloClient" },
@@ -38,7 +40,7 @@ function AuthPage() {
   const navigate = useNavigate();
   const { mode: requestedMode, next } = Route.useSearch();
   const { session, loading } = useAuth();
-  const [mode, setMode] = useState<"login" | "signup">(requestedMode);
+  const [mode, setMode] = useState<"login" | "signup">(requestedMode ?? "login");
   const postAuthTarget = next === "/onboarding" || mode === "signup" ? "/onboarding" : "/dashboard";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -46,7 +48,7 @@ function AuthPage() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    setMode(requestedMode);
+    setMode(requestedMode ?? "login");
   }, [requestedMode]);
 
   useEffect(() => {
