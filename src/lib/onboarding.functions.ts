@@ -1,5 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import type { Json } from "@/integrations/supabase/types";
 
 const PRIMARY_MODEL = "openai/gpt-6-astra";
 const FALLBACK_MODEL = "google/gemini-3.8-flash";
@@ -312,4 +314,264 @@ export const analyzeWebsite = createServerFn({ method: "POST" })
         profile: fallbackProfile,
       };
     }
+  });
+
+
+export type OnboardingStage =
+  | "boutique"
+  | "lea"
+  | "forfait"
+  | "paiement"
+  | "ligne"
+  | "completed";
+
+export interface OnboardingProgress {
+  stage: OnboardingStage;
+  siteUrl: string;
+  siteProfile: SiteProfile | null;
+  selectedPlan: "essentiel" | "boutique" | "volume";
+  billingInterval: "monthly" | "yearly";
+  completed: boolean;
+  updatedAt: string | null;
+}
+
+const onboardingStageSchema = z.enum([
+  "boutique",
+  "lea",
+  "forfait",
+  "paiement",
+  "ligne",
+  "completed",
+]);
+
+const persistedSiteProfileSchema = z.object({
+  url: z.string().max(300),
+  companyName: z.string().max(150),
+  agentName: z.string().max(100),
+  sector: z.string().max(150),
+  tagline: z.string().max(500),
+  greeting: z.string().max(500),
+  returnPolicy: z.string().max(4000),
+  phone: z.string().max(50),
+  email: z.string().max(200),
+  capabilities: z.array(z.string().max(200)).max(20),
+  intents: z
+    .array(
+      z.object({
+        name: z.string().max(200),
+        keywords: z.array(z.string().max(100)).max(30),
+        reply: z.string().max(2000),
+        action: z.string().max(1000),
+      }),
+    )
+    .max(50),
+  knowledge: z
+    .array(
+      z.object({
+        question: z.string().max(500),
+        answer: z.string().max(2000),
+      }),
+    )
+    .max(100),
+});
+
+const onboardingProgressInputSchema = z.object({
+  stage: onboardingStageSchema.optional(),
+  siteUrl: z.string().max(300).nullable().optional(),
+  siteProfile: persistedSiteProfileSchema.nullable().optional(),
+  selectedPlan: z.enum(["essentiel", "boutique", "volume"]).optional(),
+  billingInterval: z.enum(["monthly", "yearly"]).optional(),
+});
+
+function profileFromAgentSettings(
+  companyName: string | null,
+  value: unknown,
+): SiteProfile | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const settings = value as Record<string, unknown>;
+  const savedCompany =
+    typeof settings["companyName"] === "string" ? settings["companyName"] : companyName ?? "";
+  const agentName = typeof settings["agentName"] === "string" ? settings["agentName"] : "Léa";
+  const greeting = typeof settings["greeting"] === "string" ? settings["greeting"] : "";
+  if (!savedCompany || savedCompany === "votre entreprise" || !greeting) return null;
+
+  const knowledge = Array.isArray(settings["knowledge"])
+    ? settings["knowledge"]
+        .map((entry) => {
+          if (!entry || typeof entry !== "object") return null;
+          const item = entry as Record<string, unknown>;
+          if (typeof item["question"] !== "string" || typeof item["answer"] !== "string")
+            return null;
+          return { question: item["question"], answer: item["answer"] };
+        })
+        .filter((entry): entry is { question: string; answer: string } => Boolean(entry))
+    : [];
+
+  const intents = Array.isArray(settings["intents"])
+    ? settings["intents"]
+        .map((entry) => {
+          if (!entry || typeof entry !== "object") return null;
+          const item = entry as Record<string, unknown>;
+          if (
+            typeof item["name"] !== "string" ||
+            !Array.isArray(item["keywords"]) ||
+            typeof item["reply"] !== "string" ||
+            typeof item["action"] !== "string"
+          )
+            return null;
+          return {
+            name: item["name"],
+            keywords: item["keywords"].filter((word): word is string => typeof word === "string"),
+            reply: item["reply"],
+            action: item["action"],
+          };
+        })
+        .filter(
+          (
+            entry,
+          ): entry is { name: string; keywords: string[]; reply: string; action: string } =>
+            Boolean(entry),
+        )
+    : [];
+
+  return {
+    url: "",
+    companyName: savedCompany,
+    agentName,
+    sector: "Commerce",
+    tagline: "",
+    greeting,
+    returnPolicy:
+      typeof settings["returnPolicy"] === "string" ? settings["returnPolicy"] : "",
+    phone: "",
+    email: "",
+    capabilities: [
+      "Répondre aux appels clients",
+      "Consulter les informations de la boutique",
+      "Transférer vers votre équipe si nécessaire",
+    ],
+    intents,
+    knowledge,
+  };
+}
+
+export const getOnboardingProgress = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<OnboardingProgress> => {
+    const [progressResult, subscriptionResult, telephonyResult, profileResult] =
+      await Promise.all([
+        context.supabase
+          .from("onboarding_progress")
+          .select(
+            "stage,site_url,site_profile,selected_plan,billing_interval,updated_at,completed_at",
+          )
+          .eq("user_id", context.userId)
+          .maybeSingle(),
+        context.supabase
+          .from("subscriptions")
+          .select("status")
+          .eq("user_id", context.userId)
+          .maybeSingle(),
+        context.supabase
+          .from("telephony_configs")
+          .select("ovh_number,provisioning_status")
+          .eq("business_id", context.userId)
+          .maybeSingle(),
+        context.supabase
+          .from("profiles")
+          .select("company_name,agent_settings")
+          .eq("id", context.userId)
+          .maybeSingle(),
+      ]);
+
+    if (progressResult.error) {
+      console.error("[onboarding] lecture progression", progressResult.error.message);
+    }
+
+    const row = progressResult.data;
+    const subscriptionStatus = subscriptionResult.data?.status ?? null;
+    const hasPaidSubscription = ["active", "trialing", "past_due"].includes(
+      subscriptionStatus ?? "",
+    );
+    const lineReady = Boolean(telephonyResult.data?.ovh_number);
+
+    let stage: OnboardingStage =
+      (row?.stage as OnboardingStage | null | undefined) ?? "boutique";
+
+    let recoveredProfile: SiteProfile | null = null;
+    if (row?.site_profile) {
+      const parsed = persistedSiteProfileSchema.safeParse(row.site_profile);
+      if (parsed.success) recoveredProfile = parsed.data;
+    }
+    if (!recoveredProfile) {
+      recoveredProfile = profileFromAgentSettings(
+        profileResult.data?.company_name ?? null,
+        profileResult.data?.agent_settings,
+      );
+    }
+
+    // Recovery for accounts created before onboarding persistence existed.
+    if (!row && recoveredProfile) stage = "forfait";
+    if (hasPaidSubscription && !lineReady) stage = "ligne";
+    if (lineReady) stage = "completed";
+
+    return {
+      stage,
+      siteUrl: row?.site_url ?? recoveredProfile?.url ?? "",
+      siteProfile: recoveredProfile,
+      selectedPlan:
+        (row?.selected_plan as "essentiel" | "boutique" | "volume" | null | undefined) ??
+        "boutique",
+      billingInterval:
+        (row?.billing_interval as "monthly" | "yearly" | null | undefined) ?? "monthly",
+      completed: stage === "completed" || Boolean(row?.completed_at),
+      updatedAt: row?.updated_at ?? null,
+    };
+  });
+
+export const saveOnboardingProgress = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => onboardingProgressInputSchema.parse(input))
+  .handler(async ({ data, context }) => {
+    const { data: current, error: readError } = await context.supabase
+      .from("onboarding_progress")
+      .select(
+        "stage,site_url,site_profile,selected_plan,billing_interval,completed_at",
+      )
+      .eq("user_id", context.userId)
+      .maybeSingle();
+
+    if (readError) {
+      console.error("[onboarding] lecture avant sauvegarde", readError.message);
+      return { ok: false as const, message: "Impossible d'enregistrer votre progression." };
+    }
+
+    const stage = data.stage ?? (current?.stage as OnboardingStage | null) ?? "boutique";
+    const now = new Date().toISOString();
+    const payload = {
+      user_id: context.userId,
+      stage,
+      site_url:
+        data.siteUrl !== undefined ? data.siteUrl : (current?.site_url ?? null),
+      site_profile:
+        data.siteProfile !== undefined
+          ? (data.siteProfile as unknown as Json)
+          : (current?.site_profile ?? null),
+      selected_plan: data.selectedPlan ?? current?.selected_plan ?? "boutique",
+      billing_interval: data.billingInterval ?? current?.billing_interval ?? "monthly",
+      completed_at:
+        stage === "completed" ? (current?.completed_at ?? now) : current?.completed_at ?? null,
+      updated_at: now,
+    };
+
+    const { error } = await context.supabase
+      .from("onboarding_progress")
+      .upsert(payload, { onConflict: "user_id" });
+
+    if (error) {
+      console.error("[onboarding] sauvegarde progression", error.message);
+      return { ok: false as const, message: "Impossible d'enregistrer votre progression." };
+    }
+
+    return { ok: true as const, message: "" };
   });
