@@ -322,12 +322,9 @@ const lineRequestSchema = z.discriminatedUnion("numberMode", [
         (value) => /^(?:\+33|0)[1-9](?:[ .-]?\d{2}){4}$/.test(value),
         "Numéro français invalide.",
       ),
-    connectionMode: z.enum([
-      "forward_all",
-      "forward_overflow",
-      "forward_off_hours",
-      "portability",
-    ]),
+    // Pour un numéro existant, AlloClient prépare une ligne de destination.
+    // Le client garde son numéro public et configure ensuite le renvoi chez son opérateur.
+    connectionMode: z.literal("forward_all"),
   }),
 ]);
 
@@ -462,6 +459,6 @@ export const requestLineActivation = createServerFn({ method: "POST" })
       message:
         data.numberMode === "new"
           ? "Votre demande de numéro a été enregistrée. Nous préparons maintenant votre ligne."
-          : "Votre demande de raccordement a été enregistrée. Nous préparons la prochaine étape.",
+          : "Votre ligne AlloClient va être préparée. Dès qu'elle sera active, nous vous afficherons le numéro vers lequel renvoyer vos appels.",
     };
   });
