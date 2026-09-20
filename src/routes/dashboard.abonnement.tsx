@@ -22,8 +22,6 @@ import {
 } from "@/lib/billing.functions";
 import { formatEuro, plans } from "@/lib/demo-data";
 import { cn } from "@/lib/utils";
-import { EmbeddedCheckout, EmbeddedCheckoutProvider } from "@stripe/react-stripe-js";
-import { loadStripe } from "@stripe/stripe-js";
 
 export const Route = createFileRoute("/dashboard/abonnement")({
   validateSearch: (
@@ -84,14 +82,6 @@ function formatDate(value: string | null): string {
   });
 }
 
-function checkoutSessionIdFromClientSecret(clientSecret: string): string | null {
-  const marker = "_secret_";
-  const index = clientSecret.indexOf(marker);
-  if (index <= 0) return null;
-  const sessionId = clientSecret.slice(0, index);
-  return /^cs_[A-Za-z0-9_]+$/.test(sessionId) ? sessionId : null;
-}
-
 function SubscriptionPage() {
   const {
     paiement,
@@ -119,10 +109,6 @@ function SubscriptionPage() {
     requestedPlan ?? "boutique",
   );
   const [confirmed, setConfirmed] = useState<null | "paid" | "pending">(null);
-  const [embeddedCheckout, setEmbeddedCheckout] = useState<{
-    clientSecret: string;
-    publishableKey: string;
-  } | null>(null);
   const verifiedRef = useRef<string | null>(null);
   const onboardingCheckoutStarted = useRef(false);
 
@@ -159,20 +145,11 @@ function SubscriptionPage() {
     mutationFn: () =>
       checkout({ data: { plan: selected, billing: yearly ? "yearly" : "monthly" } }),
     onSuccess: (result) => {
-      if (!result.ok) {
-        toast.error(result.message);
+      if (!result.ok || !result.url) {
+        toast.error(result.message || "Le paiement sécurisé n'a pas pu s'ouvrir.");
         return;
       }
-      setEmbeddedCheckout({
-        clientSecret: result.clientSecret,
-        publishableKey: result.publishableKey,
-      });
-      window.setTimeout(() => {
-        document.getElementById("paiement-stripe")?.scrollIntoView({
-          behavior: "smooth",
-          block: "start",
-        });
-      }, 100);
+      window.location.assign(result.url);
     },
     onError: () => toast.error("Le paiement sécurisé n'a pas pu s'ouvrir."),
   });
@@ -182,8 +159,7 @@ function SubscriptionPage() {
       requestedCheckout !== "1" ||
       !subscription?.configured ||
       onboardingCheckoutStarted.current ||
-      checkoutMutation.isPending ||
-      embeddedCheckout
+      checkoutMutation.isPending
     ) {
       return;
     }
@@ -193,38 +169,7 @@ function SubscriptionPage() {
     requestedCheckout,
     subscription?.configured,
     checkoutMutation,
-    embeddedCheckout,
   ]);
-
-  const handleEmbeddedCheckoutComplete = async () => {
-    const clientSecret = embeddedCheckout?.clientSecret;
-    const checkoutSessionId = clientSecret
-      ? checkoutSessionIdFromClientSecret(clientSecret)
-      : null;
-
-    if (!checkoutSessionId) {
-      toast.info("Paiement reçu. Vérification de votre abonnement…");
-      await queryClient.invalidateQueries({ queryKey: ["subscription-status"] });
-      return;
-    }
-
-    const result = await verify({ data: { sessionId: checkoutSessionId } });
-    if (!result.ok || !result.paid) {
-      setConfirmed("pending");
-      toast.info(result.message || "Paiement en cours de confirmation.");
-      await queryClient.invalidateQueries({ queryKey: ["subscription-status"] });
-      return;
-    }
-
-    setConfirmed("paid");
-    await queryClient.invalidateQueries({ queryKey: ["subscription-status"] });
-    toast.success("Paiement confirmé. Activez maintenant votre ligne.");
-    void navigate({
-      to: "/dashboard/telephone",
-      search: { activation: "1" },
-      replace: true,
-    });
-  };
 
   const portalMutation = useMutation({
     mutationFn: () => portal({}),
@@ -242,11 +187,11 @@ function SubscriptionPage() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
       <header>
-        <Badge variant="secondary">Mon abonnement</Badge>
-        <h1 className="mt-3 text-2xl font-bold sm:text-3xl">Forfait et paiement</h1>
+        <Badge variant="secondary">Étape 1 sur 2 · Paiement</Badge>
+        <h1 className="mt-3 text-2xl font-bold sm:text-3xl">Choisissez votre forfait</h1>
         <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-          Choisissez votre forfait. Le paiement est sécurisé par Stripe : aucune carte bancaire
-          n'est saisie ni conservée dans AlloClient.
+          Payez d'abord votre forfait sur la page sécurisée Stripe. Une fois le paiement confirmé,
+          vous reviendrez automatiquement dans AlloClient pour choisir et activer votre ligne.
         </p>
       </header>
 
@@ -301,7 +246,7 @@ function SubscriptionPage() {
               Réessayer
             </Button>
           </div>
-        ) : subscription?.status ? (
+        ) : subscription?.active ? (
           <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
             <div className="grid gap-1">
               <p className="font-semibold">
@@ -335,9 +280,15 @@ function SubscriptionPage() {
                 <Sparkles className="h-5 w-5" />
               </span>
               <div>
-                <p className="font-semibold">Aucun abonnement actif</p>
+                <p className="font-semibold">
+                  {subscription?.status === "incomplete"
+                    ? "Paiement non finalisé"
+                    : "Aucun abonnement actif"}
+                </p>
                 <p className="text-sm text-muted-foreground">
-                  Configurez et testez Léa, puis activez votre forfait.
+                  {subscription?.status === "incomplete"
+                    ? "Aucun forfait n'est actif tant que le paiement Stripe n'est pas terminé."
+                    : "Choisissez un forfait puis finalisez le paiement sécurisé."}
                 </p>
               </div>
             </div>
@@ -418,55 +369,31 @@ function SubscriptionPage() {
             <CreditCard className="h-5 w-5 text-signal" /> Paiement sécurisé
           </p>
           <p className="mt-1 text-sm text-ink-foreground/65">
-            Carte bancaire via Stripe. Aucun numéro de carte n'est conservé par AlloClient.
+            Vous allez être redirigé vers la page sécurisée Stripe, puis ramené automatiquement
+            dans AlloClient après le paiement.
           </p>
         </div>
-        {!embeddedCheckout ? (
-          <Button
-            className="mt-4 w-full bg-signal text-signal-foreground hover:bg-signal/90 sm:mt-0 sm:w-auto"
-            onClick={() => checkoutMutation.mutate()}
-            disabled={checkoutMutation.isPending || !subscription?.configured}
-          >
-            {checkoutMutation.isPending
-              ? "Ouverture…"
-              : subscription?.configured
-                ? "Continuer vers le paiement"
-                : "Paiement en cours d'activation"}
-          </Button>
-        ) : null}
+        <Button
+          className="mt-4 w-full bg-signal text-signal-foreground hover:bg-signal/90 sm:mt-0 sm:w-auto"
+          onClick={() => checkoutMutation.mutate()}
+          disabled={checkoutMutation.isPending || !subscription?.configured}
+        >
+          {checkoutMutation.isPending
+            ? "Ouverture de Stripe…"
+            : subscription?.configured
+              ? "Payer sur Stripe"
+              : "Paiement en cours d'activation"}
+        </Button>
       </section>
 
-      {embeddedCheckout ? (
-        <section
-          id="paiement-stripe"
-          className="mt-6 scroll-mt-6 rounded-3xl border bg-card p-4 shadow-sm sm:p-6"
-        >
-          <div className="mb-4 flex items-center justify-between gap-3">
-            <div>
-              <p className="font-semibold">Finaliser votre abonnement</p>
-              <p className="text-sm text-muted-foreground">
-                Paiement sécurisé, directement dans AlloClient.
-              </p>
-            </div>
-            <Button variant="ghost" size="sm" onClick={() => setEmbeddedCheckout(null)}>
-              Modifier
-            </Button>
-          </div>
-          <div className="overflow-hidden rounded-2xl border bg-background p-2 sm:p-4">
-            <EmbeddedCheckoutProvider
-              stripe={loadStripe(embeddedCheckout.publishableKey)}
-              options={{
-                clientSecret: embeddedCheckout.clientSecret,
-                onComplete: () => {
-                  void handleEmbeddedCheckoutComplete();
-                },
-              }}
-            >
-              <EmbeddedCheckout />
-            </EmbeddedCheckoutProvider>
-          </div>
-        </section>
-      ) : null}
+
+      <div className="mt-6 rounded-2xl border border-primary/20 bg-primary/5 p-4">
+        <p className="text-sm font-semibold">Étape 2 après paiement : votre ligne</p>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Après confirmation Stripe, vous choisirez soit un nouveau numéro français (01, 02, 03,
+          04, 05 ou 09), soit le raccordement de votre numéro actuel.
+        </p>
+      </div>
 
       <div className="mt-5 flex flex-wrap justify-center gap-4 text-xs text-muted-foreground">
         <span className="flex items-center gap-1">
