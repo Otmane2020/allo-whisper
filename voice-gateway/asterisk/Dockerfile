@@ -8,6 +8,10 @@ RUN apt-get update \
 # y injecte les variables d'environnement au démarrage (jamais dans Git).
 COPY *.conf /etc/asterisk-templates/
 COPY entrypoint.sh /entrypoint.sh
-RUN chmod +x /entrypoint.sh && mkdir -p /var/lib/asterisk/sounds/alloclient
+# Les paquets peuvent etre prepares depuis Windows. Normaliser les fins de
+# ligne garantit que le shebang reste executable sous Linux.
+RUN sed -i 's/\r$//' /entrypoint.sh \
+ && chmod +x /entrypoint.sh \
+ && mkdir -p /var/lib/asterisk/sounds/alloclient
 
 ENTRYPOINT ["/entrypoint.sh"]
