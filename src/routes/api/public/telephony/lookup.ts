@@ -4,7 +4,7 @@ import { createFileRoute } from "@tanstack/react-router";
 
 /**
  * Endpoint appelé par la passerelle vocale (Asterisk/Node.js) au décroché d'un
- * appel entrant pour identifier l'entreprise AlloClient à partir du numéro OVH
+ * appel entrant pour identifier l'entreprise AlloClient à partir du numéro téléphonique
  * composé. La comparaison se fait sur les 9 derniers chiffres afin d'accepter
  * les formats 01XXXXXXXX, +331XXXXXXXX et 00331XXXXXXXX.
  *
@@ -61,7 +61,7 @@ export const Route = createFileRoute("/api/public/telephony/lookup")({
         );
         if (!match) {
           return Response.json(
-            { ok: false, error: "Aucune entreprise AlloClient n'est rattachée à ce numéro OVH." },
+            { ok: false, error: "Aucune entreprise AlloClient n'est rattachée à ce numéro téléphonique." },
             { status: 404 },
           );
         }

@@ -5,7 +5,7 @@ import { z } from "zod";
 
 /**
  * Webhook appelé par la passerelle vocale externe (Asterisk/Node.js sur VPS)
- * qui reçoit les appels de la ligne OVH SIP +33 1 85 09 91 15 et dialogue avec
+ * qui reçoit les appels de la ligne téléphonique configurée et dialogue avec
  * Deepgram Voice Agent. AlloClient enregistre ici les appels, la transcription
  * et les résumés.
  *

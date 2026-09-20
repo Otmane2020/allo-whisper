@@ -35,11 +35,9 @@ export function loadConfig(env = process.env) {
     ovhPhoneNumber: env.OVH_PHONE_NUMBER || env.OVH_SIP_USERNAME,
     ovhSipServer: env.OVH_SIP_SERVER,
     deepgramApiKey: env.DEEPGRAM_API_KEY,
-    // The former Lovable hostname redirects across origins, stripping Bearer auth.
-    alloClientUrl: env.ALLOCLIENT_API_URL.replace(/\/+$/, "").replace(
-      /^https:\/\/allo-whisper\.lovable\.app$/,
-      "https://alloclient.fr",
-    ),
+    // Respect the exact application URL configured on the server. Rewriting the
+    // hostname here can silently break authenticated callbacks and heartbeats.
+    alloClientUrl: env.ALLOCLIENT_API_URL.replace(/\/+$/, ""),
     gatewaySecret: env.VOICE_GATEWAY_SECRET,
     ari: {
       url: env.ASTERISK_ARI_URL ?? "http://127.0.0.1:8088/ari",

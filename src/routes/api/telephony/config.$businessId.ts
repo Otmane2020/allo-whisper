@@ -4,7 +4,7 @@ import { createFileRoute } from "@tanstack/react-router";
 
 /**
  * Endpoint appelé par la passerelle Asterisk/Node.js lors d'un appel entrant
- * sur la ligne OVH SIP : elle récupère la configuration téléphonique du client
+ * sur la ligne téléphonique : elle récupère la configuration téléphonique du client
  * (accueil, voix, attente, musique, transfert, hors horaires).
  *
  * Authentification : en-tête `Authorization: Bearer <VOICE_GATEWAY_SECRET>`
