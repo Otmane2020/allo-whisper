@@ -10,10 +10,12 @@ import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/auth")({
-  validateSearch: (search: Record<string, unknown>) => ({
-    mode: search["mode"] === "signup" ? ("signup" as const) : undefined,
-    next: search["next"] === "/onboarding" ? ("/onboarding" as const) : undefined,
-  }),
+  validateSearch: (search: Record<string, unknown>) => {
+    const result: { mode?: "signup"; next?: "/onboarding" } = {};
+    if (search["mode"] === "signup") result.mode = "signup";
+    if (search["next"] === "/onboarding") result.next = "/onboarding";
+    return result;
+  },
   head: () => ({
     meta: [
       { title: "Connexion — Espace client AlloClient" },
