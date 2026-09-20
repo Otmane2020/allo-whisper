@@ -11,8 +11,10 @@ import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/auth")({
   validateSearch: (search: Record<string, unknown>) => {
-    const result: { mode?: "signup"; next?: "/onboarding" } = {};
-    if (search["mode"] === "signup") result.mode = "signup";
+    const result: { mode?: "signup" | "forgot" | "reset"; next?: "/onboarding" } = {};
+    if (["signup", "forgot", "reset"].includes(String(search["mode"]))) {
+      result.mode = search["mode"] as "signup" | "forgot" | "reset";
+    }
     if (search["next"] === "/onboarding") result.next = "/onboarding";
     return result;
   },
@@ -40,7 +42,9 @@ function AuthPage() {
   const navigate = useNavigate();
   const { mode: requestedMode, next } = Route.useSearch();
   const { session, loading } = useAuth();
-  const [mode, setMode] = useState<"login" | "signup">(requestedMode ?? "login");
+  const [mode, setMode] = useState<"login" | "signup" | "forgot" | "reset">(
+    requestedMode ?? "login",
+  );
   const postAuthTarget = next === "/onboarding" || mode === "signup" ? "/onboarding" : "/dashboard";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -52,7 +56,7 @@ function AuthPage() {
   }, [requestedMode]);
 
   useEffect(() => {
-    if (!loading && session) {
+    if (!loading && session && mode !== "reset") {
       void navigate({ to: postAuthTarget });
     }
   }, [loading, session, navigate, postAuthTarget]);
@@ -61,7 +65,20 @@ function AuthPage() {
     event.preventDefault();
     setBusy(true);
     try {
-      if (mode === "signup") {
+      if (mode === "forgot") {
+        const { error } = await supabase.auth.resetPasswordForEmail(email, {
+          redirectTo: `${window.location.origin}/auth?mode=reset`,
+        });
+        if (error) throw error;
+        toast.success("E-mail envoyé. Consultez votre boîte de réception et vos courriers indésirables.");
+      } else if (mode === "reset") {
+        const { error } = await supabase.auth.updateUser({ password });
+        if (error) throw error;
+        await supabase.auth.signOut();
+        setPassword("");
+        setMode("login");
+        toast.success("Mot de passe modifié. Vous pouvez maintenant vous connecter.");
+      } else if (mode === "signup") {
         const { data, error } = await supabase.auth.signUp({
           email,
           password,
@@ -112,12 +129,22 @@ function AuthPage() {
       <div className="flex items-center justify-center bg-background p-6 text-foreground">
         <div className="w-full max-w-sm">
           <h2 className="font-display text-2xl font-bold">
-            {mode === "login" ? "Connexion" : "Créer un compte"}
+            {mode === "login"
+              ? "Connexion"
+              : mode === "signup"
+                ? "Créer un compte"
+                : mode === "forgot"
+                  ? "Mot de passe oublié"
+                  : "Nouveau mot de passe"}
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">
             {mode === "login"
               ? "Accédez à votre espace client AlloClient."
-              : "Quelques secondes suffisent pour démarrer."}
+              : mode === "signup"
+                ? "Quelques secondes suffisent pour démarrer."
+                : mode === "forgot"
+                  ? "Saisissez votre e-mail pour recevoir un lien sécurisé."
+                  : "Choisissez un nouveau mot de passe pour votre compte."}
           </p>
 
           <form onSubmit={submit} className="mt-6 space-y-4">
@@ -133,19 +160,22 @@ function AuthPage() {
                 />
               </div>
             ) : null}
-            <div className="space-y-1.5">
-              <Label htmlFor="email">E-mail</Label>
-              <Input
-                id="email"
-                type="email"
-                autoComplete="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="vous@boutique.fr"
-                required
-              />
-            </div>
-            <div className="space-y-1.5">
+            {mode !== "reset" ? (
+              <div className="space-y-1.5">
+                <Label htmlFor="email">E-mail</Label>
+                <Input
+                  id="email"
+                  type="email"
+                  autoComplete="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="vous@boutique.fr"
+                  required
+                />
+              </div>
+            ) : null}
+            {mode !== "forgot" ? (
+              <div className="space-y-1.5">
               <Label htmlFor="password">Mot de passe</Label>
               <Input
                 id="password"
@@ -156,21 +186,41 @@ function AuthPage() {
                 minLength={6}
                 required
               />
-            </div>
+              </div>
+            ) : null}
+            {mode === "login" ? (
+              <button
+                type="button"
+                className="block text-sm font-medium text-primary hover:underline"
+                onClick={() => setMode("forgot")}
+              >
+                Mot de passe oublié ?
+              </button>
+            ) : null}
             <Button type="submit" className="w-full" disabled={busy}>
-              {mode === "login" ? "Se connecter" : "Créer mon compte"}
+              {busy
+                ? "Veuillez patienter…"
+                : mode === "login"
+                  ? "Se connecter"
+                  : mode === "signup"
+                    ? "Créer mon compte"
+                    : mode === "forgot"
+                      ? "Envoyer le lien sécurisé"
+                      : "Enregistrer le nouveau mot de passe"}
             </Button>
           </form>
 
-          <button
-            type="button"
-            className="mt-6 w-full text-sm text-muted-foreground hover:text-foreground"
-            onClick={() => setMode(mode === "login" ? "signup" : "login")}
-          >
-            {mode === "login"
-              ? "Pas encore de compte ? Créer un compte"
-              : "Déjà inscrit ? Se connecter"}
-          </button>
+          {mode !== "reset" ? (
+            <button
+              type="button"
+              className="mt-6 w-full text-sm text-muted-foreground hover:text-foreground"
+              onClick={() => setMode(mode === "login" ? "signup" : "login")}
+            >
+              {mode === "login"
+                ? "Pas encore de compte ? Créer un compte"
+                : "Retour à la connexion"}
+            </button>
+          ) : null}
 
           <p className="mt-6 text-center text-xs text-muted-foreground">
             <Link to="/mentions-legales" className="hover:text-foreground">
