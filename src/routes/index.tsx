@@ -158,12 +158,11 @@ function LandingPage() {
                 demandez à être rappelé. Aucune inscription n'est nécessaire.
               </p>
 
-              {inboundNumber ? (
-                <div
-                  className="grid w-full max-w-[620px] grid-cols-1 gap-2 sm:grid-cols-2"
-                  role="group"
-                  aria-label="Choisir comment tester AlloClient"
-                >
+              <div
+                className="grid w-full max-w-[620px] grid-cols-1 gap-2 sm:grid-cols-2"
+                role="group"
+                aria-label="Choisir comment tester AlloClient"
+              >
                   <button
                     type="button"
                     onClick={() => setTestMode("inbound")}
@@ -184,7 +183,7 @@ function LandingPage() {
                       <Phone className="h-5 w-5" />
                     </span>
                     <span className="min-w-0">
-                      <span className="block font-display text-base font-bold">Appeler maintenant</span>
+                      <span className="block font-display text-base font-bold">Appeler</span>
                       <span
                         className={cn(
                           "mt-0.5 block text-xs",
@@ -216,7 +215,7 @@ function LandingPage() {
                       <PhoneOutgoing className="h-5 w-5" />
                     </span>
                     <span className="min-w-0">
-                      <span className="block font-display text-base font-bold">Me faire rappeler</span>
+                      <span className="block font-display text-base font-bold">Recevoir un appel</span>
                       <span
                         className={cn(
                           "mt-0.5 block text-xs",
@@ -227,10 +226,10 @@ function LandingPage() {
                       </span>
                     </span>
                   </button>
-                </div>
-              ) : null}
+              </div>
 
-              {testMode === "inbound" && inboundNumber ? (
+              {testMode === "inbound" ? (
+                inboundNumber ? (
                 <div className="flex max-w-[620px] flex-col gap-3">
                   <span className="font-mono text-xs uppercase tracking-[0.14em] text-[#56635C]">
                     Composez ce numéro
@@ -256,6 +255,12 @@ function LandingPage() {
                     démonstration.
                   </span>
                 </div>
+                ) : (
+                  <div className="flex max-w-[620px] items-center gap-3 rounded-[24px] border-2 border-[#DDD8C8] bg-card p-4 text-sm text-[#56635C]">
+                    <LoaderCircle className="h-5 w-5 animate-spin" />
+                    Chargement du numéro de démonstration…
+                  </div>
+                )
               ) : (
                 <form
                   id="test-ia"
@@ -294,7 +299,7 @@ function LandingPage() {
                       disabled={calling || phone.trim().length < 6}
                     >
                       <PhoneOutgoing className="mr-2 h-5 w-5 shrink-0" />
-                      <span>{calling ? "Demande en cours…" : "Me faire rappeler"}</span>
+                      <span>{calling ? "Demande en cours…" : "Recevoir l'appel"}</span>
                     </Button>
                   </div>
                   <span className="text-[13px] leading-relaxed text-[#56635C]">
