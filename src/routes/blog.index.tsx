@@ -14,7 +14,7 @@ export const Route = createFileRoute("/blog/")({
       {
         name: "description",
         content:
-          "20 guides approfondis sur les agents vocaux IA, le standard téléphonique IA, l'e-commerce, le support client, le ROI, le RGPD et la visibilité GEO.",
+          `${blogArticles.length} guides approfondis sur les agents vocaux IA, le standard téléphonique IA, l'e-commerce, le support client, le ROI, le RGPD et la visibilité GEO.`,
       },
       {
         property: "og:title",
@@ -49,7 +49,7 @@ function BlogIndexPage() {
               Le guide pratique de l'agent vocal IA et du standard téléphonique intelligent
             </h1>
             <p className="mt-6 max-w-3xl text-lg leading-8 text-muted-foreground">
-              20 articles approfondis conçus pour répondre clairement aux questions que se posent
+              {blogArticles.length} articles approfondis conçus pour répondre clairement aux questions que se posent
               les entreprises — et aux requêtes conversationnelles utilisées dans les moteurs de
               réponse. Chaque guide contient une réponse directe, un sommaire, des H2 explicites,
               des cas concrets, une FAQ et des recommandations opérationnelles.
@@ -75,7 +75,7 @@ function BlogIndexPage() {
                 Ressources
               </p>
               <h2 className="mt-2 font-display text-3xl font-bold tracking-tight">
-                20 guides orientés SEO et GEO
+                {blogArticles.length} guides orientés SEO et GEO
               </h2>
             </div>
             <p className="max-w-xl text-sm leading-6 text-muted-foreground">
@@ -132,7 +132,7 @@ function BlogIndexPage() {
                 Une page GEO utile ne se contente pas de répéter un mot-clé. Elle donne une réponse
                 explicite, définit les entités, explique le fonctionnement, les limites et les
                 critères de décision, puis relie le sujet aux questions voisines. C'est le modèle
-                utilisé pour ces 20 guides.
+                utilisé pour l'ensemble des guides AlloClient.
               </p>
             </div>
             <div className="rounded-3xl border border-border bg-background p-6">
