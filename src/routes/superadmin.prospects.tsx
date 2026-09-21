@@ -92,7 +92,7 @@ function parseProspectContext(value?: string | null) {
     /rendez-vous|réservation|créneau/i.test(readable) && "Proposer ou modifier un rendez-vous",
   ].filter(Boolean) as string[];
 
-  const sources = sourcesBlock
+  const parsedSources = sourcesBlock
     .split(/\n\n(?=\[Source )/)
     .map((chunk) => {
       const match = chunk.trim().match(/^\[Source ([^\]]+)\]\s*([\s\S]*)$/);
@@ -109,6 +109,9 @@ function parseProspectContext(value?: string | null) {
       return { url, label, content };
     })
     .filter((source): source is { url: string; label: string; content: string } => Boolean(source));
+  const sources = Array.from(
+    new Map(parsedSources.map((source) => [source.url.replace(/\/$/, ""), source])).values(),
+  );
 
   return {
     imported,
@@ -553,25 +556,28 @@ function ProspectsPage() {
                         Sources analysées ({organizedContext.sources.length})
                       </h4>
                       <p className="mt-1 text-xs text-muted-foreground">
-                        Ouvrez une source uniquement si vous avez besoin du détail collecté.
+                        Le contenu technique et le JSON sont masqués. Seules les informations utiles
+                        apparaissent dans la synthèse ci-dessus.
                       </p>
                       <div className="mt-3 grid gap-2">
-                        {organizedContext.sources.map((source, index) => (
-                          <details key={`${source.url}-${index}`} className="rounded-lg border p-3">
-                            <summary className="cursor-pointer font-medium">{source.label}</summary>
+                        {organizedContext.sources.map((source) => (
+                          <div
+                            key={source.url}
+                            className="flex items-center justify-between gap-3 rounded-lg border p-3"
+                          >
+                            <div className="min-w-0">
+                              <p className="font-medium">{source.label}</p>
+                              <p className="truncate text-xs text-muted-foreground">{source.url}</p>
+                            </div>
                             <a
-                              className="mt-2 block break-all text-xs text-primary underline"
+                              className="shrink-0 text-xs font-medium text-primary underline"
                               href={source.url}
                               target="_blank"
                               rel="noreferrer"
                             >
-                              {source.url}
+                              Voir la page
                             </a>
-                            <p className="mt-2 max-h-56 overflow-auto whitespace-pre-wrap text-xs leading-5 text-muted-foreground">
-                              {source.content.slice(0, 2500)}
-                              {source.content.length > 2500 ? "…" : ""}
-                            </p>
-                          </details>
+                          </div>
                         ))}
                       </div>
                     </div>
