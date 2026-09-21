@@ -63,10 +63,13 @@ export const VOICE_TOOLS = [
   ),
 ];
 export async function executeVoiceTool(cfg, businessId, callId, name, args, signal, context = {}) {
+  const commercial =
+    context.callPurpose === "public_prospecting" ||
+    context.callPurpose === "cold_prospecting";
   if (
-    !businessId ||
+    (!businessId && !commercial) ||
     !VOICE_TOOLS.some((x) => x.function.name === name) ||
-    ["transfer_call", "end_call"].includes(name)
+    ["transfer_call", "transfer_to_human", "end_call"].includes(name)
   )
     return { error: "Outil indisponible" };
   const timeout = AbortSignal.timeout(1800);
