@@ -39,7 +39,7 @@ const mainNav = [
     icon: TicketCheck,
     exact: false,
   },
-  { to: "/dashboard/agent", label: "Mon agent", shortLabel: "Léa", icon: Bot, exact: false },
+  { to: "/dashboard/agent", label: "Mon agent", shortLabel: "Agent", icon: Bot, exact: false },
 ] as const;
 
 const secondaryNav = [
