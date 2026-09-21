@@ -454,6 +454,48 @@ export const requestLineActivation = createServerFn({ method: "POST" })
       };
     }
 
+    try {
+      const { emailTemplates, sendEmail } = await import("@/lib/email.server");
+      const clientEmail = (context.claims as { email?: string } | null)?.email ?? null;
+      const { data: profile } = await context.supabase
+        .from("profiles")
+        .select("company_name,email")
+        .eq("id", context.userId)
+        .maybeSingle();
+      const company = profile?.company_name ?? "";
+      const email = profile?.email ?? clientEmail;
+      const details = [
+        `Type : ${data.numberMode === "new" ? `nouveau numéro (préfixe ${requestedPrefix ?? "—"})` : `conservation du numéro ${existingNumber ?? "—"}`}`,
+        `Raccordement : ${data.connectionMode}`,
+        `Déposée le : ${submittedAt}`,
+        `Identifiant client : ${context.userId}`,
+      ].join("\n");
+
+      await Promise.all([
+        email
+          ? sendEmail({
+              to: email,
+              label: "line-request-received",
+              idempotencyKey: `line-request-client-${context.userId}-${submittedAt}`,
+              ...emailTemplates.lineRequestReceived(
+                company,
+                data.numberMode === "new" ? "nouveau numéro" : "conservation de votre numéro",
+              ),
+            })
+          : Promise.resolve(null),
+        sendEmail({
+          label: "line-request-forward",
+          idempotencyKey: `line-request-admin-${context.userId}-${submittedAt}`,
+          ...emailTemplates.lineRequestForward(email ?? "inconnu", company, details),
+        }),
+      ]);
+    } catch (notifyError) {
+      console.error(
+        "[telephony] notification demande de ligne",
+        notifyError instanceof Error ? notifyError.message : notifyError,
+      );
+    }
+
     return {
       ok: true as const,
       message:
