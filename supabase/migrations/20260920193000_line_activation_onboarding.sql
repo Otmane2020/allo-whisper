@@ -55,3 +55,8 @@ comment on column public.telephony_configs.requested_number_mode is
   'new = new AlloClient number, keep = customer keeps their existing public number.';
 comment on column public.telephony_configs.connection_mode is
   'Requested routing method for existing number or new_number when a new number is requested.';
+
+
+-- Explicit Data API privileges for Lovable Cloud authenticated clients.
+-- RLS remains responsible for row-level authorization.
+grant select, insert, update on table public.telephony_configs to authenticated;
