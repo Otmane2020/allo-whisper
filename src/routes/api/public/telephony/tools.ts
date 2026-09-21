@@ -49,11 +49,12 @@ export const Route = createFileRoute("/api/public/telephony/tools")({
               .single();
             if (meetingError) return Response.json({ error: "Demande non enregistrée" }, { status: 503 });
             const { sendEmail } = await import("@/lib/email.server");
-            const safe = (value: string) => value.replace(/[&<>\"']/g, (c) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", "\"":"&quot;", "'":"&#039;" }[c]));
-            const html = `<h2>Demande de démonstration AlloClient</h2><p>Bonjour ${safe(String(args.name))},</p><p>Votre demande est enregistrée pour le créneau souhaité : <strong>${safe(String(args.preferred_date))}</strong>.</p><p>Un responsable commercial AlloClient vous confirmera le rendez-vous par e-mail.</p>`;
+            const escapes: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" };
+            const safe = (value: string) => value.replace(/[&<>"']/g, (c) => escapes[c] ?? c);
+            const html = `<h2>Demande de démonstration AlloClient</h2><p>Bonjour ${safe(demo.name)},</p><p>Votre demande est enregistrée pour le créneau souhaité : <strong>${safe(demo.preferred_date)}</strong>.</p><p>Un responsable commercial AlloClient vous confirmera le rendez-vous par e-mail.</p>`;
             await Promise.all([
-              sendEmail({ to: String(args.email), subject: "Votre demande de démonstration AlloClient", html }),
-              sendEmail({ to: "oben.rockman@gmail.com", subject: "Nouvelle demande de démonstration commerciale", html: `<h2>Nouveau prospect</h2><p><b>Nom :</b> ${safe(String(args.name))}</p><p><b>E-mail :</b> ${safe(String(args.email))}</p><p><b>Téléphone :</b> ${safe(String(args.phone))}</p><p><b>Activité :</b> ${safe(String(args.activity))}</p><p><b>Créneau :</b> ${safe(String(args.preferred_date))}</p>` }),
+              sendEmail({ to: demo.email, subject: "Votre demande de démonstration AlloClient", html }),
+              sendEmail({ to: "oben.rockman@gmail.com", subject: "Nouvelle demande de démonstration commerciale", html: `<h2>Nouveau prospect</h2><p><b>Nom :</b> ${safe(demo.name)}</p><p><b>E-mail :</b> ${safe(demo.email)}</p><p><b>Téléphone :</b> ${safe(demo.phone)}</p><p><b>Activité :</b> ${safe(demo.activity)}</p><p><b>Créneau :</b> ${safe(demo.preferred_date)}</p>` }),
             ]);
             return Response.json({ ok: true, result: { message: "La demande de démonstration est enregistrée. Un responsable commercial vous confirme le créneau par e-mail.", id: meeting.id } });
           }
