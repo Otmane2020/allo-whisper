@@ -233,6 +233,28 @@ export const updateLineActivationRequest = createServerFn({ method: "POST" })
       return { ok: false as const, message: "Impossible d'activer la ligne." };
     }
 
+    try {
+      const { emailTemplates, sendEmail } = await import("@/lib/email.server");
+      const { data: profile } = await supabaseAdmin
+        .from("profiles")
+        .select("email")
+        .eq("id", data.businessId)
+        .maybeSingle();
+      if (profile?.email) {
+        await sendEmail({
+          to: profile.email,
+          label: "line-activated",
+          idempotencyKey: `line-activated-${data.businessId}-${lineNumber}`,
+          ...emailTemplates.lineActivated(lineNumber),
+        });
+      }
+    } catch (notifyError) {
+      console.error(
+        "[superadmin] notification activation ligne",
+        notifyError instanceof Error ? notifyError.message : notifyError,
+      );
+    }
+
     return {
       ok: true as const,
       message:
