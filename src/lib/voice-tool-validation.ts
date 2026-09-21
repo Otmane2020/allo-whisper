@@ -9,6 +9,8 @@ export function validGatewaySecret(token: string, secret?: string) {
 export const voiceToolRequest = z.object({
   business_id: z.string().uuid(),
   call_id: z.string().min(3).max(128),
+  prospect_id: z.string().uuid().optional(),
+  call_purpose: z.enum(["public_prospecting", "cold_prospecting", "onboarding_courtesy", "standard"]).optional(),
   name: z.enum([
     "search_catalog",
     "search_pages",
