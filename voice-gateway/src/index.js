@@ -45,7 +45,7 @@ ari.on("StasisStart", (msg) => {
   if (scenario === "inbound") {
     const calledNumber = rest[0] ?? "inconnu";
     const callPurpose = rest[1] || null;
-    const businessId = rest[2] || null;
+    const businessId = rest[2] === "_" ? null : rest[2] || null;
     const prospectId = rest[3] || null;
     if (state.activeCalls >= 1) {
       warn("Appel simultané refusé (passerelle mono-appel)", { from: msg.channel?.caller?.number });
@@ -158,7 +158,7 @@ const originate = async ({ to, phoneNumber, ovhNumber, callPurpose, businessId, 
   const appArgs = businessId
     ? `inbound,${calledNumber},${callPurpose ?? ""},${businessId}${prospectId ? `,${prospectId}` : ""}`
     : callPurpose
-      ? `inbound,${calledNumber},${callPurpose},${prospectId ? `,${prospectId}` : ""}`
+      ? `inbound,${calledNumber},${callPurpose},${prospectId ? `_,${prospectId}` : ""}`
       : `inbound,${calledNumber}`;
 
   const attempts = [];
