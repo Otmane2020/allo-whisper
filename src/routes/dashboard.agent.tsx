@@ -35,13 +35,13 @@ import {
 export const Route = createFileRoute("/dashboard/agent")({
   head: () => ({
     meta: [
-      { title: "Personnaliser Léa — Espace client AlloClient" },
+      { title: "Personnaliser mon agent — Espace client AlloClient" },
       {
         name: "description",
         content:
-          "Choisissez comment Léa accueille vos clients, ce qu'elle sait et quand elle doit vous transférer un appel.",
+          "Choisissez comment votre agent accueille vos clients, ce qu’il sait et quand il doit vous transférer un appel.",
       },
-      { property: "og:title", content: "Personnaliser Léa — Espace client AlloClient" },
+      { property: "og:title", content: "Personnaliser mon agent — Espace client AlloClient" },
       {
         property: "og:description",
         content: "Horaires, FAQ, numéros de transfert et paramètres de voix.",
@@ -60,9 +60,9 @@ function AgentPage() {
     <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6">
       <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4">
         <div className="min-w-0">
-          <h1 className="truncate text-2xl font-bold sm:text-3xl">Personnaliser Léa</h1>
+          <h1 className="truncate text-2xl font-bold sm:text-3xl">Personnaliser mon agent</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            {config.agentName} · {config.companyName}
+            {config.agentName ? `${config.agentName} · ` : ""}{config.companyName}
           </p>
         </div>
         <div className="flex shrink-0 gap-2">
