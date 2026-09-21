@@ -1,31 +1,7 @@
-export type BlogFaq = {
-  question: string;
-  answer: string;
-};
+import type { BlogArticle, BlogFaq, BlogSection } from "./types";
+import { lot2Articles } from "./lot2";
 
-export type BlogSection = {
-  id: string;
-  title: string;
-  paragraphs: string[];
-  bullets?: string[];
-};
-
-export type BlogArticle = {
-  slug: string;
-  title: string;
-  metaTitle: string;
-  description: string;
-  category: string;
-  primaryKeyword: string;
-  summary: string;
-  publishedAt: string;
-  updatedAt: string;
-  sections: BlogSection[];
-  faq: BlogFaq[];
-  wordCount: number;
-  readingMinutes: number;
-  relatedSlugs: string[];
-};
+export type { BlogArticle, BlogFaq, BlogSection } from "./types";
 
 type ArticleSeed = {
   slug: string;
