@@ -59,7 +59,11 @@ export const Route = createFileRoute("/api/public/telephony/callback-jobs")({
                   to: job.to_number,
                   phoneNumber: job.from_number,
                   callPurpose:
-                    job.direction === "outbound_demo" ? "public_prospecting" : null,
+                    job.call_sid.startsWith("prospect:")
+                      ? "cold_prospecting"
+                      : job.direction === "outbound_demo"
+                        ? "public_prospecting"
+                        : null,
                 }
               : null,
           });
