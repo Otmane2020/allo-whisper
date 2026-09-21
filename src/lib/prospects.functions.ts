@@ -61,3 +61,28 @@ export const importProspectsCsv = createServerFn({ method: "POST" }).middleware(
   for (const line of lines.slice(1)) { const row = parse(line); const company = val(row, "nom", "company_name"); if (!company) continue; const { error } = await supabaseAdmin.from("sales_prospects").upsert({ company_name: company, phone: val(row, "telephone", "phone"), city: val(row, "ville", "city"), zone: val(row, "zone"), activity: val(row, "type_commerce", "activity"), maps_url: val(row, "lien_google_maps", "maps_url"), website: val(row, "site_web", "website"), context: val(row, "contexte", "context"), notes: val(row, "notes"), source: "csv", status: "to_review" }, { onConflict: "company_name" }); if (!error) imported++; }
   return { ok: true as const, imported };
 });
+
+const callInput = z.object({ id: z.string().uuid() });
+export const callSalesProspect = createServerFn({ method: "POST" }).middleware([requireSuperAdmin]).inputValidator((data) => callInput.parse(data)).handler(async ({ data }) => {
+  const gatewayUrl = process.env.VOICE_GATEWAY_URL?.replace(/\/+$/, "");
+  const secret = process.env.VOICE_GATEWAY_SECRET;
+  if (!gatewayUrl || !secret) return { ok: false as const, message: "Passerelle téléphonique non configurée." };
+  const { data: prospect, error: prospectError } = await supabaseAdmin.from("sales_prospects").select("*").eq("id", data.id).single();
+  if (prospectError || !prospect?.phone) return { ok: false as const, message: "Prospect ou numéro introuvable." };
+  if (prospect.do_not_contact || prospect.status === "do_not_call") return { ok: false as const, message: "Ce prospect ne doit plus être contacté." };
+  const digits = String(prospect.phone).replace(/\D/g, "");
+  const phone = digits.startsWith("33") ? `+${digits}` : digits.startsWith("0") ? `+33${digits.slice(1)}` : `+${digits}`;
+  if (!/^\+33[1-9]\d{8}$/.test(phone)) return { ok: false as const, message: "Numéro français invalide." };
+  const demoNumber = process.env.PUBLIC_DEMO_PHONE_NUMBER || process.env.PUBLIC_DEMO_OVH_NUMBER || "+33185099115";
+  const suffix = demoNumber.replace(/\D/g, "").slice(-9);
+  const { data: configs } = await supabaseAdmin.from("telephony_configs").select("business_id,ovh_number").not("ovh_number", "is", null);
+  const business = configs?.find((row) => row.ovh_number?.replace(/\D/g, "").slice(-9) === suffix);
+  if (!business) return { ok: false as const, message: "Ligne OVH de prospection introuvable." };
+  try {
+    const response = await fetch(`${gatewayUrl}/originate`, { method: "POST", headers: { Authorization: `Bearer ${secret}`, "Content-Type": "application/json" }, body: JSON.stringify({ to: phone, ovhNumber: demoNumber, businessId: business.business_id, callPurpose: "public_prospecting", prospectId: prospect.id, prospectContext: prospect.context || prospect.notes || "" }), signal: AbortSignal.timeout(12000) });
+    const payload = await response.json().catch(() => ({})) as { message?: string };
+    if (!response.ok) return { ok: false as const, message: payload.message || `Passerelle refusée (HTTP ${response.status}).` };
+    await supabaseAdmin.from("sales_prospects").update({ status: "called", call_count: (prospect.call_count || 0) + 1, last_call_at: new Date().toISOString(), last_action: "Appel lancé depuis le superadmin", updated_at: new Date().toISOString() }).eq("id", prospect.id);
+    return { ok: true as const, message: `Appel lancé vers ${phone}.` };
+  } catch { return { ok: false as const, message: "Passerelle OVH injoignable." }; }
+});
