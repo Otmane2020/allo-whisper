@@ -28,14 +28,21 @@ export const Route = createFileRoute("/api/public/telephony/tools")({
             return Response.json({ error: "Limite atteinte" }, { status: 429 });
           const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
           if (input.name === "request_sales_demo") {
+            const demo = args as {
+              name: string;
+              email: string;
+              phone: string;
+              activity: string;
+              preferred_date: string;
+            };
             const { data: meeting, error: meetingError } = await supabaseAdmin
               .from("public_demo_meetings")
               .insert({
-                name: args.name,
-                email: args.email,
-                phone: args.phone,
-                activity: args.activity,
-                preferred_date: args.preferred_date,
+                name: demo.name,
+                email: demo.email,
+                phone: demo.phone,
+                activity: demo.activity,
+                preferred_date: demo.preferred_date,
                 call_id: input.call_id,
               })
               .select("id,preferred_date")
