@@ -43,10 +43,16 @@ export const VOICE_TOOLS = [
   ),
   schema(
     "request_sales_demo",
-    "Crée une demande de démonstration commerciale avec les coordonnées et le créneau souhaité du prospect.",
-    { name: string, email: string, phone: string, activity: string, preferred_date: string },
+    "Crée un rendez-vous/demande de démonstration commerciale lié au prospect quand il a explicitement accepté.",
+    { name: string, email: string, phone: string, activity: string, preferred_date: string, need: string, note: string },
     ["name", "email", "phone", "activity", "preferred_date"],
   ),
+  schema("get_sales_calendar_availability", "Consulte les créneaux commerciaux avant d'en proposer un.", { preferred_period: string }),
+  schema("update_prospect_status", "Met à jour le statut CRM du prospect froid après un signal explicite de la conversation.", { status: string }, ["status"]),
+  schema("add_prospect_note", "Ajoute une note commerciale factuelle issue de l'appel.", { note: string }, ["note"]),
+  schema("schedule_sales_callback", "Programme un rappel commercial demandé par le prospect.", { requested_at: string, note: string }, ["requested_at"]),
+  schema("mark_do_not_contact", "Bloque tout nouveau démarchage quand la personne le demande explicitement.", { reason: string }),
+  schema("create_customer_appointment", "Crée un rendez-vous métier pour le client final de l'entreprise, jamais un rendez-vous commercial AlloClient.", { name: string, phone: string, requested_at: string, reason: string }, ["name", "phone", "requested_at", "reason"]),
   schema("transfer_call", "Transfert uniquement vers un numéro humain configuré.", {
     number: string,
   }),
@@ -56,7 +62,7 @@ export const VOICE_TOOLS = [
     {},
   ),
 ];
-export async function executeVoiceTool(cfg, businessId, callId, name, args, signal) {
+export async function executeVoiceTool(cfg, businessId, callId, name, args, signal, context = {}) {
   if (
     !businessId ||
     !VOICE_TOOLS.some((x) => x.function.name === name) ||
@@ -68,7 +74,7 @@ export async function executeVoiceTool(cfg, businessId, callId, name, args, sign
     method: "POST",
     signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
     headers: { Authorization: `Bearer ${cfg.gatewaySecret}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ business_id: businessId, call_id: callId, name, args }),
+    body: JSON.stringify({ business_id: businessId, call_id: callId, prospect_id: context.prospectId ?? undefined, call_purpose: context.callPurpose ?? undefined, name, args }),
   });
   if (!response.ok) return { error: `Outil indisponible (${response.status})` };
   cfg.onServiceStatus?.("alloclient", true);
