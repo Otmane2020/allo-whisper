@@ -501,7 +501,9 @@ export type Database = {
           after_hours_message: string
           answer_mode: string
           business_id: string
+          connection_mode: string | null
           created_at: string
+          existing_number: string | null
           fallback_number: string | null
           greeting_message: string
           hold_message: string
@@ -512,8 +514,6 @@ export type Database = {
           hold_music_volume: number
           language: string
           line_request_submitted_at: string | null
-          connection_mode: string | null
-          existing_number: string | null
           overflow_seconds: number
           ovh_number: string | null
           provisioning_status: string
@@ -530,7 +530,9 @@ export type Database = {
           after_hours_message?: string
           answer_mode?: string
           business_id: string
+          connection_mode?: string | null
           created_at?: string
+          existing_number?: string | null
           fallback_number?: string | null
           greeting_message?: string
           hold_message?: string
@@ -541,8 +543,6 @@ export type Database = {
           hold_music_volume?: number
           language?: string
           line_request_submitted_at?: string | null
-          connection_mode?: string | null
-          existing_number?: string | null
           overflow_seconds?: number
           ovh_number?: string | null
           provisioning_status?: string
@@ -559,7 +559,9 @@ export type Database = {
           after_hours_message?: string
           answer_mode?: string
           business_id?: string
+          connection_mode?: string | null
           created_at?: string
+          existing_number?: string | null
           fallback_number?: string | null
           greeting_message?: string
           hold_message?: string
@@ -570,8 +572,6 @@ export type Database = {
           hold_music_volume?: number
           language?: string
           line_request_submitted_at?: string | null
-          connection_mode?: string | null
-          existing_number?: string | null
           overflow_seconds?: number
           ovh_number?: string | null
           provisioning_status?: string

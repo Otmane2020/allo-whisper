@@ -150,7 +150,7 @@ function SubscriptionPage() {
                 </span>
               </p>
               <p className="text-sm text-muted-foreground">
-                Statut : {STATUS_LABELS[subscription.status] ?? subscription.status} · Prochaine
+                Statut : {(subscription.status ? STATUS_LABELS[subscription.status] : null) ?? subscription.status ?? "—"} · Prochaine
                 échéance : {formatDate(subscription.currentPeriodEnd)}
               </p>
               {subscription.cancelAtPeriodEnd ? (

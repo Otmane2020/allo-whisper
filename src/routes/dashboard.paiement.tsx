@@ -73,7 +73,7 @@ function PaymentPage() {
   const startedRef = useRef(false);
   const verifiedRef = useRef<string | null>(null);
 
-  const selectedPlan = plans.find((item) => item.id === plan) ?? plans[1];
+  const selectedPlan = plans.find((item) => item.id === plan) ?? plans[1]!;
   const stripePromise = useMemo<Promise<Stripe | null> | null>(
     () => (publishableKey ? loadStripe(publishableKey) : null),
     [publishableKey],

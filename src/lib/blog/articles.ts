@@ -1,31 +1,7 @@
-export type BlogFaq = {
-  question: string;
-  answer: string;
-};
+import type { BlogArticle, BlogFaq, BlogSection } from "./types";
+import { lot2Articles } from "./lot2";
 
-export type BlogSection = {
-  id: string;
-  title: string;
-  paragraphs: string[];
-  bullets?: string[];
-};
-
-export type BlogArticle = {
-  slug: string;
-  title: string;
-  metaTitle: string;
-  description: string;
-  category: string;
-  primaryKeyword: string;
-  summary: string;
-  publishedAt: string;
-  updatedAt: string;
-  sections: BlogSection[];
-  faq: BlogFaq[];
-  wordCount: number;
-  readingMinutes: number;
-  relatedSlugs: string[];
-};
+export type { BlogArticle, BlogFaq, BlogSection } from "./types";
 
 type ArticleSeed = {
   slug: string;
@@ -426,7 +402,7 @@ function buildFaq(seed: ArticleSeed): BlogFaq[] {
       `La mise en place peut commencer par un petit périmètre de test. Il est préférable de choisir quelques motifs fréquents, d'écouter ou relire les résultats, puis d'étendre progressivement. Les indicateurs les plus utiles sont notamment ${sentenceList(seed.metrics.slice(0, 3))}. Cette approche évite de déployer un scénario trop large avant d'avoir observé son comportement réel.`,
       `La qualité se mesure sur la capacité à comprendre, répondre juste et orienter correctement, pas uniquement sur la vitesse. Pour ce sujet, suivez ${sentenceList(seed.metrics)}. Ajoutez une revue régulière des conversations problématiques afin de corriger les sources, les consignes et les règles de transfert.`,
     ];
-    return { question, answer: answers[index % answers.length] };
+    return { question, answer: answers[index % answers.length]! };
   });
 }
 
@@ -580,7 +556,7 @@ function expandToMinimum(
   const paragraphs: string[] = [];
   let i = 0;
   while (words < minimum) {
-    paragraphs.push(extraParagraphs[i % extraParagraphs.length]);
+    paragraphs.push(extraParagraphs[i % extraParagraphs.length]!);
     i += 1;
     const candidate = { ...article, sections: [...sections, { id: "approfondir", title: "Approfondir le déploiement opérationnel", paragraphs }] };
     words = countWords(candidate);
@@ -620,14 +596,18 @@ const baseArticles = seeds.map((seed) => {
   } satisfies BlogArticle;
 });
 
-export const blogArticles: BlogArticle[] = baseArticles.map((article, index) => ({
+const legacyArticles: BlogArticle[] = baseArticles.map((article, index) => ({
   ...article,
   relatedSlugs: [
-    baseArticles[(index + 1) % baseArticles.length].slug,
-    baseArticles[(index + 5) % baseArticles.length].slug,
-    baseArticles[(index + 11) % baseArticles.length].slug,
+    baseArticles[(index + 1) % baseArticles.length]!.slug,
+    baseArticles[(index + 5) % baseArticles.length]!.slug,
+    baseArticles[(index + 11) % baseArticles.length]!.slug,
   ],
 }));
+
+export const blogArticles: BlogArticle[] = [...lot2Articles, ...legacyArticles].sort(
+  (a, b) => (a.publishedAt < b.publishedAt ? 1 : a.publishedAt > b.publishedAt ? -1 : 0),
+);
 
 export function getBlogArticle(slug: string) {
   return blogArticles.find((article) => article.slug === slug);
