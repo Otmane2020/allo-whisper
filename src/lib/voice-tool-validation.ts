@@ -17,6 +17,12 @@ export const voiceToolRequest = z.object({
     "get_order_status",
     "create_callback_request",
     "request_sales_demo",
+    "update_prospect_status",
+    "add_prospect_note",
+    "schedule_sales_callback",
+    "mark_do_not_contact",
+    "get_sales_calendar_availability",
+    "create_customer_appointment",
   ]),
   args: z.record(z.string(), z.unknown()),
 });
@@ -44,7 +50,15 @@ export function validateToolArgs(name: string, args: unknown) {
       phone: z.string().regex(/^\+\d{10,14}$/),
       activity: z.string().min(2).max(300),
       preferred_date: z.string().min(3).max(120),
+      need: z.string().max(1000).optional(),
+      note: z.string().max(2000).optional(),
     }),
+    update_prospect_status: z.object({ status: z.enum(["contacte", "interested", "qualified", "appointment_booked", "not_interested", "callback_requested"]) }),
+    add_prospect_note: z.object({ note: z.string().min(1).max(2000) }),
+    schedule_sales_callback: z.object({ requested_at: z.string().min(3).max(120), note: z.string().max(1000).optional() }),
+    mark_do_not_contact: z.object({ reason: z.string().max(1000).optional() }),
+    get_sales_calendar_availability: z.object({ preferred_period: z.string().max(120).optional() }),
+    create_customer_appointment: z.object({ name: z.string().min(1).max(100), phone: z.string().regex(/^\+\d{10,14}$/), requested_at: z.string().min(3).max(120), reason: z.string().min(1).max(1000) }),
   };
   const key = name as keyof typeof schemas;
   if (!schemas[key]) throw new Error("Outil non autorisé");
