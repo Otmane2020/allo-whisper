@@ -1,5 +1,5 @@
 import { Link, Outlet, createFileRoute, useNavigate } from "@tanstack/react-router";
-import { Inbox, LayoutDashboard, LogOut } from "lucide-react";
+import { Inbox, LayoutDashboard, LogOut, Users } from "lucide-react";
 import { useEffect } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -54,7 +54,7 @@ function SuperAdminLayout() {
           <LogOut className="mr-2 h-4 w-4" /> Se déconnecter
         </Button>
       </header>
-      <nav className="mx-auto flex max-w-6xl gap-2 px-4 pt-5 sm:px-6"><Link to="/superadmin" className="inline-flex items-center gap-2 rounded-xl border bg-card px-3 py-2 text-sm font-medium"><LayoutDashboard className="h-4 w-4"/>Opérations</Link><Link to="/superadmin/support" className="inline-flex items-center gap-2 rounded-xl border bg-card px-3 py-2 text-sm font-medium"><Inbox className="h-4 w-4"/>Support & messagerie</Link></nav>
+      <nav className="mx-auto flex max-w-6xl flex-wrap gap-2 px-4 pt-5 sm:px-6"><Link to="/superadmin" className="inline-flex items-center gap-2 rounded-xl border bg-card px-3 py-2 text-sm font-medium"><LayoutDashboard className="h-4 w-4"/>Opérations</Link><Link to="/superadmin/prospects" className="inline-flex items-center gap-2 rounded-xl border bg-card px-3 py-2 text-sm font-medium"><Users className="h-4 w-4"/>Prospects</Link><Link to="/superadmin/support" className="inline-flex items-center gap-2 rounded-xl border bg-card px-3 py-2 text-sm font-medium"><Inbox className="h-4 w-4"/>Support & messagerie</Link></nav>
       <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
         <Outlet />
       </main>

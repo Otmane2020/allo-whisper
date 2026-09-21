@@ -35,6 +35,7 @@ import { Route as DashboardPasserelleRouteImport } from './routes/dashboard.pass
 import { Route as DashboardTelephoneRouteImport } from './routes/dashboard.telephone'
 import { Route as DashboardTicketsRouteImport } from './routes/dashboard.tickets'
 import { Route as SuperadminIndexRouteImport } from './routes/superadmin.index'
+import { Route as SuperadminProspectsRouteImport } from './routes/superadmin.prospects'
 import { Route as SuperadminSupportRouteImport } from './routes/superadmin.support'
 import { Route as ApiPublicStoreSyncRouteImport } from './routes/api/public/store-sync'
 import { Route as ApiPublicStripeWebhookRouteImport } from './routes/api/public/stripe-webhook'
@@ -177,6 +178,11 @@ const SuperadminIndexRoute = SuperadminIndexRouteImport.update({
   path: '/',
   getParentRoute: () => SuperadminRoute,
 } as any)
+const SuperadminProspectsRoute = SuperadminProspectsRouteImport.update({
+  id: '/prospects',
+  path: '/prospects',
+  getParentRoute: () => SuperadminRoute,
+} as any)
 const SuperadminSupportRoute = SuperadminSupportRouteImport.update({
   id: '/support',
   path: '/support',
@@ -260,6 +266,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/passerelle': typeof DashboardPasserelleRoute
   '/dashboard/telephone': typeof DashboardTelephoneRoute
   '/dashboard/tickets': typeof DashboardTicketsRoute
+  '/superadmin/prospects': typeof SuperadminProspectsRoute
   '/superadmin/support': typeof SuperadminSupportRoute
   '/blog/': typeof BlogIndexRoute
   '/dashboard/': typeof DashboardIndexRoute
@@ -297,6 +304,7 @@ export interface FileRoutesByTo {
   '/dashboard/passerelle': typeof DashboardPasserelleRoute
   '/dashboard/telephone': typeof DashboardTelephoneRoute
   '/dashboard/tickets': typeof DashboardTicketsRoute
+  '/superadmin/prospects': typeof SuperadminProspectsRoute
   '/superadmin/support': typeof SuperadminSupportRoute
   '/blog': typeof BlogIndexRoute
   '/dashboard': typeof DashboardIndexRoute
@@ -337,6 +345,7 @@ export interface FileRoutesById {
   '/dashboard/passerelle': typeof DashboardPasserelleRoute
   '/dashboard/telephone': typeof DashboardTelephoneRoute
   '/dashboard/tickets': typeof DashboardTicketsRoute
+  '/superadmin/prospects': typeof SuperadminProspectsRoute
   '/superadmin/support': typeof SuperadminSupportRoute
   '/blog/': typeof BlogIndexRoute
   '/dashboard/': typeof DashboardIndexRoute
@@ -378,6 +387,7 @@ export interface FileRouteTypes {
     | '/dashboard/passerelle'
     | '/dashboard/telephone'
     | '/dashboard/tickets'
+    | '/superadmin/prospects'
     | '/superadmin/support'
     | '/blog/'
     | '/dashboard/'
@@ -415,6 +425,7 @@ export interface FileRouteTypes {
     | '/dashboard/passerelle'
     | '/dashboard/telephone'
     | '/dashboard/tickets'
+    | '/superadmin/prospects'
     | '/superadmin/support'
     | '/blog'
     | '/dashboard'
@@ -454,6 +465,7 @@ export interface FileRouteTypes {
     | '/dashboard/passerelle'
     | '/dashboard/telephone'
     | '/dashboard/tickets'
+    | '/superadmin/prospects'
     | '/superadmin/support'
     | '/blog/'
     | '/dashboard/'
@@ -678,6 +690,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SuperadminIndexRouteImport
       parentRoute: typeof SuperadminRoute
     }
+    '/superadmin/prospects': {
+      id: '/superadmin/prospects'
+      path: '/prospects'
+      fullPath: '/superadmin/prospects'
+      preLoaderRoute: typeof SuperadminProspectsRouteImport
+      parentRoute: typeof SuperadminRoute
+    }
     '/superadmin/support': {
       id: '/superadmin/support'
       path: '/support'
@@ -805,11 +824,13 @@ const DashboardRouteWithChildren = DashboardRoute._addFileChildren(
 )
 
 interface SuperadminRouteChildren {
+  SuperadminProspectsRoute: typeof SuperadminProspectsRoute
   SuperadminSupportRoute: typeof SuperadminSupportRoute
   SuperadminIndexRoute: typeof SuperadminIndexRoute
 }
 
 const SuperadminRouteChildren: SuperadminRouteChildren = {
+  SuperadminProspectsRoute: SuperadminProspectsRoute,
   SuperadminSupportRoute: SuperadminSupportRoute,
   SuperadminIndexRoute: SuperadminIndexRoute,
 }
