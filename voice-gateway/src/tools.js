@@ -74,7 +74,7 @@ export async function executeVoiceTool(cfg, businessId, callId, name, args, sign
     method: "POST",
     signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
     headers: { Authorization: `Bearer ${cfg.gatewaySecret}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ business_id: businessId, call_id: callId, prospect_id: context.prospectId ?? undefined, call_purpose: context.callPurpose ?? undefined, name, args }),
+    body: JSON.stringify({ business_id: businessId ?? "00000000-0000-0000-0000-000000000000", call_id: callId, prospect_id: context.prospectId ?? undefined, call_purpose: context.callPurpose ?? undefined, name, args }),
   });
   if (!response.ok) return { error: `Outil indisponible (${response.status})` };
   cfg.onServiceStatus?.("alloclient", true);
