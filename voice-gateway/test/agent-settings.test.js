@@ -42,15 +42,13 @@ test("utilise le nom de conseillère configuré", () => {
   assert.match(settings.agent.greeting, /Inès à l'appareil/);
   assert.match(settings.agent.think.prompt, /Tu es Inès/);
 });
-test("configure l'audio 8 kHz et Flux v2 basse latence", () => {
+test("configure l'audio 8 kHz et Nova-3 français stable", () => {
   const settings = buildAgentSettings(config);
   assert.equal(settings.audio.input.sample_rate, 8000);
   assert.equal(settings.audio.output.sample_rate, 8000);
-  assert.equal(settings.agent.listen.provider.version, "v2");
-  assert.equal(settings.agent.listen.provider.model, "flux-general-multi");
-  assert.deepEqual(settings.agent.listen.provider.language_hints, ["fr"]);
-  assert.equal(settings.agent.listen.provider.eot_threshold, 0.7);
-  assert.equal(settings.agent.listen.provider.eager_eot_threshold, 0.4);
+  assert.equal(settings.agent.listen.provider.version, undefined);
+  assert.equal(settings.agent.listen.provider.model, "nova-3");
+  assert.equal(settings.agent.listen.provider.language, "fr");
   assert.equal(settings.agent.listen.provider.smart_format, undefined);
 });
 test("choisit la voix selon le genre", () => {

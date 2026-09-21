@@ -120,17 +120,7 @@ export function buildAgentSettings(config, callPurpose = null) {
       agent: {
         language: "fr",
         greeting,
-        listen: {
-          provider: {
-            type: "deepgram",
-            version: "v2",
-            model: "flux-general-multi",
-            language_hints: ["fr"],
-            eot_threshold: 0.7,
-            eager_eot_threshold: 0.4,
-            eot_timeout_ms: 2500,
-          },
-        },
+        listen: { provider: { type: "deepgram", model: "nova-3", language: "fr" } },
         think: {
           provider: { type: "open_ai", model: "gpt-4o-mini", temperature: 0.72 },
           prompt: ONBOARDING_COURTESY_PROMPT.replaceAll("{{company_name}}", company).replaceAll(
@@ -158,17 +148,7 @@ export function buildAgentSettings(config, callPurpose = null) {
     agent: {
       language: "fr",
       greeting,
-      listen: {
-          provider: {
-            type: "deepgram",
-            version: "v2",
-            model: "flux-general-multi",
-            language_hints: ["fr"],
-            eot_threshold: 0.7,
-            eager_eot_threshold: 0.4,
-            eot_timeout_ms: 2500,
-          },
-        },
+      listen: { provider: { type: "deepgram", model: "nova-3", language: "fr" } },
       think: {
         provider: { type: "open_ai", model: "gpt-4o-mini", temperature: 0.68 },
         prompt:
