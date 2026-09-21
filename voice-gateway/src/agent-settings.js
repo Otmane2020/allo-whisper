@@ -162,7 +162,7 @@ export function buildAgentSettings(config, callPurpose = null) {
   const agentName = isPublicProspecting || isColdProspecting ? "Olivia" : configuredAgentName;
   const configuredGreeting = String(config.greeting_message ?? "").trim();
   const greeting = isPublicProspecting
-    ? `Bonjour, je suis ${agentName}, l'agent vocal IA d'AlloClient. Merci de tester notre démonstration ! Pour commencer, quelle est votre activité ?`
+    ? `Bonjour, je suis ${agentName} d’AlloClient. Ravi de faire votre connaissance ! Dites-moi, comment gérez-vous vos appels clients aujourd’hui ?`
     : isColdProspecting
       ? "Bonjour, Olivia d'AlloClient à l'appareil. Je vous appelle au sujet de votre accueil téléphonique. Est-ce que je peux vous prendre trente secondes ?"
     : isOnboardingCourtesy
