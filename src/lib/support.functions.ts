@@ -44,3 +44,18 @@ export const listMySupportTickets = createServerFn({ method: "POST" })
       .eq("business_id", context.userId).order("created_at", { ascending: false });
     return { ok: !error, tickets: data ?? [] };
   });
+
+
+export const getMySupportTicket = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ ticketId: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { data: ticket, error } = await context.supabase.from("support_tickets")
+      .select("id,subject,status,priority,created_at,updated_at")
+      .eq("id", data.ticketId).eq("business_id", context.userId).maybeSingle();
+    if (error || !ticket) return { ok: false as const, ticket: null, messages: [] };
+    const { data: messages, error: messagesError } = await context.supabase.from("support_messages")
+      .select("id,direction,sender_email,recipient_email,body,created_at")
+      .eq("ticket_id", data.ticketId).order("created_at", { ascending: true });
+    return { ok: !messagesError, ticket, messages: messages ?? [] };
+  });
