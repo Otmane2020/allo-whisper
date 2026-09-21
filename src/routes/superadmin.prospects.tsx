@@ -18,6 +18,39 @@ import {
 import { FUNNEL_STAGES, PROSPECT_INTENTS } from "@/lib/prospect-funnel";
 
 export const Route = createFileRoute("/superadmin/prospects")({ component: ProspectsPage });
+
+function parseProspectContext(value?: string | null) {
+  const raw = value?.trim() || "";
+  const sourceMarker = /\n\nDonnées publiques du site officiel[^:]*:\s*/i;
+  const markerMatch = sourceMarker.exec(raw);
+  const importedBlock = markerMatch ? raw.slice(0, markerMatch.index) : raw;
+  const sourcesBlock = markerMatch ? raw.slice(markerMatch.index + markerMatch[0].length) : "";
+  const imported = importedBlock
+    .replace(/^(?:Fiche importée\s*:\s*)+/i, "")
+    .replace(/(?:\s*Fiche importée\s*:\s*)+/gi, "\n")
+    .trim();
+
+  const sources = sourcesBlock
+    .split(/\n\n(?=\[Source )/)
+    .map((chunk) => {
+      const match = chunk.trim().match(/^\[Source ([^\]]+)\]\s*([\s\S]*)$/);
+      if (!match) return null;
+      const url = match[1].trim();
+      const content = match[2].replace(/\s+/g, " ").trim();
+      let label = url;
+      try {
+        const parsed = new URL(url);
+        label = parsed.pathname === "/" ? "Page d’accueil" : parsed.pathname.replace(/^\//, "");
+      } catch {
+        // L'URL brute reste le libellé si elle est invalide.
+      }
+      return { url, label, content };
+    })
+    .filter((source): source is { url: string; label: string; content: string } => Boolean(source));
+
+  return { imported, sources };
+}
+
 function ProspectsPage() {
   const load = useServerFn(listSalesProspects),
     create = useServerFn(createSalesProspect),
@@ -130,6 +163,7 @@ function ProspectsPage() {
     alert(r.message);
     if (r.ok) await query.refetch();
   };
+  const organizedContext = parseProspectContext(selected?.context || selected?.notes);
   return (
     <div>
       <h1 className="font-display text-2xl font-bold">Prospects commerciaux</h1>
@@ -324,11 +358,79 @@ function ProspectsPage() {
                     {selected.website}
                   </a>
                 )}
-                <p className="mt-1 max-h-48 overflow-auto whitespace-pre-wrap text-muted-foreground">
-                  {selected.context ||
-                    selected.notes ||
-                    "Aucun contexte. Ajoutez un site puis cliquez sur Crawler."}
-                </p>
+                <div className="mt-4 grid gap-3">
+                  <div className="rounded-xl border bg-background p-4">
+                    <h4 className="font-semibold">Informations clés</h4>
+                    <dl className="mt-3 grid gap-3 sm:grid-cols-2">
+                      {[
+                        ["Activité", selected.activity || "Non renseignée"],
+                        [
+                          "Localisation",
+                          [selected.city, selected.zone].filter(Boolean).join(" · ") ||
+                            "Non renseignée",
+                        ],
+                        ["Plateforme", selected.platform || "Non détectée"],
+                        [
+                          "Boutique en ligne",
+                          selected.e_shop == null
+                            ? "Non déterminé"
+                            : selected.e_shop
+                              ? "Oui"
+                              : "Non",
+                        ],
+                        ["Intention", selected.intent || "À qualifier"],
+                        [
+                          "Étape commerciale",
+                          selected.funnel_stage || selected.status || "À vérifier",
+                        ],
+                      ].map(([label, value]) => (
+                        <div key={label}>
+                          <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                            {label}
+                          </dt>
+                          <dd className="mt-1 font-medium">{value}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </div>
+
+                  <div className="rounded-xl border bg-background p-4">
+                    <h4 className="font-semibold">Contexte commercial</h4>
+                    <p className="mt-2 max-h-56 overflow-auto whitespace-pre-wrap leading-6 text-muted-foreground">
+                      {organizedContext.imported ||
+                        "Aucun résumé disponible. Lancez le crawl pour analyser le site."}
+                    </p>
+                  </div>
+
+                  {organizedContext.sources.length > 0 && (
+                    <div className="rounded-xl border bg-background p-4">
+                      <h4 className="font-semibold">
+                        Sources analysées ({organizedContext.sources.length})
+                      </h4>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        Ouvrez une source uniquement si vous avez besoin du détail collecté.
+                      </p>
+                      <div className="mt-3 grid gap-2">
+                        {organizedContext.sources.map((source, index) => (
+                          <details key={`${source.url}-${index}`} className="rounded-lg border p-3">
+                            <summary className="cursor-pointer font-medium">{source.label}</summary>
+                            <a
+                              className="mt-2 block break-all text-xs text-primary underline"
+                              href={source.url}
+                              target="_blank"
+                              rel="noreferrer"
+                            >
+                              {source.url}
+                            </a>
+                            <p className="mt-2 max-h-56 overflow-auto whitespace-pre-wrap text-xs leading-5 text-muted-foreground">
+                              {source.content}
+                            </p>
+                          </details>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
                 {selected.website && (
                   <Button
                     className="mt-2"
