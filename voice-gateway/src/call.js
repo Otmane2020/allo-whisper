@@ -42,7 +42,7 @@ const FALLBACK_CONFIG = {
  * conversation, interruption naturelle) -> transfert humain ou fin d'appel.
  */
 export class CallSession {
-  constructor({ ari, cfg, rtp, channel, calledNumber, callPurpose, businessId, state }) {
+  constructor({ ari, cfg, rtp, channel, calledNumber, callPurpose, businessId, prospectId, state }) {
     this.ari = ari;
     this.cfg = cfg;
     this.rtp = rtp;
@@ -52,6 +52,7 @@ export class CallSession {
     this.calledNumber = calledNumber;
     this.callPurpose = callPurpose ?? null;
     this.businessId = businessId ?? null;
+    this.prospectId = prospectId ?? null;
     this.config = FALLBACK_CONFIG;
     this.bridgeId = null;
     this.agentChannelId = null;
@@ -198,7 +199,7 @@ export class CallSession {
               callId,
               tools: VOICE_TOOLS,
               executeTool: (name, args, signal) =>
-                executeVoiceTool(this.cfg, this.businessId, callId, name, args, signal),
+                executeVoiceTool(this.cfg, this.businessId, callId, name, args, signal, { prospectId: this.prospectId, callPurpose: this.callPurpose }),
             })
           : new DeepgramAgentSession({
               apiKey: this.cfg.deepgramApiKey,
@@ -327,7 +328,7 @@ export class CallSession {
       await this.events;
       if (this.finished) return;
       if (typeof args === "string") args = JSON.parse(args);
-      const result = await executeVoiceTool(this.cfg, this.businessId, this.channelId, name, args);
+      const result = await executeVoiceTool(this.cfg, this.businessId, this.channelId, name, args, undefined, { prospectId: this.prospectId, callPurpose: this.callPurpose });
       this.dg.sendFunctionResponse(functionCallId, JSON.stringify(result));
     } catch (err) {
       warn("Outil métier indisponible", { name });
