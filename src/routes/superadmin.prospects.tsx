@@ -30,7 +30,10 @@ function parseProspectContext(value?: string | null) {
     .replace(/(?:\s*Fiche importée\s*:\s*)+/gi, "\n")
     .trim();
 
-  const readable = raw
+  const readable = (sourcesBlock || imported)
+    .replace(/(?:Fiche importée\s*:\s*)+/gi, " ")
+    .replace(/Données publiques du site officiel[^:]*:\s*/gi, " ")
+    .replace(/\[Source https?:\/\/[^\]]+\]/gi, " ")
     .replace(/&(?:#0?39|apos);/gi, "'")
     .replace(/&quot;/gi, '"')
     .replace(/&amp;/gi, "&")
@@ -70,8 +73,7 @@ function parseProspectContext(value?: string | null) {
   const summary = summarySentences.join(" ").slice(0, 900);
 
   const signals = [
-    /grossiste|revendeur|professionnel|\bb2b\b/i.test(readable) &&
-      "Clientèle professionnelle / B2B",
+    /grossiste|revendeur|\bb2b\b/i.test(readable) && "Clientèle professionnelle / B2B",
     /livraison\s+(?:rapide|en\s+\d|partout|à domicile)/i.test(readable) &&
       "Livraison mise en avant",
     /commande|commander|catalogue/i.test(readable) && "Prise de commandes et catalogue",
