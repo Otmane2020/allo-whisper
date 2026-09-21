@@ -596,7 +596,7 @@ const baseArticles = seeds.map((seed) => {
   } satisfies BlogArticle;
 });
 
-export const blogArticles: BlogArticle[] = baseArticles.map((article, index) => ({
+const legacyArticles: BlogArticle[] = baseArticles.map((article, index) => ({
   ...article,
   relatedSlugs: [
     baseArticles[(index + 1) % baseArticles.length]!.slug,
@@ -604,6 +604,10 @@ export const blogArticles: BlogArticle[] = baseArticles.map((article, index) => 
     baseArticles[(index + 11) % baseArticles.length]!.slug,
   ],
 }));
+
+export const blogArticles: BlogArticle[] = [...lot2Articles, ...legacyArticles].sort(
+  (a, b) => (a.publishedAt < b.publishedAt ? 1 : a.publishedAt > b.publishedAt ? -1 : 0),
+);
 
 export function getBlogArticle(slug: string) {
   return blogArticles.find((article) => article.slug === slug);
