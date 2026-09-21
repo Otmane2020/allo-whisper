@@ -26,8 +26,8 @@ test("FAQ et règles configurées arrivent au prompt, sans promesse d'outil abse
     },
   });
   assert.match(s.agent.think.prompt, /En cinq jours/);
-  assert.match(s.agent.think.prompt, /ces outils sont absents/);
-  assert.match(s.agent.think.prompt, /vérification de l'e-mail/);
+  assert.match(s.agent.think.prompt, /résultats des tools exclusivement/);
+  assert.match(s.agent.think.prompt, /vérification d'identité/);
   assert.match(s.agent.think.prompt, /33600000001/);
 });
 test("transfert refuse un numéro demandé hors liste autorisée", async () => {
@@ -77,7 +77,10 @@ test("les outils Deepgram attendent l'enregistrement de l'appel et décodent leu
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async (_url, init) => {
     assert.equal(registered, true);
-    assert.deepEqual(JSON.parse(init.body).args, { query: "livraison" });
+    const payload = JSON.parse(init.body);
+    assert.deepEqual(payload.arguments, { query: "livraison" });
+    assert.equal(payload.call_purpose, "standard");
+    assert.equal(payload.tool, "search_pages");
     return {
       ok: true,
       json: async () => ({ result: [{ title: "Livraison", content: "Sur demande" }] }),

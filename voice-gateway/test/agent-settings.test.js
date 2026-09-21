@@ -1,114 +1,99 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  ECOMMERCE_PROMPT,
-  ONBOARDING_COURTESY_PROMPT,
+  COLD_PROSPECTING_PROMPT,
+  PUBLIC_PROSPECTING_PROMPT,
+  STANDARD_PROMPT,
   buildAgentSettings,
 } from "../src/agent-settings.js";
+
 const config = {
-  company_name: "Meubles Durand",
-  greeting_message: "Bonjour, bienvenue chez Meubles Durand.",
+  company_name: "Entreprise Test",
+  greeting_message: "Bonjour, Sophie à l'appareil chez Entreprise Test.",
   voice_gender: "femme",
-  transfer_number: "+33612345678",
+  agent_settings: { agentName: "Sophie", knowledge: [{ question: "Horaires", answer: "9 h à 18 h" }] },
 };
-test("utilise l'accueil personnalisé", () =>
-  assert.equal(
-    buildAgentSettings(config).agent.greeting,
-    "Bonjour, bienvenue chez Meubles Durand.",
-  ));
-test("respecte aussi un accueil personnalisé contenant assistante virtuelle", () => {
-  const settings = buildAgentSettings({
-    ...config,
-    greeting_message:
-      "Bonjour et bienvenue. Je suis votre assistante virtuelle. Comment puis-je vous aider aujourd'hui ?",
-  });
-  assert.equal(
-    settings.agent.greeting,
-    "Bonjour et bienvenue. Je suis votre assistante virtuelle. Comment puis-je vous aider aujourd'hui ?",
-  );
-});
-test("le ton configuré devient une instruction vocale explicite", () => {
-  assert.match(
-    buildAgentSettings({ ...config, agent_settings: { tone: "Direct" } }).agent.think.prompt,
-    /Ton direct, réactif et concis/,
-  );
-});
-test("utilise le nom de conseillère configuré", () => {
-  const settings = buildAgentSettings({
-    ...config,
-    greeting_message: "",
-    agent_settings: { agentName: "Inès" },
-  });
-  assert.match(settings.agent.greeting, /Inès à l'appareil/);
-  assert.match(settings.agent.think.prompt, /Tu es Inès/);
-});
-test("configure l'audio 8 kHz et Nova-3 français stable", () => {
-  const settings = buildAgentSettings(config);
-  assert.equal(settings.audio.input.sample_rate, 8000);
-  assert.equal(settings.audio.output.sample_rate, 8000);
-  assert.equal(settings.agent.listen.provider.version, undefined);
-  assert.equal(settings.agent.listen.provider.model, "nova-3");
-  assert.equal(settings.agent.listen.provider.language, "fr");
-  assert.equal(settings.agent.listen.provider.smart_format, undefined);
-});
-test("choisit la voix selon le genre", () => {
-  assert.equal(buildAgentSettings(config).agent.speak.provider.model, "aura-2-agathe-fr");
-  assert.equal(
-    buildAgentSettings({ ...config, voice_gender: "homme" }).agent.speak.provider.model,
-    "aura-2-hector-fr",
-  );
-});
-test("reste sur Deepgram par défaut (compatibilité) même avec un ton configuré", () => {
-  const settings = buildAgentSettings({ ...config, agent_settings: { tone: "Direct" } });
-  assert.equal(settings.agent.speak.provider.type, "deepgram");
-  assert.equal(settings.agent.speak.provider.model, "aura-2-agathe-fr");
-});
-test("expose les données métier, le transfert humain et la fin d'appel", () =>
-  assert.deepEqual(
-    buildAgentSettings(config).agent.think.functions.map((fn) => fn.name),
-    [
-      "search_pages",
-      "search_catalog",
-      "get_product",
-      "check_stock",
-      "get_order_status",
-      "create_callback_request",
-      "transfer_to_human",
-      "end_call",
-    ],
-  ));
-test("impose un style vocal humain, court, fiable et transparent", () => {
-  assert.match(ECOMMERCE_PROMPT, /conseillère au téléphone/);
-  assert.match(ECOMMERCE_PROMPT, /souriante dans la voix/);
-  assert.match(ECOMMERCE_PROMPT, /première phrase/);
-  assert.match(ECOMMERCE_PROMPT, /une ou deux phrases/);
-  assert.match(ECOMMERCE_PROMPT, /conseillère téléphonique automatisée/);
-  assert.match(ECOMMERCE_PROMPT, /N'invente jamais/);
-  assert.match(ECOMMERCE_PROMPT, /une seule question précise à la fois/);
-});
-test("callPurpose=onboarding_courtesy sélectionne la persona d'accueil dédiée", () => {
-  const settings = buildAgentSettings(config, "onboarding_courtesy");
-  assert.match(settings.agent.think.prompt, /appel de bienvenue/);
-  assert.match(settings.agent.greeting, /faire connaissance/);
-  assert.deepEqual(
-    settings.agent.think.functions.map((fn) => fn.name),
-    ["end_call"],
-  );
-});
-test("sans callPurpose (ou callPurpose SAV), on garde l'agent e-commerce habituel", () => {
-  const settings = buildAgentSettings(config);
-  assert.match(settings.agent.think.prompt, /conseillère téléphonique de/);
-  assert.doesNotMatch(settings.agent.think.prompt, /appel de bienvenue/);
-});
-test("la démo publique utilise une persona de prospection sans outils client", () => {
+const names = (settings) => settings.agent.think.functions.map((item) => item.name);
+
+test("Landing possède une identité, un prompt et des outils strictement dédiés", () => {
   const settings = buildAgentSettings(config, "public_prospecting");
-  assert.match(settings.agent.greeting, /agent vocal IA d'AlloClient/);
-  assert.match(settings.agent.think.prompt, /son activité/);
-  assert.match(settings.agent.think.prompt, /aucun catalogue ni à aucune commande/);
-  assert.deepEqual(settings.agent.think.functions.map((fn) => fn.name), ["end_call"]);
+  assert.match(settings.agent.greeting, /^Bonjour, je suis Olivia d'AlloClient/);
+  assert.match(settings.agent.greeting, /comment gérez-vous vos appels clients aujourd'hui/);
+  assert.match(settings.agent.think.prompt, /a volontairement demandé cet appel/);
+  assert.match(settings.agent.think.prompt, /Écoute et comprends avant de vendre/);
+  assert.deepEqual(names(settings), ["get_sales_calendar_availability", "request_sales_demo", "end_call"]);
+  assert.doesNotMatch(settings.agent.think.prompt, /appel sortant à froid/);
+  assert.doesNotMatch(settings.agent.think.prompt, /standard téléphonique de/);
+  assert.doesNotMatch(settings.agent.think.prompt, /consulter une commande/);
+  assert.doesNotMatch(settings.agent.greeting, /agent IA|intelligence artificielle/i);
 });
-test("le prompt de courtoisie explique les prochaines étapes AlloClient", () => {
-  assert.match(ONBOARDING_COURTESY_PROMPT, /Mon agent/);
-  assert.match(ONBOARDING_COURTESY_PROMPT, /Shopify, WooCommerce ou PrestaShop/);
-  assert.match(ONBOARDING_COURTESY_PROMPT, /N'invente jamais de fonctionnalité/);
+
+test("Cold demande la permission, n'invente pas une demande et expose le CRM exact", () => {
+  const settings = buildAgentSettings(config, "cold_prospecting");
+  assert.match(settings.agent.greeting, /trente secondes/);
+  assert.match(settings.agent.think.prompt, /n'a pas demandé cet appel/);
+  assert.match(settings.agent.think.prompt, /Il est interdit de prétendre/);
+  assert.deepEqual(names(settings), [
+    "get_sales_calendar_availability",
+    "request_sales_demo",
+    "update_prospect_status",
+    "add_prospect_note",
+    "schedule_sales_callback",
+    "mark_do_not_contact",
+    "end_call",
+  ]);
+  assert.doesNotMatch(settings.agent.greeting, /Ravi de faire votre connaissance/);
+  assert.doesNotMatch(settings.agent.think.prompt, /standard téléphonique de/);
+  assert.doesNotMatch(settings.agent.think.prompt, /consulter une commande/);
+});
+
+test("Standard utilise l'identité client et uniquement les outils métier", () => {
+  const settings = buildAgentSettings(config, "standard");
+  assert.equal(settings.agent.greeting, config.greeting_message);
+  assert.match(settings.agent.think.prompt, /Sophie, standard téléphonique de Entreprise Test/);
+  assert.match(settings.agent.think.prompt, /9 h à 18 h/);
+  assert.deepEqual(names(settings), [
+    "search_pages",
+    "search_catalog",
+    "get_product",
+    "check_stock",
+    "get_order_status",
+    "create_callback_request",
+    "create_customer_appointment",
+    "transfer_to_human",
+    "end_call",
+  ]);
+  assert.doesNotMatch(settings.agent.think.prompt, /commerciale.*AlloClient/i);
+  assert.doesNotMatch(settings.agent.think.prompt, /appel sortant à froid/);
+  assert.equal(names(settings).includes("request_sales_demo"), false);
+});
+
+test("les trois contextes gardent Flux v2 en français sans agent.language", () => {
+  for (const purpose of ["public_prospecting", "cold_prospecting", "standard"]) {
+    const settings = buildAgentSettings(config, purpose);
+    assert.equal(settings.agent.listen.provider.type, "deepgram");
+    assert.equal(settings.agent.listen.provider.version, "v2");
+    assert.equal(settings.agent.listen.provider.model, "flux-general-multi");
+    assert.deepEqual(settings.agent.listen.provider.language_hints, ["fr"]);
+    assert.equal(settings.agent.language, undefined);
+  }
+});
+
+test("les prompts sources sont indépendants", () => {
+  assert.notEqual(PUBLIC_PROSPECTING_PROMPT, COLD_PROSPECTING_PROMPT);
+  assert.notEqual(PUBLIC_PROSPECTING_PROMPT, STANDARD_PROMPT);
+  assert.notEqual(COLD_PROSPECTING_PROMPT, STANDARD_PROMPT);
+  assert.doesNotMatch(PUBLIC_PROSPECTING_PROMPT, /mark_do_not_contact/);
+  assert.doesNotMatch(STANDARD_PROMPT, /request_sales_demo/);
+});
+
+test("un callPurpose inconnu retombe explicitement sur Standard", () => {
+  assert.deepEqual(names(buildAgentSettings(config, "legacy_unknown")), names(buildAgentSettings(config, "standard")));
+});
+
+test("la courtoisie onboarding reste isolée et n'expose que end_call", () => {
+  const settings = buildAgentSettings(config, "onboarding_courtesy");
+  assert.match(settings.agent.greeting, /aider à bien démarrer/);
+  assert.deepEqual(names(settings), ["end_call"]);
+  assert.equal(settings.agent.language, undefined);
 });

@@ -2,7 +2,8 @@ import { execFile } from "node:child_process";
 import { normalizePhone } from "./phone.js";
 import { isBusinessOpen } from "./hours.js";
 import { CascadeSession } from "./cascade.js";
-import { VOICE_TOOLS, executeVoiceTool } from "./tools.js";
+import { executeVoiceTool } from "./tools.js";
+import { openAiToolsForPurpose } from "./tool-definitions.js";
 import { promisify } from "node:util";
 
 import { buildAgentSettings } from "./agent-settings.js";
@@ -24,7 +25,7 @@ let holdMusicCache = null;
 // Configuration de secours si AlloClient est injoignable ou si le numéro OVH
 // n'est pas rattaché à une entreprise : l'appel est tout de même décroché.
 const FALLBACK_CONFIG = {
-  greeting_message: "Bonjour, vous êtes bien chez votre entreprise. Comment puis-je vous aider ?",
+  greeting_message: "Bonjour, je suis Léa, votre conseillère. Comment puis-je vous aider ?",
   voice_gender: "femme",
   hold_message: "Un instant, je consulte votre dossier.",
   hold_music: { type: "none", url: null, volume: 0.5, loop: true },
@@ -50,7 +51,7 @@ export class CallSession {
     this.channelId = channel.id;
     this.caller = channel.caller?.number ?? "inconnu";
     this.calledNumber = calledNumber;
-    this.callPurpose = callPurpose ?? null;
+    this.callPurpose = callPurpose ?? "standard";
     this.businessId = businessId ?? null;
     this.prospectId = prospectId ?? null;
     this.config = FALLBACK_CONFIG;
@@ -69,7 +70,15 @@ export class CallSession {
   }
 
   postEvent(payload) {
-    this.events = this.events.then(() => postVoiceEvent(this.cfg, payload)).catch(() => false);
+    this.events = this.events
+      .then(() =>
+        postVoiceEvent(this.cfg, {
+          ...payload,
+          call_purpose: this.callPurpose,
+          prospect_id: this.prospectId ?? undefined,
+        }),
+      )
+      .catch(() => false);
     return this.events;
   }
 
@@ -79,7 +88,9 @@ export class CallSession {
     this.reserved = true;
     try {
       // 1. Identification de l'entreprise selon le numéro OVH composé.
-      this.businessId ??= await lookupBusiness(this.cfg, this.calledNumber).catch(() => null);
+      const commercial = ["public_prospecting", "cold_prospecting"].includes(this.callPurpose);
+      if (!commercial && !this.businessId)
+        this.businessId = await lookupBusiness(this.cfg, this.calledNumber).catch(() => null);
       this.metrics.mark("lookup_done");
       if (this.businessId) {
         this.state.businessId = this.businessId;
@@ -114,8 +125,6 @@ export class CallSession {
         from: this.caller,
         to: this.calledNumber,
         direction: "inbound",
-        call_purpose: this.callPurpose ?? undefined,
-        prospect_id: this.prospectId ?? undefined,
       });
 
       // 2. Sonnerie avant décroché, selon le délai choisi par le client.
@@ -199,9 +208,20 @@ export class CallSession {
               settings: buildAgentSettings(this.config, this.callPurpose),
               businessId: this.businessId,
               callId,
-              tools: VOICE_TOOLS,
+              tools: openAiToolsForPurpose(this.callPurpose),
               executeTool: (name, args, signal) =>
-                executeVoiceTool(this.cfg, this.businessId, callId, name, args, signal, { prospectId: this.prospectId, callPurpose: this.callPurpose }),
+                executeVoiceTool(
+                  this.cfg,
+                  {
+                    businessId: this.businessId,
+                    callId,
+                    prospectId: this.prospectId,
+                    callPurpose: this.callPurpose,
+                  },
+                  name,
+                  args,
+                  signal,
+                ),
             })
           : new DeepgramAgentSession({
               apiKey: this.cfg.deepgramApiKey,
@@ -258,7 +278,6 @@ export class CallSession {
   }
 
   wireDeepgram(callId) {
-    // Débit homogène et énergique demandé pour tous les parcours téléphoniques.
     const speed = new VoiceSpeedUp(1.3);
     const mulaw =
       buildAgentSettings(this.config, this.callPurpose).audio.output.encoding === "mulaw";
@@ -330,7 +349,17 @@ export class CallSession {
       await this.events;
       if (this.finished) return;
       if (typeof args === "string") args = JSON.parse(args);
-      const result = await executeVoiceTool(this.cfg, this.businessId, this.channelId, name, args, undefined, { prospectId: this.prospectId, callPurpose: this.callPurpose });
+      const result = await executeVoiceTool(
+        this.cfg,
+        {
+          businessId: this.businessId,
+          callId: this.channelId,
+          prospectId: this.prospectId,
+          callPurpose: this.callPurpose,
+        },
+        name,
+        args,
+      );
       this.dg.sendFunctionResponse(functionCallId, JSON.stringify(result));
     } catch (err) {
       warn("Outil métier indisponible", { name });
@@ -501,8 +530,6 @@ export class CallSession {
       call_id: this.channelId,
       business_id: this.businessId ?? undefined,
       duration_seconds: durationSeconds,
-      call_purpose: this.callPurpose ?? undefined,
-      prospect_id: this.prospectId ?? undefined,
       summary: `Appel ${reason === "fin_normale" ? "terminé normalement" : `terminé (${reason})`} — ${this.turns} échanges, ${durationSeconds} s. Démarrage : ${metrics.startup_ms.answered ?? "inconnu"} ms ; réponse moyenne Deepgram : ${metrics.response_avg_ms ?? "non mesurée"} ms ; interruptions : ${metrics.interruptions}.`,
     });
     info("Appel terminé", { call: this.channelId, reason, durationSeconds });

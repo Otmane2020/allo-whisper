@@ -1,0 +1,48 @@
+const string = (description) => ({ type: "string", ...(description ? { description } : {}) });
+const tool = (name, description, properties = {}, required = []) => ({
+  name,
+  description,
+  parameters: { type: "object", properties, required, additionalProperties: false },
+});
+
+const DEFINITIONS = {
+  search_pages: tool("search_pages", "Recherche les informations réelles des pages de l'entreprise.", { query: string() }, ["query"]),
+  search_catalog: tool("search_catalog", "Recherche au maximum cinq produits réels du catalogue.", { query: string() }, ["query"]),
+  get_product: tool("get_product", "Lit la fiche réelle d'un produit.", { product_id: string() }, ["product_id"]),
+  check_stock: tool("check_stock", "Vérifie le stock connu. null signifie inconnu.", { product_id: string() }, ["product_id"]),
+  get_order_status: tool("get_order_status", "Consulte une commande après vérification de l'identité.", { order_number: string(), identity: string("E-mail ou nom confirmé par l'appelant.") }, ["order_number", "identity"]),
+  create_callback_request: tool("create_callback_request", "Enregistre une demande de rappel client sans garantir d'horaire.", { name: string(), phone: string(), reason: string() }, ["name", "phone", "reason"]),
+  create_customer_appointment: tool("create_customer_appointment", "Enregistre une demande de rendez-vous dans l'agenda de l'entreprise cliente.", { name: string(), phone: string(), email: string(), preferred_date: string(), reason: string() }, ["name", "phone", "preferred_date", "reason"]),
+  transfer_to_human: tool("transfer_to_human", "Transfère vers un conseiller humain configuré.", { number: string("Numéro configuré, ou omettre pour le conseiller par défaut.") }),
+  get_sales_calendar_availability: tool("get_sales_calendar_availability", "Consulte les demandes commerciales existantes pour donner une indication, jamais une garantie de disponibilité.", { preferred_date: string("Date ou période souhaitée en ISO 8601 quand elle est connue.") }, ["preferred_date"]),
+  request_sales_demo: tool("request_sales_demo", "Enregistre une demande de démonstration AlloClient. Une confirmation humaine suivra.", { name: string(), email: string(), phone: string(), activity: string(), preferred_date: string(), need: string(), note: string() }, ["name", "phone", "preferred_date", "need"]),
+  update_prospect_status: tool("update_prospect_status", "Met à jour l'issue réelle du prospect cold.", { outcome: { type: "string", enum: ["appointment_booked", "not_interested", "callback_requested", "other"] } }, ["outcome"]),
+  add_prospect_note: tool("add_prospect_note", "Ajoute uniquement une information commerciale utile au prospect.", { note: string() }, ["note"]),
+  schedule_sales_callback: tool("schedule_sales_callback", "Enregistre une demande de rappel commercial à la date comprise.", { callback_at: string("Date et heure ISO 8601."), note: string() }, ["callback_at"]),
+  mark_do_not_contact: tool("mark_do_not_contact", "Place immédiatement le prospect en opposition au démarchage.", { reason: string() }),
+  end_call: tool("end_call", "Termine l'appel après la formule de fin adaptée.", {}),
+};
+
+export const TOOL_NAMES = {
+  public_prospecting: ["get_sales_calendar_availability", "request_sales_demo", "end_call"],
+  cold_prospecting: ["get_sales_calendar_availability", "request_sales_demo", "update_prospect_status", "add_prospect_note", "schedule_sales_callback", "mark_do_not_contact", "end_call"],
+  standard: ["search_pages", "search_catalog", "get_product", "check_stock", "get_order_status", "create_callback_request", "create_customer_appointment", "transfer_to_human", "end_call"],
+  onboarding_courtesy: ["end_call"],
+};
+
+export function toolsForPurpose(purpose = "standard") {
+  return (TOOL_NAMES[purpose] ?? TOOL_NAMES.standard).map((name) => structuredClone(DEFINITIONS[name]));
+}
+
+export function isToolAllowed(purpose, name) {
+  return (TOOL_NAMES[purpose] ?? TOOL_NAMES.standard).includes(name);
+}
+
+export const OPENAI_VOICE_TOOLS = Object.values(DEFINITIONS).map((definition) => ({
+  type: "function",
+  function: structuredClone(definition),
+}));
+
+export function openAiToolsForPurpose(purpose = "standard") {
+  return toolsForPurpose(purpose).map((definition) => ({ type: "function", function: definition }));
+}

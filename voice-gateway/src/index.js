@@ -3,6 +3,7 @@ import { AriClient, dialTargets } from "./ari.js";
 import { isOvhRegistered } from "./ami.js";
 import { resolveBusinessId } from "./business.js";
 import { CallSession } from "./call.js";
+import { buildInboundAppArgs, parseInboundAppArgs } from "./call-context.js";
 import { loadConfig } from "./config.js";
 import { startHealthServer } from "./health.js";
 import { info, warn } from "./logger.js";
@@ -41,12 +42,10 @@ const ari = new AriClient(cfg.ari);
 const sessions = new Map();
 
 ari.on("StasisStart", (msg) => {
-  const [scenario, ...rest] = msg.args ?? [];
+  const { scenario, calledNumber, callPurpose, businessId, prospectId } = parseInboundAppArgs(
+    msg.args,
+  );
   if (scenario === "inbound") {
-    const calledNumber = rest[0] ?? "inconnu";
-    const callPurpose = rest[1] || null;
-    const businessId = rest[2] === "_" ? null : rest[2] || null;
-    const prospectId = rest[3] || null;
     if (state.activeCalls >= 1) {
       warn("Appel simultané refusé (passerelle mono-appel)", { from: msg.channel?.caller?.number });
       void ari.hangup(msg.channel.id);
@@ -67,7 +66,7 @@ ari.on("StasisStart", (msg) => {
     void session.start();
   } else if (scenario === "transfer") {
     // L'humain a décroché : on l'ajoute au pont et l'agent IA se retire.
-    const bridgeId = rest[0];
+    const bridgeId = msg.args?.[1];
     const session = [...sessions.values()].find((s) => s.bridgeId === bridgeId);
     void ari.answer(msg.channel.id).then(() => session?.onTransferAnswered(msg.channel.id));
   } else if (scenario === "transfer-failed") {
@@ -155,11 +154,13 @@ const originate = async ({ to, phoneNumber, ovhNumber, callPurpose, businessId, 
   const number = normalizePhone(to ?? "");
   if (!/^\+\d{10,14}$/.test(number)) throw new Error("Numéro de téléphone invalide");
   const calledNumber = normalizePhone(phoneNumber ?? ovhNumber ?? "") || cfg.ovhSipUsername;
-  const appArgs = businessId
-    ? `inbound,${calledNumber},${callPurpose ?? ""},${businessId}${prospectId ? `,${prospectId}` : ""}`
-    : callPurpose
-      ? `inbound,${calledNumber},${callPurpose},${prospectId ? `_,${prospectId}` : ""}`
-      : `inbound,${calledNumber}`;
+  const purpose = callPurpose || "standard";
+  const appArgs = buildInboundAppArgs({
+    calledNumber,
+    callPurpose: purpose,
+    businessId,
+    prospectId,
+  });
 
   const attempts = [];
   for (const target of dialTargets(number)) {
