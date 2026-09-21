@@ -1,6 +1,6 @@
 import { Link, Outlet, createFileRoute, useNavigate } from "@tanstack/react-router";
-import { Inbox, LayoutDashboard, LogOut, Users } from "lucide-react";
-import { useEffect } from "react";
+import { Inbox, LayoutDashboard, LogOut, Menu, MessageSquareText, Users, X } from "lucide-react";
+import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { LogoMark } from "@/components/logo-mark";
@@ -21,6 +21,7 @@ export const Route = createFileRoute("/superadmin")({
 function SuperAdminLayout() {
   const navigate = useNavigate();
   const { session, loading } = useAuth();
+  const [sidebarOpen, setSidebarOpen] = useState(false);
 
   useEffect(() => {
     if (!loading && !session) void navigate({ to: "/auth" });
@@ -43,6 +44,8 @@ function SuperAdminLayout() {
             AlloClient — Superadmin
           </span>
         </div>
+        <div className="flex items-center gap-2">
+        <Button variant="ghost" size="icon" className="lg:hidden" onClick={() => setSidebarOpen((v) => !v)} aria-label="Ouvrir le menu"><Menu className="h-5 w-5" /></Button>
         <Button
           variant="ghost"
           size="sm"
@@ -52,12 +55,20 @@ function SuperAdminLayout() {
           }}
         >
           <LogOut className="mr-2 h-4 w-4" /> Se déconnecter
-        </Button>
+        </Button></div>
       </header>
-      <nav className="mx-auto flex max-w-6xl flex-wrap gap-2 px-4 pt-5 sm:px-6"><Link to="/superadmin" className="inline-flex items-center gap-2 rounded-xl border bg-card px-3 py-2 text-sm font-medium"><LayoutDashboard className="h-4 w-4"/>Opérations</Link><Link to="/superadmin/prospects" className="inline-flex items-center gap-2 rounded-xl border bg-card px-3 py-2 text-sm font-medium"><Users className="h-4 w-4"/>Prospects</Link><Link to="/superadmin/support" className="inline-flex items-center gap-2 rounded-xl border bg-card px-3 py-2 text-sm font-medium"><Inbox className="h-4 w-4"/>Support & messagerie</Link></nav>
-      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
-        <Outlet />
-      </main>
+      <div className="mx-auto flex max-w-7xl">
+        <aside className={`${sidebarOpen ? "translate-x-0" : "-translate-x-full"} fixed inset-y-[73px] left-0 z-30 w-72 border-r bg-card p-4 shadow-xl transition-transform lg:static lg:inset-auto lg:min-h-[calc(100vh-73px)] lg:translate-x-0 lg:shadow-none`}>
+          <div className="mb-4 flex items-center justify-between lg:hidden"><span className="font-semibold">Menu Superadmin</span><Button variant="ghost" size="icon" onClick={() => setSidebarOpen(false)}><X className="h-4 w-4" /></Button></div>
+          <nav className="grid gap-2">
+            <Link onClick={() => setSidebarOpen(false)} to="/superadmin" className="inline-flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium hover:bg-secondary"><LayoutDashboard className="h-4 w-4"/>Opérations</Link>
+            <Link onClick={() => setSidebarOpen(false)} to="/superadmin/prospects" className="inline-flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium hover:bg-secondary"><Users className="h-4 w-4"/>Prospects</Link>
+            <Link onClick={() => setSidebarOpen(false)} to="/superadmin/prospects/history" className="inline-flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium hover:bg-secondary"><MessageSquareText className="h-4 w-4"/>Historique conversations</Link>
+            <Link onClick={() => setSidebarOpen(false)} to="/superadmin/support" className="inline-flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium hover:bg-secondary"><Inbox className="h-4 w-4"/>Support & messagerie</Link>
+          </nav>
+        </aside>
+        <main className="min-w-0 flex-1 px-4 py-8 sm:px-6"><Outlet /></main>
+      </div>
     </div>
   );
 }
