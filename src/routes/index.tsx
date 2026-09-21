@@ -213,7 +213,7 @@ function LandingPage() {
               </h1>
 
               <p className="max-w-[620px] text-lg leading-relaxed text-[#3E4B44] sm:text-xl">
-                Entrez votre numéro : Léa vous appelle en quelques secondes pour une vraie
+                Entrez votre numéro : Olivia vous appelle en quelques secondes pour une vraie
                 démonstration. C'est gratuit, sans abonnement et sans carte bancaire.
               </p>
 
@@ -229,7 +229,7 @@ function LandingPage() {
                         <PhoneOutgoing className="h-5 w-5" />
                       </span>
                       <div>
-                        <p className="font-display text-lg font-bold">Testez Léa maintenant</p>
+                        <p className="font-display text-lg font-bold">Testez Olivia maintenant</p>
                         <p className="text-xs text-ink-foreground/65">
                           Un vrai appel, gratuit, sans compte et sans carte bancaire.
                         </p>
@@ -242,7 +242,7 @@ function LandingPage() {
                       htmlFor="tel"
                       className="mb-2 block text-sm font-semibold text-foreground"
                     >
-                      Sur quel numéro Léa doit-elle vous appeler ?
+                      Sur quel numéro Olivia doit-elle vous appeler ?
                     </label>
 
                     <div className="flex min-w-0 items-center gap-2 rounded-[18px] border-2 border-ink/15 bg-[#F7F5EE] px-3 transition focus-within:border-ink">
@@ -276,7 +276,7 @@ function LandingPage() {
                         <PhoneOutgoing className="mr-2 h-5 w-5 shrink-0" />
                       )}
                       <span>
-                        {calling ? "Léa prépare votre appel…" : "Recevoir mon appel gratuit"}
+                        {calling ? "Olivia prépare votre appel…" : "Recevoir mon appel gratuit"}
                       </span>
                     </Button>
 
