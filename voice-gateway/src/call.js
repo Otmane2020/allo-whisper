@@ -255,7 +255,8 @@ export class CallSession {
   }
 
   wireDeepgram(callId) {
-    const speed = new VoiceSpeedUp(this.config.voice_speed ?? this.config.speech_rate ?? 1.15);
+    // Débit homogène et énergique demandé pour tous les parcours téléphoniques.
+    const speed = new VoiceSpeedUp(1.3);
     const mulaw =
       buildAgentSettings(this.config, this.callPurpose).audio.output.encoding === "mulaw";
     const send = (pcm) => {

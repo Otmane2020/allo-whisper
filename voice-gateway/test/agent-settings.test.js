@@ -100,6 +100,13 @@ test("sans callPurpose (ou callPurpose SAV), on garde l'agent e-commerce habitue
   assert.match(settings.agent.think.prompt, /conseillère téléphonique de/);
   assert.doesNotMatch(settings.agent.think.prompt, /appel de bienvenue/);
 });
+test("la démo publique utilise une persona de prospection sans outils client", () => {
+  const settings = buildAgentSettings(config, "public_prospecting");
+  assert.match(settings.agent.greeting, /agent vocal IA d'AlloClient/);
+  assert.match(settings.agent.think.prompt, /son activité/);
+  assert.match(settings.agent.think.prompt, /aucun catalogue ni à aucune commande/);
+  assert.deepEqual(settings.agent.think.functions.map((fn) => fn.name), ["end_call"]);
+});
 test("le prompt de courtoisie explique les prochaines étapes AlloClient", () => {
   assert.match(ONBOARDING_COURTESY_PROMPT, /Mon agent/);
   assert.match(ONBOARDING_COURTESY_PROMPT, /Shopify, WooCommerce ou PrestaShop/);

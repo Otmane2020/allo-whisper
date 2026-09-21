@@ -9,10 +9,10 @@ function fixture(config = {}) {
   session.wireDeepgram("test");
   return { callbacks, chunks };
 }
-test("speech_rate enregistré dans l'UI contrôle le flux audio", () => {
+test("tous les appels utilisent le débit énergique 1,3×", () => {
   const { callbacks, chunks } = fixture({ speech_rate: 1 });
   callbacks.audio(Buffer.alloc(160, 255));
-  assert.equal(Buffer.concat(chunks).length, 160);
+  assert.ok(Buffer.concat(chunks).length < 160);
 });
 test("audioDone flushes a short reply into RTP", () => {
   const { callbacks, chunks } = fixture(); callbacks.audio(Buffer.alloc(100)); assert.equal(chunks.length, 0); callbacks.audioDone(); assert.ok(chunks[0].length > 0);

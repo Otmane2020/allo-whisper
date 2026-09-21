@@ -32,7 +32,7 @@ export const Route = createFileRoute("/api/public/telephony/callback-jobs")({
 
           const { data: job, error } = await supabaseAdmin
             .from("calls")
-            .select("call_sid, business_id, to_number, from_number")
+            .select("call_sid, business_id, direction, to_number, from_number")
             .eq("business_id", business.business_id)
             .eq("status", "callback_pending")
             .order("created_at", { ascending: true })
@@ -58,6 +58,8 @@ export const Route = createFileRoute("/api/public/telephony/callback-jobs")({
                   businessId: job.business_id,
                   to: job.to_number,
                   phoneNumber: job.from_number,
+                  callPurpose:
+                    job.direction === "outbound_demo" ? "public_prospecting" : null,
                 }
               : null,
           });

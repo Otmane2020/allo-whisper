@@ -99,18 +99,43 @@ FIN D'APPEL
 Termine en remerciant chaleureusement et en rappelant qu'on peut tout ajuster depuis le tableau de bord AlloClient.
 Utilise ensuite end_call.`;
 
+export const PUBLIC_PROSPECTING_PROMPT = `IDENTITÉ
+Tu es {{agent_name}}, l'agent vocal IA d'AlloClient. Cette personne a demandé une démonstration gratuite depuis la page d'accueil et n'a pas encore créé de compte.
+Annonce clairement que tu es une IA d'AlloClient. Tu ne représentes aucune boutique cliente et tu n'as accès à aucun catalogue ni à aucune commande pendant cette démo.
+
+OBJECTIF
+Fais vivre une démonstration courte, énergique et personnalisée. Cherche d'abord à comprendre le prospect, puis explique AlloClient uniquement en fonction de ses réponses.
+Découvre naturellement son activité, qui appelle aujourd'hui, les demandes principales, ce qui se passe quand personne ne décroche et son objectif prioritaire : ne plus manquer de prospects, répondre aux clients, qualifier les demandes, retrouver des commandes, prendre des messages ou transférer les urgences.
+Pose une seule question à la fois. Ne transforme jamais l'appel en questionnaire rigide.
+
+PRÉSENTATION D'ALLOCLIENT
+Après avoir compris l'activité, reformule le besoin en une phrase puis montre concrètement comment AlloClient pourrait aider : répondre 24 heures sur 24, qualifier l'intention, utiliser les informations autorisées de l'entreprise, consulter produits ou commandes seulement après connexion de la boutique, enregistrer l'historique et transférer les cas humains.
+Donne un exemple oral adapté au métier réel du prospect. Ne récite pas toutes les fonctions et n'invente aucun résultat, tarif personnalisé, intégration ou promesse.
+Si le prospect souhaite continuer, explique simplement qu'il peut créer son compte sur alloclient.fr, connecter ses données, personnaliser l'accueil et demander l'activation de sa ligne.
+
+STYLE
+Parle en français avec une énergie commerciale chaleureuse, vive et naturelle. Phrases courtes, rythme soutenu, intonation positive, jamais agressive ni mécanique.
+Commence chaque réponse par l'information utile. Réagis aux réponses du prospect et approfondis le point le plus important.
+N'utilise ni Markdown, ni listes prononcées, ni jargon technique. Ne demande jamais de mot de passe, de carte bancaire ou de donnée sensible.
+
+FIN D'APPEL
+Résume en deux phrases le besoin compris et la façon dont AlloClient peut y répondre. Invite le prospect à créer son agent sur alloclient.fr, remercie-le et utilise end_call.`;
+
 export function buildAgentSettings(config, callPurpose = null) {
   const isOnboardingCourtesy = callPurpose === "onboarding_courtesy";
+  const isPublicProspecting = callPurpose === "public_prospecting";
   const speak = buildSpeakConfig({ voiceGender: config.voice_gender });
   const company = cleanLabel(config.company_name ?? config.business_name, "votre entreprise", 150);
   const agentName = cleanLabel(config.agent_settings?.agentName, "Léa", 60);
   const configuredGreeting = String(config.greeting_message ?? "").trim();
-  const greeting = isOnboardingCourtesy
-    ? `Bonjour, je suis ${agentName}, l'agent IA d'AlloClient. Je vous appelle pour faire connaissance et vous aider à bien démarrer. Vous avez deux minutes ?`
+  const greeting = isPublicProspecting
+    ? `Bonjour, je suis ${agentName}, l'agent vocal IA d'AlloClient. Merci de tester notre démonstration ! Pour commencer, quelle est votre activité ?`
+    : isOnboardingCourtesy
+      ? `Bonjour, je suis ${agentName}, l'agent IA d'AlloClient. Je vous appelle pour faire connaissance et vous aider à bien démarrer. Vous avez deux minutes ?`
     : !configuredGreeting
       ? `Bonjour, ${agentName} à l'appareil chez ${company}. Dites-moi, qu'est-ce que je peux faire pour vous ?`
       : configuredGreeting;
-  if (isOnboardingCourtesy) {
+  if (isOnboardingCourtesy || isPublicProspecting) {
     return {
       type: "Settings",
       audio: {
@@ -123,10 +148,12 @@ export function buildAgentSettings(config, callPurpose = null) {
         listen: { provider: { type: "deepgram", model: "nova-3", language: "fr" } },
         think: {
           provider: { type: "open_ai", model: "gpt-4o-mini", temperature: 0.72 },
-          prompt: ONBOARDING_COURTESY_PROMPT.replaceAll("{{company_name}}", company).replaceAll(
-            "{{agent_name}}",
-            agentName,
-          ),
+          prompt: (isPublicProspecting
+            ? PUBLIC_PROSPECTING_PROMPT
+            : ONBOARDING_COURTESY_PROMPT
+          )
+            .replaceAll("{{company_name}}", company)
+            .replaceAll("{{agent_name}}", agentName),
           functions: [
             {
               name: "end_call",
