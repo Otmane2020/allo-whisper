@@ -30,6 +30,68 @@ function parseProspectContext(value?: string | null) {
     .replace(/(?:\s*Fiche importée\s*:\s*)+/gi, "\n")
     .trim();
 
+  const readable = raw
+    .replace(/&(?:#0?39|apos);/gi, "'")
+    .replace(/&quot;/gi, '"')
+    .replace(/&amp;/gi, "&")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&#(\d+);/g, (_, code) => String.fromCharCode(Number(code)))
+    .replace(/\\\//g, "/")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  const jsonValue = (key: string) =>
+    readable.match(new RegExp(`["']${key}["']\\s*:\\s*["']([^"']+)["']`, "i"))?.[1];
+  const email = jsonValue("email") || readable.match(/[\w.+-]+@[\w.-]+\.[a-z]{2,}/i)?.[0];
+  const publicPhone = jsonValue("telePhone") || jsonValue("telephone");
+  const street = jsonValue("streetAddress");
+  const postalCode = jsonValue("postalCode");
+  const locality = jsonValue("addressLocality")?.trim();
+  const address = [street, postalCode, locality].filter(Boolean).join(", ");
+  const rating = jsonValue("ratingValue");
+  const reviewCount = jsonValue("reviewCount");
+  const opens = jsonValue("opens");
+  const closes = jsonValue("closes");
+
+  const rejectedSentence =
+    /skip to|mot de passe|s'identifier|créer un compte|mentions légales|aperçu rapide|connectez-vous|politique de confidentialité|cookies?|tous droits réservés/i;
+  const summarySentences = readable
+    .replace(/\{[\s\S]*?"@context"[\s\S]*?\}\s*/g, " ")
+    .split(/(?<=[.!?])\s+/)
+    .map((sentence) => sentence.trim())
+    .filter(
+      (sentence, index, all) =>
+        sentence.length >= 70 &&
+        sentence.length <= 360 &&
+        !rejectedSentence.test(sentence) &&
+        all.indexOf(sentence) === index,
+    )
+    .slice(0, 3);
+  const summary = summarySentences.join(" ").slice(0, 900);
+
+  const signals = [
+    /grossiste|revendeur|professionnel|\bb2b\b/i.test(readable) &&
+      "Clientèle professionnelle / B2B",
+    /livraison\s+(?:rapide|en\s+\d|partout|à domicile)/i.test(readable) &&
+      "Livraison mise en avant",
+    /commande|commander|catalogue/i.test(readable) && "Prise de commandes et catalogue",
+    /sav|service après-vente|retour|remboursement/i.test(readable) && "SAV et retours",
+    /rendez-vous|réservation|créneau/i.test(readable) && "Rendez-vous ou créneaux",
+    /prix|tarif|devis/i.test(readable) && "Questions de prix ou devis",
+  ].filter(Boolean) as string[];
+
+  const callNeeds = [
+    /livraison|expédition|transporteur/i.test(readable) &&
+      "Répondre aux questions de livraison et de suivi",
+    /commande|catalogue|produit|stock/i.test(readable) &&
+      "Qualifier les demandes produit, stock et commande",
+    /sav|retour|remboursement|réclamation/i.test(readable) &&
+      "Recueillir et orienter les demandes SAV",
+    /professionnel|revendeur|grossiste|devis/i.test(readable) &&
+      "Identifier les professionnels et demandes de devis",
+    /rendez-vous|réservation|créneau/i.test(readable) && "Proposer ou modifier un rendez-vous",
+  ].filter(Boolean) as string[];
+
   const sources = sourcesBlock
     .split(/\n\n(?=\[Source )/)
     .map((chunk) => {
@@ -48,7 +110,14 @@ function parseProspectContext(value?: string | null) {
     })
     .filter((source): source is { url: string; label: string; content: string } => Boolean(source));
 
-  return { imported, sources };
+  return {
+    imported,
+    sources,
+    summary,
+    contact: { email, publicPhone, address, rating, reviewCount, opens, closes },
+    signals,
+    callNeeds,
+  };
 }
 
 function ProspectsPage() {
@@ -395,12 +464,88 @@ function ProspectsPage() {
                   </div>
 
                   <div className="rounded-xl border bg-background p-4">
-                    <h4 className="font-semibold">Contexte commercial</h4>
-                    <p className="mt-2 max-h-56 overflow-auto whitespace-pre-wrap leading-6 text-muted-foreground">
-                      {organizedContext.imported ||
-                        "Aucun résumé disponible. Lancez le crawl pour analyser le site."}
+                    <h4 className="font-semibold">Synthèse de l’activité</h4>
+                    <p className="mt-2 leading-6 text-muted-foreground">
+                      {organizedContext.summary ||
+                        selected.activity ||
+                        "Aucune synthèse disponible. Lancez le crawl pour analyser le site."}
                     </p>
                   </div>
+
+                  {(organizedContext.contact.email ||
+                    organizedContext.contact.publicPhone ||
+                    organizedContext.contact.address ||
+                    organizedContext.contact.rating) && (
+                    <div className="rounded-xl border bg-background p-4">
+                      <h4 className="font-semibold">Coordonnées publiques détectées</h4>
+                      <dl className="mt-3 grid gap-3 sm:grid-cols-2">
+                        {organizedContext.contact.address && (
+                          <div>
+                            <dt className="text-xs text-muted-foreground">Adresse</dt>
+                            <dd className="font-medium">{organizedContext.contact.address}</dd>
+                          </div>
+                        )}
+                        {organizedContext.contact.publicPhone && (
+                          <div>
+                            <dt className="text-xs text-muted-foreground">Téléphone du site</dt>
+                            <dd className="font-medium">{organizedContext.contact.publicPhone}</dd>
+                          </div>
+                        )}
+                        {organizedContext.contact.email && (
+                          <div>
+                            <dt className="text-xs text-muted-foreground">E-mail</dt>
+                            <dd className="font-medium">{organizedContext.contact.email}</dd>
+                          </div>
+                        )}
+                        {organizedContext.contact.rating && (
+                          <div>
+                            <dt className="text-xs text-muted-foreground">Avis publics</dt>
+                            <dd className="font-medium">
+                              {organizedContext.contact.rating}/5
+                              {organizedContext.contact.reviewCount
+                                ? ` · ${organizedContext.contact.reviewCount} avis`
+                                : ""}
+                            </dd>
+                          </div>
+                        )}
+                        {organizedContext.contact.opens && organizedContext.contact.closes && (
+                          <div>
+                            <dt className="text-xs text-muted-foreground">Horaires détectés</dt>
+                            <dd className="font-medium">
+                              {organizedContext.contact.opens}–{organizedContext.contact.closes}
+                            </dd>
+                          </div>
+                        )}
+                      </dl>
+                    </div>
+                  )}
+
+                  {organizedContext.signals.length > 0 && (
+                    <div className="rounded-xl border bg-background p-4">
+                      <h4 className="font-semibold">Signaux commerciaux</h4>
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        {organizedContext.signals.map((signal) => (
+                          <span
+                            key={signal}
+                            className="rounded-full border px-3 py-1 text-xs font-medium"
+                          >
+                            {signal}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {organizedContext.callNeeds.length > 0 && (
+                    <div className="rounded-xl border bg-background p-4">
+                      <h4 className="font-semibold">Besoins à explorer pendant l’appel</h4>
+                      <ul className="mt-3 grid gap-2 text-muted-foreground">
+                        {organizedContext.callNeeds.map((need) => (
+                          <li key={need}>• {need}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
 
                   {organizedContext.sources.length > 0 && (
                     <div className="rounded-xl border bg-background p-4">
@@ -423,7 +568,8 @@ function ProspectsPage() {
                               {source.url}
                             </a>
                             <p className="mt-2 max-h-56 overflow-auto whitespace-pre-wrap text-xs leading-5 text-muted-foreground">
-                              {source.content}
+                              {source.content.slice(0, 2500)}
+                              {source.content.length > 2500 ? "…" : ""}
                             </p>
                           </details>
                         ))}
