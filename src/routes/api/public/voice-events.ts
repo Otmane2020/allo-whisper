@@ -21,6 +21,8 @@ const eventSchema = z.discriminatedUnion("event", [
     from: z.string().max(32).optional(),
     to: z.string().max(32).optional(),
     direction: z.enum(["inbound", "outbound"]).default("inbound"),
+    call_purpose: z.string().max(60).optional(),
+    prospect_id: z.string().uuid().optional(),
   }),
   z.object({
     event: z.literal("call_ended"),
@@ -28,6 +30,8 @@ const eventSchema = z.discriminatedUnion("event", [
     business_id: z.string().uuid().optional(),
     duration_seconds: z.number().int().nonnegative().max(86400).optional(),
     summary: z.string().max(2000).optional(),
+    call_purpose: z.string().max(60).optional(),
+    prospect_id: z.string().uuid().optional(),
   }),
   z.object({
     event: z.literal("message"),
@@ -122,6 +126,7 @@ export const Route = createFileRoute("/api/public/voice-events")({
               { onConflict: "call_sid" },
             );
             if (error) throw error;
+            await supabaseAdmin.from("voice_learning_events").insert({ business_id: event.business_id ?? null, call_id: event.call_id, call_purpose: event.call_purpose ?? null, prospect_id: event.prospect_id ?? null, event_type: "call_started", payload: { direction: event.direction } });
           } else if (event.event === "call_ended") {
             const { error } = await supabaseAdmin
               .from("calls")
@@ -133,6 +138,7 @@ export const Route = createFileRoute("/api/public/voice-events")({
               })
               .eq("call_sid", event.call_id);
             if (error) throw error;
+            await supabaseAdmin.from("voice_learning_events").insert({ business_id: event.business_id ?? null, call_id: event.call_id, call_purpose: event.call_purpose ?? null, prospect_id: event.prospect_id ?? null, event_type: "call_ended", payload: { duration_seconds: event.duration_seconds ?? null, summary: event.summary ?? null } });
           } else {
             const { error } = await supabaseAdmin.from("call_messages").insert({
               call_sid: event.call_id,
