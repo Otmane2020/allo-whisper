@@ -21,7 +21,7 @@ export const Route = createFileRoute("/api/public/telephony/tools")({
           const args = validateToolArgs(input.name, input.args);
           const now = Date.now();
           for (const [key, value] of buckets) if (now - value.at > 60000) buckets.delete(key);
-          const key = input.business_id,
+          const key = `${input.business_id}:${input.call_purpose ?? "standard"}`,
             bucket = buckets.get(key) ?? { at: now, count: 0 };
           buckets.set(key, bucket);
           if (++bucket.count > 120)
@@ -29,7 +29,7 @@ export const Route = createFileRoute("/api/public/telephony/tools")({
           const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
           const logLearning = async (eventType: string, payload: Record<string, unknown> = {}) => {
             await supabaseAdmin.from("voice_learning_events").insert({
-              business_id: input.business_id,
+              business_id: input.business_id === "00000000-0000-0000-0000-000000000000" ? null : input.business_id,
               call_id: input.call_id,
               call_purpose: input.call_purpose ?? null,
               prospect_id: input.prospect_id ?? null,
@@ -95,6 +95,7 @@ export const Route = createFileRoute("/api/public/telephony/tools")({
             return Response.json({ ok: true, result: { id: row.id, status: row.status, message: "Demande de rendez-vous enregistrée. Le créneau reste à confirmer par l'entreprise." } });
           }
           if (input.name === "request_sales_demo") {
+            if (input.call_purpose !== "public_prospecting" && input.call_purpose !== "cold_prospecting") return Response.json({ error: "Action réservée aux parcours commerciaux" }, { status: 403 });
             const demo = args as {
               name: string;
               email: string;
