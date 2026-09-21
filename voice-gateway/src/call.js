@@ -42,7 +42,7 @@ const FALLBACK_CONFIG = {
  * conversation, interruption naturelle) -> transfert humain ou fin d'appel.
  */
 export class CallSession {
-  constructor({ ari, cfg, rtp, channel, calledNumber, callPurpose, state }) {
+  constructor({ ari, cfg, rtp, channel, calledNumber, callPurpose, businessId, state }) {
     this.ari = ari;
     this.cfg = cfg;
     this.rtp = rtp;
@@ -51,7 +51,7 @@ export class CallSession {
     this.caller = channel.caller?.number ?? "inconnu";
     this.calledNumber = calledNumber;
     this.callPurpose = callPurpose ?? null;
-    this.businessId = null;
+    this.businessId = businessId ?? null;
     this.config = FALLBACK_CONFIG;
     this.bridgeId = null;
     this.agentChannelId = null;
@@ -78,7 +78,7 @@ export class CallSession {
     this.reserved = true;
     try {
       // 1. Identification de l'entreprise selon le numéro OVH composé.
-      this.businessId = await lookupBusiness(this.cfg, this.calledNumber).catch(() => null);
+      this.businessId ??= await lookupBusiness(this.cfg, this.calledNumber).catch(() => null);
       this.metrics.mark("lookup_done");
       if (this.businessId) {
         this.state.businessId = this.businessId;

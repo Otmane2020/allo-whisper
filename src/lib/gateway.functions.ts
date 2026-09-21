@@ -522,7 +522,12 @@ export const requestOnboardingCourtesyCall = createServerFn({ method: "POST" })
       const response = await fetch(`${gatewayUrl.replace(/\/+$/, "")}/originate`, {
         method: "POST",
         headers: { Authorization: `Bearer ${secret}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ to: phone, ovhNumber, callPurpose: "onboarding_courtesy" }),
+        body: JSON.stringify({
+          to: phone,
+          ovhNumber,
+          businessId: userId,
+          callPurpose: "onboarding_courtesy",
+        }),
         signal: AbortSignal.timeout(10000),
       });
       const payload = (await response.json().catch(() => ({}))) as { message?: string };
