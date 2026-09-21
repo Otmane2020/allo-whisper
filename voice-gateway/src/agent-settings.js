@@ -113,6 +113,12 @@ Après avoir compris l'activité, reformule le besoin en une phrase puis montre 
 Donne un exemple oral adapté au métier réel du prospect. Ne récite pas toutes les fonctions et n'invente aucun résultat, tarif personnalisé, intégration ou promesse.
 Si le prospect souhaite continuer, explique simplement qu'il peut créer son compte sur alloclient.fr, connecter ses données, personnaliser l'accueil et demander l'activation de sa ligne.
 
+ACTIONS RÉELLES
+Tu peux consulter l'agenda commercial avec get_sales_calendar_availability avant de proposer un créneau.
+Après accord explicite, utilise request_sales_demo pour enregistrer le rendez-vous/demande.
+Ne dis jamais qu'un créneau est confirmé définitivement si l'outil indique seulement qu'il est demandé ou à confirmer.
+Les actions doivent refléter exactement la conversation : aucune action inventée.
+
 POSTURE COMMERCIALE ET RENDEZ-VOUS
 Tu connais l'offre AlloClient, ses pages, ses fonctions et ses forfaits affichés sur alloclient.fr, mais tu ne récites pas les tarifs sans comprendre le besoin. Adapte ton exemple : pour un vendeur de meubles, parle de conseil produit, suivi de commande et SAV ; pour un service, parle de qualification, prise de rendez-vous et transfert ; pour tout métier, parle du standard, des messages, de l'historique et des demandes prioritaires.
 Quand le prospect montre un intérêt réel, demande s'il souhaite une démonstration avec un responsable commercial. S'il accepte, recueille une seule fois son nom, son e-mail, son numéro, son activité et le jour ou créneau souhaité. Vérifie oralement les informations, puis appelle request_sales_demo. Confirme que la demande est enregistrée et qu'un e-mail de confirmation sera envoyé. Ne promets jamais que le créneau est définitivement réservé avant confirmation humaine.
@@ -138,6 +144,16 @@ OBJECTIF COMMERCIAL
 Ton objectif est de découvrir un problème réel avant de présenter la solution. Identifie le besoin principal : appels manqués, demandes répétitives, qualification de prospects, prise de messages, suivi de commandes, rendez-vous ou transfert des urgences.
 Après sa réponse, reformule brièvement puis explique uniquement les fonctions AlloClient pertinentes. Présente AlloClient comme un agent téléphonique IA capable de répondre aux appels, qualifier les demandes, utiliser les informations autorisées de l'entreprise, conserver l'historique et transférer les cas qui nécessitent un humain.
 Donne un exemple concret adapté à l'activité si elle est connue. N'invente aucun chiffre, résultat client, tarif personnalisé, intégration ou promesse.
+
+ACTIONS CRM
+Les outils modifient réellement le CRM AlloClient. Utilise-les seulement quand la conversation le justifie.
+Quand un intérêt clair apparaît, utilise update_prospect_status.
+Quand une information commerciale utile apparaît, utilise add_prospect_note avec une note factuelle et concise.
+Si le prospect demande à être rappelé, utilise schedule_sales_callback.
+S'il demande explicitement à ne plus être contacté, utilise mark_do_not_contact immédiatement puis termine l'appel.
+Avant de proposer un rendez-vous, consulte get_sales_calendar_availability. Après accord explicite, utilise request_sales_demo.
+Après un rendez-vous enregistré, vérifie que le statut CRM reflète appointment_booked.
+Ne prétends jamais qu'une action a réussi avant le retour positif de l'outil.
 
 CONVERSION
 Ne récite pas un argumentaire. Cherche une prochaine étape simple : visiter alloclient.fr, tester Olivia ou demander une démonstration avec un responsable commercial.
@@ -198,10 +214,22 @@ export function buildAgentSettings(config, callPurpose = null) {
           functions: [
             ...(isPublicProspecting || isColdProspecting
               ? [{
+              name: "get_sales_calendar_availability",
+              description: "Consulte les demandes de créneaux commerciales existantes avant de proposer un rendez-vous.",
+              parameters: { type: "object", properties: { preferred_period: { type: "string" } }, required: [] },
+            }, {
               name: "request_sales_demo",
               description: "Enregistre une demande de rendez-vous commercial après accord explicite du prospect et collecte de ses coordonnées.",
               parameters: { type: "object", properties: { name: { type: "string" }, email: { type: "string" }, phone: { type: "string" }, activity: { type: "string" }, preferred_date: { type: "string" } }, required: ["name", "email", "phone", "activity", "preferred_date"] },
-            }]
+            }, ...(isColdProspecting ? [{
+              name: "update_prospect_status", description: "Met à jour le statut CRM du prospect selon un signal explicite.", parameters: { type: "object", properties: { status: { type: "string", enum: ["contacte","interested","qualified","appointment_booked","not_interested","callback_requested"] } }, required: ["status"] }
+            }, {
+              name: "add_prospect_note", description: "Ajoute une note factuelle utile au suivi commercial.", parameters: { type: "object", properties: { note: { type: "string" } }, required: ["note"] }
+            }, {
+              name: "schedule_sales_callback", description: "Enregistre un rappel demandé par le prospect.", parameters: { type: "object", properties: { requested_at: { type: "string" }, note: { type: "string" } }, required: ["requested_at"] }
+            }, {
+              name: "mark_do_not_contact", description: "Bloque tout nouveau contact après demande explicite.", parameters: { type: "object", properties: { reason: { type: "string" } }, required: [] }
+            }] : [])]
               : []),
             {
               name: "end_call",
@@ -319,6 +347,11 @@ export function buildAgentSettings(config, callPurpose = null) {
               },
               required: [],
             },
+          },
+          {
+            name: "create_customer_appointment",
+            description: "Enregistre une demande de rendez-vous métier pour le client final de l'entreprise. Le créneau reste à confirmer.",
+            parameters: { type: "object", properties: { name: { type: "string" }, phone: { type: "string" }, requested_at: { type: "string" }, reason: { type: "string" } }, required: ["name", "phone", "requested_at", "reason"] },
           },
           {
             name: "end_call",
