@@ -326,6 +326,42 @@ export type Database = {
         }
         Relationships: []
       }
+      public_demo_meetings: {
+        Row: {
+          activity: string
+          call_id: string | null
+          created_at: string
+          email: string
+          id: string
+          name: string
+          phone: string
+          preferred_date: string
+          status: string
+        }
+        Insert: {
+          activity: string
+          call_id?: string | null
+          created_at?: string
+          email: string
+          id?: string
+          name: string
+          phone: string
+          preferred_date: string
+          status?: string
+        }
+        Update: {
+          activity?: string
+          call_id?: string | null
+          created_at?: string
+          email?: string
+          id?: string
+          name?: string
+          phone?: string
+          preferred_date?: string
+          status?: string
+        }
+        Relationships: []
+      }
       store_sync_states: {
         Row: {
           counts: Json
