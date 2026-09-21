@@ -27,7 +27,13 @@ export function callbackJobsUrl(base) {
 }
 
 function authHeaders(cfg) {
-  return { Authorization: `Bearer ${cfg.gatewaySecret}` };
+  // Certains reverse proxies/CDN refusent les requêtes serveur-à-serveur sans
+  // User-Agent explicite et renvoient 403 avant même d'atteindre la route.
+  return {
+    Authorization: `Bearer ${cfg.gatewaySecret}`,
+    Accept: "application/json",
+    "User-Agent": "AlloClient-Voice-Gateway/1.0",
+  };
 }
 
 export async function lookupBusiness(cfg, to) {
