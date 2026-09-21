@@ -46,6 +46,7 @@ ari.on("StasisStart", (msg) => {
     const calledNumber = rest[0] ?? "inconnu";
     const callPurpose = rest[1] || null;
     const businessId = rest[2] || null;
+    const prospectId = rest[3] || null;
     if (state.activeCalls >= 1) {
       warn("Appel simultané refusé (passerelle mono-appel)", { from: msg.channel?.caller?.number });
       void ari.hangup(msg.channel.id);
@@ -59,6 +60,7 @@ ari.on("StasisStart", (msg) => {
       calledNumber,
       callPurpose,
       businessId,
+      prospectId,
       state,
     });
     sessions.set(msg.channel.id, session);
@@ -145,7 +147,7 @@ setInterval(() => void heartbeat(), cfg.heartbeatSeconds * 1000);
 // l'a raccroché immédiatement.
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-const originate = async ({ to, phoneNumber, ovhNumber, callPurpose, businessId }) => {
+const originate = async ({ to, phoneNumber, ovhNumber, callPurpose, businessId, prospectId }) => {
   if (!ari.connected) throw new Error("Le service téléphonique est indisponible");
   if (state.activeCalls >= 1)
     throw new Error("Un appel est déjà en cours, réessayez dans un instant");
@@ -154,7 +156,7 @@ const originate = async ({ to, phoneNumber, ovhNumber, callPurpose, businessId }
   if (!/^\+\d{10,14}$/.test(number)) throw new Error("Numéro de téléphone invalide");
   const calledNumber = normalizePhone(phoneNumber ?? ovhNumber ?? "") || cfg.ovhSipUsername;
   const appArgs = businessId
-    ? `inbound,${calledNumber},${callPurpose ?? ""},${businessId}`
+    ? `inbound,${calledNumber},${callPurpose ?? ""},${businessId}${prospectId ? `,${prospectId}` : ""}`
     : callPurpose
       ? `inbound,${calledNumber},${callPurpose}`
       : `inbound,${calledNumber}`;
