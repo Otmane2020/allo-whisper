@@ -335,7 +335,7 @@ export const callSalesProspect = createServerFn({ method: "POST" })
     );
     if (!business) return { ok: false as const, message: "Ligne OVH de prospection introuvable." };
     try {
-      const callSid = `callback:${crypto.randomUUID()}`;
+      const callSid = `prospect:${crypto.randomUUID()}`;
       const { error: queueError } = await supabaseAdmin.from("calls").insert({
         call_sid: callSid,
         business_id: business.business_id,
