@@ -326,6 +326,90 @@ export type Database = {
         }
         Relationships: []
       }
+      public_demo_meetings: {
+        Row: {
+          activity: string
+          call_id: string | null
+          created_at: string
+          email: string
+          id: string
+          name: string
+          phone: string
+          preferred_date: string
+          status: string
+        }
+        Insert: {
+          activity: string
+          call_id?: string | null
+          created_at?: string
+          email: string
+          id?: string
+          name: string
+          phone: string
+          preferred_date: string
+          status?: string
+        }
+        Update: {
+          activity?: string
+          call_id?: string | null
+          created_at?: string
+          email?: string
+          id?: string
+          name?: string
+          phone?: string
+          preferred_date?: string
+          status?: string
+        }
+        Relationships: []
+      }
+      sales_prospects: {
+        Row: {
+          activity: string | null
+          company_name: string
+          contact_name: string | null
+          created_at: string
+          email: string | null
+          id: string
+          last_call_at: string | null
+          notes: string | null
+          phone: string | null
+          source: string
+          status: string
+          updated_at: string
+          website: string | null
+        }
+        Insert: {
+          activity?: string | null
+          company_name: string
+          contact_name?: string | null
+          created_at?: string
+          email?: string | null
+          id?: string
+          last_call_at?: string | null
+          notes?: string | null
+          phone?: string | null
+          source?: string
+          status?: string
+          updated_at?: string
+          website?: string | null
+        }
+        Update: {
+          activity?: string | null
+          company_name?: string
+          contact_name?: string | null
+          created_at?: string
+          email?: string | null
+          id?: string
+          last_call_at?: string | null
+          notes?: string | null
+          phone?: string | null
+          source?: string
+          status?: string
+          updated_at?: string
+          website?: string | null
+        }
+        Relationships: []
+      }
       store_sync_states: {
         Row: {
           counts: Json
@@ -493,6 +577,83 @@ export type Database = {
           stripe_subscription_id?: string | null
           updated_at?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      support_messages: {
+        Row: {
+          body: string
+          created_at: string
+          direction: string
+          id: string
+          provider_message_id: string | null
+          recipient_email: string
+          sender_email: string
+          ticket_id: string
+        }
+        Insert: {
+          body: string
+          created_at?: string
+          direction: string
+          id?: string
+          provider_message_id?: string | null
+          recipient_email: string
+          sender_email: string
+          ticket_id: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          direction?: string
+          id?: string
+          provider_message_id?: string | null
+          recipient_email?: string
+          sender_email?: string
+          ticket_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "support_messages_ticket_id_fkey"
+            columns: ["ticket_id"]
+            isOneToOne: false
+            referencedRelation: "support_tickets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      support_tickets: {
+        Row: {
+          business_id: string | null
+          created_at: string
+          id: string
+          priority: string
+          requester_email: string
+          requester_name: string | null
+          status: string
+          subject: string
+          updated_at: string
+        }
+        Insert: {
+          business_id?: string | null
+          created_at?: string
+          id?: string
+          priority?: string
+          requester_email: string
+          requester_name?: string | null
+          status?: string
+          subject: string
+          updated_at?: string
+        }
+        Update: {
+          business_id?: string | null
+          created_at?: string
+          id?: string
+          priority?: string
+          requester_email?: string
+          requester_name?: string | null
+          status?: string
+          subject?: string
+          updated_at?: string
         }
         Relationships: []
       }

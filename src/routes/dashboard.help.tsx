@@ -18,7 +18,7 @@ function HelpPage() {
     e.preventDefault(); setSending(true);
     try {
       const result = await submitTicket({ data: form });
-      if (!result.ok) return toast.error(result.message);
+      if (!result.ok) { toast.error(result.message); return; }
       toast.success("Demande envoyée. Un email de confirmation vous a été envoyé.");
       setForm({ name: "", subject: "", message: "" });
     } catch { toast.error("Envoi impossible. Réessayez."); }

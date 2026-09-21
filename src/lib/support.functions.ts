@@ -13,7 +13,7 @@ export const createSupportTicket = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => createSchema.parse(input))
   .handler(async ({ data, context }) => {
     const { data: profile } = await context.supabase.from("profiles").select("email,company_name").eq("id", context.userId).maybeSingle();
-    const email = profile?.email || context.user?.email;
+    const email = profile?.email || (context.claims as { email?: string } | null)?.email;
     if (!email) return { ok: false as const, message: "Adresse email introuvable." };
 
     const { data: ticket, error } = await context.supabase.from("support_tickets").insert({
