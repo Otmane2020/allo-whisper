@@ -7,8 +7,9 @@ import type { Json } from "@/integrations/supabase/types";
 export function emptyAgentConfig(): AgentConfig {
   return {
     ...createDefaultAgentConfig(),
+    agentName: "",
     companyName: "votre entreprise",
-    greeting: "Bonjour, vous êtes bien chez votre entreprise. Léa à votre écoute. Comment puis-je vous aider ?",
+    greeting: "Bonjour, vous êtes bien chez votre entreprise. Comment puis-je vous aider ?",
     knowledge: [],
     transfers: [],
     intents: [],

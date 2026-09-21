@@ -460,11 +460,11 @@ export function TelephonySettings() {
         </div>
       </div>
 
-      {/* Quand Léa doit répondre */}
+      {/* Quand l'agent doit répondre */}
       <div className="rounded-2xl border bg-card p-5 shadow-sm">
         <h2 className="font-display text-lg font-semibold">Mode d'accueil</h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Choisissez si Léa répond toujours, seulement quand vous êtes occupé ou uniquement en dehors de vos horaires.
+          Choisissez si votre agent répond toujours, seulement quand vous êtes occupé ou uniquement en dehors de vos horaires.
         </p>
 
         <div className="mt-4 grid gap-2 sm:grid-cols-3">

@@ -166,10 +166,10 @@ function AssistantPage() {
           </span>
           <div>
             <h2 className="font-display text-lg font-semibold">
-              Recevoir un appel de découverte de Léa
+              Recevoir un appel de découverte
             </h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              Léa vous appelle pour faire connaissance, comprendre votre activité et vous expliquer
+              Votre agent vous appelle pour faire connaissance, comprendre votre activité et vous expliquer
               comment bien configurer votre agent (horaires, transferts, connexion boutique). Ce
               n'est pas un appel commercial ni un appel client.
             </p>
@@ -190,7 +190,7 @@ function AssistantPage() {
             disabled={onboardingCalling || onboardingPhone.trim().length < 6}
           >
             <PhoneCall className="mr-2 h-4 w-4" />
-            {onboardingCalling ? "Appel en cours…" : "Être appelé par Léa"}
+            {onboardingCalling ? "Appel en cours…" : "Être appelé"}
           </Button>
         </div>
 

@@ -76,20 +76,20 @@ function DashboardHome() {
           <div>
             <Badge className="border-0 bg-signal/15 text-signal">
               <span className="live-dot mr-2 h-2 w-2 rounded-full bg-signal" />
-              Léa est prête à répondre
+              Votre agent est prêt à répondre
             </Badge>
             <h2 className="mt-4 font-display text-2xl font-bold">
               Votre accueil téléphonique est actif
             </h2>
             <p className="mt-2 max-w-xl text-sm leading-relaxed text-ink-foreground/70">
-              Léa accueille vos clients, répond avec les informations de votre boutique et vous
+              Votre agent accueille vos clients, répond avec les informations de votre boutique et vous
               transfère les demandes importantes.
             </p>
           </div>
           <div className="flex flex-col gap-2 sm:flex-row lg:flex-col">
             <Button asChild className="bg-signal text-signal-foreground hover:bg-signal/90">
               <Link to="/dashboard/agent">
-                <Settings2 className="mr-2 h-4 w-4" /> Personnaliser Léa
+                <Settings2 className="mr-2 h-4 w-4" /> Personnaliser l'agent
               </Link>
             </Button>
             <Button

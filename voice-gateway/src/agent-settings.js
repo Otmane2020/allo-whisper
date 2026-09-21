@@ -68,7 +68,7 @@ Quand la demande est résolue, demande une seule fois : « Puis-je vous aider po
 Si l'appelant dit non ou au revoir : « Merci pour votre appel. Toute l'équipe de {{company_name}} vous souhaite une excellente journée. Au revoir. »
 Utilise ensuite end_call.`;
 
-// Appel de courtoisie « Phonio » : Léa appelle le commerçant lui-même juste
+// Appel de courtoisie : l'agent appelle le commerçant lui-même juste
 // après son inscription, pas ses clients. Persona distincte de l'agent SAV :
 // chaleureuse, curieuse de l'activité du commerçant, et pédagogue sur la
 // prise en main d'AlloClient. Ce n'est ni un appel de vente, ni un appel SAV.
@@ -126,14 +126,19 @@ export function buildAgentSettings(config, callPurpose = null) {
   const isPublicProspecting = callPurpose === "public_prospecting";
   const speak = buildSpeakConfig({ voiceGender: config.voice_gender });
   const company = cleanLabel(config.company_name ?? config.business_name, "votre entreprise", 150);
-  const agentName = cleanLabel(config.agent_settings?.agentName, "Léa", 60);
+  const configuredAgentName = cleanLabel(config.agent_settings?.agentName, "", 60);
+  const agentName = isPublicProspecting ? "Olivia" : configuredAgentName;
   const configuredGreeting = String(config.greeting_message ?? "").trim();
   const greeting = isPublicProspecting
     ? `Bonjour, je suis ${agentName}, l'agent vocal IA d'AlloClient. Merci de tester notre démonstration ! Pour commencer, quelle est votre activité ?`
     : isOnboardingCourtesy
-      ? `Bonjour, je suis ${agentName}, l'agent IA d'AlloClient. Je vous appelle pour faire connaissance et vous aider à bien démarrer. Vous avez deux minutes ?`
+      ? agentName
+        ? `Bonjour, je suis ${agentName}, votre agent IA AlloClient. Je vous appelle pour faire connaissance et vous aider à bien démarrer. Vous avez deux minutes ?`
+        : "Bonjour, votre agent IA AlloClient à l'appareil. Je vous appelle pour faire connaissance et vous aider à bien démarrer. Vous avez deux minutes ?"
     : !configuredGreeting
-      ? `Bonjour, ${agentName} à l'appareil chez ${company}. Dites-moi, qu'est-ce que je peux faire pour vous ?`
+      ? agentName
+        ? `Bonjour, ${agentName} à l'appareil chez ${company}. Dites-moi, qu'est-ce que je peux faire pour vous ?`
+        : `Bonjour, vous êtes bien chez ${company}. Dites-moi, qu'est-ce que je peux faire pour vous ?`
       : configuredGreeting;
   if (isOnboardingCourtesy || isPublicProspecting) {
     return {
@@ -299,7 +304,7 @@ function toneInstruction(tone) {
   };
   return "\nSTYLE CONFIGURÉ : " + (instructions[tone] || instructions.Chaleureux);
 }
-function companyContext(settings = {}, agentName = "Léa") {
+function companyContext(settings = {}, agentName = "") {
   const facts = {
     agent_name: agentName,
     tone: settings.tone,

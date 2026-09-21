@@ -397,7 +397,7 @@ function PhonePage() {
                     <ol className="mt-4 space-y-2 text-sm text-muted-foreground">
                       <li>1. Ouvrez les réglages de renvoi d'appel de votre ligne actuelle.</li>
                       <li>2. Renvoyez les appels vers {serviceNumber}.</li>
-                      <li>3. Appelez votre numéro habituel depuis un mobile pour vérifier que Léa répond.</li>
+                      <li>3. Appelez votre numéro habituel depuis un mobile pour vérifier que votre agent répond.</li>
                     </ol>
                   </div>
                 </div>

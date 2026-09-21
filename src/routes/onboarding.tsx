@@ -70,6 +70,14 @@ function checkoutSessionIdFromClientSecret(clientSecret: string): string | null 
   return /^cs_[A-Za-z0-9_]+$/.test(sessionId) ? sessionId : null;
 }
 
+function professionalGreetingForClient(companyName: string, agentName: string) {
+  const company = companyName.trim() || "votre entreprise";
+  const agent = agentName.trim();
+  return agent
+    ? `Bonjour, vous êtes bien chez ${company}. ${agent} à votre écoute. Comment puis-je vous aider ?`
+    : `Bonjour, vous êtes bien chez ${company}. Comment puis-je vous aider ?`;
+}
+
 function OnboardingPage() {
   const navigate = useNavigate();
   const { session_id: returnedSessionId } = Route.useSearch();
@@ -167,7 +175,7 @@ function OnboardingPage() {
     const messages = [
       "Ouverture de votre boutique…",
       "Lecture des produits et informations…",
-      "Préparation des réponses de Léa…",
+      "Préparation des réponses de votre agent…",
     ] as const;
     let index = 0;
     setProgress(messages[0]);
@@ -230,13 +238,24 @@ function OnboardingPage() {
 
   const continueToPlan = async () => {
     if (!profile) return;
+    const chosenName = profile.agentName.trim();
+    if (!chosenName) {
+      toast.error("Choisissez librement le prénom de votre agent.");
+      return;
+    }
+    const normalizedProfile = {
+      ...profile,
+      agentName: chosenName,
+      greeting: professionalGreetingForClient(profile.companyName, chosenName),
+    };
+    setProfile(normalizedProfile);
     setBusy(true);
     try {
       const saved = await persistProgress({
         data: {
           stage: "forfait",
           siteUrl: profile.url || url,
-          siteProfile: profile,
+          siteProfile: normalizedProfile,
           selectedPlan: plan,
           billingInterval: yearly ? "yearly" : "monthly",
         },
@@ -346,7 +365,7 @@ function OnboardingPage() {
       toast.success("Votre progression est enregistrée. Vous pourrez reprendre ici plus tard.");
       void navigate({ to: "/dashboard" });
     } catch {
-      toast.error("Impossible d'enregistrer Léa.");
+      toast.error("Impossible d'enregistrer votre agent.");
     } finally {
       setBusy(false);
     }
@@ -503,7 +522,7 @@ function OnboardingPage() {
             icon={Store}
             eyebrow="Étape 1 sur 4"
             title="Connectons votre boutique"
-            description="Entrez simplement l'adresse de votre site. AlloClient prépare automatiquement les premières réponses de Léa."
+            description="Entrez simplement l'adresse de votre site. AlloClient prépare automatiquement les premières réponses de votre agent."
           >
             <form
               className="mt-6 space-y-3"
@@ -549,7 +568,7 @@ function OnboardingPage() {
         {step === "analyse" ? (
           <div className="mx-auto mt-8 max-w-2xl rounded-3xl border bg-card p-10 text-center shadow-sm">
             <Loader2 className="mx-auto h-9 w-9 animate-spin text-primary" />
-            <h1 className="mt-5 font-display text-2xl font-bold">Nous préparons Léa</h1>
+            <h1 className="mt-5 font-display text-2xl font-bold">Nous préparons votre agent</h1>
             <p className="mt-2 text-sm text-muted-foreground">{progress}</p>
           </div>
         ) : null}
@@ -557,27 +576,36 @@ function OnboardingPage() {
           <StepCard
             icon={WandSparkles}
             eyebrow="Étape 2 sur 4"
-            title="Voici votre conseillère Léa"
-            description="Vous pourrez tout modifier plus tard depuis votre espace client."
+            title="Nommez votre agent"
+            description="Choisissez librement son prénom. Aucun nom ne vous est imposé."
           >
             <div className="mt-6 rounded-2xl bg-secondary/50 p-5">
               <div className="flex items-center gap-3">
                 <span className="grid h-12 w-12 place-items-center rounded-full bg-primary font-bold text-primary-foreground">
-                  {profile.agentName.slice(0, 1).toUpperCase()}
+                  {profile.agentName.trim().slice(0, 1).toUpperCase() || "?"}
                 </span>
                 <div>
-                  <p className="font-semibold">{profile.agentName}</p>
+                  <p className="font-semibold">{profile.agentName.trim() || "Nom à choisir"}</p>
                   <p className="text-sm text-muted-foreground">{profile.companyName}</p>
                 </div>
                 <BadgeCheck className="ml-auto h-5 w-5 text-primary" />
               </div>
               <div className="mt-5 space-y-4">
                 <label className="block text-sm font-medium">
-                  Prénom
+                  Prénom de votre choix
                   <Input
                     className="mt-1.5"
                     value={profile.agentName}
-                    onChange={(event) => setProfile({ ...profile, agentName: event.target.value })}
+                    placeholder="Ex. Camille"
+                    required
+                    onChange={(event) => {
+                      const agentName = event.target.value;
+                      setProfile({
+                        ...profile,
+                        agentName,
+                        greeting: professionalGreetingForClient(profile.companyName, agentName),
+                      });
+                    }}
                     onBlur={() =>
                       void persistProgress({
                         data: {

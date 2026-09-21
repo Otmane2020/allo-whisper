@@ -485,7 +485,7 @@ export const requestTestCall = createServerFn({ method: "POST" })
   });
 
 /**
- * Appel de courtoisie « Phonio » : Léa appelle le commerçant lui-même (pas
+ * Appel de courtoisie : l'agent appelle le commerçant lui-même (pas
  * ses clients) peu après son inscription pour se présenter, comprendre son
  * activité et l'aider à bien configurer AlloClient. Même mécanisme que
  * requestTestCall (endpoint /originate de la passerelle), mais avec
@@ -539,7 +539,7 @@ export const requestOnboardingCourtesyCall = createServerFn({ method: "POST" })
       }
       return {
         ok: true as const,
-        message: `Léa vous appelle : décrochez pour faire connaissance et configurer votre agent ensemble.`,
+        message: `Votre agent vous appelle : décrochez pour faire connaissance et terminer sa configuration.`,
       };
     } catch {
       return {

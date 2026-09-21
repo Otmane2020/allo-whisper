@@ -32,7 +32,7 @@ export const defaultTelephonyConfig: TelephonyConfig = {
   overflowSeconds: 20,
   fallbackNumber: "",
   greetingMessage:
-    "Bonjour, je suis Léa, votre conseillère. Comment puis-je vous aider ?",
+    "Bonjour, vous êtes bien chez votre entreprise. Comment puis-je vous aider ?",
   voiceGender: "femme",
   language: "fr-FR",
   speechRate: 1.15,

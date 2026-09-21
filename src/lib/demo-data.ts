@@ -572,7 +572,7 @@ export const scenarios: DemoScenario[] = [
     lines: [
       {
         speaker: "agent",
-        text: "Meubles Atelier, bonjour ! Je suis Léa. Vous appelez au sujet d'une commande ?",
+        text: "Meubles Atelier, bonjour ! Vous appelez au sujet d'une commande ?",
         delayMs: 0,
       },
       {
@@ -644,7 +644,7 @@ export const scenarios: DemoScenario[] = [
     lines: [
       {
         speaker: "agent",
-        text: "Meubles Atelier, bonjour ! Je suis Léa, que puis-je faire pour vous ?",
+        text: "Meubles Atelier, bonjour ! Que puis-je faire pour vous ?",
         delayMs: 0,
       },
       {
@@ -707,7 +707,7 @@ export const scenarios: DemoScenario[] = [
     orderId: "o-4835",
     callId: "c-1044",
     lines: [
-      { speaker: "agent", text: "Meubles Atelier, bonjour ! Je suis Léa.", delayMs: 0 },
+      { speaker: "agent", text: "Meubles Atelier, bonjour !", delayMs: 0 },
       {
         speaker: "client",
         text: "Bonjour, je dois déplacer la livraison de mon matelas, je ne serai pas là vendredi.",
@@ -771,7 +771,7 @@ export const scenarios: DemoScenario[] = [
     orderId: "o-4802",
     callId: "c-1036",
     lines: [
-      { speaker: "agent", text: "Meubles Atelier, bonjour ! Je suis Léa.", delayMs: 0 },
+      { speaker: "agent", text: "Meubles Atelier, bonjour !", delayMs: 0 },
       {
         speaker: "client",
         text: "Mon réfrigérateur est rayé sur la porte, je veux être remboursé, pas un échange.",
@@ -838,7 +838,7 @@ export const scenarios: DemoScenario[] = [
 export const audioSamples: AudioSample[] = [
   {
     id: "s1",
-    voice: "Léa",
+    voice: "Agent vocal",
     language: "Français",
     tone: "Chaleureuse",
     durationSec: 14,
@@ -1186,10 +1186,10 @@ export const faq: FaqItem[] = [
 /* ------------------------------------------------------------------ */
 
 export const defaultAgentConfig: AgentConfig = {
-  agentName: "Léa",
+  agentName: "",
   companyName: "Meubles Atelier",
   template: "Meubles et produits encombrants",
-  greeting: "Meubles Atelier, bonjour ! Je suis Léa. Vous appelez au sujet d'une commande ?",
+  greeting: "Meubles Atelier, bonjour ! Vous appelez au sujet d'une commande ?",
   returnPolicy:
     "Retour accepté sous 30 jours si le produit est dans son emballage d'origine. Les frais de retour sont offerts pour les produits endommagés, sinon 39 € pour les articles volumineux.",
   hours: [
@@ -1480,7 +1480,7 @@ export const calls: CallRecord[] = [
       {
         at: "00:00",
         speaker: "agent",
-        text: "Meubles Atelier, bonjour ! Je suis Léa. Vous appelez au sujet d'une commande ?",
+        text: "Meubles Atelier, bonjour ! Vous appelez au sujet d'une commande ?",
       },
       {
         at: "00:04",
@@ -1527,7 +1527,7 @@ export const calls: CallRecord[] = [
     tags: ["Suivi", "Colis standard"],
     sentiment: "positif",
     transcript: [
-      { at: "00:00", speaker: "agent", text: "Meubles Atelier, bonjour ! Je suis Léa." },
+      { at: "00:00", speaker: "agent", text: "Meubles Atelier, bonjour !" },
       {
         at: "00:03",
         speaker: "client",
@@ -1563,7 +1563,7 @@ export const calls: CallRecord[] = [
     tags: ["Rendez-vous", "Literie"],
     sentiment: "positif",
     transcript: [
-      { at: "00:00", speaker: "agent", text: "Meubles Atelier, bonjour ! Je suis Léa." },
+      { at: "00:00", speaker: "agent", text: "Meubles Atelier, bonjour !" },
       {
         at: "00:03",
         speaker: "client",
@@ -1603,7 +1603,7 @@ export const calls: CallRecord[] = [
       {
         at: "00:00",
         speaker: "agent",
-        text: "Meubles Atelier, bonjour ! Je suis Léa, que puis-je faire pour vous ?",
+        text: "Meubles Atelier, bonjour ! Que puis-je faire pour vous ?",
       },
       {
         at: "00:04",
@@ -1649,7 +1649,7 @@ export const calls: CallRecord[] = [
     tags: ["Retour", "Professionnel"],
     sentiment: "neutre",
     transcript: [
-      { at: "00:00", speaker: "agent", text: "Meubles Atelier, bonjour ! Je suis Léa." },
+      { at: "00:00", speaker: "agent", text: "Meubles Atelier, bonjour !" },
       {
         at: "00:04",
         speaker: "client",
@@ -1685,7 +1685,7 @@ export const calls: CallRecord[] = [
     tags: ["Question produit", "Pièces auto"],
     sentiment: "positif",
     transcript: [
-      { at: "00:00", speaker: "agent", text: "Meubles Atelier, bonjour ! Je suis Léa." },
+      { at: "00:00", speaker: "agent", text: "Meubles Atelier, bonjour !" },
       {
         at: "00:03",
         speaker: "client",
@@ -1721,7 +1721,7 @@ export const calls: CallRecord[] = [
     tags: ["Réclamation", "Remboursement"],
     sentiment: "negatif",
     transcript: [
-      { at: "00:00", speaker: "agent", text: "Meubles Atelier, bonjour ! Je suis Léa." },
+      { at: "00:00", speaker: "agent", text: "Meubles Atelier, bonjour !" },
       {
         at: "00:03",
         speaker: "client",
@@ -1756,7 +1756,7 @@ export const calls: CallRecord[] = [
     tags: ["Rappel"],
     sentiment: "neutre",
     transcript: [
-      { at: "00:00", speaker: "agent", text: "Meubles Atelier, bonjour ! Je suis Léa…" },
+      { at: "00:00", speaker: "agent", text: "Meubles Atelier, bonjour !" },
     ],
   },
 ];

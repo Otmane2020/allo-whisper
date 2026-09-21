@@ -47,10 +47,12 @@ function firstMatch(html: string, regex: RegExp) {
   return match?.[1] ? decodeEntities(match[1]).trim() : "";
 }
 
-function professionalGreeting(companyName: string, agentName = "Léa") {
+function professionalGreeting(companyName: string, agentName = "") {
   const company = companyName.trim() || "votre entreprise";
-  const agent = agentName.trim() || "Léa";
-  return `Bonjour, vous êtes bien chez ${company}. ${agent} à votre écoute. Comment puis-je vous aider ?`;
+  const agent = agentName.trim();
+  return agent
+    ? `Bonjour, vous êtes bien chez ${company}. ${agent} à votre écoute. Comment puis-je vous aider ?`
+    : `Bonjour, vous êtes bien chez ${company}. Comment puis-je vous aider ?`;
 }
 
 function extractJson(raw: string): unknown {
@@ -143,7 +145,6 @@ async function callFallback(apiKey: string, system: string, input: string) {
 
 const aiShape = z.object({
   companyName: z.string().min(1).max(80),
-  agentName: z.string().min(1).max(40),
   sector: z.string().min(1).max(80),
   tagline: z.string().min(1).max(160),
   greeting: z.string().min(1).max(400),
@@ -241,7 +242,7 @@ export const analyzeWebsite = createServerFn({ method: "POST" })
     const fallbackProfile: SiteProfile = {
       url: target.toString(),
       companyName: title || host,
-      agentName: "Léa",
+      agentName: "",
       sector: "Commerce en ligne",
       tagline: description || `Assistante téléphonique IA de ${title || host}`,
       greeting: professionalGreeting(title || host),
@@ -260,12 +261,12 @@ export const analyzeWebsite = createServerFn({ method: "POST" })
     const system = [
       "Tu prépares l'agent téléphonique IA d'une boutique française à partir du contenu de son site.",
       "Tu réponds UNIQUEMENT par un objet JSON valide, sans texte autour, avec les clés :",
-      "companyName, agentName, sector, tagline, greeting, returnPolicy, capabilities (3 éléments courts),",
+      "companyName, sector, tagline, greeting, returnPolicy, capabilities (3 éléments courts),",
       "intents (3 à 4 éléments : name, keywords (3 à 6 mots-clés en minuscules), reply, action),",
       "knowledge (3 à 4 éléments : question, answer).",
       "Tout est rédigé en français, au vouvoiement, avec les informations réelles du site quand elles existent.",
-      "L'agent s'appelle par un prénom court et féminin ou masculin crédible.",
-      "Le message d'accueil doit être direct et professionnel, sous cette forme : Bonjour, vous êtes bien chez [entreprise]. [prénom] à votre écoute. Comment puis-je vous aider ?",
+      "Ne choisis jamais de prénom pour l'agent : le client le choisira lui-même.",
+      "Le message d'accueil doit être direct et professionnel, sans prénom, sous cette forme : Bonjour, vous êtes bien chez [entreprise]. Comment puis-je vous aider ?",
       "Chaque réponse fait au maximum 2 phrases.",
     ].join("\n");
 
@@ -291,7 +292,6 @@ export const analyzeWebsite = createServerFn({ method: "POST" })
       }
       const parsed = aiShape.parse(extractJson(answer));
       const companyName = parsed.companyName.trim() || fallbackProfile.companyName;
-      const agentName = parsed.agentName.trim() || fallbackProfile.agentName;
       return {
         ok: true as const,
         message: "",
@@ -299,8 +299,8 @@ export const analyzeWebsite = createServerFn({ method: "POST" })
           ...fallbackProfile,
           ...parsed,
           companyName,
-          agentName,
-          greeting: professionalGreeting(companyName, agentName),
+          agentName: "",
+          greeting: professionalGreeting(companyName),
           url: target.toString(),
           phone,
           email,
@@ -391,7 +391,7 @@ function profileFromAgentSettings(
   const settings = value as Record<string, unknown>;
   const savedCompany =
     typeof settings["companyName"] === "string" ? settings["companyName"] : companyName ?? "";
-  const agentName = typeof settings["agentName"] === "string" ? settings["agentName"] : "Léa";
+  const agentName = typeof settings["agentName"] === "string" ? settings["agentName"] : "";
   const greeting = typeof settings["greeting"] === "string" ? settings["greeting"] : "";
   if (!savedCompany || savedCompany === "votre entreprise" || !greeting) return null;
 
