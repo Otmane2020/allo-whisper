@@ -48,6 +48,7 @@ import { Route as ApiPublicTelephonyCallbackJobsRouteImport } from './routes/api
 import { Route as ApiPublicTelephonyLookupRouteImport } from './routes/api/public/telephony/lookup'
 import { Route as ApiPublicTelephonyToolsRouteImport } from './routes/api/public/telephony/tools'
 import { Route as ApiTelephonyConfigBusinessIdRouteImport } from './routes/api/telephony/config.$businessId'
+import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -248,6 +249,12 @@ const ApiTelephonyConfigBusinessIdRoute =
     path: '/api/telephony/config/$businessId',
     getParentRoute: () => rootRouteImport,
   } as any)
+const LovableEmailTransactionalPreviewRoute =
+  LovableEmailTransactionalPreviewRouteImport.update({
+    id: '/lovable/email/transactional/preview',
+    path: '/lovable/email/transactional/preview',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -289,6 +296,7 @@ export interface FileRoutesByFullPath {
   '/api/public/telephony/lookup': typeof ApiPublicTelephonyLookupRoute
   '/api/public/telephony/tools': typeof ApiPublicTelephonyToolsRoute
   '/api/telephony/config/$businessId': typeof ApiTelephonyConfigBusinessIdRoute
+  '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -328,6 +336,7 @@ export interface FileRoutesByTo {
   '/api/public/telephony/lookup': typeof ApiPublicTelephonyLookupRoute
   '/api/public/telephony/tools': typeof ApiPublicTelephonyToolsRoute
   '/api/telephony/config/$businessId': typeof ApiTelephonyConfigBusinessIdRoute
+  '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -370,6 +379,7 @@ export interface FileRoutesById {
   '/api/public/telephony/lookup': typeof ApiPublicTelephonyLookupRoute
   '/api/public/telephony/tools': typeof ApiPublicTelephonyToolsRoute
   '/api/telephony/config/$businessId': typeof ApiTelephonyConfigBusinessIdRoute
+  '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -413,6 +423,7 @@ export interface FileRouteTypes {
     | '/api/public/telephony/lookup'
     | '/api/public/telephony/tools'
     | '/api/telephony/config/$businessId'
+    | '/lovable/email/transactional/preview'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -452,6 +463,7 @@ export interface FileRouteTypes {
     | '/api/public/telephony/lookup'
     | '/api/public/telephony/tools'
     | '/api/telephony/config/$businessId'
+    | '/lovable/email/transactional/preview'
   id:
     | '__root__'
     | '/'
@@ -493,6 +505,7 @@ export interface FileRouteTypes {
     | '/api/public/telephony/lookup'
     | '/api/public/telephony/tools'
     | '/api/telephony/config/$businessId'
+    | '/lovable/email/transactional/preview'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -517,6 +530,7 @@ export interface RootRouteChildren {
   ApiPublicTelephonyLookupRoute: typeof ApiPublicTelephonyLookupRoute
   ApiPublicTelephonyToolsRoute: typeof ApiPublicTelephonyToolsRoute
   ApiTelephonyConfigBusinessIdRoute: typeof ApiTelephonyConfigBusinessIdRoute
+  LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -794,6 +808,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiTelephonyConfigBusinessIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/lovable/email/transactional/preview': {
+      id: '/lovable/email/transactional/preview'
+      path: '/lovable/email/transactional/preview'
+      fullPath: '/lovable/email/transactional/preview'
+      preLoaderRoute: typeof LovableEmailTransactionalPreviewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -892,6 +913,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicTelephonyLookupRoute: ApiPublicTelephonyLookupRoute,
   ApiPublicTelephonyToolsRoute: ApiPublicTelephonyToolsRoute,
   ApiTelephonyConfigBusinessIdRoute: ApiTelephonyConfigBusinessIdRoute,
+  LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
