@@ -129,7 +129,6 @@ export function buildAgentSettings(config, callPurpose = null) {
             eot_threshold: 0.7,
             eager_eot_threshold: 0.4,
             eot_timeout_ms: 2500,
-            smart_format: true,
           },
         },
         think: {
@@ -168,7 +167,6 @@ export function buildAgentSettings(config, callPurpose = null) {
             eot_threshold: 0.7,
             eager_eot_threshold: 0.4,
             eot_timeout_ms: 2500,
-            smart_format: true,
           },
         },
       think: {

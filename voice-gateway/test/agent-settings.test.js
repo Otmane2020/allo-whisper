@@ -51,6 +51,7 @@ test("configure l'audio 8 kHz et Flux v2 basse latence", () => {
   assert.deepEqual(settings.agent.listen.provider.language_hints, ["fr"]);
   assert.equal(settings.agent.listen.provider.eot_threshold, 0.7);
   assert.equal(settings.agent.listen.provider.eager_eot_threshold, 0.4);
+  assert.equal(settings.agent.listen.provider.smart_format, undefined);
 });
 test("choisit la voix selon le genre", () => {
   assert.equal(buildAgentSettings(config).agent.speak.provider.model, "aura-2-agathe-fr");
