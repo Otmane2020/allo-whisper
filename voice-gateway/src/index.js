@@ -158,7 +158,7 @@ const originate = async ({ to, phoneNumber, ovhNumber, callPurpose, businessId, 
   const appArgs = businessId
     ? `inbound,${calledNumber},${callPurpose ?? ""},${businessId}${prospectId ? `,${prospectId}` : ""}`
     : callPurpose
-      ? `inbound,${calledNumber},${callPurpose}`
+      ? `inbound,${calledNumber},${callPurpose},${prospectId ? `,${prospectId}` : ""}`
       : `inbound,${calledNumber}`;
 
   const attempts = [];
