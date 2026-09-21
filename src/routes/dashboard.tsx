@@ -10,6 +10,7 @@ import {
   Radio,
   Plug,
   TicketCheck,
+  LifeBuoy,
 } from "lucide-react";
 import { useEffect } from "react";
 
@@ -45,6 +46,7 @@ const secondaryNav = [
   { to: "/dashboard/telephone", label: "Téléphonie", icon: Radio, exact: false },
   { to: "/dashboard/integrations", label: "Ma boutique et mes outils", icon: Plug, exact: false },
   { to: "/dashboard/abonnement", label: "Forfait et paiement", icon: CreditCard, exact: false },
+  { to: "/dashboard/help", label: "Aide & contact", icon: LifeBuoy, exact: false },
 ] as const;
 
 function DashboardLayout() {
