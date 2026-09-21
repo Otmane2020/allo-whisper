@@ -58,6 +58,7 @@ export const Route = createFileRoute("/api/public/telephony/callback-jobs")({
                   businessId: job.business_id,
                   to: job.to_number,
                   phoneNumber: job.from_number,
+                  prospectId: job.call_sid.startsWith("prospect:") ? job.call_sid.split(":")[1] || null : null,
                   callPurpose:
                     job.call_sid.startsWith("prospect:")
                       ? "cold_prospecting"
