@@ -114,6 +114,8 @@ export class CallSession {
         from: this.caller,
         to: this.calledNumber,
         direction: "inbound",
+        call_purpose: this.callPurpose ?? undefined,
+        prospect_id: this.prospectId ?? undefined,
       });
 
       // 2. Sonnerie avant décroché, selon le délai choisi par le client.
@@ -499,6 +501,8 @@ export class CallSession {
       call_id: this.channelId,
       business_id: this.businessId ?? undefined,
       duration_seconds: durationSeconds,
+      call_purpose: this.callPurpose ?? undefined,
+      prospect_id: this.prospectId ?? undefined,
       summary: `Appel ${reason === "fin_normale" ? "terminé normalement" : `terminé (${reason})`} — ${this.turns} échanges, ${durationSeconds} s. Démarrage : ${metrics.startup_ms.answered ?? "inconnu"} ms ; réponse moyenne Deepgram : ${metrics.response_avg_ms ?? "non mesurée"} ms ; interruptions : ${metrics.interruptions}.`,
     });
     info("Appel terminé", { call: this.channelId, reason, durationSeconds });
