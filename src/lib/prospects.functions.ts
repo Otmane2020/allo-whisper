@@ -306,10 +306,6 @@ export const callSalesProspect = createServerFn({ method: "POST" })
   .middleware([requireSuperAdmin])
   .inputValidator((data) => callInput.parse(data))
   .handler(async ({ data }) => {
-    const gatewayUrl = process.env.VOICE_GATEWAY_URL?.replace(/\/+$/, "");
-    const secret = process.env.VOICE_GATEWAY_SECRET;
-    if (!gatewayUrl || !secret)
-      return { ok: false as const, message: "Passerelle téléphonique non configurée." };
     const { data: prospect, error: prospectError } = await supabaseAdmin
       .from("sales_prospects")
       .select("*")
@@ -339,25 +335,21 @@ export const callSalesProspect = createServerFn({ method: "POST" })
     );
     if (!business) return { ok: false as const, message: "Ligne OVH de prospection introuvable." };
     try {
-      const response = await fetch(`${gatewayUrl}/originate`, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${secret}`, "Content-Type": "application/json" },
-        body: JSON.stringify({
-          to: phone,
-          ovhNumber: demoNumber,
-          businessId: business.business_id,
-          callPurpose: "public_prospecting",
-          prospectId: prospect.id,
-          prospectContext: prospect.context || prospect.notes || "",
-        }),
-        signal: AbortSignal.timeout(12000),
+      const callSid = `callback:${crypto.randomUUID()}`;
+      const { error: queueError } = await supabaseAdmin.from("calls").insert({
+        call_sid: callSid,
+        business_id: business.business_id,
+        direction: "outbound_demo",
+        from_number: demoNumber,
+        to_number: phone,
+        status: "callback_pending",
+        summary:
+          `Prospection superadmin · ${prospect.company_name} · ${prospect.context || prospect.notes || ""}`.slice(
+            0,
+            500,
+          ),
       });
-      const payload = (await response.json().catch(() => ({}))) as { message?: string };
-      if (!response.ok)
-        return {
-          ok: false as const,
-          message: payload.message || `Passerelle refusée (HTTP ${response.status}).`,
-        };
+      if (queueError) throw queueError;
       await supabaseAdmin
         .from("sales_prospects")
         .update({
@@ -368,7 +360,10 @@ export const callSalesProspect = createServerFn({ method: "POST" })
           updated_at: new Date().toISOString(),
         })
         .eq("id", prospect.id);
-      return { ok: true as const, message: `Appel lancé vers ${phone}.` };
+      return {
+        ok: true as const,
+        message: `Appel mis en file vers ${phone}. La passerelle va le lancer.`,
+      };
     } catch {
       return { ok: false as const, message: "Passerelle OVH injoignable." };
     }
@@ -392,15 +387,13 @@ export const logProspectEvent = createServerFn({ method: "POST" })
     if (readError || !prospect) return { ok: false as const, message: "Prospect introuvable." };
     if (prospect.do_not_contact && data.eventType !== "refus")
       return { ok: false as const, message: "Ce prospect ne doit plus être contacté." };
-    const { error: eventError } = await supabaseAdmin
-      .from("prospect_events")
-      .insert({
-        prospect_id: data.id,
-        event_type: data.eventType,
-        intent: data.intent || null,
-        note: data.note || null,
-        created_by: context.userId,
-      });
+    const { error: eventError } = await supabaseAdmin.from("prospect_events").insert({
+      prospect_id: data.id,
+      event_type: data.eventType,
+      intent: data.intent || null,
+      note: data.note || null,
+      created_by: context.userId,
+    });
     if (eventError) return { ok: false as const, message: eventError.message };
     const patch: Record<string, unknown> = { updated_at: new Date().toISOString() };
     const stage = STAGE_BY_EVENT[data.eventType];
