@@ -43,6 +43,7 @@ import { Route as ApiPublicTwilioProcessRouteImport } from './routes/api/public/
 import { Route as ApiPublicTwilioTestRouteImport } from './routes/api/public/twilio-test'
 import { Route as ApiPublicTwilioVoiceRouteImport } from './routes/api/public/twilio-voice'
 import { Route as ApiPublicVoiceEventsRouteImport } from './routes/api/public/voice-events'
+import { Route as SuperadminProspectsHistoryRouteImport } from './routes/superadmin.prospects.history'
 import { Route as ApiPublicTelephonyCallbackJobsRouteImport } from './routes/api/public/telephony/callback-jobs'
 import { Route as ApiPublicTelephonyLookupRouteImport } from './routes/api/public/telephony/lookup'
 import { Route as ApiPublicTelephonyToolsRouteImport } from './routes/api/public/telephony/tools'
@@ -218,6 +219,12 @@ const ApiPublicVoiceEventsRoute = ApiPublicVoiceEventsRouteImport.update({
   path: '/api/public/voice-events',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SuperadminProspectsHistoryRoute =
+  SuperadminProspectsHistoryRouteImport.update({
+    id: '/history',
+    path: '/history',
+    getParentRoute: () => SuperadminProspectsRoute,
+  } as any)
 const ApiPublicTelephonyCallbackJobsRoute =
   ApiPublicTelephonyCallbackJobsRouteImport.update({
     id: '/api/public/telephony/callback-jobs',
@@ -266,7 +273,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/passerelle': typeof DashboardPasserelleRoute
   '/dashboard/telephone': typeof DashboardTelephoneRoute
   '/dashboard/tickets': typeof DashboardTicketsRoute
-  '/superadmin/prospects': typeof SuperadminProspectsRoute
+  '/superadmin/prospects': typeof SuperadminProspectsRouteWithChildren
   '/superadmin/support': typeof SuperadminSupportRoute
   '/blog/': typeof BlogIndexRoute
   '/dashboard/': typeof DashboardIndexRoute
@@ -277,6 +284,7 @@ export interface FileRoutesByFullPath {
   '/api/public/twilio-test': typeof ApiPublicTwilioTestRoute
   '/api/public/twilio-voice': typeof ApiPublicTwilioVoiceRoute
   '/api/public/voice-events': typeof ApiPublicVoiceEventsRoute
+  '/superadmin/prospects/history': typeof SuperadminProspectsHistoryRoute
   '/api/public/telephony/callback-jobs': typeof ApiPublicTelephonyCallbackJobsRoute
   '/api/public/telephony/lookup': typeof ApiPublicTelephonyLookupRoute
   '/api/public/telephony/tools': typeof ApiPublicTelephonyToolsRoute
@@ -304,7 +312,7 @@ export interface FileRoutesByTo {
   '/dashboard/passerelle': typeof DashboardPasserelleRoute
   '/dashboard/telephone': typeof DashboardTelephoneRoute
   '/dashboard/tickets': typeof DashboardTicketsRoute
-  '/superadmin/prospects': typeof SuperadminProspectsRoute
+  '/superadmin/prospects': typeof SuperadminProspectsRouteWithChildren
   '/superadmin/support': typeof SuperadminSupportRoute
   '/blog': typeof BlogIndexRoute
   '/dashboard': typeof DashboardIndexRoute
@@ -315,6 +323,7 @@ export interface FileRoutesByTo {
   '/api/public/twilio-test': typeof ApiPublicTwilioTestRoute
   '/api/public/twilio-voice': typeof ApiPublicTwilioVoiceRoute
   '/api/public/voice-events': typeof ApiPublicVoiceEventsRoute
+  '/superadmin/prospects/history': typeof SuperadminProspectsHistoryRoute
   '/api/public/telephony/callback-jobs': typeof ApiPublicTelephonyCallbackJobsRoute
   '/api/public/telephony/lookup': typeof ApiPublicTelephonyLookupRoute
   '/api/public/telephony/tools': typeof ApiPublicTelephonyToolsRoute
@@ -345,7 +354,7 @@ export interface FileRoutesById {
   '/dashboard/passerelle': typeof DashboardPasserelleRoute
   '/dashboard/telephone': typeof DashboardTelephoneRoute
   '/dashboard/tickets': typeof DashboardTicketsRoute
-  '/superadmin/prospects': typeof SuperadminProspectsRoute
+  '/superadmin/prospects': typeof SuperadminProspectsRouteWithChildren
   '/superadmin/support': typeof SuperadminSupportRoute
   '/blog/': typeof BlogIndexRoute
   '/dashboard/': typeof DashboardIndexRoute
@@ -356,6 +365,7 @@ export interface FileRoutesById {
   '/api/public/twilio-test': typeof ApiPublicTwilioTestRoute
   '/api/public/twilio-voice': typeof ApiPublicTwilioVoiceRoute
   '/api/public/voice-events': typeof ApiPublicVoiceEventsRoute
+  '/superadmin/prospects/history': typeof SuperadminProspectsHistoryRoute
   '/api/public/telephony/callback-jobs': typeof ApiPublicTelephonyCallbackJobsRoute
   '/api/public/telephony/lookup': typeof ApiPublicTelephonyLookupRoute
   '/api/public/telephony/tools': typeof ApiPublicTelephonyToolsRoute
@@ -398,6 +408,7 @@ export interface FileRouteTypes {
     | '/api/public/twilio-test'
     | '/api/public/twilio-voice'
     | '/api/public/voice-events'
+    | '/superadmin/prospects/history'
     | '/api/public/telephony/callback-jobs'
     | '/api/public/telephony/lookup'
     | '/api/public/telephony/tools'
@@ -436,6 +447,7 @@ export interface FileRouteTypes {
     | '/api/public/twilio-test'
     | '/api/public/twilio-voice'
     | '/api/public/voice-events'
+    | '/superadmin/prospects/history'
     | '/api/public/telephony/callback-jobs'
     | '/api/public/telephony/lookup'
     | '/api/public/telephony/tools'
@@ -476,6 +488,7 @@ export interface FileRouteTypes {
     | '/api/public/twilio-test'
     | '/api/public/twilio-voice'
     | '/api/public/voice-events'
+    | '/superadmin/prospects/history'
     | '/api/public/telephony/callback-jobs'
     | '/api/public/telephony/lookup'
     | '/api/public/telephony/tools'
@@ -746,6 +759,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicVoiceEventsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/superadmin/prospects/history': {
+      id: '/superadmin/prospects/history'
+      path: '/history'
+      fullPath: '/superadmin/prospects/history'
+      preLoaderRoute: typeof SuperadminProspectsHistoryRouteImport
+      parentRoute: typeof SuperadminProspectsRoute
+    }
     '/api/public/telephony/callback-jobs': {
       id: '/api/public/telephony/callback-jobs'
       path: '/api/public/telephony/callback-jobs'
@@ -823,14 +843,25 @@ const DashboardRouteWithChildren = DashboardRoute._addFileChildren(
   DashboardRouteChildren,
 )
 
+interface SuperadminProspectsRouteChildren {
+  SuperadminProspectsHistoryRoute: typeof SuperadminProspectsHistoryRoute
+}
+
+const SuperadminProspectsRouteChildren: SuperadminProspectsRouteChildren = {
+  SuperadminProspectsHistoryRoute: SuperadminProspectsHistoryRoute,
+}
+
+const SuperadminProspectsRouteWithChildren =
+  SuperadminProspectsRoute._addFileChildren(SuperadminProspectsRouteChildren)
+
 interface SuperadminRouteChildren {
-  SuperadminProspectsRoute: typeof SuperadminProspectsRoute
+  SuperadminProspectsRoute: typeof SuperadminProspectsRouteWithChildren
   SuperadminSupportRoute: typeof SuperadminSupportRoute
   SuperadminIndexRoute: typeof SuperadminIndexRoute
 }
 
 const SuperadminRouteChildren: SuperadminRouteChildren = {
-  SuperadminProspectsRoute: SuperadminProspectsRoute,
+  SuperadminProspectsRoute: SuperadminProspectsRouteWithChildren,
   SuperadminSupportRoute: SuperadminSupportRoute,
   SuperadminIndexRoute: SuperadminIndexRoute,
 }
