@@ -99,20 +99,24 @@ function SuperAdminHome() {
   const updateLineRequest = useServerFn(updateLineActivationRequest);
   const [lineNumbers, setLineNumbers] = useState<Record<string, string>>({});
   const [updatingBusinessId, setUpdatingBusinessId] = useState<string | null>(null);
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, refetch: refetchCalls } = useQuery({
     queryKey: ["superadmin-public-demo-calls"],
     queryFn: () => load({}),
+    retry: false,
     refetchInterval: 30000,
   });
   const lineRequestsQuery = useQuery({
     queryKey: ["superadmin-line-activation-requests"],
     queryFn: () => loadLineRequests({}),
+    retry: false,
     refetchInterval: 30000,
   });
 
   const calls: PublicDemoCallRow[] = data?.ok ? data.calls : [];
+  const callsError = data && !data.ok ? data.message : null;
   const lineRequests: LineActivationRequestRow[] =
     lineRequestsQuery.data?.ok ? lineRequestsQuery.data.requests : [];
+  const lineRequestsError = lineRequestsQuery.data && !lineRequestsQuery.data.ok ? lineRequestsQuery.data.message : null;
 
   const runLineAction = async (
     request: LineActivationRequestRow,
@@ -184,6 +188,14 @@ function SuperAdminHome() {
                   Chargement…
                 </TableCell>
               </TableRow>
+            ) : callsError ? (
+              <TableRow>
+                <TableCell colSpan={5} className="py-8 text-center">
+                  <p className="font-medium text-destructive">Impossible de charger les appels de démo.</p>
+                  <p className="mt-1 text-xs text-muted-foreground">{callsError}</p>
+                  <Button size="sm" variant="outline" className="mt-3" onClick={() => void refetchCalls()}>Réessayer</Button>
+                </TableCell>
+              </TableRow>
             ) : calls.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={5} className="py-8 text-center text-sm text-muted-foreground">
@@ -247,9 +259,17 @@ function SuperAdminHome() {
                     Chargement…
                   </TableCell>
                 </TableRow>
+              ) : lineRequestsError ? (
+                <TableRow>
+                  <TableCell colSpan={7} className="py-8 text-center">
+                    <p className="font-medium text-destructive">Impossible de charger les demandes de ligne.</p>
+                    <p className="mt-1 text-xs text-muted-foreground">{lineRequestsError}</p>
+                    <Button size="sm" variant="outline" className="mt-3" onClick={() => void lineRequestsQuery.refetch()}>Réessayer</Button>
+                  </TableCell>
+                </TableRow>
               ) : lineRequests.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={6} className="py-8 text-center text-sm text-muted-foreground">
+                  <TableCell colSpan={7} className="py-8 text-center text-sm text-muted-foreground">
                     Aucune demande de ligne pour le moment.
                   </TableCell>
                 </TableRow>
