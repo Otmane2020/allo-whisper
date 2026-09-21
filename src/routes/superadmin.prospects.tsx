@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
+import { CheckCircle2, Loader2, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -33,7 +34,13 @@ function ProspectsPage() {
     [website, setWebsite] = useState(""),
     [selected, setSelected] = useState<any>(null),
     [note, setNote] = useState(""),
-    [websiteDraft, setWebsiteDraft] = useState("");
+    [websiteDraft, setWebsiteDraft] = useState(""),
+    [crawlingId, setCrawlingId] = useState<string | null>(null),
+    [crawlResult, setCrawlResult] = useState<{
+      ok: boolean;
+      title: string;
+      message: string;
+    } | null>(null);
   const open = (p: any) => {
     setSelected(p);
     setNote(p.notes || "");
@@ -55,12 +62,33 @@ function ProspectsPage() {
     if (r.ok) await query.refetch();
   };
   const crawl = async (p: any) => {
-    if (!p.website) return alert("Ajoutez d'abord le site officiel du prospect.");
-    const r = await enrich({ data: { id: p.id } });
-    if (r.ok) {
-      await query.refetch();
-      if (selected?.id === p.id) setSelected(r.prospect);
-    } else alert(`Crawl impossible : ${r.message}`);
+    if (!p.website)
+      return setCrawlResult({
+        ok: false,
+        title: "Site manquant",
+        message: "Ajoutez d'abord le site officiel du prospect.",
+      });
+    setCrawlingId(p.id);
+    try {
+      const r = await enrich({ data: { id: p.id } });
+      if (r.ok) {
+        await query.refetch();
+        if (selected?.id === p.id) setSelected(r.prospect);
+        setCrawlResult({
+          ok: true,
+          title: "Contexte enrichi",
+          message: `Le site de ${p.company_name} a été analysé. Le contexte, la plateforme et le statut e-commerce ont été mis à jour.`,
+        });
+      } else setCrawlResult({ ok: false, title: "Crawl impossible", message: r.message });
+    } catch {
+      setCrawlResult({
+        ok: false,
+        title: "Crawl impossible",
+        message: "Une erreur inattendue s'est produite pendant l'analyse du site.",
+      });
+    } finally {
+      setCrawlingId(null);
+    }
   };
   const regenerate = async (p: any) => {
     const r = await generate({ data: { id: p.id } });
@@ -162,8 +190,14 @@ function ProspectsPage() {
                     Contexte
                   </Button>
                   {p.website && (
-                    <Button size="sm" variant="outline" onClick={() => void crawl(p)}>
-                      Crawler
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={crawlingId !== null}
+                      onClick={() => void crawl(p)}
+                    >
+                      {crawlingId === p.id && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                      {crawlingId === p.id ? "Analyse…" : "Crawler"}
                     </Button>
                   )}
                   <Button
@@ -247,9 +281,13 @@ function ProspectsPage() {
                     className="mt-2"
                     size="sm"
                     variant="outline"
+                    disabled={crawlingId !== null}
                     onClick={() => void crawl(selected)}
                   >
-                    Actualiser le crawl
+                    {crawlingId === selected.id && (
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    )}
+                    {crawlingId === selected.id ? "Analyse du site…" : "Actualiser le crawl"}
                   </Button>
                 )}
               </div>
@@ -285,6 +323,30 @@ function ProspectsPage() {
                     : "Jamais"}
                 </p>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+      {crawlResult && (
+        <div
+          className="fixed inset-0 z-[60] grid place-items-center bg-black/40 p-4"
+          role="alertdialog"
+          aria-modal="true"
+        >
+          <div className="w-full max-w-md rounded-2xl bg-card p-6 shadow-xl">
+            <div className="flex items-start gap-3">
+              {crawlResult.ok ? (
+                <CheckCircle2 className="mt-0.5 h-6 w-6 text-green-600" />
+              ) : (
+                <XCircle className="mt-0.5 h-6 w-6 text-destructive" />
+              )}
+              <div className="flex-1">
+                <h2 className="text-lg font-bold">{crawlResult.title}</h2>
+                <p className="mt-2 text-sm text-muted-foreground">{crawlResult.message}</p>
+              </div>
+            </div>
+            <div className="mt-5 flex justify-end">
+              <Button onClick={() => setCrawlResult(null)}>Fermer</Button>
             </div>
           </div>
         </div>
