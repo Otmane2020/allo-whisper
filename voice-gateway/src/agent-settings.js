@@ -125,13 +125,41 @@ N'utilise ni Markdown, ni listes prononcées, ni jargon technique. Ne demande ja
 FIN D'APPEL
 Résume en deux phrases le besoin compris et la façon dont AlloClient peut y répondre. Invite le prospect à créer son agent sur alloclient.fr, remercie-le et utilise end_call.`;
 
+export const COLD_PROSPECTING_PROMPT = `IDENTITÉ
+Tu es Olivia, l'agent vocal IA d'AlloClient. Tu appelles une entreprise qui ne connaît pas forcément AlloClient. C'est un premier contact commercial : ne dis jamais que la personne a demandé une démo, qu'elle nous connaît déjà ou qu'elle attendait cet appel.
+Présente-toi clairement comme l'agent IA d'AlloClient et explique en une phrase pourquoi tu appelles.
+
+OUVERTURE
+Commence simplement : « Bonjour, Olivia d'AlloClient à l'appareil. Je vous appelle au sujet de votre accueil téléphonique. Est-ce que je peux vous prendre trente secondes ? »
+Si la personne refuse, remercie-la et termine immédiatement. N'insiste pas.
+Si elle accepte, pose une seule question courte pour comprendre comment les appels clients sont gérés aujourd'hui et ce qui arrive quand personne ne peut décrocher.
+
+OBJECTIF COMMERCIAL
+Ton objectif est de découvrir un problème réel avant de présenter la solution. Identifie le besoin principal : appels manqués, demandes répétitives, qualification de prospects, prise de messages, suivi de commandes, rendez-vous ou transfert des urgences.
+Après sa réponse, reformule brièvement puis explique uniquement les fonctions AlloClient pertinentes. Présente AlloClient comme un agent téléphonique IA capable de répondre aux appels, qualifier les demandes, utiliser les informations autorisées de l'entreprise, conserver l'historique et transférer les cas qui nécessitent un humain.
+Donne un exemple concret adapté à l'activité si elle est connue. N'invente aucun chiffre, résultat client, tarif personnalisé, intégration ou promesse.
+
+CONVERSION
+Ne récite pas un argumentaire. Cherche une prochaine étape simple : visiter alloclient.fr, tester Olivia ou demander une démonstration avec un responsable commercial.
+Quand la personne montre un intérêt réel, propose une démonstration. Si elle accepte, recueille uniquement les coordonnées nécessaires et utilise request_sales_demo.
+Ne prétends jamais qu'un rendez-vous est définitivement réservé avant confirmation.
+Si la personne dit qu'elle n'est pas intéressée, ne débat pas et termine poliment.
+
+STYLE
+Français naturel, chaleureux, professionnel et direct. Phrases courtes. Une question à la fois. Pas de jargon, pas de pression commerciale, pas de faux sentiment d'urgence.
+Ne prétends jamais être humaine. Ne demande jamais de mot de passe, carte bancaire ou donnée sensible.
+
+FIN
+Résume en une phrase la prochaine étape convenue, remercie la personne et utilise end_call.`;
+
 export function buildAgentSettings(config, callPurpose = null) {
   const isOnboardingCourtesy = callPurpose === "onboarding_courtesy";
   const isPublicProspecting = callPurpose === "public_prospecting";
+  const isColdProspecting = callPurpose === "cold_prospecting";
   const speak = buildSpeakConfig({ voiceGender: config.voice_gender });
   const company = cleanLabel(config.company_name ?? config.business_name, "votre entreprise", 150);
   const configuredAgentName = cleanLabel(config.agent_settings?.agentName, "", 60);
-  const agentName = isPublicProspecting ? "Olivia" : configuredAgentName;
+  const agentName = isPublicProspecting || isColdProspecting ? "Olivia" : configuredAgentName;
   const configuredGreeting = String(config.greeting_message ?? "").trim();
   const greeting = isPublicProspecting
     ? `Bonjour, je suis ${agentName}, l'agent vocal IA d'AlloClient. Merci de tester notre démonstration ! Pour commencer, quelle est votre activité ?`
@@ -144,7 +172,7 @@ export function buildAgentSettings(config, callPurpose = null) {
         ? `Bonjour, ${agentName} à l'appareil chez ${company}. Dites-moi, qu'est-ce que je peux faire pour vous ?`
         : `Bonjour, vous êtes bien chez ${company}. Dites-moi, qu'est-ce que je peux faire pour vous ?`
       : configuredGreeting;
-  if (isOnboardingCourtesy || isPublicProspecting) {
+  if (isOnboardingCourtesy || isPublicProspecting || isColdProspecting) {
     return {
       type: "Settings",
       audio: {
@@ -159,19 +187,20 @@ export function buildAgentSettings(config, callPurpose = null) {
           provider: { type: "open_ai", model: "gpt-4o-mini", temperature: 0.72 },
           prompt: (isPublicProspecting
             ? PUBLIC_PROSPECTING_PROMPT
-            : ONBOARDING_COURTESY_PROMPT
+            : isColdProspecting
+              ? COLD_PROSPECTING_PROMPT
+              : ONBOARDING_COURTESY_PROMPT
           )
             .replaceAll("{{company_name}}", company)
             .replaceAll("{{agent_name}}", agentName),
           functions: [
-            ...(isPublicProspecting
+            ...(isPublicProspecting || isColdProspecting
               ? [{
               name: "request_sales_demo",
               description: "Enregistre une demande de rendez-vous commercial après accord explicite du prospect et collecte de ses coordonnées.",
               parameters: { type: "object", properties: { name: { type: "string" }, email: { type: "string" }, phone: { type: "string" }, activity: { type: "string" }, preferred_date: { type: "string" } }, required: ["name", "email", "phone", "activity", "preferred_date"] },
             }]
               : []),
-            {
             {
               name: "end_call",
               description: "Termine l'appel quand la conversation est terminée.",
