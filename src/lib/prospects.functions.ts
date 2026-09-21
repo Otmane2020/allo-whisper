@@ -2,6 +2,13 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSuperAdmin } from "@/integrations/supabase/superadmin-middleware";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import {
+  FUNNEL_STAGES,
+  PROSPECT_EVENTS,
+  PROSPECT_INTENTS,
+  STAGE_BY_EVENT,
+  nextFollowup,
+} from "@/lib/prospect-funnel";
 
 const prospectInput = z.object({
   companyName: z.string().min(2).max(160),
@@ -47,6 +54,8 @@ export const createSalesProspect = createServerFn({ method: "POST" })
 const updateInput = z.object({
   id: z.string().uuid(),
   status: z.string().max(40).optional(),
+  funnelStage: z.enum(FUNNEL_STAGES).optional(),
+  intent: z.enum(PROSPECT_INTENTS).nullable().optional(),
   notes: z.string().max(2000).optional(),
   website: z.string().url().optional().or(z.literal("")),
 });
@@ -54,8 +63,10 @@ export const updateSalesProspect = createServerFn({ method: "POST" })
   .middleware([requireSuperAdmin])
   .inputValidator((data) => updateInput.parse(data))
   .handler(async ({ data }) => {
-    const patch: Record<string, string> = { updated_at: new Date().toISOString() };
+    const patch: Record<string, unknown> = { updated_at: new Date().toISOString() };
     if (data.status !== undefined) patch.status = data.status;
+    if (data.funnelStage !== undefined) patch.funnel_stage = data.funnelStage;
+    if (data.intent !== undefined) patch.intent = data.intent;
     if (data.notes !== undefined) patch.notes = data.notes;
     if (data.website !== undefined) patch.website = data.website;
     const { data: row, error } = await supabaseAdmin
@@ -269,24 +280,22 @@ export const importProspectsCsv = createServerFn({ method: "POST" })
       const row = parse(line);
       const company = val(row, "nom", "company_name");
       if (!company) continue;
-      const { error } = await supabaseAdmin
-        .from("sales_prospects")
-        .upsert(
-          {
-            company_name: company,
-            phone: val(row, "telephone", "phone"),
-            city: val(row, "ville", "city"),
-            zone: val(row, "zone"),
-            activity: val(row, "type_commerce", "activity"),
-            maps_url: val(row, "lien_google_maps", "maps_url"),
-            website: val(row, "site_web", "website"),
-            context: val(row, "contexte", "context"),
-            notes: val(row, "notes"),
-            source: "csv",
-            status: "to_review",
-          },
-          { onConflict: "company_name" },
-        );
+      const { error } = await supabaseAdmin.from("sales_prospects").upsert(
+        {
+          company_name: company,
+          phone: val(row, "telephone", "phone"),
+          city: val(row, "ville", "city"),
+          zone: val(row, "zone"),
+          activity: val(row, "type_commerce", "activity"),
+          maps_url: val(row, "lien_google_maps", "maps_url"),
+          website: val(row, "site_web", "website"),
+          context: val(row, "contexte", "context"),
+          notes: val(row, "notes"),
+          source: "csv",
+          status: "to_review",
+        },
+        { onConflict: "company_name" },
+      );
       if (!error) imported++;
     }
     return { ok: true as const, imported };
@@ -363,4 +372,66 @@ export const callSalesProspect = createServerFn({ method: "POST" })
     } catch {
       return { ok: false as const, message: "Passerelle OVH injoignable." };
     }
+  });
+
+const eventInput = z.object({
+  id: z.string().uuid(),
+  eventType: z.enum(PROSPECT_EVENTS),
+  intent: z.enum(PROSPECT_INTENTS).nullable().optional(),
+  note: z.string().max(2000).optional(),
+});
+export const logProspectEvent = createServerFn({ method: "POST" })
+  .middleware([requireSuperAdmin])
+  .inputValidator((data) => eventInput.parse(data))
+  .handler(async ({ data, context }) => {
+    const { data: prospect, error: readError } = await supabaseAdmin
+      .from("sales_prospects")
+      .select("id,followup_step,do_not_contact")
+      .eq("id", data.id)
+      .single();
+    if (readError || !prospect) return { ok: false as const, message: "Prospect introuvable." };
+    if (prospect.do_not_contact && data.eventType !== "refus")
+      return { ok: false as const, message: "Ce prospect ne doit plus être contacté." };
+    const { error: eventError } = await supabaseAdmin
+      .from("prospect_events")
+      .insert({
+        prospect_id: data.id,
+        event_type: data.eventType,
+        intent: data.intent || null,
+        note: data.note || null,
+        created_by: context.userId,
+      });
+    if (eventError) return { ok: false as const, message: eventError.message };
+    const patch: Record<string, unknown> = { updated_at: new Date().toISOString() };
+    const stage = STAGE_BY_EVENT[data.eventType];
+    if (stage) patch.funnel_stage = stage;
+    if (data.intent) patch.intent = data.intent;
+    if (data.eventType === "refus") {
+      patch.do_not_contact = true;
+      patch.next_followup_date = null;
+      patch.status = "do_not_call";
+    } else if (["appel_non_decroche", "relance_faite", "sms_envoye"].includes(data.eventType)) {
+      const date = nextFollowup(prospect.followup_step || 0);
+      patch.followup_step = (prospect.followup_step || 0) + 1;
+      patch.next_followup_date = date;
+      if (!date) patch.funnel_stage = "plus_tard";
+    }
+    if (data.eventType === "objection") patch.objection_received = data.note || null;
+    const { data: row, error } = await supabaseAdmin
+      .from("sales_prospects")
+      .update(patch)
+      .eq("id", data.id)
+      .select("*")
+      .single();
+    if (error) return { ok: false as const, message: error.message };
+    return { ok: true as const, prospect: row };
+  });
+
+export const getProspectFunnelKpis = createServerFn({ method: "POST" })
+  .middleware([requireSuperAdmin])
+  .handler(async () => {
+    const { data, error } = await supabaseAdmin.from("prospect_funnel_kpis").select("*").single();
+    return error
+      ? { ok: false as const, message: error.message, kpis: null }
+      : { ok: true as const, kpis: data };
   });

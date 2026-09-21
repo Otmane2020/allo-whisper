@@ -13,7 +13,9 @@ import {
   generateProspectPitch,
   importProspectsCsv,
   callSalesProspect,
+  getProspectFunnelKpis,
 } from "@/lib/prospects.functions";
+import { FUNNEL_STAGES, PROSPECT_INTENTS } from "@/lib/prospect-funnel";
 
 export const Route = createFileRoute("/superadmin/prospects")({ component: ProspectsPage });
 function ProspectsPage() {
@@ -23,10 +25,15 @@ function ProspectsPage() {
     enrich = useServerFn(enrichSalesProspect),
     generate = useServerFn(generateProspectPitch),
     importCsv = useServerFn(importProspectsCsv),
-    callProspect = useServerFn(callSalesProspect);
+    callProspect = useServerFn(callSalesProspect),
+    loadKpis = useServerFn(getProspectFunnelKpis);
   const query = useQuery({
     queryKey: ["sales-prospects"],
     queryFn: () => load({ data: undefined }),
+  });
+  const kpiQuery = useQuery({
+    queryKey: ["prospect-funnel-kpis"],
+    queryFn: () => loadKpis({ data: undefined }),
   });
   const [companyName, setCompanyName] = useState(""),
     [phone, setPhone] = useState(""),
@@ -58,7 +65,18 @@ function ProspectsPage() {
     }
   };
   const status = async (p: any, s: string) => {
-    const r = await update({ data: { id: p.id, status: s } });
+    const r = await update({
+      data: { id: p.id, funnelStage: s as (typeof FUNNEL_STAGES)[number] },
+    });
+    if (r.ok) {
+      await query.refetch();
+      await kpiQuery.refetch();
+    }
+  };
+  const setIntent = async (p: any, intent: string) => {
+    const r = await update({
+      data: { id: p.id, intent: intent ? (intent as (typeof PROSPECT_INTENTS)[number]) : null },
+    });
     if (r.ok) await query.refetch();
   };
   const crawl = async (p: any) => {
@@ -118,6 +136,22 @@ function ProspectsPage() {
       <p className="mt-2 text-sm text-muted-foreground">
         Ajoutez un site pour enrichir automatiquement le contexte avant l’appel.
       </p>
+      <div className="mt-5 grid grid-cols-2 gap-3 md:grid-cols-4 lg:grid-cols-7">
+        {[
+          ["Prospects", "total"],
+          ["Joints", "joints"],
+          ["Liens envoyés", "liens_envoyes"],
+          ["Tests faits", "tests_faits"],
+          ["Démos", "demos"],
+          ["Essais", "essais"],
+          ["Clients", "clients"],
+        ].map(([label, key]) => (
+          <div key={key} className="rounded-xl border bg-card p-3">
+            <p className="text-xs text-muted-foreground">{label}</p>
+            <p className="mt-1 text-2xl font-bold">{(kpiQuery.data?.kpis as any)?.[key] ?? 0}</p>
+          </div>
+        ))}
+      </div>
       <div className="mt-6 grid gap-2 rounded-2xl border bg-card p-4 sm:grid-cols-5">
         <Input
           placeholder="Commerce / magasin"
@@ -146,7 +180,8 @@ function ProspectsPage() {
               <th className="p-3">Activité</th>
               <th className="p-3">Site</th>
               <th className="p-3">Appels</th>
-              <th className="p-3">Statut</th>
+              <th className="p-3">Intention</th>
+              <th className="p-3">Entonnoir</th>
               <th className="p-3">Action</th>
             </tr>
           </thead>
@@ -174,15 +209,33 @@ function ProspectsPage() {
                 <td className="p-3">
                   <select
                     className="rounded-lg border bg-background px-2 py-1 text-xs"
-                    value={p.status || "to_review"}
+                    value={p.intent || ""}
+                    onChange={(e) => void setIntent(p, e.target.value)}
+                  >
+                    <option value="">À qualifier</option>
+                    <option value="achat">Achat</option>
+                    <option value="information">Information</option>
+                    <option value="reclamation">Réclamation</option>
+                    <option value="curiosite">Curiosité</option>
+                    <option value="demo">Démo</option>
+                    <option value="rappel">Rappel</option>
+                  </select>
+                </td>
+                <td className="p-3">
+                  <select
+                    className="rounded-lg border bg-background px-2 py-1 text-xs"
+                    value={p.funnel_stage || "a_appeler"}
                     onChange={(e) => void status(p, e.target.value)}
                   >
-                    <option value="to_review">À vérifier</option>
-                    <option value="ready">Prêt à appeler</option>
-                    <option value="called">Appelé</option>
-                    <option value="callback">À rappeler</option>
-                    <option value="converted">Converti</option>
-                    <option value="do_not_call">Ne pas appeler</option>
+                    <option value="a_appeler">À appeler</option>
+                    <option value="contacte">Contacté</option>
+                    <option value="lien_envoye">Lien envoyé</option>
+                    <option value="test_fait">Test fait</option>
+                    <option value="demo_planifiee">Démo planifiée</option>
+                    <option value="essai">Essai</option>
+                    <option value="client">Client</option>
+                    <option value="pas_interesse">Pas intéressé</option>
+                    <option value="plus_tard">Plus tard</option>
                   </select>
                 </td>
                 <td className="flex gap-2 p-3">
