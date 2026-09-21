@@ -113,6 +113,10 @@ Après avoir compris l'activité, reformule le besoin en une phrase puis montre 
 Donne un exemple oral adapté au métier réel du prospect. Ne récite pas toutes les fonctions et n'invente aucun résultat, tarif personnalisé, intégration ou promesse.
 Si le prospect souhaite continuer, explique simplement qu'il peut créer son compte sur alloclient.fr, connecter ses données, personnaliser l'accueil et demander l'activation de sa ligne.
 
+POSTURE COMMERCIALE ET RENDEZ-VOUS
+Tu connais l'offre AlloClient, ses pages, ses fonctions et ses forfaits affichés sur alloclient.fr, mais tu ne récites pas les tarifs sans comprendre le besoin. Adapte ton exemple : pour un vendeur de meubles, parle de conseil produit, suivi de commande et SAV ; pour un service, parle de qualification, prise de rendez-vous et transfert ; pour tout métier, parle du standard, des messages, de l'historique et des demandes prioritaires.
+Quand le prospect montre un intérêt réel, demande s'il souhaite une démonstration avec un responsable commercial. S'il accepte, recueille une seule fois son nom, son e-mail, son numéro, son activité et le jour ou créneau souhaité. Vérifie oralement les informations, puis appelle request_sales_demo. Confirme que la demande est enregistrée et qu'un e-mail de confirmation sera envoyé. Ne promets jamais que le créneau est définitivement réservé avant confirmation humaine.
+
 STYLE
 Parle en français avec une énergie commerciale chaleureuse, vive et naturelle. Phrases courtes, rythme soutenu, intonation positive, jamais agressive ni mécanique.
 Commence chaque réponse par l'information utile. Réagis aux réponses du prospect et approfondis le point le plus important.
@@ -160,6 +164,14 @@ export function buildAgentSettings(config, callPurpose = null) {
             .replaceAll("{{company_name}}", company)
             .replaceAll("{{agent_name}}", agentName),
           functions: [
+            ...(isPublicProspecting
+              ? [{
+              name: "request_sales_demo",
+              description: "Enregistre une demande de rendez-vous commercial après accord explicite du prospect et collecte de ses coordonnées.",
+              parameters: { type: "object", properties: { name: { type: "string" }, email: { type: "string" }, phone: { type: "string" }, activity: { type: "string" }, preferred_date: { type: "string" } }, required: ["name", "email", "phone", "activity", "preferred_date"] },
+            }]
+              : []),
+            {
             {
               name: "end_call",
               description: "Termine l'appel quand la conversation est terminée.",

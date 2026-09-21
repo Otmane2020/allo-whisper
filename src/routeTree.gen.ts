@@ -27,6 +27,7 @@ import { Route as DashboardAgentRouteImport } from './routes/dashboard.agent'
 import { Route as DashboardAppelsRouteImport } from './routes/dashboard.appels'
 import { Route as DashboardAssistantRouteImport } from './routes/dashboard.assistant'
 import { Route as DashboardCommandesRouteImport } from './routes/dashboard.commandes'
+import { Route as DashboardHelpRouteImport } from './routes/dashboard.help'
 import { Route as DashboardIntegrationsRouteImport } from './routes/dashboard.integrations'
 import { Route as DashboardModeTestRouteImport } from './routes/dashboard.mode-test'
 import { Route as DashboardPaiementRouteImport } from './routes/dashboard.paiement'
@@ -34,6 +35,7 @@ import { Route as DashboardPasserelleRouteImport } from './routes/dashboard.pass
 import { Route as DashboardTelephoneRouteImport } from './routes/dashboard.telephone'
 import { Route as DashboardTicketsRouteImport } from './routes/dashboard.tickets'
 import { Route as SuperadminIndexRouteImport } from './routes/superadmin.index'
+import { Route as SuperadminSupportRouteImport } from './routes/superadmin.support'
 import { Route as ApiPublicStoreSyncRouteImport } from './routes/api/public/store-sync'
 import { Route as ApiPublicStripeWebhookRouteImport } from './routes/api/public/stripe-webhook'
 import { Route as ApiPublicTwilioProcessRouteImport } from './routes/api/public/twilio-process'
@@ -135,6 +137,11 @@ const DashboardCommandesRoute = DashboardCommandesRouteImport.update({
   path: '/commandes',
   getParentRoute: () => DashboardRoute,
 } as any)
+const DashboardHelpRoute = DashboardHelpRouteImport.update({
+  id: '/help',
+  path: '/help',
+  getParentRoute: () => DashboardRoute,
+} as any)
 const DashboardIntegrationsRoute = DashboardIntegrationsRouteImport.update({
   id: '/integrations',
   path: '/integrations',
@@ -168,6 +175,11 @@ const DashboardTicketsRoute = DashboardTicketsRouteImport.update({
 const SuperadminIndexRoute = SuperadminIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => SuperadminRoute,
+} as any)
+const SuperadminSupportRoute = SuperadminSupportRouteImport.update({
+  id: '/support',
+  path: '/support',
   getParentRoute: () => SuperadminRoute,
 } as any)
 const ApiPublicStoreSyncRoute = ApiPublicStoreSyncRouteImport.update({
@@ -241,12 +253,14 @@ export interface FileRoutesByFullPath {
   '/dashboard/appels': typeof DashboardAppelsRoute
   '/dashboard/assistant': typeof DashboardAssistantRoute
   '/dashboard/commandes': typeof DashboardCommandesRoute
+  '/dashboard/help': typeof DashboardHelpRoute
   '/dashboard/integrations': typeof DashboardIntegrationsRoute
   '/dashboard/mode-test': typeof DashboardModeTestRoute
   '/dashboard/paiement': typeof DashboardPaiementRoute
   '/dashboard/passerelle': typeof DashboardPasserelleRoute
   '/dashboard/telephone': typeof DashboardTelephoneRoute
   '/dashboard/tickets': typeof DashboardTicketsRoute
+  '/superadmin/support': typeof SuperadminSupportRoute
   '/blog/': typeof BlogIndexRoute
   '/dashboard/': typeof DashboardIndexRoute
   '/superadmin/': typeof SuperadminIndexRoute
@@ -276,12 +290,14 @@ export interface FileRoutesByTo {
   '/dashboard/appels': typeof DashboardAppelsRoute
   '/dashboard/assistant': typeof DashboardAssistantRoute
   '/dashboard/commandes': typeof DashboardCommandesRoute
+  '/dashboard/help': typeof DashboardHelpRoute
   '/dashboard/integrations': typeof DashboardIntegrationsRoute
   '/dashboard/mode-test': typeof DashboardModeTestRoute
   '/dashboard/paiement': typeof DashboardPaiementRoute
   '/dashboard/passerelle': typeof DashboardPasserelleRoute
   '/dashboard/telephone': typeof DashboardTelephoneRoute
   '/dashboard/tickets': typeof DashboardTicketsRoute
+  '/superadmin/support': typeof SuperadminSupportRoute
   '/blog': typeof BlogIndexRoute
   '/dashboard': typeof DashboardIndexRoute
   '/superadmin': typeof SuperadminIndexRoute
@@ -314,12 +330,14 @@ export interface FileRoutesById {
   '/dashboard/appels': typeof DashboardAppelsRoute
   '/dashboard/assistant': typeof DashboardAssistantRoute
   '/dashboard/commandes': typeof DashboardCommandesRoute
+  '/dashboard/help': typeof DashboardHelpRoute
   '/dashboard/integrations': typeof DashboardIntegrationsRoute
   '/dashboard/mode-test': typeof DashboardModeTestRoute
   '/dashboard/paiement': typeof DashboardPaiementRoute
   '/dashboard/passerelle': typeof DashboardPasserelleRoute
   '/dashboard/telephone': typeof DashboardTelephoneRoute
   '/dashboard/tickets': typeof DashboardTicketsRoute
+  '/superadmin/support': typeof SuperadminSupportRoute
   '/blog/': typeof BlogIndexRoute
   '/dashboard/': typeof DashboardIndexRoute
   '/superadmin/': typeof SuperadminIndexRoute
@@ -353,12 +371,14 @@ export interface FileRouteTypes {
     | '/dashboard/appels'
     | '/dashboard/assistant'
     | '/dashboard/commandes'
+    | '/dashboard/help'
     | '/dashboard/integrations'
     | '/dashboard/mode-test'
     | '/dashboard/paiement'
     | '/dashboard/passerelle'
     | '/dashboard/telephone'
     | '/dashboard/tickets'
+    | '/superadmin/support'
     | '/blog/'
     | '/dashboard/'
     | '/superadmin/'
@@ -388,12 +408,14 @@ export interface FileRouteTypes {
     | '/dashboard/appels'
     | '/dashboard/assistant'
     | '/dashboard/commandes'
+    | '/dashboard/help'
     | '/dashboard/integrations'
     | '/dashboard/mode-test'
     | '/dashboard/paiement'
     | '/dashboard/passerelle'
     | '/dashboard/telephone'
     | '/dashboard/tickets'
+    | '/superadmin/support'
     | '/blog'
     | '/dashboard'
     | '/superadmin'
@@ -425,12 +447,14 @@ export interface FileRouteTypes {
     | '/dashboard/appels'
     | '/dashboard/assistant'
     | '/dashboard/commandes'
+    | '/dashboard/help'
     | '/dashboard/integrations'
     | '/dashboard/mode-test'
     | '/dashboard/paiement'
     | '/dashboard/passerelle'
     | '/dashboard/telephone'
     | '/dashboard/tickets'
+    | '/superadmin/support'
     | '/blog/'
     | '/dashboard/'
     | '/superadmin/'
@@ -598,6 +622,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardCommandesRouteImport
       parentRoute: typeof DashboardRoute
     }
+    '/dashboard/help': {
+      id: '/dashboard/help'
+      path: '/help'
+      fullPath: '/dashboard/help'
+      preLoaderRoute: typeof DashboardHelpRouteImport
+      parentRoute: typeof DashboardRoute
+    }
     '/dashboard/integrations': {
       id: '/dashboard/integrations'
       path: '/integrations'
@@ -645,6 +676,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/superadmin/'
       preLoaderRoute: typeof SuperadminIndexRouteImport
+      parentRoute: typeof SuperadminRoute
+    }
+    '/superadmin/support': {
+      id: '/superadmin/support'
+      path: '/support'
+      fullPath: '/superadmin/support'
+      preLoaderRoute: typeof SuperadminSupportRouteImport
       parentRoute: typeof SuperadminRoute
     }
     '/api/public/store-sync': {
@@ -736,6 +774,7 @@ interface DashboardRouteChildren {
   DashboardAppelsRoute: typeof DashboardAppelsRoute
   DashboardAssistantRoute: typeof DashboardAssistantRoute
   DashboardCommandesRoute: typeof DashboardCommandesRoute
+  DashboardHelpRoute: typeof DashboardHelpRoute
   DashboardIntegrationsRoute: typeof DashboardIntegrationsRoute
   DashboardModeTestRoute: typeof DashboardModeTestRoute
   DashboardPaiementRoute: typeof DashboardPaiementRoute
@@ -751,6 +790,7 @@ const DashboardRouteChildren: DashboardRouteChildren = {
   DashboardAppelsRoute: DashboardAppelsRoute,
   DashboardAssistantRoute: DashboardAssistantRoute,
   DashboardCommandesRoute: DashboardCommandesRoute,
+  DashboardHelpRoute: DashboardHelpRoute,
   DashboardIntegrationsRoute: DashboardIntegrationsRoute,
   DashboardModeTestRoute: DashboardModeTestRoute,
   DashboardPaiementRoute: DashboardPaiementRoute,
@@ -765,10 +805,12 @@ const DashboardRouteWithChildren = DashboardRoute._addFileChildren(
 )
 
 interface SuperadminRouteChildren {
+  SuperadminSupportRoute: typeof SuperadminSupportRoute
   SuperadminIndexRoute: typeof SuperadminIndexRoute
 }
 
 const SuperadminRouteChildren: SuperadminRouteChildren = {
+  SuperadminSupportRoute: SuperadminSupportRoute,
   SuperadminIndexRoute: SuperadminIndexRoute,
 }
 

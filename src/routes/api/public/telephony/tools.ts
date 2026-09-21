@@ -27,6 +27,29 @@ export const Route = createFileRoute("/api/public/telephony/tools")({
           if (++bucket.count > 120)
             return Response.json({ error: "Limite atteinte" }, { status: 429 });
           const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+          if (input.name === "request_sales_demo") {
+            const { data: meeting, error: meetingError } = await supabaseAdmin
+              .from("public_demo_meetings")
+              .insert({
+                name: args.name,
+                email: args.email,
+                phone: args.phone,
+                activity: args.activity,
+                preferred_date: args.preferred_date,
+                call_id: input.call_id,
+              })
+              .select("id,preferred_date")
+              .single();
+            if (meetingError) return Response.json({ error: "Demande non enregistrée" }, { status: 503 });
+            const { sendEmail } = await import("@/lib/email.server");
+            const safe = (value: string) => value.replace(/[&<>\"']/g, (c) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", "\"":"&quot;", "'":"&#039;" }[c]));
+            const html = `<h2>Demande de démonstration AlloClient</h2><p>Bonjour ${safe(String(args.name))},</p><p>Votre demande est enregistrée pour le créneau souhaité : <strong>${safe(String(args.preferred_date))}</strong>.</p><p>Un responsable commercial AlloClient vous confirmera le rendez-vous par e-mail.</p>`;
+            await Promise.all([
+              sendEmail({ to: String(args.email), subject: "Votre demande de démonstration AlloClient", html }),
+              sendEmail({ to: "oben.rockman@gmail.com", subject: "Nouvelle demande de démonstration commerciale", html: `<h2>Nouveau prospect</h2><p><b>Nom :</b> ${safe(String(args.name))}</p><p><b>E-mail :</b> ${safe(String(args.email))}</p><p><b>Téléphone :</b> ${safe(String(args.phone))}</p><p><b>Activité :</b> ${safe(String(args.activity))}</p><p><b>Créneau :</b> ${safe(String(args.preferred_date))}</p>` }),
+            ]);
+            return Response.json({ ok: true, result: { message: "La demande de démonstration est enregistrée. Un responsable commercial vous confirme le créneau par e-mail.", id: meeting.id } });
+          }
           const { data, error } = await supabaseAdmin.rpc("voice_tool", {
             p_business: input.business_id,
             p_call: input.call_id,

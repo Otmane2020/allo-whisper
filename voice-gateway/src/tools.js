@@ -41,6 +41,12 @@ export const VOICE_TOOLS = [
     { name: string, phone: string, reason: string },
     ["name", "phone", "reason"],
   ),
+  schema(
+    "request_sales_demo",
+    "Crée une demande de démonstration commerciale avec les coordonnées et le créneau souhaité du prospect.",
+    { name: string, email: string, phone: string, activity: string, preferred_date: string },
+    ["name", "email", "phone", "activity", "preferred_date"],
+  ),
   schema("transfer_call", "Transfert uniquement vers un numéro humain configuré.", {
     number: string,
   }),

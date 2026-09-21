@@ -16,6 +16,7 @@ export const voiceToolRequest = z.object({
     "check_stock",
     "get_order_status",
     "create_callback_request",
+    "request_sales_demo",
   ]),
   args: z.record(z.string(), z.unknown()),
 });
@@ -36,6 +37,13 @@ export function validateToolArgs(name: string, args: unknown) {
       name: z.string().min(1).max(100),
       phone: z.string().regex(/^\+\d{10,14}$/),
       reason: z.string().min(1).max(1000),
+    }),
+    request_sales_demo: z.object({
+      name: z.string().min(1).max(100),
+      email: z.string().email().max(200),
+      phone: z.string().regex(/^\+\d{10,14}$/),
+      activity: z.string().min(2).max(300),
+      preferred_date: z.string().min(3).max(120),
     }),
   };
   const key = name as keyof typeof schemas;
