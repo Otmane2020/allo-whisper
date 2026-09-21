@@ -32,10 +32,12 @@ function ProspectsPage() {
     [activity, setActivity] = useState(""),
     [website, setWebsite] = useState(""),
     [selected, setSelected] = useState<any>(null),
-    [note, setNote] = useState("");
+    [note, setNote] = useState(""),
+    [websiteDraft, setWebsiteDraft] = useState("");
   const open = (p: any) => {
     setSelected(p);
     setNote(p.notes || "");
+    setWebsiteDraft(p.website || "");
   };
   const add = async () => {
     if (!companyName.trim()) return;
@@ -53,8 +55,8 @@ function ProspectsPage() {
     if (r.ok) await query.refetch();
   };
   const crawl = async (p: any) => {
-    if (!p.website) return;
-    const r = await enrich({ data: { id: p.id, website: p.website } });
+    if (!p.website) return alert("Ajoutez d'abord le site officiel du prospect.");
+    const r = await enrich({ data: { id: p.id } });
     if (r.ok) {
       await query.refetch();
       if (selected?.id === p.id) setSelected(r.prospect);
@@ -195,6 +197,36 @@ function ProspectsPage() {
             <div className="mt-5 grid gap-4 text-sm">
               <div>
                 <h3 className="font-semibold">Site et contexte crawlé</h3>
+                <div className="mt-2 flex gap-2">
+                  <Input
+                    value={websiteDraft}
+                    onChange={(e) => setWebsiteDraft(e.target.value)}
+                    placeholder="https://site-officiel.fr"
+                  />
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={async () => {
+                      const r = await update({ data: { id: selected.id, website: websiteDraft } });
+                      if (r.ok) {
+                        setSelected(r.prospect);
+                        await query.refetch();
+                      } else alert(r.message);
+                    }}
+                  >
+                    Enregistrer
+                  </Button>
+                </div>
+                {selected.maps_url && (
+                  <a
+                    className="mt-2 block text-xs text-muted-foreground underline"
+                    href={selected.maps_url}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Voir la fiche Google Maps pour retrouver le site officiel
+                  </a>
+                )}
                 {selected.website && (
                   <a
                     className="text-primary underline"
