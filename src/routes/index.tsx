@@ -116,6 +116,7 @@ function LandingPage() {
   const loadPublicDemoCallStatus = useServerFn(getPublicDemoCallStatus);
   const loadInboundNumber = useServerFn(getPublicDemoInboundNumber);
   const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
   const [calling, setCalling] = useState(false);
   const [callResult, setCallResult] = useState<{
     ok: boolean;
@@ -177,7 +178,7 @@ function LandingPage() {
     setCallResult(null);
     try {
       const result = await runPublicDemoCall({
-        data: { phone, consent: true, website: "" },
+        data: { phone, consent: true, website: "", email: email.trim() || undefined },
       });
       setCallResult(result);
       if (result.ok && typeof window !== "undefined") {
@@ -285,6 +286,27 @@ function LandingPage() {
                         className="h-14 min-w-0 flex-1 border-0 bg-transparent px-1 font-mono text-base shadow-none placeholder:text-[#8B918C] focus-visible:ring-0 sm:text-lg"
                       />
                     </div>
+
+                    <label
+                      htmlFor="demo-email"
+                      className="mb-2 mt-3 block text-sm font-semibold text-foreground"
+                    >
+                      E-mail (optionnel)
+                    </label>
+                    <Input
+                      id="demo-email"
+                      type="email"
+                      autoComplete="email"
+                      value={email}
+                      onChange={(event) => setEmail(event.target.value)}
+                      maxLength={200}
+                      placeholder="vous@entreprise.fr"
+                      aria-label="Votre e-mail (optionnel)"
+                      className="h-12 rounded-[18px] border-2 border-ink/15 bg-[#F7F5EE] px-3 font-mono text-[15px] shadow-none placeholder:text-[#8B918C] focus-visible:ring-0"
+                    />
+                    <p className="mt-1.5 text-center text-[12px] text-[#56635C]">
+                      Pour recevoir un lien direct vers votre compte si vous voulez continuer plus tard.
+                    </p>
 
                     <Button
                       type="submit"

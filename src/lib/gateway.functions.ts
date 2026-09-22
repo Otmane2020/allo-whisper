@@ -212,6 +212,7 @@ async function logPublicDemoCall(params: {
   ip: string;
   status: PublicDemoCallStatus;
   message: string;
+  email?: string;
 }) {
   try {
     const { error } = await supabaseAdmin.from("public_demo_calls").insert({
@@ -219,6 +220,7 @@ async function logPublicDemoCall(params: {
       ip: params.ip,
       status: params.status,
       message: params.message,
+      email: params.email || null,
     });
     if (error) console.error("[public-demo-call] journalisation impossible", error.message);
   } catch (error) {
@@ -261,11 +263,16 @@ export const requestPublicTestCall = createServerFn({ method: "POST" })
         phone: z.string().min(6).max(24),
         consent: z.literal(true),
         website: z.string().max(0).optional(),
+        // Optionnel : la landing promet "sans inscription", donc on ne le
+        // rend jamais obligatoire. Quand il est fourni, il permet de relier
+        // plus tard cette démonstration à un compte créé avec le même e-mail.
+        email: z.string().trim().email().max(200).optional().or(z.literal("")),
       })
       .parse(data),
   )
   .handler(async ({ data }) => {
     const phone = normalizeFrPhone(data.phone);
+    const email = data.email?.trim() || undefined;
 
     const request = getRequest();
     const forwarded = request?.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
@@ -279,7 +286,7 @@ export const requestPublicTestCall = createServerFn({ method: "POST" })
       status: PublicDemoCallStatus,
       result: T,
     ) => {
-      void logPublicDemoCall({ phone, ip, status, message: result.message });
+      void logPublicDemoCall({ phone, ip, status, message: result.message, email });
       return result;
     };
 
@@ -342,7 +349,9 @@ export const requestPublicTestCall = createServerFn({ method: "POST" })
         from_number: demoPhoneNumber,
         to_number: phone,
         status: "callback_pending",
-        summary: "Rappel de démonstration en attente",
+        summary: email
+          ? `Rappel de démonstration en attente (e-mail : ${email})`
+          : "Rappel de démonstration en attente",
       });
       if (error) throw error;
 
