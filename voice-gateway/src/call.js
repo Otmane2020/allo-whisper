@@ -7,6 +7,7 @@ import { openAiToolsForPurpose } from "./tool-definitions.js";
 import { promisify } from "node:util";
 
 import { buildAgentSettings } from "./agent-settings.js";
+import { VoiceSpeedUp } from "./speed.js";
 import { decodeMulaw, encodeMulaw } from "./voice-codec.js";
 import { CallMetrics, persistMetrics } from "./call-metrics.js";
 import {
@@ -290,15 +291,20 @@ export class CallSession {
   wireDeepgram(callId) {
     const mulaw =
       buildAgentSettings(this.config, this.callPurpose).audio.output.encoding === "mulaw";
+    // Débit légèrement accéléré uniquement pour la démo Landing (à la
+    // demande explicite) : 1,15× reste net sur Aura, contrairement au 1,3×
+    // précédent qui déformait les fins de mots et « Allo Client ». Les
+    // autres contextes gardent le signal natif.
+    const speed =
+      this.callPurpose === "public_prospecting" ? new VoiceSpeedUp(1.15) : null;
     const send = (pcm) => {
       if (pcm.length) this.rtp.pushAudio(mulaw ? encodeMulaw(pcm) : pcm);
     };
     this.dg.on("audio", (audio) => {
       if (this.finished) return;
       this.metrics.mark("first_audio_received");
-      // Conserver le signal Aura natif : le post-traitement à 1,3× déformait
-      // les fins de mots et la prononciation de « Allo Client ».
-      send(mulaw ? decodeMulaw(audio) : audio);
+      const pcm = mulaw ? decodeMulaw(audio) : audio;
+      send(speed ? speed.process(pcm) : pcm);
     });
     this.dg.on("latency", (report) => this.metrics.latency(report));
     this.dg.on("thinking", () => this.metrics.mark("first_thinking"));
@@ -306,6 +312,7 @@ export class CallSession {
     this.dg.on("speechStarted", () => {
       this.metrics.interruptions += 1;
       this.rtp.clearAudio();
+      speed?.reset();
       this.pendingHangup = false;
       clearTimeout(this.hangupTimer);
     });
@@ -320,6 +327,7 @@ export class CallSession {
       });
     });
     this.dg.on("audioDone", () => {
+      if (speed) send(speed.flush());
       this.rtp.flushAudio?.();
       if (this.pendingHangup) {
         void this.rtp.waitForDrain().then(() => {
