@@ -66,6 +66,7 @@ export class CallSession {
     this.events = Promise.resolve();
     this.reserved = false;
     this.hangupTimer = null;
+    this.maxDurationTimer = null;
   }
 
   postEvent(payload) {
@@ -243,6 +244,16 @@ export class CallSession {
       this.rtp.resumeOutput();
       this.state.deepgramOk = true;
       info("Appel en cours", { call: callId, from: this.caller, to: this.calledNumber });
+      // Filet de sécurité : quelle que soit la cause (messagerie vocale
+      // décrochée quasi instantanément, ligne occupée, bug de pont audio),
+      // un appel ne doit jamais monopoliser la ligne unique au-delà d'une
+      // durée raisonnable. Sans ce filet, un appel resté "actif" bloque
+      // indéfiniment tous les rappels suivants (file d'attente).
+      const MAX_CALL_DURATION_MS = 6 * 60 * 1000;
+      this.maxDurationTimer = setTimeout(() => {
+        warn("Durée maximale d'appel atteinte, fin forcée", { call: callId });
+        void this.end("duree_maximale_atteinte");
+      }, MAX_CALL_DURATION_MS);
     } catch (err) {
       logError("Échec de l'appel", { call: callId, message: err.message });
       this.state.deepgramOk = false;
@@ -508,6 +519,7 @@ export class CallSession {
     clearTimeout(this.humanTimer);
     clearTimeout(this.transferTimer);
     clearTimeout(this.hangupTimer);
+    clearTimeout(this.maxDurationTimer);
     const metrics = this.metrics.snapshot(reason, this.rtp.stats);
     this.state.lastCallMetrics = metrics;
     info("Mesures appel", metrics);
