@@ -43,7 +43,7 @@ const FALLBACK_CONFIG = {
  * conversation, interruption naturelle) -> transfert humain ou fin d'appel.
  */
 export class CallSession {
-  constructor({ ari, cfg, rtp, channel, calledNumber, callPurpose, businessId, prospectId, state }) {
+  constructor({ ari, cfg, rtp, channel, calledNumber, callPurpose, businessId, prospectId, contactNumber, state }) {
     this.ari = ari;
     this.cfg = cfg;
     this.rtp = rtp;
@@ -54,6 +54,7 @@ export class CallSession {
     this.callPurpose = callPurpose ?? "standard";
     this.businessId = businessId ?? null;
     this.prospectId = prospectId ?? null;
+    this.contactNumber = contactNumber ?? null;
     this.config = FALLBACK_CONFIG;
     this.bridgeId = null;
     this.agentChannelId = null;
@@ -217,6 +218,7 @@ export class CallSession {
                     businessId: this.businessId,
                     callId,
                     prospectId: this.prospectId,
+                    contactNumber: this.contactNumber,
                     callPurpose: this.callPurpose,
                   },
                   name,
@@ -371,6 +373,7 @@ export class CallSession {
           businessId: this.businessId,
           callId: this.channelId,
           prospectId: this.prospectId,
+          contactNumber: this.contactNumber,
           callPurpose: this.callPurpose,
         },
         name,
