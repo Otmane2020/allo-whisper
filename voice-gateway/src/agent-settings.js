@@ -250,9 +250,11 @@ export function buildAgentSettings(config = {}, requestedPurpose = "standard") {
           version: "v2",
           model: "flux-general-multi",
           language_hints: ["fr"],
-          eot_threshold: 0.7,
-          eager_eot_threshold: 0.4,
-          eot_timeout_ms: 2500,
+          // Moins agressif qu'avant (0.7/0.4/2500) : Olivia interrompait
+          // trop souvent l'appelant avant qu'il ait fini sa phrase.
+          eot_threshold: 0.8,
+          eager_eot_threshold: 0.6,
+          eot_timeout_ms: 3200,
           // `smart_format` n'existe pas dans le schéma agent.listen.provider
           // de Flux v2 (testé en direct : Deepgram renvoie
           // UNPARSABLE_CLIENT_MESSAGE avec true OU false). La protection
@@ -266,7 +268,12 @@ export function buildAgentSettings(config = {}, requestedPurpose = "standard") {
         prompt: context.prompt,
         functions: toolsForPurpose(purpose),
       },
-      speak: buildSpeakConfig({ voiceGender: config.voice_gender }),
+      speak: buildSpeakConfig({
+        voiceGender: config.voice_gender,
+        // Débit légèrement accéléré demandé uniquement pour la démo Landing ;
+        // réglage natif Deepgram (pas de post-traitement WSOLA déformant).
+        speed: purpose === "public_prospecting" ? 1.3 : undefined,
+      }),
     },
   };
 }

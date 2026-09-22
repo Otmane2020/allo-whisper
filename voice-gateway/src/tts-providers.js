@@ -1,11 +1,10 @@
 // Petite abstraction pour la voix (TTS) de l'agent vocal.
 //
 // Deepgram Aura-2 est le seul fournisseur pris en charge : il ne propose que
-// 2 voix françaises (vérifié via /v1/models) et n'expose aucun paramètre de
-// prosodie/énergie dans `agent.speak.provider` au-delà de `model` (pas de
-// champ `temp`/`style` documenté pour Aura-2). L'énergie souhaitée continue
-// donc d'agir uniquement via le prompt LLM (section "VOIX ET ÉNERGIE" de
-// ECOMMERCE_PROMPT), pas via un réglage acoustique.
+// 2 voix françaises (vérifié via /v1/models). `speed` (0.7–1.5) est un champ
+// natif de `agent.speak.provider`, vérifié en direct contre l'API Voice
+// Agent (SettingsApplied) : préférer ce réglage à un post-traitement audio
+// (WSOLA…) qui déforme le son, surtout au-delà de 1,2×.
 
 // Voix françaises réellement disponibles chez Deepgram (vérifié via /v1/models).
 export const SPEAK_VOICES = { femme: "aura-2-agathe-fr", homme: "aura-2-hector-fr" };
@@ -14,7 +13,12 @@ export const SPEAK_VOICES = { femme: "aura-2-agathe-fr", homme: "aura-2-hector-f
 // Voice Agent.
 //
 // - voiceGender: "femme" | "homme" (réglage voix existant du business).
-export function buildSpeakConfig({ voiceGender } = {}) {
+// - speed: 0.7–1.5, omis pour garder le débit natif (1.0).
+export function buildSpeakConfig({ voiceGender, speed } = {}) {
   const model = SPEAK_VOICES[voiceGender] ?? SPEAK_VOICES.femme;
-  return { provider: { type: "deepgram", model } };
+  const provider = { type: "deepgram", model };
+  if (typeof speed === "number" && speed !== 1) {
+    provider.speed = Math.max(0.7, Math.min(1.5, speed));
+  }
+  return { provider };
 }

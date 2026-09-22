@@ -7,7 +7,6 @@ import { openAiToolsForPurpose } from "./tool-definitions.js";
 import { promisify } from "node:util";
 
 import { buildAgentSettings } from "./agent-settings.js";
-import { VoiceSpeedUp } from "./speed.js";
 import { decodeMulaw, encodeMulaw } from "./voice-codec.js";
 import { CallMetrics, persistMetrics } from "./call-metrics.js";
 import {
@@ -255,6 +254,7 @@ export class CallSession {
         warn("Durée maximale d'appel atteinte, fin forcée", { call: callId });
         void this.end("duree_maximale_atteinte");
       }, MAX_CALL_DURATION_MS);
+      this.maxDurationTimer.unref?.();
     } catch (err) {
       logError("Échec de l'appel", { call: callId, message: err.message });
       this.state.deepgramOk = false;
@@ -291,20 +291,16 @@ export class CallSession {
   wireDeepgram(callId) {
     const mulaw =
       buildAgentSettings(this.config, this.callPurpose).audio.output.encoding === "mulaw";
-    // Débit légèrement accéléré uniquement pour la démo Landing (à la
-    // demande explicite) : 1,15× reste net sur Aura, contrairement au 1,3×
-    // précédent qui déformait les fins de mots et « Allo Client ». Les
-    // autres contextes gardent le signal natif.
-    const speed =
-      this.callPurpose === "public_prospecting" ? new VoiceSpeedUp(1.15) : null;
+    // Débit géré nativement par Deepgram (agent.speak.provider.speed, voir
+    // agent-settings.js) : jamais de post-traitement audio (WSOLA…) qui
+    // déforme le son, surtout la fin des mots et « Allo Client ».
     const send = (pcm) => {
       if (pcm.length) this.rtp.pushAudio(mulaw ? encodeMulaw(pcm) : pcm);
     };
     this.dg.on("audio", (audio) => {
       if (this.finished) return;
       this.metrics.mark("first_audio_received");
-      const pcm = mulaw ? decodeMulaw(audio) : audio;
-      send(speed ? speed.process(pcm) : pcm);
+      send(mulaw ? decodeMulaw(audio) : audio);
     });
     this.dg.on("latency", (report) => this.metrics.latency(report));
     this.dg.on("thinking", () => this.metrics.mark("first_thinking"));
@@ -312,7 +308,6 @@ export class CallSession {
     this.dg.on("speechStarted", () => {
       this.metrics.interruptions += 1;
       this.rtp.clearAudio();
-      speed?.reset();
       this.pendingHangup = false;
       clearTimeout(this.hangupTimer);
     });
@@ -327,7 +322,6 @@ export class CallSession {
       });
     });
     this.dg.on("audioDone", () => {
-      if (speed) send(speed.flush());
       this.rtp.flushAudio?.();
       if (this.pendingHangup) {
         void this.rtp.waitForDrain().then(() => {
