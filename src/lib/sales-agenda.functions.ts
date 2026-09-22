@@ -8,7 +8,7 @@ export const listSalesAgenda = createServerFn({ method: "POST" })
   .handler(async () => {
     const { data, error } = await supabaseAdmin
       .from("public_demo_meetings")
-      .select("id,name,email,phone,activity,preferred_date,call_id,source,prospect_id,status,need,note,created_at,updated_at")
+      .select("id,name,email,phone,activity,preferred_date,scheduled_at,call_id,source,prospect_id,status,need,note,created_at,updated_at")
       .order("created_at", { ascending: false })
       .limit(500);
     return error ? { ok: false as const, message: error.message, meetings: [] } : { ok: true as const, meetings: data ?? [] };
