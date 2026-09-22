@@ -83,7 +83,7 @@ function DemoPage() {
               size="lg"
               className="bg-signal text-signal-foreground hover:bg-signal/90"
             >
-              <Link to="/auth">
+              <Link to="/auth" search={{ mode: "signup", next: "/onboarding" }}>
                 <PhoneCall className="mr-2 h-5 w-5" />
                 Créer mon compte
               </Link>
