@@ -15,13 +15,7 @@ export function loadConfig(env = process.env) {
   if (missing.length > 0) {
     throw new Error(`Variables d'environnement manquantes : ${missing.join(", ")}`);
   }
-  const engine = env.VOICE_ENGINE || "deepgram";
-  if (!["deepgram", "openrouter"].includes(engine)) throw new Error("VOICE_ENGINE invalide");
-  if (
-    engine === "openrouter" &&
-    (!env.OPENROUTER_API_KEY || !env.OPENROUTER_PRIMARY_MODEL || !env.OPENROUTER_FALLBACK_MODEL)
-  )
-    throw new Error("Configuration OpenRouter manquante : clé et modèles requis sur le VPS");
+  const engine = "deepgram";
   return {
     voiceEngine: engine,
     deepgramSttModel: env.DEEPGRAM_STT_MODEL || "nova-3",
