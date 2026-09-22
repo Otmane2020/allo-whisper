@@ -91,9 +91,15 @@ export class DeepgramAgentSession {
           case "FunctionCallRequest":
             for (const fn of msg.functions ?? []) {
               if (fn.client_side === false) continue;
-              this.functionNames.set(fn.id, fn.name);
+              this.functionNames.set(fn.id, {
+                name: fn.name,
+                thoughtSignature: fn.thought_signature ?? null,
+              });
               this.emit("functionCall", fn.name, fn.id, fn.arguments);
             }
+            break;
+          case "FunctionCallCancelled":
+            for (const id of msg.ids ?? (msg.id ? [msg.id] : [])) this.functionNames.delete(id);
             break;
           case "Error":
             clearTimeout(timeout);
@@ -126,12 +132,19 @@ export class DeepgramAgentSession {
   }
 
   sendFunctionResponse(id, output) {
-    const name = this.functionNames.get(id);
-    if (!name) return false;
+    const pending = this.functionNames.get(id);
+    if (!pending) return false;
     if (this.ws?.readyState === WebSocket.OPEN) {
-      this.ws.send(JSON.stringify({ type: "FunctionCallResponse", id, name, content: String(output) }));
+      const response = {
+        type: "FunctionCallResponse",
+        id,
+        name: pending.name,
+        content: String(output),
+      };
+      if (pending.thoughtSignature) response.thought_signature = pending.thoughtSignature;
+      this.ws.send(JSON.stringify(response));
       this.functionNames.delete(id);
-      info("Reponse outil Deepgram envoyee", { id, name });
+      info("Reponse outil Deepgram envoyee", { id, name: pending.name });
       return true;
     }
     return false;
