@@ -65,7 +65,7 @@ function SuperAdminLayout() {
             <Link onClick={() => setSidebarOpen(false)} to="/superadmin/prospects" className="inline-flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium hover:bg-secondary"><Users className="h-4 w-4"/>Prospects</Link>
             <Link onClick={() => setSidebarOpen(false)} to="/superadmin/agenda" className="inline-flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium hover:bg-secondary"><CalendarDays className="h-4 w-4"/>Agenda</Link>
             <Link onClick={() => setSidebarOpen(false)} to="/superadmin/learning" className="inline-flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium hover:bg-secondary"><BrainCircuit className="h-4 w-4"/>Learning Olivia</Link>
-            <Link onClick={() => setSidebarOpen(false)} to="/superadmin/prospects/history" className="inline-flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium hover:bg-secondary"><MessageSquareText className="h-4 w-4"/>Historique conversations</Link>
+            <Link onClick={() => setSidebarOpen(false)} to="/superadmin/history" className="inline-flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium hover:bg-secondary"><MessageSquareText className="h-4 w-4"/>Historique conversations</Link>
             <Link onClick={() => setSidebarOpen(false)} to="/superadmin/support" className="inline-flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium hover:bg-secondary"><Inbox className="h-4 w-4"/>Support & messagerie</Link>
           </nav>
         </aside>
