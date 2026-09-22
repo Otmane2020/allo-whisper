@@ -336,7 +336,7 @@ export function buildAgentSettings(config = {}, requestedPurpose = "standard") {
       // premier tour, appel raccroché en ~1s) : Settings acceptés ne veut
       // pas dire fonctionnel, comme pour `smart_format`. Ne pas réintroduire
       // sans un vrai appel de bout en bout pour valider.
-      speak: buildSpeakConfig({ voiceGender: config.voice_gender, speed: 1.3 }),
+      speak: buildSpeakConfig({ voiceGender: config.voice_gender }),
     },
   };
 }
