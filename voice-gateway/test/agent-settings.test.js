@@ -17,21 +17,22 @@ const names = (settings) => settings.agent.think.functions.map((item) => item.na
 
 test("Landing possède une identité, un prompt et des outils strictement dédiés", () => {
   const settings = buildAgentSettings(config, "public_prospecting");
-  assert.match(settings.agent.greeting, /^Bonjour, merci pour votre intérêt pour Allo Client/);
+  assert.match(settings.agent.greeting, /^Bonjour, c'est Olivia d'Allo Client/);
+  assert.match(settings.agent.greeting, /quelle est votre activité/);
   assert.match(settings.agent.think.prompt, /a volontairement demandé cet appel/);
-  assert.match(settings.agent.think.prompt, /Écoute et comprends avant de vendre/);
+  assert.match(settings.agent.think.prompt, /ce n'est pas du démarchage/);
   assert.deepEqual(names(settings), ["get_sales_calendar_availability", "request_sales_demo", "end_call"]);
   assert.doesNotMatch(settings.agent.think.prompt, /appel sortant à froid/);
-  assert.doesNotMatch(settings.agent.think.prompt, /standard téléphonique de/);
+  assert.doesNotMatch(settings.agent.think.prompt, /standard téléphonique de|assistante téléphonique de \{\{/);
   assert.doesNotMatch(settings.agent.think.prompt, /consulter une commande/);
   assert.doesNotMatch(settings.agent.greeting, /agent IA|intelligence artificielle/i);
 });
 
 test("Cold demande la permission, n'invente pas une demande et expose le CRM exact", () => {
   const settings = buildAgentSettings(config, "cold_prospecting");
-  assert.match(settings.agent.greeting, /trente secondes/);
+  assert.match(settings.agent.greeting, /Est-ce que je suis bien avec la personne/);
   assert.match(settings.agent.think.prompt, /n'a pas demandé cet appel/);
-  assert.match(settings.agent.think.prompt, /Il est interdit de prétendre/);
+  assert.match(settings.agent.think.prompt, /il est interdit de prétendre/i);
   assert.deepEqual(names(settings), [
     "get_sales_calendar_availability",
     "request_sales_demo",
@@ -41,15 +42,15 @@ test("Cold demande la permission, n'invente pas une demande et expose le CRM exa
     "mark_do_not_contact",
     "end_call",
   ]);
-  assert.doesNotMatch(settings.agent.greeting, /Ravi de faire votre connaissance/);
-  assert.doesNotMatch(settings.agent.think.prompt, /standard téléphonique de/);
+  assert.doesNotMatch(settings.agent.greeting, /Merci d'avoir demandé à découvrir/);
+  assert.doesNotMatch(settings.agent.think.prompt, /standard téléphonique de|assistante téléphonique de \{\{/);
   assert.doesNotMatch(settings.agent.think.prompt, /consulter une commande/);
 });
 
 test("Standard utilise l'identité client et uniquement les outils métier", () => {
   const settings = buildAgentSettings(config, "standard");
   assert.equal(settings.agent.greeting, config.greeting_message);
-  assert.match(settings.agent.think.prompt, /Sophie, standard téléphonique de Entreprise Test/);
+  assert.match(settings.agent.think.prompt, /Sophie, l'assistante téléphonique de Entreprise Test/);
   assert.match(settings.agent.think.prompt, /9 h à 18 h/);
   assert.deepEqual(names(settings), [
     "search_pages",
@@ -62,12 +63,14 @@ test("Standard utilise l'identité client et uniquement les outils métier", () 
     "transfer_to_human",
     "end_call",
   ]);
-  assert.doesNotMatch(settings.agent.think.prompt, /commerciale.*AlloClient/i);
+  assert.doesNotMatch(settings.agent.think.prompt, /commerciale.*Allo Client/i);
   assert.doesNotMatch(settings.agent.think.prompt, /appel sortant à froid/);
   assert.equal(names(settings).includes("request_sales_demo"), false);
+  // Isolation : Standard ne doit jamais représenter Allo Client commercialement.
+  assert.doesNotMatch(settings.agent.think.prompt, /Tu es Olivia/);
 });
 
-test("les trois contextes gardent Flux v2 en français sans agent.language", () => {
+test("les trois contextes gardent Flux v2 en français, sans agent.language, et smart_format désactivé", () => {
   for (const purpose of ["public_prospecting", "cold_prospecting", "standard"]) {
     const settings = buildAgentSettings(config, purpose);
     assert.equal(settings.agent.listen.provider.type, "deepgram");
@@ -104,4 +107,9 @@ test("la courtoisie onboarding reste isolée et n'expose que end_call", () => {
   assert.match(settings.agent.greeting, /aider à bien démarrer/);
   assert.deepEqual(names(settings), ["end_call"]);
   assert.equal(settings.agent.language, undefined);
+});
+
+test("aucun prompt commercial ne prétend que le prospect a demandé l'appel à froid", () => {
+  const settings = buildAgentSettings(config, "cold_prospecting");
+  assert.doesNotMatch(settings.agent.think.prompt, /vous avez demandé (une démonstration|à être recontacté)/i);
 });
