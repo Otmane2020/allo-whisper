@@ -294,10 +294,9 @@ export class CallSession {
   wireDeepgram(callId) {
     const mulaw =
       buildAgentSettings(this.config, this.callPurpose).audio.output.encoding === "mulaw";
-    // Accélération prudente uniquement pour la démo/prospection publique.
-    // 1,15× conserve le débit validé ; les corrections de formulation sont traitées séparément.
-    const speed =
-      this.callPurpose === "public_prospecting" ? new VoiceSpeedUp(1.15) : null;
+    // Conserver l’audio Deepgram brut : l’accélération WSOLA en prospection pouvait
+    // produire des répétitions/artéfacts audibles absents du ConversationText.
+    const speed = null;
     const send = (pcm) => {
       if (pcm.length) this.rtp.pushAudio(mulaw ? encodeMulaw(pcm) : pcm);
     };
@@ -319,6 +318,7 @@ export class CallSession {
     });
     this.dg.on("text", (role, content) => {
       this.turns += 1;
+      info("Conversation", { call: callId, role, content });
       void this.postEvent({
         event: "message",
         call_id: callId,
