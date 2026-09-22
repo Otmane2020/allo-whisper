@@ -298,7 +298,7 @@ export function normalizeCallPurpose(value) {
   return PURPOSES.has(value) ? value : "standard";
 }
 
-export function buildAgentSettings(config = {}, requestedPurpose = "standard") {
+export function buildAgentSettings(config = {}, requestedPurpose = "standard", runtime = {}) {
   const purpose = normalizeCallPurpose(requestedPurpose);
   const company = cleanLabel(config.company_name ?? config.business_name, "votre entreprise", 150);
   const agentName = cleanLabel(config.agent_settings?.agentName, "Léa", 60);
@@ -335,12 +335,17 @@ export function buildAgentSettings(config = {}, requestedPurpose = "standard") {
         prompt: context.prompt,
         functions: toolsForPurpose(purpose),
       },
-      // `speed` sur agent.speak.provider est accepté par SettingsApplied mais
-      // fait échouer la synthèse en pratique (Error FAILED_TO_SPEAK dès le
-      // premier tour, appel raccroché en ~1s) : Settings acceptés ne veut
-      // pas dire fonctionnel, comme pour `smart_format`. Ne pas réintroduire
-      // sans un vrai appel de bout en bout pour valider.
-      speak: buildSpeakConfig({ voiceGender: config.voice_gender }),
+      // Deepgram orchestre toujours la session. Le TTS peut être Deepgram
+      // ou ElevenLabs (BYO TTS) sans post-traitement audio dans le gateway.
+      speak: buildSpeakConfig({
+        voiceGender: config.voice_gender,
+        speed: runtime.ttsSpeed,
+        provider: runtime.ttsProvider,
+        elevenLabsApiKey: runtime.elevenLabsApiKey,
+        elevenLabsVoiceId: runtime.elevenLabsVoiceId,
+        elevenLabsModelId: runtime.elevenLabsModelId,
+        languageCode: runtime.deepgramLanguage || "fr",
+      }),
     },
   };
 }
