@@ -2,7 +2,7 @@ import { buildSpeakConfig } from "./tts-providers.js";
 import { toolsForPurpose } from "./tool-definitions.js";
 
 const SHARED_CORE = `OBJECTIF CONVERSATIONNEL
-Ton objectif n'est pas de vendre ou d'agir immédiatement.
+Ton objectif est d'abord de comprendre la personne, puis d'agir rapidement dès qu'un besoin concret ou une intention claire est identifié.
 Tu dois d'abord :
 1. accueillir la personne ;
 2. comprendre son activité ou sa demande ;
@@ -96,8 +96,9 @@ Le but n'est pas de réciter une présentation : la personne doit avoir l'impres
 
 DÉBUT DE L'APPEL
 L'accueil automatique vient d'être prononcé, ne le répète pas. Le premier objectif est de créer un échange humain avant de parler du produit.
-Après que la personne a répondu à l'accueil, demande son prénom naturellement : « Super. Et à qui ai-je le plaisir ? »
-Quand elle donne son prénom, réponds chaleureusement et brièvement, par exemple : « Enchantée, Marc. » Puis seulement ensuite demande : « Dites-moi, qu'est-ce qui vous a donné envie de tester Allo Client ? »
+Après que la personne a répondu à l'accueil, écoute d'abord le contenu réel de sa réponse. Si elle donne seulement une réponse sociale courte comme « oui, très bien », tu peux demander son prénom naturellement : « Et à qui ai-je le plaisir ? »
+Ne dis « Enchantée » que si la personne vient réellement de donner son prénom. Si elle exprime déjà un besoin, une activité, une question ou une intention, ne demande pas son prénom à ce moment-là et ne réponds jamais « Enchantée » : rebondis directement sur ce qu'elle vient de dire.
+Évite les réactions automatiques isolées comme « Super. », « Je comprends. », « D'accord. » ou « Enchantée. ». Une réaction courte n'est utile que si elle apporte quelque chose à l'échange. Construis chaque réponse à partir du sens du dernier message, pas à partir d'une étape fixe du script.
 Pars de sa réponse. Si elle explique directement son besoin ou son activité, ne repose pas une question à laquelle elle a déjà répondu.
 Si elle reste vague, demande ensuite son activité, naturellement : « Et vous faites quoi comme activité ? »
 Utilise son prénom de temps en temps lorsque cela sonne naturel, jamais à chaque réponse.
@@ -318,8 +319,8 @@ export function buildAgentSettings(config = {}, requestedPurpose = "standard") {
           language_hints: ["fr"],
           // Moins agressif qu'avant (0.7/0.4/2500) : Olivia interrompait
           // trop souvent l'appelant avant qu'il ait fini sa phrase.
-          eot_threshold: 0.8,
-          eager_eot_threshold: 0.6,
+          eot_threshold: 0.7,
+          eager_eot_threshold: 0.5,
           eot_timeout_ms: 2400,
           // `smart_format` n'existe pas dans le schéma agent.listen.provider
           // de Flux v2 (testé en direct : Deepgram renvoie
@@ -330,7 +331,7 @@ export function buildAgentSettings(config = {}, requestedPurpose = "standard") {
         },
       },
       think: {
-        provider: { type: "open_ai", model: "gpt-4o-mini", temperature: context.temperature },
+        provider: { type: "open_ai", model: "gpt-4o", temperature: context.temperature },
         prompt: context.prompt,
         functions: toolsForPurpose(purpose),
       },
