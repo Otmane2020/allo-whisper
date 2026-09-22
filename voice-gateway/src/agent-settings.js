@@ -331,8 +331,8 @@ export function buildAgentSettings(config = {}, requestedPurpose = "standard", r
         },
       },
       think: {
-        provider: { type: "open_ai", model: "gpt-4o", temperature: context.temperature },
-        prompt: context.prompt,
+        provider: { type: "google", model: "gemini-3.1-flash-lite", temperature: context.temperature },
+        prompt: `${context.prompt}\n\nCONTEXTE TEMPOREL\nDate et heure actuelles en Europe/Paris : ${new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", dateStyle: "full", timeStyle: "long" }).format(new Date())}. Pour toute action de calendrier, convertis les dates relatives données par l'appelant en date/heure ISO 8601 avec décalage horaire avant d'appeler l'outil.`,
         functions: toolsForPurpose(purpose),
       },
       // Deepgram orchestre toujours la session. Le TTS peut être Deepgram
