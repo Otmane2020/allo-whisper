@@ -42,7 +42,7 @@ const ari = new AriClient(cfg.ari);
 const sessions = new Map();
 
 ari.on("StasisStart", (msg) => {
-  const { scenario, calledNumber, callPurpose, businessId, prospectId } = parseInboundAppArgs(
+  const { scenario, calledNumber, callPurpose, businessId, prospectId, contactNumber } = parseInboundAppArgs(
     msg.args,
   );
   if (scenario === "inbound") {
@@ -60,6 +60,7 @@ ari.on("StasisStart", (msg) => {
       callPurpose,
       businessId,
       prospectId,
+      contactNumber,
       state,
     });
     sessions.set(msg.channel.id, session);
@@ -160,6 +161,7 @@ const originate = async ({ to, phoneNumber, ovhNumber, callPurpose, businessId, 
     callPurpose: purpose,
     businessId,
     prospectId,
+    contactNumber: number,
   });
 
   const attempts = [];
