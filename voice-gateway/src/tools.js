@@ -6,7 +6,7 @@ export const SALES_BUSINESS_SENTINEL = "00000000-0000-0000-0000-000000000000";
 
 export async function executeVoiceTool(
   cfg,
-  { businessId, callId, prospectId = null, callPurpose = "standard" },
+  { businessId, callId, prospectId = null, contactNumber = null, callPurpose = "standard" },
   name,
   args,
   signal,
@@ -19,6 +19,11 @@ export async function executeVoiceTool(
   if (purpose === "cold_prospecting" && !prospectId)
     return { error: "Prospect indisponible" };
 
+  const toolArgs = { ...(args ?? {}) };
+  if (["public_prospecting", "cold_prospecting"].includes(purpose) && name === "request_sales_demo" && contactNumber) {
+    toolArgs.phone = contactNumber;
+  }
+
   const timeout = AbortSignal.timeout(2500);
   const response = await fetch(`${cfg.alloClientUrl}/api/public/telephony/tools`, {
     method: "POST",
@@ -30,7 +35,7 @@ export async function executeVoiceTool(
       prospect_id: prospectId,
       call_purpose: purpose,
       tool: name,
-      arguments: args,
+      arguments: toolArgs,
     }),
   });
   if (!response.ok) return { error: `Outil indisponible (${response.status})` };
