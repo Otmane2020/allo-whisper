@@ -274,7 +274,12 @@ function LandingPage() {
                         inputMode="tel"
                         autoComplete="tel"
                         value={phone}
-                        onChange={(event) => {\n                          setPhone(event.target.value);\n                          if (callResult && !callResult.ok) setCallResult(null);\n                        }}\n                        maxLength={20}\n                        aria-invalid={phone.length > 0 && !isValidLandingFrPhone(phone)}
+                        onChange={(event) => {
+                          setPhone(event.target.value);
+                          if (callResult && !callResult.ok) setCallResult(null);
+                        }}
+                        maxLength={20}
+                        aria-invalid={phone.length > 0 && !isValidLandingFrPhone(phone)}
                         placeholder="6 12 34 56 78"
                         aria-label="Votre numéro de téléphone"
                         className="h-14 min-w-0 flex-1 border-0 bg-transparent px-1 font-mono text-base shadow-none placeholder:text-[#8B918C] focus-visible:ring-0 sm:text-lg"
