@@ -700,6 +700,12 @@ function expandToMinimum(
   };
 }
 
+export const prospectionArticleSlugs = prospectionSeeds.map((seed) => seed.slug);
+
+export function isProspectionArticle(slug: string) {
+  return prospectionArticleSlugs.includes(slug);
+}
+
 const allSeeds = [...seeds, ...prospectionSeeds];
 
 const baseArticles = allSeeds.map((seed) => {
