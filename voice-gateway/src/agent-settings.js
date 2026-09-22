@@ -241,9 +241,12 @@ export function buildAgentSettings(config = {}, requestedPurpose = "standard") {
           eot_threshold: 0.7,
           eager_eot_threshold: 0.4,
           eot_timeout_ms: 2500,
-          // Désactivé pour empêcher Nova/Flux de transformer une référence
-          // numérique de commande en date avant que le LLM ne la reçoive.
-          smart_format: false,
+          // `smart_format` n'existe pas dans le schéma agent.listen.provider
+          // de Flux v2 (testé en direct : Deepgram renvoie
+          // UNPARSABLE_CLIENT_MESSAGE avec true OU false). La protection
+          // contre la conversion d'une référence de commande en date se fait
+          // uniquement via les instructions du prompt Standard et la
+          // description du paramètre order_number dans tool-definitions.js.
         },
       },
       think: {

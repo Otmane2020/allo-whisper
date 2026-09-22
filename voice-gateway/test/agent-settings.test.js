@@ -70,14 +70,16 @@ test("Standard utilise l'identité client et uniquement les outils métier", () 
   assert.doesNotMatch(settings.agent.think.prompt, /Tu es Olivia/);
 });
 
-test("les trois contextes gardent Flux v2 en français, sans agent.language, et smart_format désactivé", () => {
+test("les trois contextes gardent Flux v2 en français sans agent.language ni smart_format", () => {
   for (const purpose of ["public_prospecting", "cold_prospecting", "standard"]) {
     const settings = buildAgentSettings(config, purpose);
     assert.equal(settings.agent.listen.provider.type, "deepgram");
     assert.equal(settings.agent.listen.provider.version, "v2");
     assert.equal(settings.agent.listen.provider.model, "flux-general-multi");
     assert.deepEqual(settings.agent.listen.provider.language_hints, ["fr"]);
-    assert.equal(settings.agent.listen.provider.smart_format, false);
+    // smart_format n'existe pas dans le schéma Flux v2 : Deepgram renvoie
+    // UNPARSABLE_CLIENT_MESSAGE avec true OU false (vérifié en direct).
+    assert.equal(settings.agent.listen.provider.smart_format, undefined);
     assert.equal(settings.agent.language, undefined);
   }
 });
