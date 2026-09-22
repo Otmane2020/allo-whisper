@@ -99,8 +99,8 @@ function parseProspectContext(value?: string | null) {
     .map((chunk) => {
       const match = chunk.trim().match(/^\[Source ([^\]]+)\]\s*([\s\S]*)$/);
       if (!match) return null;
-      const url = match[1].trim();
-      const content = match[2].replace(/\s+/g, " ").trim();
+      const url = (match[1] ?? "").trim();
+      const content = (match[2] ?? "").replace(/\s+/g, " ").trim();
       let label = url;
       try {
         const parsed = new URL(url);
@@ -256,7 +256,7 @@ function ProspectsPage() {
         ].map(([label, key]) => (
           <div key={key} className="rounded-xl border bg-card p-3">
             <p className="text-xs text-muted-foreground">{label}</p>
-            <p className="mt-1 text-2xl font-bold">{(kpiQuery.data?.kpis as any)?.[key] ?? 0}</p>
+            <p className="mt-1 text-2xl font-bold">{(kpiQuery.data?.kpis as Record<string, number> | undefined)?.[key ?? ""] ?? 0}</p>
           </div>
         ))}
       </div>

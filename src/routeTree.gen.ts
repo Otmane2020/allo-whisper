@@ -35,6 +35,8 @@ import { Route as DashboardPasserelleRouteImport } from './routes/dashboard.pass
 import { Route as DashboardTelephoneRouteImport } from './routes/dashboard.telephone'
 import { Route as DashboardTicketsRouteImport } from './routes/dashboard.tickets'
 import { Route as SuperadminIndexRouteImport } from './routes/superadmin.index'
+import { Route as SuperadminAgendaRouteImport } from './routes/superadmin.agenda'
+import { Route as SuperadminLearningRouteImport } from './routes/superadmin.learning'
 import { Route as SuperadminProspectsRouteImport } from './routes/superadmin.prospects'
 import { Route as SuperadminSupportRouteImport } from './routes/superadmin.support'
 import { Route as ApiPublicStoreSyncRouteImport } from './routes/api/public/store-sync'
@@ -180,6 +182,16 @@ const SuperadminIndexRoute = SuperadminIndexRouteImport.update({
   path: '/',
   getParentRoute: () => SuperadminRoute,
 } as any)
+const SuperadminAgendaRoute = SuperadminAgendaRouteImport.update({
+  id: '/agenda',
+  path: '/agenda',
+  getParentRoute: () => SuperadminRoute,
+} as any)
+const SuperadminLearningRoute = SuperadminLearningRouteImport.update({
+  id: '/learning',
+  path: '/learning',
+  getParentRoute: () => SuperadminRoute,
+} as any)
 const SuperadminProspectsRoute = SuperadminProspectsRouteImport.update({
   id: '/prospects',
   path: '/prospects',
@@ -280,6 +292,8 @@ export interface FileRoutesByFullPath {
   '/dashboard/passerelle': typeof DashboardPasserelleRoute
   '/dashboard/telephone': typeof DashboardTelephoneRoute
   '/dashboard/tickets': typeof DashboardTicketsRoute
+  '/superadmin/agenda': typeof SuperadminAgendaRoute
+  '/superadmin/learning': typeof SuperadminLearningRoute
   '/superadmin/prospects': typeof SuperadminProspectsRouteWithChildren
   '/superadmin/support': typeof SuperadminSupportRoute
   '/blog/': typeof BlogIndexRoute
@@ -320,6 +334,8 @@ export interface FileRoutesByTo {
   '/dashboard/passerelle': typeof DashboardPasserelleRoute
   '/dashboard/telephone': typeof DashboardTelephoneRoute
   '/dashboard/tickets': typeof DashboardTicketsRoute
+  '/superadmin/agenda': typeof SuperadminAgendaRoute
+  '/superadmin/learning': typeof SuperadminLearningRoute
   '/superadmin/prospects': typeof SuperadminProspectsRouteWithChildren
   '/superadmin/support': typeof SuperadminSupportRoute
   '/blog': typeof BlogIndexRoute
@@ -363,6 +379,8 @@ export interface FileRoutesById {
   '/dashboard/passerelle': typeof DashboardPasserelleRoute
   '/dashboard/telephone': typeof DashboardTelephoneRoute
   '/dashboard/tickets': typeof DashboardTicketsRoute
+  '/superadmin/agenda': typeof SuperadminAgendaRoute
+  '/superadmin/learning': typeof SuperadminLearningRoute
   '/superadmin/prospects': typeof SuperadminProspectsRouteWithChildren
   '/superadmin/support': typeof SuperadminSupportRoute
   '/blog/': typeof BlogIndexRoute
@@ -407,6 +425,8 @@ export interface FileRouteTypes {
     | '/dashboard/passerelle'
     | '/dashboard/telephone'
     | '/dashboard/tickets'
+    | '/superadmin/agenda'
+    | '/superadmin/learning'
     | '/superadmin/prospects'
     | '/superadmin/support'
     | '/blog/'
@@ -447,6 +467,8 @@ export interface FileRouteTypes {
     | '/dashboard/passerelle'
     | '/dashboard/telephone'
     | '/dashboard/tickets'
+    | '/superadmin/agenda'
+    | '/superadmin/learning'
     | '/superadmin/prospects'
     | '/superadmin/support'
     | '/blog'
@@ -489,6 +511,8 @@ export interface FileRouteTypes {
     | '/dashboard/passerelle'
     | '/dashboard/telephone'
     | '/dashboard/tickets'
+    | '/superadmin/agenda'
+    | '/superadmin/learning'
     | '/superadmin/prospects'
     | '/superadmin/support'
     | '/blog/'
@@ -717,6 +741,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SuperadminIndexRouteImport
       parentRoute: typeof SuperadminRoute
     }
+    '/superadmin/agenda': {
+      id: '/superadmin/agenda'
+      path: '/agenda'
+      fullPath: '/superadmin/agenda'
+      preLoaderRoute: typeof SuperadminAgendaRouteImport
+      parentRoute: typeof SuperadminRoute
+    }
+    '/superadmin/learning': {
+      id: '/superadmin/learning'
+      path: '/learning'
+      fullPath: '/superadmin/learning'
+      preLoaderRoute: typeof SuperadminLearningRouteImport
+      parentRoute: typeof SuperadminRoute
+    }
     '/superadmin/prospects': {
       id: '/superadmin/prospects'
       path: '/prospects'
@@ -876,12 +914,16 @@ const SuperadminProspectsRouteWithChildren =
   SuperadminProspectsRoute._addFileChildren(SuperadminProspectsRouteChildren)
 
 interface SuperadminRouteChildren {
+  SuperadminAgendaRoute: typeof SuperadminAgendaRoute
+  SuperadminLearningRoute: typeof SuperadminLearningRoute
   SuperadminProspectsRoute: typeof SuperadminProspectsRouteWithChildren
   SuperadminSupportRoute: typeof SuperadminSupportRoute
   SuperadminIndexRoute: typeof SuperadminIndexRoute
 }
 
 const SuperadminRouteChildren: SuperadminRouteChildren = {
+  SuperadminAgendaRoute: SuperadminAgendaRoute,
+  SuperadminLearningRoute: SuperadminLearningRoute,
   SuperadminProspectsRoute: SuperadminProspectsRouteWithChildren,
   SuperadminSupportRoute: SuperadminSupportRoute,
   SuperadminIndexRoute: SuperadminIndexRoute,

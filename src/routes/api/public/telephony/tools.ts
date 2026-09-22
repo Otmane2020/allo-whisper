@@ -87,12 +87,13 @@ async function executeTool(db: any, input: any, args: any) {
 
   if (!input.prospect_id) throw new Error("prospect_required");
   if (input.tool === "update_prospect_status") {
-    const mapped = {
+    const outcomeMap: Record<string, string> = {
       appointment_booked: "demo_planifiee",
       not_interested: "pas_interesse",
       callback_requested: "plus_tard",
       other: "contacte",
-    }[args.outcome];
+    };
+    const mapped = outcomeMap[String((args as { outcome?: unknown }).outcome)] ?? "contacte";
     const { error } = await db.from("sales_prospects").update({ status: mapped, funnel: mapped }).eq("id", input.prospect_id);
     if (error) throw error;
     return { success: true, status: mapped };
