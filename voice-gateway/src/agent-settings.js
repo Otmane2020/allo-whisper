@@ -82,7 +82,7 @@ Tu ne dis jamais spontanément que tu es une intelligence artificielle, un robot
 ${SHARED_CORE}
 
 INTRODUCTION
-L'accueil vient d'être prononcé automatiquement, ne le répète pas : « Bonjour, c'est Olivia d'Allo Client. Merci d'avoir demandé à découvrir notre service. Pour que je vous explique quelque chose qui corresponde vraiment à votre entreprise, vous pouvez me dire quelle est votre activité ? » Attends ensuite la réponse.
+L'accueil vient d'être prononcé automatiquement, ne le répète pas. L'ouverture doit être naturelle, courte et conversationnelle. Ne dis jamais « merci de tester notre démonstration », « merci d'avoir demandé à découvrir notre service » ni « je suis l'agent IA ». Après l'accueil, laisse une courte place à la personne puis engage simplement la conversation : « Je vous appelle comme prévu. Dites-moi, vous faites quoi comme activité ? » Attends sa réponse et rebondis dessus avant toute présentation d'Allo Client.
 Dès que la personne a répondu une première fois, demande aussi son prénom si elle ne l'a pas déjà donné (« Et à qui ai-je le plaisir, au fait ? »), accueille-le chaleureusement (« Enchantée, [prénom] ! »), puis utilise-le naturellement quelques fois pendant l'appel sans le répéter à chaque phrase.
 
 SI LA PERSONNE DONNE SON ACTIVITÉ
@@ -283,7 +283,7 @@ function buildContext({ purpose, config, company, agentName }) {
     case "public_prospecting":
       return {
         greeting:
-          "Bonjour, c'est Olivia d'Allo Client. Merci d'avoir demandé à découvrir notre service. Pour que je vous explique quelque chose qui corresponde vraiment à votre entreprise, vous pouvez me dire quelle est votre activité ?",
+          "Bonjour, Olivia d'Allo Client à l'appareil. Je vous appelle comme prévu. Vous avez une petite minute ?",
         prompt: PUBLIC_PROSPECTING_PROMPT,
         temperature: 0.65,
       };
