@@ -71,7 +71,11 @@ export const Route = createFileRoute("/")({
   component: LandingPage,
 });
 
-const partners = ["Shopify", "WooCommerce", "PrestaShop"];
+const partners = [
+  { name: "Shopify", logo: "https://cdn.simpleicons.org/shopify/95BF47" },
+  { name: "WooCommerce", logo: "https://cdn.simpleicons.org/woocommerce/96588A" },
+  { name: "PrestaShop", logo: "https://cdn.simpleicons.org/prestashop/000000" },
+];
 
 const HERO_WAVEFORM = [
   12, 30, 23, 19, 26, 31, 22, 30, 53, 65, 72, 53, 35, 24, 52, 55, 54, 37, 24, 19, 19, 33, 40, 50,
@@ -195,8 +199,8 @@ function LandingPage() {
 
       <main>
         <section className="bg-background">
-          <div className="mx-auto flex max-w-[1440px] flex-col gap-16 px-6 pt-6 sm:px-10 lg:flex-row lg:items-center lg:gap-16 lg:px-20 lg:pt-6">
-            <div className="flex flex-1 flex-col gap-7">
+          <div className="mx-auto flex max-w-[1440px] flex-col gap-10 px-4 pb-12 pt-4 sm:gap-12 sm:px-6 sm:pt-6 lg:flex-row lg:items-center lg:gap-16 lg:px-20 lg:pb-16">
+            <div className="flex min-w-0 flex-1 flex-col gap-5 sm:gap-7">
               <div
                 className="inline-flex w-fit items-center gap-2.5 self-start rounded-full border border-[#DDD8C8] bg-card px-[18px] py-0 font-mono text-[13px] text-[#3E4B44]"
                 style={{ height: 40 }}
@@ -205,14 +209,14 @@ function LandingPage() {
                 Démo gratuite · sans carte bancaire · sans inscription
               </div>
 
-              <h1 className="font-display text-[44px] font-extrabold leading-[1.05] tracking-[-0.03em] sm:text-6xl lg:text-[72px] lg:leading-[1.02]">
+              <h1 className="font-display text-[36px] font-extrabold leading-[1.04] tracking-[-0.035em] min-[390px]:text-[40px] sm:text-6xl lg:text-[72px] lg:leading-[1.02]">
                 Ne manquez plus un appel client.{" "}
                 <span className="rounded-2xl bg-accent px-3.5 py-0.5 [box-decoration-break:clone] [-webkit-box-decoration-break:clone]">
                   L'IA décroche pour vous.
                 </span>
               </h1>
 
-              <p className="max-w-[620px] text-lg leading-relaxed text-[#3E4B44] sm:text-xl">
+              <p className="max-w-[620px] text-base leading-relaxed text-[#3E4B44] sm:text-xl">
                 Entrez votre numéro : Olivia vous appelle en quelques secondes pour une vraie
                 démonstration. C'est gratuit, sans abonnement et sans carte bancaire.
               </p>
@@ -222,7 +226,7 @@ function LandingPage() {
                 onSubmit={startPhoneDemo}
                 className="w-full max-w-[560px]"
               >
-                <div className="overflow-hidden rounded-[30px] border-2 border-ink bg-card shadow-[7px_7px_0_var(--accent)]">
+                <div className="overflow-hidden rounded-[24px] border-2 border-ink bg-card shadow-[4px_4px_0_var(--accent)] sm:rounded-[30px] sm:shadow-[7px_7px_0_var(--accent)]">
                   <div className="border-b border-border bg-ink px-5 py-4 text-ink-foreground sm:px-6">
                     <div className="flex items-center gap-3">
                       <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-accent text-ink">
@@ -354,7 +358,7 @@ function LandingPage() {
                 </div>
               ) : null}
 
-              <div className="flex flex-wrap items-center gap-6">
+              <div className="flex flex-col items-start gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-6">
                 <span className="inline-flex items-center gap-2 text-sm text-[#3E4B44]">
                   <Check className="h-[18px] w-[18px]" />
                   Démo gratuite avant inscription
@@ -373,20 +377,20 @@ function LandingPage() {
                 </Link>
               </div>
 
-              <div className="flex flex-wrap items-center gap-3.5 pt-2 text-sm text-[#56635C]">
-                <span className="font-mono text-xs uppercase tracking-[0.12em]">Connecté à</span>
-                {partners.map((partner, index) => (
-                  <span key={partner} className="flex items-center gap-3.5">
-                    <span className="font-display text-xl font-semibold text-foreground">
-                      {partner}
-                    </span>
-                    {index < partners.length - 1 ? <span className="text-[#B9B4A2]">·</span> : null}
-                  </span>
-                ))}
+              <div className="pt-2">
+                <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#56635C] sm:text-xs">Connecté à</span>
+                <div className="mt-3 grid grid-cols-3 gap-2 sm:flex sm:flex-wrap sm:items-center sm:gap-3">
+                  {partners.map((partner) => (
+                    <div key={partner.name} className="flex min-w-0 items-center justify-center gap-2 rounded-xl border border-border bg-card px-2 py-2.5 sm:px-3">
+                      <img src={partner.logo} alt={partner.name + " logo"} loading="lazy" className="h-5 w-5 shrink-0 object-contain sm:h-6 sm:w-6" />
+                      <span className="min-w-0 truncate text-[11px] font-semibold text-foreground sm:text-sm">{partner.name}</span>
+                    </div>
+                  ))}
+                </div>
               </div>
             </div>
 
-            <div className="w-full flex-none rounded-[32px] border border-border bg-card p-7 shadow-[0_30px_80px_rgba(20,32,27,0.10)] lg:w-[520px]">
+            <div className="w-full min-w-0 flex-none rounded-[24px] border border-border bg-card p-4 shadow-[0_20px_50px_rgba(20,32,27,0.08)] sm:rounded-[32px] sm:p-7 sm:shadow-[0_30px_80px_rgba(20,32,27,0.10)] lg:w-[520px]">
               <div className="flex items-start justify-between gap-4">
                 <div className="flex flex-col gap-1">
                   <span className="font-display text-2xl font-bold">
@@ -425,13 +429,13 @@ function LandingPage() {
               </div>
 
               <div
-                className="mt-[18px] flex h-16 items-center justify-between rounded-[18px] bg-ink px-5"
+                className="mt-[18px] flex h-14 items-center justify-between overflow-hidden rounded-[18px] bg-ink px-3 sm:h-16 sm:px-5"
                 aria-hidden="true"
               >
                 {HERO_WAVEFORM.map((height, index) => (
                   <div
                     key={index}
-                    className="waveform-bar w-1.5 rounded-full bg-accent"
+                    className="waveform-bar w-1 rounded-full bg-accent sm:w-1.5"
                     style={{
                       height: `${height}px`,
                       animationDelay: `-${(index * 0.14).toFixed(2)}s`,
@@ -453,7 +457,7 @@ function LandingPage() {
                 </div>
               </div>
 
-              <div className="mt-[18px] grid grid-cols-3 gap-3">
+              <div className="mt-[18px] grid grid-cols-1 gap-2 min-[380px]:grid-cols-3 sm:gap-3">
                 {[
                   ["24/7", "prise d'appel"],
                   ["1 espace", "historique centralisé"],
@@ -472,7 +476,7 @@ function LandingPage() {
           </div>
         </section>
 
-        <section className="bg-card py-24">
+        <section className="bg-card py-14 sm:py-20 lg:py-24">
           <div className="mx-auto flex max-w-[1440px] flex-col gap-12 px-6 sm:px-10 lg:px-20">
             <div className="flex flex-col justify-between gap-8 lg:flex-row lg:items-end">
               <div className="flex max-w-[860px] flex-col gap-4">
@@ -507,7 +511,7 @@ function LandingPage() {
           </div>
         </section>
 
-        <section id="capacites" className="scroll-mt-24 bg-background py-24">
+        <section id="capacites" className="scroll-mt-24 bg-background py-14 sm:py-20 lg:py-24">
           <div className="mx-auto flex max-w-[1440px] flex-col gap-12 px-6 sm:px-10 lg:px-20">
             <div className="flex flex-col justify-between gap-8 lg:flex-row lg:items-end">
               <div className="flex max-w-[820px] flex-col gap-4">
@@ -565,7 +569,7 @@ function LandingPage() {
           </div>
         </section>
 
-        <section id="secteurs" className="scroll-mt-24 bg-card py-24">
+        <section id="secteurs" className="scroll-mt-24 bg-card py-14 sm:py-20 lg:py-24">
           <div className="mx-auto flex max-w-[1440px] flex-col gap-12 px-6 sm:px-10 lg:px-20">
             <div className="flex flex-col justify-between gap-8 lg:flex-row lg:items-end">
               <div className="flex max-w-[860px] flex-col gap-4">
@@ -613,7 +617,7 @@ function LandingPage() {
         <AudioSamples />
         <RoiCalculator />
 
-        <section className="bg-background py-24">
+        <section className="bg-background py-14 sm:py-20 lg:py-24">
           <div className="mx-auto flex max-w-[1440px] flex-col gap-12 px-6 sm:px-10 lg:px-20">
             <div className="mx-auto max-w-2xl text-center">
               <span className="font-mono text-[13px] uppercase tracking-[0.14em] text-[#56635C]">
@@ -649,7 +653,7 @@ function LandingPage() {
 
         <Pricing />
 
-        <section id="faq" className="scroll-mt-24 bg-background py-24">
+        <section id="faq" className="scroll-mt-24 bg-background py-14 sm:py-20 lg:py-24">
           <div className="mx-auto flex max-w-[1440px] flex-col gap-20 px-6 sm:px-10 lg:flex-row lg:px-20">
             <div className="flex w-full max-w-[380px] flex-none flex-col gap-4">
               <span className="font-mono text-[13px] uppercase tracking-[0.14em] text-[#56635C]">
@@ -678,7 +682,7 @@ function LandingPage() {
           </div>
         </section>
 
-        <section className="bg-accent py-24 text-ink">
+        <section className="bg-accent py-14 text-ink sm:py-20 lg:py-24">
           <div className="mx-auto flex max-w-[1440px] flex-col gap-14 px-6 sm:px-10 lg:px-20">
             <div className="flex flex-col gap-4">
               <span className="font-mono text-[13px] uppercase tracking-[0.14em] text-[#33420A]">
@@ -725,7 +729,7 @@ function LandingPage() {
               L'accueil téléphonique IA relié aux données autorisées de votre boutique.
             </p>
           </div>
-          <nav className="flex gap-16 text-base text-ink-foreground/85">
+          <nav className="grid grid-cols-2 gap-8 text-sm text-ink-foreground/85 sm:flex sm:gap-16 sm:text-base">
             <div className="flex flex-col gap-1">
               <Link to="/demo" className="inline-flex h-11 items-center hover:text-ink-foreground">
                 Démo
