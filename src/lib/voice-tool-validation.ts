@@ -68,7 +68,7 @@ const schemas = {
 
 export function validateToolArgs(name: z.infer<typeof remoteToolSchema>, args: unknown) {
   const parsed = schemas[name].parse(args) as Record<string, unknown>;
-  if (name === "get_order_status" && typeof parsed.identity === "string") {
+  if (name === "get_order_status" && typeof parsed["identity"] === "string") {
     const { identity, ...rest } = parsed;
     return { ...rest, identity_hash: createHash("sha256").update(identity.trim().toLowerCase()).digest("hex") };
   }

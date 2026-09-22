@@ -113,10 +113,13 @@ function SuperAdminHome() {
   });
 
   const calls: PublicDemoCallRow[] = data?.ok ? data.calls : [];
-  const callsError = data && !data.ok ? data.message : null;
+  const callsError = data && !data.ok ? ((data as { message?: string }).message ?? "Erreur") : null;
   const lineRequests: LineActivationRequestRow[] =
     lineRequestsQuery.data?.ok ? lineRequestsQuery.data.requests : [];
-  const lineRequestsError = lineRequestsQuery.data && !lineRequestsQuery.data.ok ? lineRequestsQuery.data.message : null;
+  const lineRequestsError =
+    lineRequestsQuery.data && !lineRequestsQuery.data.ok
+      ? ((lineRequestsQuery.data as { message?: string }).message ?? "Erreur")
+      : null;
 
   const runLineAction = async (
     request: LineActivationRequestRow,
