@@ -329,6 +329,97 @@ function LandingPage() {
                       <span>✓ Appel en quelques secondes</span>
                     </div>
 
+                    <div
+                      aria-live="polite"
+                      className={cn(
+                        "mt-4 overflow-hidden rounded-[18px] border",
+                        callFailed && callResult
+                          ? "border-destructive/25 bg-destructive/5"
+                          : callDispatched
+                            ? "border-primary/25 bg-primary/5"
+                            : callPending || calling
+                              ? "border-amber-300 bg-amber-50"
+                              : "border-border bg-[#F7F5EE]",
+                      )}
+                    >
+                      <div className="flex items-center justify-between gap-3 px-4 py-3">
+                        <div className="flex min-w-0 items-center gap-2">
+                          {calling || callPending ? (
+                            <LoaderCircle className="h-4 w-4 shrink-0 animate-spin" />
+                          ) : (
+                            <span
+                              className={cn(
+                                "h-2.5 w-2.5 shrink-0 rounded-full",
+                                callFailed && callResult
+                                  ? "bg-destructive"
+                                  : callDispatched
+                                    ? "live-dot bg-[#5E9A00]"
+                                    : "bg-[#5E9A00]",
+                              )}
+                            />
+                          )}
+                          <span className="font-display text-sm font-bold">
+                            {calling
+                              ? "Envoi de la demande"
+                              : callDelivery?.state === "queued"
+                                ? "En file d’attente"
+                                : callDelivery?.state === "processing"
+                                  ? "Ligne occupée · appel en préparation"
+                                  : callDispatched
+                                    ? "Appel lancé"
+                                    : callFailed && callResult
+                                      ? "Appel non lancé"
+                                      : "Ligne disponible"}
+                          </span>
+                        </div>
+                        <Badge
+                          variant={callDispatched ? "success" : "secondary"}
+                          className="shrink-0"
+                        >
+                          {callDelivery?.state === "queued"
+                            ? "File d’attente"
+                            : callDelivery?.state === "processing"
+                              ? "Occupé"
+                              : callDispatched
+                                ? "En cours"
+                                : callFailed && callResult
+                                  ? "Erreur"
+                                  : "Disponible"}
+                        </Badge>
+                      </div>
+
+                      {callResult ? (
+                        <div className="border-t border-current/10 px-4 py-3 text-sm">
+                          <p className="font-semibold">{callHeading}</p>
+                          {callMessage ? <p className="mt-1">{callMessage}</p> : null}
+                          {callDispatched ? (
+                            <p className="mt-1.5 text-xs text-muted-foreground">
+                              Gardez votre téléphone à portée de main. AlloClient compose votre numéro.
+                            </p>
+                          ) : callFailed ? (
+                            <div className="mt-3 flex flex-wrap items-center gap-3">
+                              <Button
+                                type="button"
+                                size="sm"
+                                onClick={() => {
+                                  setCallResult(null);
+                                  document.getElementById("tel")?.focus();
+                                }}
+                              >
+                                Réessayer l’appel
+                              </Button>
+                              <Link
+                                to="/demo"
+                                className="text-xs font-semibold underline underline-offset-4"
+                              >
+                                Tester dans le navigateur
+                              </Link>
+                            </div>
+                          ) : null}
+                        </div>
+                      ) : null}
+                    </div>
+
                     {inboundNumber ? (
                       <div className="mt-4 border-t border-border pt-4">
                         <p className="mb-2 text-center text-xs text-muted-foreground">
@@ -352,50 +443,6 @@ function LandingPage() {
                   cette démonstration.
                 </p>
               </form>
-
-              {callResult ? (
-                <div
-                  aria-live="polite"
-                  className={`max-w-[620px] rounded-2xl border px-4 py-3 text-sm ${
-                    callDispatched
-                      ? "border-primary/25 bg-primary/5 text-foreground"
-                      : callPending
-                        ? "border-amber-300 bg-amber-50 text-amber-950"
-                        : "bg-secondary/60 text-muted-foreground"
-                  }`}
-                >
-                  <p className="flex items-center gap-2 font-semibold">
-                    {callPending ? <LoaderCircle className="h-4 w-4 animate-spin" /> : null}
-                    {callHeading}
-                  </p>
-                  <p className="mt-1">{callMessage}</p>
-                  {callDispatched ? (
-                    <p className="mt-2 text-xs text-muted-foreground">
-                      Gardez votre téléphone à portée de main. AlloClient est en train de composer
-                      votre numéro.
-                    </p>
-                  ) : callFailed ? (
-                    <div className="mt-3 flex flex-wrap items-center gap-3">
-                      <Button
-                        type="button"
-                        size="sm"
-                        onClick={() => {
-                          setCallResult(null);
-                          document.getElementById("tel")?.focus();
-                        }}
-                      >
-                        Réessayer l'appel
-                      </Button>
-                      <Link
-                        to="/demo"
-                        className="text-xs font-semibold underline underline-offset-4"
-                      >
-                        Tester dans le navigateur
-                      </Link>
-                    </div>
-                  ) : null}
-                </div>
-              ) : null}
 
               <div className="flex flex-col items-start gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-6">
                 <span className="inline-flex items-center gap-2 text-sm text-[#3E4B44]">
