@@ -1,11 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useState } from "react";
 import { ArrowRight, Clock3, Sparkles } from "lucide-react";
 
 import { SiteHeader } from "@/components/site-header";
 import { LogoMark } from "@/components/logo-mark";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { blogArticles } from "@/lib/blog/articles";
+import { blogArticles, isProspectionArticle } from "@/lib/blog/articles";
 
 export const Route = createFileRoute("/blog/")({
   head: () => ({
@@ -34,6 +35,11 @@ export const Route = createFileRoute("/blog/")({
 });
 
 function BlogIndexPage() {
+  const [activeTab, setActiveTab] = useState<"all" | "prospection">("all");
+  const visibleArticles = activeTab === "prospection"
+    ? blogArticles.filter((article) => isProspectionArticle(article.slug))
+    : blogArticles;
+
   return (
     <div className="min-h-screen bg-background text-foreground">
       <SiteHeader />
@@ -69,7 +75,7 @@ function BlogIndexPage() {
         </section>
 
         <section className="mx-auto max-w-[1280px] px-6 py-14 sm:px-10 lg:px-20 lg:py-20">
-          <div className="mb-10 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div className="mb-8 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <p className="text-sm font-semibold uppercase tracking-[0.18em] text-primary">
                 Ressources
@@ -84,8 +90,13 @@ function BlogIndexPage() {
             </p>
           </div>
 
+          <div className="mb-8 flex flex-wrap gap-2" role="tablist" aria-label="Catégories du blog">
+            <Button type="button" variant={activeTab === "all" ? "default" : "outline"} onClick={() => setActiveTab("all")} role="tab" aria-selected={activeTab === "all"}>Tous les guides</Button>
+            <Button type="button" variant={activeTab === "prospection" ? "default" : "outline"} onClick={() => setActiveTab("prospection")} role="tab" aria-selected={activeTab === "prospection"}>Prospection</Button>
+          </div>
+
           <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
-            {blogArticles.map((article) => (
+            {visibleArticles.map((article) => (
               <article
                 key={article.slug}
                 className="group flex h-full flex-col rounded-3xl border border-border bg-card p-6 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
