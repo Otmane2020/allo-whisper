@@ -10,7 +10,7 @@ const DEFINITIONS = {
   search_catalog: tool("search_catalog", "Recherche au maximum cinq produits réels du catalogue.", { query: string() }, ["query"]),
   get_product: tool("get_product", "Lit la fiche réelle d'un produit.", { product_id: string() }, ["product_id"]),
   check_stock: tool("check_stock", "Vérifie le stock connu. null signifie inconnu.", { product_id: string() }, ["product_id"]),
-  get_order_status: tool("get_order_status", "Consulte une commande après vérification de l'identité.", { order_number: string(), identity: string("E-mail ou nom confirmé par l'appelant.") }, ["order_number", "identity"]),
+  get_order_status: tool("get_order_status", "Consulte une commande après vérification de l'identité. La référence est un identifiant littéral, jamais une date.", { order_number: string("Référence exacte confirmée par l'appelant, sans conversion en date."), identity: string("E-mail ou nom confirmé par l'appelant.") }, ["order_number", "identity"]),
   create_callback_request: tool("create_callback_request", "Enregistre une demande de rappel client sans garantir d'horaire.", { name: string(), phone: string(), reason: string() }, ["name", "phone", "reason"]),
   create_customer_appointment: tool("create_customer_appointment", "Enregistre une demande de rendez-vous dans l'agenda de l'entreprise cliente.", { name: string(), phone: string(), email: string(), preferred_date: string(), reason: string() }, ["name", "phone", "preferred_date", "reason"]),
   transfer_to_human: tool("transfer_to_human", "Transfère vers un conseiller humain configuré.", { number: string("Numéro configuré, ou omettre pour le conseiller par défaut.") }),

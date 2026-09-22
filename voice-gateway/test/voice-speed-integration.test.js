@@ -9,14 +9,14 @@ function fixture(config = {}) {
   session.wireDeepgram("test");
   return { callbacks, chunks };
 }
-test("tous les appels utilisent le débit énergique 1,3×", () => {
+test("la voix Aura conserve son débit natif pour éviter les déformations", () => {
   const { callbacks, chunks } = fixture({ speech_rate: 1 });
   callbacks.audio(Buffer.alloc(160, 255));
-  assert.ok(Buffer.concat(chunks).length < 160);
+  assert.equal(Buffer.concat(chunks).length, 160);
 });
-test("audioDone flushes a short reply into RTP", () => {
-  const { callbacks, chunks } = fixture(); callbacks.audio(Buffer.alloc(100)); assert.equal(chunks.length, 0); callbacks.audioDone(); assert.ok(chunks[0].length > 0);
+test("un fragment court est transmis immédiatement sans tampon WSOLA", () => {
+  const { callbacks, chunks } = fixture(); callbacks.audio(Buffer.alloc(100)); assert.equal(chunks.length, 1); callbacks.audioDone(); assert.equal(chunks[0].length, 100);
 });
-test("interruption resets WSOLA before the next reply", () => {
+test("une interruption vide immédiatement l'audio déjà en file", () => {
   const { callbacks, chunks } = fixture(); callbacks.audio(Buffer.alloc(100)); callbacks.speechStarted(); callbacks.audioDone(); assert.equal(chunks.length, 0);
 });

@@ -7,7 +7,6 @@ import { openAiToolsForPurpose } from "./tool-definitions.js";
 import { promisify } from "node:util";
 
 import { buildAgentSettings } from "./agent-settings.js";
-import { VoiceSpeedUp } from "./speed.js";
 import { decodeMulaw, encodeMulaw } from "./voice-codec.js";
 import { CallMetrics, persistMetrics } from "./call-metrics.js";
 import {
@@ -278,7 +277,6 @@ export class CallSession {
   }
 
   wireDeepgram(callId) {
-    const speed = new VoiceSpeedUp(1.3);
     const mulaw =
       buildAgentSettings(this.config, this.callPurpose).audio.output.encoding === "mulaw";
     const send = (pcm) => {
@@ -287,14 +285,15 @@ export class CallSession {
     this.dg.on("audio", (audio) => {
       if (this.finished) return;
       this.metrics.mark("first_audio_received");
-      send(speed.process(mulaw ? decodeMulaw(audio) : audio));
+      // Conserver le signal Aura natif : le post-traitement à 1,3× déformait
+      // les fins de mots et la prononciation de « Allo Client ».
+      send(mulaw ? decodeMulaw(audio) : audio);
     });
     this.dg.on("latency", (report) => this.metrics.latency(report));
     this.dg.on("thinking", () => this.metrics.mark("first_thinking"));
     // Interruption naturelle : le client parle, l'agent s'arrête aussitôt.
     this.dg.on("speechStarted", () => {
       this.metrics.interruptions += 1;
-      speed.reset();
       this.rtp.clearAudio();
       this.pendingHangup = false;
       clearTimeout(this.hangupTimer);
@@ -310,7 +309,6 @@ export class CallSession {
       });
     });
     this.dg.on("audioDone", () => {
-      send(speed.flush());
       this.rtp.flushAudio?.();
       if (this.pendingHangup) {
         void this.rtp.waitForDrain().then(() => {

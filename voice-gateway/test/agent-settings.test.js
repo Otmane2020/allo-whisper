@@ -17,8 +17,7 @@ const names = (settings) => settings.agent.think.functions.map((item) => item.na
 
 test("Landing possède une identité, un prompt et des outils strictement dédiés", () => {
   const settings = buildAgentSettings(config, "public_prospecting");
-  assert.match(settings.agent.greeting, /^Bonjour, je suis Olivia d'AlloClient/);
-  assert.match(settings.agent.greeting, /comment gérez-vous vos appels clients aujourd'hui/);
+  assert.match(settings.agent.greeting, /^Bonjour, merci pour votre intérêt pour Allo Client/);
   assert.match(settings.agent.think.prompt, /a volontairement demandé cet appel/);
   assert.match(settings.agent.think.prompt, /Écoute et comprends avant de vendre/);
   assert.deepEqual(names(settings), ["get_sales_calendar_availability", "request_sales_demo", "end_call"]);
@@ -75,8 +74,17 @@ test("les trois contextes gardent Flux v2 en français sans agent.language", () 
     assert.equal(settings.agent.listen.provider.version, "v2");
     assert.equal(settings.agent.listen.provider.model, "flux-general-multi");
     assert.deepEqual(settings.agent.listen.provider.language_hints, ["fr"]);
+    assert.equal(settings.agent.listen.provider.smart_format, false);
     assert.equal(settings.agent.language, undefined);
   }
+});
+
+test("les références de commande restent littérales et la marque est prononcée en deux mots", () => {
+  const settings = buildAgentSettings(config, "standard");
+  assert.match(settings.agent.think.prompt, /identifiant littéral, jamais une date/);
+  assert.match(PUBLIC_PROSPECTING_PROMPT, /deux mots français distincts/);
+  const orderTool = settings.agent.think.functions.find((item) => item.name === "get_order_status");
+  assert.match(orderTool.parameters.properties.order_number.description, /sans conversion en date/);
 });
 
 test("les prompts sources sont indépendants", () => {
