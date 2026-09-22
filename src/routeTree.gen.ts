@@ -37,6 +37,7 @@ import { Route as DashboardTicketsRouteImport } from './routes/dashboard.tickets
 import { Route as SuperadminIndexRouteImport } from './routes/superadmin.index'
 import { Route as SuperadminAgendaRouteImport } from './routes/superadmin.agenda'
 import { Route as SuperadminLearningRouteImport } from './routes/superadmin.learning'
+import { Route as SuperadminHistoryRouteImport } from './routes/superadmin.history'
 import { Route as SuperadminProspectsRouteImport } from './routes/superadmin.prospects'
 import { Route as SuperadminSupportRouteImport } from './routes/superadmin.support'
 import { Route as ApiPublicStoreSyncRouteImport } from './routes/api/public/store-sync'
@@ -192,6 +193,11 @@ const SuperadminLearningRoute = SuperadminLearningRouteImport.update({
   path: '/learning',
   getParentRoute: () => SuperadminRoute,
 } as any)
+const SuperadminHistoryRoute = SuperadminHistoryRouteImport.update({
+  id: '/history',
+  path: '/history',
+  getParentRoute: () => SuperadminRoute,
+} as any)
 const SuperadminProspectsRoute = SuperadminProspectsRouteImport.update({
   id: '/prospects',
   path: '/prospects',
@@ -294,6 +300,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/tickets': typeof DashboardTicketsRoute
   '/superadmin/agenda': typeof SuperadminAgendaRoute
   '/superadmin/learning': typeof SuperadminLearningRoute
+  '/superadmin/history': typeof SuperadminHistoryRoute
   '/superadmin/prospects': typeof SuperadminProspectsRouteWithChildren
   '/superadmin/support': typeof SuperadminSupportRoute
   '/blog/': typeof BlogIndexRoute
@@ -336,6 +343,7 @@ export interface FileRoutesByTo {
   '/dashboard/tickets': typeof DashboardTicketsRoute
   '/superadmin/agenda': typeof SuperadminAgendaRoute
   '/superadmin/learning': typeof SuperadminLearningRoute
+  '/superadmin/history': typeof SuperadminHistoryRoute
   '/superadmin/prospects': typeof SuperadminProspectsRouteWithChildren
   '/superadmin/support': typeof SuperadminSupportRoute
   '/blog': typeof BlogIndexRoute
@@ -381,6 +389,7 @@ export interface FileRoutesById {
   '/dashboard/tickets': typeof DashboardTicketsRoute
   '/superadmin/agenda': typeof SuperadminAgendaRoute
   '/superadmin/learning': typeof SuperadminLearningRoute
+  '/superadmin/history': typeof SuperadminHistoryRoute
   '/superadmin/prospects': typeof SuperadminProspectsRouteWithChildren
   '/superadmin/support': typeof SuperadminSupportRoute
   '/blog/': typeof BlogIndexRoute
@@ -427,6 +436,7 @@ export interface FileRouteTypes {
     | '/dashboard/tickets'
     | '/superadmin/agenda'
     | '/superadmin/learning'
+    | '/superadmin/history'
     | '/superadmin/prospects'
     | '/superadmin/support'
     | '/blog/'
@@ -469,6 +479,7 @@ export interface FileRouteTypes {
     | '/dashboard/tickets'
     | '/superadmin/agenda'
     | '/superadmin/learning'
+    | '/superadmin/history'
     | '/superadmin/prospects'
     | '/superadmin/support'
     | '/blog'
@@ -513,6 +524,7 @@ export interface FileRouteTypes {
     | '/dashboard/tickets'
     | '/superadmin/agenda'
     | '/superadmin/learning'
+    | '/superadmin/history'
     | '/superadmin/prospects'
     | '/superadmin/support'
     | '/blog/'
@@ -755,6 +767,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SuperadminLearningRouteImport
       parentRoute: typeof SuperadminRoute
     }
+    '/superadmin/history': {
+      id: '/superadmin/history'
+      path: '/history'
+      fullPath: '/superadmin/history'
+      preLoaderRoute: typeof SuperadminHistoryRouteImport
+      parentRoute: typeof SuperadminRoute
+    }
     '/superadmin/prospects': {
       id: '/superadmin/prospects'
       path: '/prospects'
@@ -916,6 +935,7 @@ const SuperadminProspectsRouteWithChildren =
 interface SuperadminRouteChildren {
   SuperadminAgendaRoute: typeof SuperadminAgendaRoute
   SuperadminLearningRoute: typeof SuperadminLearningRoute
+  SuperadminHistoryRoute: typeof SuperadminHistoryRoute
   SuperadminProspectsRoute: typeof SuperadminProspectsRouteWithChildren
   SuperadminSupportRoute: typeof SuperadminSupportRoute
   SuperadminIndexRoute: typeof SuperadminIndexRoute
@@ -924,6 +944,7 @@ interface SuperadminRouteChildren {
 const SuperadminRouteChildren: SuperadminRouteChildren = {
   SuperadminAgendaRoute: SuperadminAgendaRoute,
   SuperadminLearningRoute: SuperadminLearningRoute,
+  SuperadminHistoryRoute: SuperadminHistoryRoute,
   SuperadminProspectsRoute: SuperadminProspectsRouteWithChildren,
   SuperadminSupportRoute: SuperadminSupportRoute,
   SuperadminIndexRoute: SuperadminIndexRoute,
