@@ -167,6 +167,42 @@ export type Database = {
         }
         Relationships: []
       }
+      customer_voice_appointments: {
+        Row: {
+          business_id: string
+          call_id: string
+          created_at: string
+          id: string
+          name: string
+          phone: string
+          reason: string
+          requested_at: string
+          status: string
+        }
+        Insert: {
+          business_id: string
+          call_id: string
+          created_at?: string
+          id?: string
+          name: string
+          phone: string
+          reason: string
+          requested_at: string
+          status?: string
+        }
+        Update: {
+          business_id?: string
+          call_id?: string
+          created_at?: string
+          id?: string
+          name?: string
+          phone?: string
+          reason?: string
+          requested_at?: string
+          status?: string
+        }
+        Relationships: []
+      }
       gateway_callback_jobs: {
         Row: {
           claimed_at: string | null
@@ -299,6 +335,44 @@ export type Database = {
         }
         Relationships: []
       }
+      prospect_events: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          event_type: string
+          id: string
+          intent: string | null
+          note: string | null
+          prospect_id: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          event_type: string
+          id?: string
+          intent?: string | null
+          note?: string | null
+          prospect_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          event_type?: string
+          id?: string
+          intent?: string | null
+          note?: string | null
+          prospect_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "prospect_events_prospect_id_fkey"
+            columns: ["prospect_id"]
+            isOneToOne: false
+            referencedRelation: "sales_prospects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       public_demo_calls: {
         Row: {
           id: string
@@ -334,9 +408,14 @@ export type Database = {
           email: string
           id: string
           name: string
+          need: string | null
+          note: string | null
           phone: string
           preferred_date: string
+          prospect_id: string | null
+          source: string
           status: string
+          updated_at: string
         }
         Insert: {
           activity: string
@@ -345,9 +424,14 @@ export type Database = {
           email: string
           id?: string
           name: string
+          need?: string | null
+          note?: string | null
           phone: string
           preferred_date: string
+          prospect_id?: string | null
+          source?: string
           status?: string
+          updated_at?: string
         }
         Update: {
           activity?: string
@@ -356,57 +440,151 @@ export type Database = {
           email?: string
           id?: string
           name?: string
+          need?: string | null
+          note?: string | null
           phone?: string
           preferred_date?: string
+          prospect_id?: string | null
+          source?: string
           status?: string
+          updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "public_demo_meetings_prospect_id_fkey"
+            columns: ["prospect_id"]
+            isOneToOne: false
+            referencedRelation: "sales_prospects"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       sales_prospects: {
         Row: {
           activity: string | null
+          ai_test_done: boolean
+          argument_1: string | null
+          argument_2: string | null
+          call_count: number
+          call_result: string | null
+          city: string | null
           company_name: string
           contact_name: string | null
+          context: string | null
           created_at: string
+          demo_call_consent: boolean
+          do_not_contact: boolean
+          e_shop: boolean
           email: string | null
+          email_body: string | null
+          email_subject: string | null
+          followup_sms: string | null
+          followup_step: number
+          funnel_stage: string
           id: string
+          intent: string | null
+          last_action: string | null
           last_call_at: string | null
+          likely_objection: string | null
+          maps_url: string | null
+          next_follow_up_at: string | null
+          next_followup_date: string | null
           notes: string | null
+          objection_received: string | null
+          objection_response: string | null
           phone: string | null
+          phone_pitch: string | null
+          platform: string
+          priority: string
           source: string
           status: string
           updated_at: string
           website: string | null
+          zone: string | null
         }
         Insert: {
           activity?: string | null
+          ai_test_done?: boolean
+          argument_1?: string | null
+          argument_2?: string | null
+          call_count?: number
+          call_result?: string | null
+          city?: string | null
           company_name: string
           contact_name?: string | null
+          context?: string | null
           created_at?: string
+          demo_call_consent?: boolean
+          do_not_contact?: boolean
+          e_shop?: boolean
           email?: string | null
+          email_body?: string | null
+          email_subject?: string | null
+          followup_sms?: string | null
+          followup_step?: number
+          funnel_stage?: string
           id?: string
+          intent?: string | null
+          last_action?: string | null
           last_call_at?: string | null
+          likely_objection?: string | null
+          maps_url?: string | null
+          next_follow_up_at?: string | null
+          next_followup_date?: string | null
           notes?: string | null
+          objection_received?: string | null
+          objection_response?: string | null
           phone?: string | null
+          phone_pitch?: string | null
+          platform?: string
+          priority?: string
           source?: string
           status?: string
           updated_at?: string
           website?: string | null
+          zone?: string | null
         }
         Update: {
           activity?: string | null
+          ai_test_done?: boolean
+          argument_1?: string | null
+          argument_2?: string | null
+          call_count?: number
+          call_result?: string | null
+          city?: string | null
           company_name?: string
           contact_name?: string | null
+          context?: string | null
           created_at?: string
+          demo_call_consent?: boolean
+          do_not_contact?: boolean
+          e_shop?: boolean
           email?: string | null
+          email_body?: string | null
+          email_subject?: string | null
+          followup_sms?: string | null
+          followup_step?: number
+          funnel_stage?: string
           id?: string
+          intent?: string | null
+          last_action?: string | null
           last_call_at?: string | null
+          likely_objection?: string | null
+          maps_url?: string | null
+          next_follow_up_at?: string | null
+          next_followup_date?: string | null
           notes?: string | null
+          objection_received?: string | null
+          objection_response?: string | null
           phone?: string | null
+          phone_pitch?: string | null
+          platform?: string
+          priority?: string
           source?: string
           status?: string
           updated_at?: string
           website?: string | null
+          zone?: string | null
         }
         Relationships: []
       }
@@ -747,6 +925,47 @@ export type Database = {
         }
         Relationships: []
       }
+      voice_learning_events: {
+        Row: {
+          business_id: string | null
+          call_id: string
+          call_purpose: string | null
+          created_at: string
+          event_type: string
+          id: string
+          payload: Json
+          prospect_id: string | null
+        }
+        Insert: {
+          business_id?: string | null
+          call_id: string
+          call_purpose?: string | null
+          created_at?: string
+          event_type: string
+          id?: string
+          payload?: Json
+          prospect_id?: string | null
+        }
+        Update: {
+          business_id?: string | null
+          call_id?: string
+          call_purpose?: string | null
+          created_at?: string
+          event_type?: string
+          id?: string
+          payload?: Json
+          prospect_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "voice_learning_events_prospect_id_fkey"
+            columns: ["prospect_id"]
+            isOneToOne: false
+            referencedRelation: "sales_prospects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       voice_orders: {
         Row: {
           business_id: string
@@ -881,7 +1100,18 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      prospect_funnel_kpis: {
+        Row: {
+          clients: number | null
+          demos: number | null
+          essais: number | null
+          joints: number | null
+          liens_envoyes: number | null
+          tests_faits: number | null
+          total: number | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       apply_store_sync: {
