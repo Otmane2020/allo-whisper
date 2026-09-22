@@ -99,7 +99,7 @@ export class DeepgramAgentSession {
             }
             break;
           case "FunctionCallCancelled":
-            for (const id of msg.ids ?? (msg.id ? [msg.id] : [])) this.functionNames.delete(id);
+            for (const fn of msg.functions ?? []) this.functionNames.delete(fn.id);
             break;
           case "Error":
             clearTimeout(timeout);
