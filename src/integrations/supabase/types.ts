@@ -375,6 +375,7 @@ export type Database = {
       }
       public_demo_calls: {
         Row: {
+          email: string | null
           id: string
           ip: string
           message: string
@@ -383,6 +384,7 @@ export type Database = {
           status: string
         }
         Insert: {
+          email?: string | null
           id?: string
           ip: string
           message: string
@@ -391,6 +393,7 @@ export type Database = {
           status: string
         }
         Update: {
+          email?: string | null
           id?: string
           ip?: string
           message?: string
