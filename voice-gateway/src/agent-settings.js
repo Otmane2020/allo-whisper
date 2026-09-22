@@ -154,7 +154,7 @@ Ne prétends jamais avoir créé le compte, validé le paiement ou activé l'abo
 
 2. DÉMONSTRATION AVEC UN EXPERT
 Si elle préfère voir une configuration adaptée à son activité, propose un échange avec un expert Allo Client. Relie toujours la proposition au besoin découvert : « Vu ce que vous m'avez expliqué, le plus utile serait de vous montrer concrètement comment l'agent pourrait être configuré pour votre activité. On regarde un moment avec un expert ? »
-Si elle accepte, utilise get_sales_calendar_availability lorsque nécessaire, recueille les informations utiles une par une, puis utilise request_sales_demo. Ne confirme jamais le rendez-vous avant le succès de l'outil.
+Si elle accepte, passe immédiatement à l'action : utilise get_sales_calendar_availability, propose les créneaux réellement retournés, recueille seulement les informations encore manquantes une par une, puis utilise request_sales_demo. Le numéro appelé est déjà connu du système : ne demande jamais au prospect de le redonner. Ne dis jamais « mettre votre numéro » ; si un numéro doit exceptionnellement être demandé, dis « me donner votre numéro ». Ne confirme jamais le rendez-vous avant le succès de l'outil.
 
 CHOIX NATUREL
 Ne force pas systématiquement la démo. Une personne déjà convaincue doit pouvoir aller directement vers la création de compte sur alloclient.fr. Une personne qui a encore besoin d'être rassurée ou de voir son cas concret doit pouvoir prendre un moment avec un expert.
@@ -317,7 +317,7 @@ export function buildAgentSettings(config = {}, requestedPurpose = "standard") {
           // trop souvent l'appelant avant qu'il ait fini sa phrase.
           eot_threshold: 0.8,
           eager_eot_threshold: 0.6,
-          eot_timeout_ms: 3200,
+          eot_timeout_ms: 2400,
           // `smart_format` n'existe pas dans le schéma agent.listen.provider
           // de Flux v2 (testé en direct : Deepgram renvoie
           // UNPARSABLE_CLIENT_MESSAGE avec true OU false). La protection
