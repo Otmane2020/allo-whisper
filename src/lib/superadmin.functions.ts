@@ -53,6 +53,88 @@ export const listPublicDemoCalls = createServerFn({ method: "POST" })
   });
 
 
+export type ProspectConversationRow = {
+  callSid: string;
+  phone: string;
+  purpose: string;
+  status: string;
+  summary: string;
+  startedAt: string;
+  durationSeconds: number | null;
+  prospectId: string | null;
+  transcript: { role: "caller" | "assistant"; content: string; createdAt: string }[];
+};
+
+/** Conversations Olivia issues de la landing page et de la prospection. */
+export const listProspectConversationHistory = createServerFn({ method: "POST" })
+  .middleware([requireSuperAdmin])
+  .handler(async () => {
+    const { data: events, error: eventsError } = await supabaseAdmin
+      .from("voice_learning_events")
+      .select("call_id,call_purpose,prospect_id,created_at")
+      .eq("event_type", "call_started")
+      .in("call_purpose", ["public_prospecting", "cold_prospecting"])
+      .order("created_at", { ascending: false })
+      .limit(200);
+
+    if (eventsError) {
+      console.error("[superadmin] lecture historique conversations impossible", eventsError.message);
+      return { ok: false as const, calls: [] as ProspectConversationRow[] };
+    }
+
+    const uniqueEvents = Array.from(
+      new Map((events ?? []).map((event) => [event.call_id, event])).values(),
+    );
+    const callSids = uniqueEvents.map((event) => event.call_id);
+    if (!callSids.length) return { ok: true as const, calls: [] as ProspectConversationRow[] };
+
+    const [{ data: calls, error: callsError }, { data: messages, error: messagesError }] =
+      await Promise.all([
+        supabaseAdmin
+          .from("calls")
+          .select("call_sid,from_number,to_number,status,summary,started_at,duration_seconds")
+          .in("call_sid", callSids),
+        supabaseAdmin
+          .from("call_messages")
+          .select("call_sid,role,content,created_at")
+          .in("call_sid", callSids)
+          .order("created_at", { ascending: true }),
+      ]);
+
+    if (callsError || messagesError) {
+      console.error(
+        "[superadmin] chargement conversations impossible",
+        callsError?.message ?? messagesError?.message,
+      );
+      return { ok: false as const, calls: [] as ProspectConversationRow[] };
+    }
+
+    const callsBySid = new Map((calls ?? []).map((call) => [call.call_sid, call]));
+    const callsResult: ProspectConversationRow[] = uniqueEvents.map((event) => {
+      const call = callsBySid.get(event.call_id);
+      return {
+        callSid: event.call_id,
+        phone: call?.to_number ?? call?.from_number ?? "—",
+        purpose: event.call_purpose ?? "public_prospecting",
+        status: call?.status ?? "inconnu",
+        summary: call?.summary ?? "",
+        startedAt: call?.started_at ?? event.created_at,
+        durationSeconds: call?.duration_seconds ?? null,
+        prospectId: event.prospect_id ?? null,
+        transcript: (messages ?? [])
+          .filter((message) => message.call_sid === event.call_id)
+          .map((message) => ({
+            role: message.role as "caller" | "assistant",
+            content: message.content,
+            createdAt: message.created_at,
+          })),
+      };
+    });
+
+    return { ok: true as const, calls: callsResult };
+  });
+
+
 export type LineActivationRequestRow = {
   businessId: string;
   companyName: string | null;
