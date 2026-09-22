@@ -268,12 +268,12 @@ export function buildAgentSettings(config = {}, requestedPurpose = "standard") {
         prompt: context.prompt,
         functions: toolsForPurpose(purpose),
       },
-      speak: buildSpeakConfig({
-        voiceGender: config.voice_gender,
-        // Débit légèrement accéléré demandé uniquement pour la démo Landing ;
-        // réglage natif Deepgram (pas de post-traitement WSOLA déformant).
-        speed: purpose === "public_prospecting" ? 1.3 : undefined,
-      }),
+      // `speed` sur agent.speak.provider est accepté par SettingsApplied mais
+      // fait échouer la synthèse en pratique (Error FAILED_TO_SPEAK dès le
+      // premier tour, appel raccroché en ~1s) : Settings acceptés ne veut
+      // pas dire fonctionnel, comme pour `smart_format`. Ne pas réintroduire
+      // sans un vrai appel de bout en bout pour valider.
+      speak: buildSpeakConfig({ voiceGender: config.voice_gender }),
     },
   };
 }
