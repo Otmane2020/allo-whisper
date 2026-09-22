@@ -22,6 +22,19 @@ async function recordLearning(db: any, input: any, args: unknown, result: unknow
   }).then(() => null, () => null);
 }
 
+function parseSlot(value: unknown) {
+  const date = new Date(String(value ?? ""));
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+function slotConflict(existing: { scheduled_at?: string | null }[], candidate: Date) {
+  return existing.some((row) => {
+    if (!row.scheduled_at) return false;
+    const at = new Date(row.scheduled_at);
+    return !Number.isNaN(at.getTime()) && Math.abs(at.getTime() - candidate.getTime()) < 30 * 60 * 1000;
+  });
+}
+
 async function executeTool(db: any, input: any, args: any) {
   if (STANDARD_TOOLS.has(input.tool)) {
     const { data, error } = await db.rpc("voice_tool", {
@@ -41,48 +54,72 @@ async function executeTool(db: any, input: any, args: any) {
       name: args.name,
       phone: args.phone,
       email: args.email || null,
+      requested_at: args.preferred_date,
       preferred_date: args.preferred_date,
       reason: args.reason,
-      status: "pending",
+      status: "requested",
     }).select("id,status").single();
     if (error) throw error;
-    return { success: true, appointment: data, message: "Demande de rendez-vous enregistrée, en attente de confirmation." };
+    return { success: true, appointment: data, message: "Demande de rendez-vous enregistrée." };
   }
 
   if (input.tool === "get_sales_calendar_availability") {
+    const requested = parseSlot(args.preferred_date);
+    if (!requested) return { success: false, message: "Date ou heure invalide." };
     const { data, error } = await db.from("public_demo_meetings")
-      .select("preferred_date,status")
-      .order("created_at", { ascending: false })
-      .limit(50);
+      .select("scheduled_at,status")
+      .in("status", ["requested", "confirmed"])
+      .not("scheduled_at", "is", null)
+      .order("scheduled_at", { ascending: true })
+      .limit(500);
     if (error) throw error;
+    const existing = data ?? [];
+    const candidates = [0, 30, 60, 90, 120, 180]
+      .map((minutes) => new Date(requested.getTime() + minutes * 60 * 1000))
+      .filter((candidate) => !slotConflict(existing, candidate))
+      .slice(0, 3)
+      .map((candidate) => candidate.toISOString());
     return {
       success: true,
-      requested_period: args.preferred_date,
-      existing_requests: data ?? [],
-      guaranteed: false,
-      message: "Indication uniquement : la disponibilité doit être confirmée humainement.",
+      requested_period: requested.toISOString(),
+      available_slots: candidates,
+      guaranteed: true,
+      message: candidates.length ? "Créneaux réellement disponibles dans l'agenda AlloClient." : "Aucun créneau libre autour de l'heure demandée.",
     };
   }
 
   if (input.tool === "request_sales_demo") {
+    const scheduled = parseSlot(args.preferred_date);
+    if (!scheduled) return { success: false, message: "Créneau invalide." };
+    const { data: conflicts, error: conflictError } = await db.from("public_demo_meetings")
+      .select("scheduled_at,status")
+      .in("status", ["requested", "confirmed"])
+      .not("scheduled_at", "is", null)
+      .order("scheduled_at", { ascending: true })
+      .limit(500);
+    if (conflictError) throw conflictError;
+    if (slotConflict(conflicts ?? [], scheduled)) {
+      return { success: false, conflict: true, message: "Ce créneau vient d'être pris. Consultez à nouveau les disponibilités." };
+    }
     const { data, error } = await db.from("public_demo_meetings").insert({
       name: args.name,
       email: args.email || null,
       phone: args.phone,
       activity: args.activity || null,
-      preferred_date: args.preferred_date,
+      preferred_date: scheduled.toISOString(),
+      scheduled_at: scheduled.toISOString(),
       call_id: input.call_id,
       source: input.call_purpose,
       prospect_id: input.prospect_id ?? null,
       need: args.need,
       note: args.note || null,
-      status: "pending",
-    }).select("id,status").single();
+      status: "confirmed",
+    }).select("id,status,scheduled_at").single();
     if (error) throw error;
     if (input.prospect_id) {
       await db.from("sales_prospects").update({ status: "demo_planifiee", funnel: "demo_planifiee" }).eq("id", input.prospect_id);
     }
-    return { success: true, request: data, guaranteed: false, message: "Demande enregistrée. L'équipe commerciale confirmera le rendez-vous." };
+    return { success: true, request: data, guaranteed: true, message: "Rendez-vous confirmé dans l'agenda AlloClient." };
   }
 
   if (!input.prospect_id) throw new Error("prospect_required");
