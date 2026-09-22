@@ -5,7 +5,7 @@ import { SiteHeader } from "@/components/site-header";
 import { LogoMark } from "@/components/logo-mark";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { getBlogArticle, blogArticles } from "@/lib/blog/articles";
+import { getBlogArticle, blogArticles, isProspectionArticle } from "@/lib/blog/articles";
 
 export const Route = createFileRoute("/blog/$slug")({
   loader: ({ params }) => {
@@ -53,6 +53,7 @@ function formatArticleDate(value: string) {
 
 function BlogArticlePage() {
   const article = Route.useLoaderData();
+  const isProspection = isProspectionArticle(article.slug);
   const related = article.relatedSlugs
     .map((slug) => blogArticles.find((item) => item.slug === slug))
     .filter(Boolean);
@@ -281,6 +282,28 @@ function BlogArticlePage() {
                 </Button>
               </div>
             </section>
+
+            {isProspection ? (
+              <section className="mt-16 rounded-3xl border border-primary/25 bg-primary/5 p-7 sm:p-9">
+                <p className="text-sm font-semibold uppercase tracking-[0.18em] text-primary">
+                  Prospection IA · activation sur demande
+                </p>
+                <h2 className="mt-3 font-display text-3xl font-bold tracking-tight">
+                  Vous voulez un agent IA dédié à votre prospection ?
+                </h2>
+                <p className="mt-4 max-w-2xl leading-7 text-muted-foreground">
+                  AlloClient peut mettre en place un agent de prospection IA adapté à votre activité,
+                  vos scénarios d'appel, votre qualification et vos règles de suivi. Cette fonction
+                  est activée sur demande afin de préparer le périmètre avec votre équipe.
+                </p>
+                <Button asChild className="mt-6">
+                  <a href="/auth?mode=signup&next=/onboarding">
+                    Contactez-nous pour votre agent de prospection IA
+                    <ArrowRight className="ml-2 h-4 w-4" />
+                  </a>
+                </Button>
+              </section>
+            ) : null}
 
             <section className="mt-16 border-t border-border pt-12">
               <h2 className="font-display text-2xl font-bold tracking-tight">
