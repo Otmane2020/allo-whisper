@@ -1,14 +1,10 @@
 import { execFile } from "node:child_process";
 import { normalizePhone } from "./phone.js";
 import { isBusinessOpen } from "./hours.js";
-import { CascadeSession } from "./cascade.js";
 import { executeVoiceTool } from "./tools.js";
-import { openAiToolsForPurpose } from "./tool-definitions.js";
 import { promisify } from "node:util";
 
 import { buildAgentSettings } from "./agent-settings.js";
-import { VoiceSpeedUp } from "./speed.js";
-import { decodeMulaw, encodeMulaw } from "./voice-codec.js";
 import { CallMetrics, persistMetrics } from "./call-metrics.js";
 import {
   downloadToFile,
@@ -203,33 +199,10 @@ export class CallSession {
 
       // 5. Session Deepgram Voice Agent : le message d'accueil est prononcé
       //    automatiquement (agent.greeting), puis la conversation commence.
-      this.dg =
-        this.cfg.voiceEngine === "openrouter"
-          ? new CascadeSession({
-              cfg: this.cfg,
-              settings: buildAgentSettings(this.config, this.callPurpose, this.cfg),
-              businessId: this.businessId,
-              callId,
-              tools: openAiToolsForPurpose(this.callPurpose),
-              executeTool: (name, args, signal) =>
-                executeVoiceTool(
-                  this.cfg,
-                  {
-                    businessId: this.businessId,
-                    callId,
-                    prospectId: this.prospectId,
-                    contactNumber: this.contactNumber,
-                    callPurpose: this.callPurpose,
-                  },
-                  name,
-                  args,
-                  signal,
-                ),
-            })
-          : new DeepgramAgentSession({
-              apiKey: this.cfg.deepgramApiKey,
-              settings: buildAgentSettings(this.config, this.callPurpose, this.cfg),
-            });
+      this.dg = new DeepgramAgentSession({
+        apiKey: this.cfg.deepgramApiKey,
+        settings: buildAgentSettings(this.config, this.callPurpose, this.cfg),
+      });
       this.wireDeepgram(callId);
       if (this.openNow === false && this.config.agent_settings?.afterHoursMode === "message")
         this.pendingHangup = true;
@@ -292,27 +265,24 @@ export class CallSession {
   }
 
   wireDeepgram(callId) {
-    const mulaw =
-      buildAgentSettings(this.config, this.callPurpose).audio.output.encoding === "mulaw";
-    // Conserver l’audio Deepgram brut : l’accélération WSOLA en prospection pouvait
-    // produire des répétitions/artéfacts audibles absents du ConversationText.
-    const speed = null;
-    const send = (pcm) => {
-      if (pcm.length) this.rtp.pushAudio(mulaw ? encodeMulaw(pcm) : pcm);
-    };
+    const outputEncoding =
+      buildAgentSettings(this.config, this.callPurpose, this.cfg).audio.output.encoding;
+    if (outputEncoding !== "mulaw") {
+      throw new Error(`Encodage Deepgram inattendu: ${outputEncoding}`);
+    }
+    // Deepgram Voice Agent fournit déjà du G.711 mu-law 8 kHz, exactement le
+    // format attendu par Asterisk RTP payload type 0. Aucun décodage, réencodage
+    // ni accélération locale : on transmet l'audio natif tel quel.
     this.dg.on("audio", (audio) => {
       if (this.finished) return;
       this.metrics.mark("first_audio_received");
-      const pcm = mulaw ? decodeMulaw(audio) : audio;
-      send(speed ? speed.process(pcm) : pcm);
+      if (audio.length) this.rtp.pushAudio(audio);
     });
     this.dg.on("latency", (report) => this.metrics.latency(report));
     this.dg.on("thinking", () => this.metrics.mark("first_thinking"));
-    // Interruption naturelle : le client parle, l'agent s'arrête aussitôt.
     this.dg.on("speechStarted", () => {
       this.metrics.interruptions += 1;
       this.rtp.clearAudio();
-      speed?.reset();
       this.pendingHangup = false;
       clearTimeout(this.hangupTimer);
     });
@@ -328,7 +298,6 @@ export class CallSession {
       });
     });
     this.dg.on("audioDone", () => {
-      if (speed) send(speed.flush());
       this.rtp.flushAudio?.();
       if (this.pendingHangup) {
         void this.rtp.waitForDrain().then(() => {
@@ -341,7 +310,6 @@ export class CallSession {
         void this.transferToHuman(id, args);
       } else if (name === "end_call") {
         this.dg.sendFunctionResponse(id, "ok");
-        // On raccroche après la dernière phrase prononcée (garde-fou à 15 s).
         this.pendingHangup = true;
         this.hangupTimer = setTimeout(() => void this.end("fin_normale"), 15000);
       } else {
