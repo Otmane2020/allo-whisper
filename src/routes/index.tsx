@@ -41,6 +41,18 @@ import {
 } from "@/lib/gateway.functions";
 import { cn } from "@/lib/utils";
 
+function normalizeLandingFrPhone(value: string) {
+  let digits = value.replace(/\D/g, "");
+  if (digits.startsWith("0033")) digits = digits.slice(4);
+  else if (digits.startsWith("33") && digits.length >= 11) digits = digits.slice(2);
+  if (digits.startsWith("0")) digits = digits.slice(1);
+  return digits;
+}
+
+function isValidLandingFrPhone(value: string) {
+  return /^[1-9]\d{8}$/.test(normalizeLandingFrPhone(value));
+}
+
 function formatFrPhone(e164: string) {
   const digits = e164.replace(/^\+33/, "0");
   return digits.replace(/(\d{2})(?=\d)/g, "$1 ").trim();
@@ -153,10 +165,10 @@ function LandingPage() {
   const startPhoneDemo = async (event: React.FormEvent) => {
     event.preventDefault();
     if (calling) return;
-    if (phone.trim().length < 6) {
+    if (!isValidLandingFrPhone(phone)) {
       setCallResult({
         ok: false,
-        message: "Entrez votre numéro pour recevoir votre appel de démonstration gratuit.",
+        message: "Entrez un numéro français valide, par exemple 06 12 34 56 78.",
       });
       document.getElementById("tel")?.focus();
       return;
@@ -262,7 +274,7 @@ function LandingPage() {
                         inputMode="tel"
                         autoComplete="tel"
                         value={phone}
-                        onChange={(event) => setPhone(event.target.value)}
+                        onChange={(event) => {\n                          setPhone(event.target.value);\n                          if (callResult && !callResult.ok) setCallResult(null);\n                        }}\n                        maxLength={20}\n                        aria-invalid={phone.length > 0 && !isValidLandingFrPhone(phone)}
                         placeholder="6 12 34 56 78"
                         aria-label="Votre numéro de téléphone"
                         className="h-14 min-w-0 flex-1 border-0 bg-transparent px-1 font-mono text-base shadow-none placeholder:text-[#8B918C] focus-visible:ring-0 sm:text-lg"
