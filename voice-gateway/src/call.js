@@ -293,9 +293,9 @@ export class CallSession {
     const mulaw =
       buildAgentSettings(this.config, this.callPurpose).audio.output.encoding === "mulaw";
     // Accélération prudente uniquement pour la démo/prospection publique.
-    // 1,15× est le réglage historique qui reste plus net que 1,30×.
+    // 1,10× privilégie la netteté des fins de mots tout en accélérant légèrement le débit.
     const speed =
-      this.callPurpose === "public_prospecting" ? new VoiceSpeedUp(1.15) : null;
+      this.callPurpose === "public_prospecting" ? new VoiceSpeedUp(1.10) : null;
     const send = (pcm) => {
       if (pcm.length) this.rtp.pushAudio(mulaw ? encodeMulaw(pcm) : pcm);
     };
