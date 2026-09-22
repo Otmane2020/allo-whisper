@@ -64,14 +64,14 @@ export const updateSalesProspect = createServerFn({ method: "POST" })
   .inputValidator((data) => updateInput.parse(data))
   .handler(async ({ data }) => {
     const patch: Record<string, unknown> = { updated_at: new Date().toISOString() };
-    if (data.status !== undefined) patch.status = data.status;
-    if (data.funnelStage !== undefined) patch.funnel_stage = data.funnelStage;
-    if (data.intent !== undefined) patch.intent = data.intent;
-    if (data.notes !== undefined) patch.notes = data.notes;
-    if (data.website !== undefined) patch.website = data.website;
+    if (data.status !== undefined) patch["status"] = data.status;
+    if (data.funnelStage !== undefined) patch["funnel_stage"] = data.funnelStage;
+    if (data.intent !== undefined) patch["intent"] = data.intent;
+    if (data.notes !== undefined) patch["notes"] = data.notes;
+    if (data.website !== undefined) patch["website"] = data.website;
     const { data: row, error } = await supabaseAdmin
       .from("sales_prospects")
-      .update(patch)
+      .update(patch as never)
       .eq("id", data.id)
       .select("*")
       .single();
@@ -147,7 +147,7 @@ export const enrichSalesProspect = createServerFn({ method: "POST" })
               /<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi,
             ),
           ]
-            .map((m) => cleanHtml(m[1]))
+            .map((m) => cleanHtml(m[1] ?? ""))
             .join(" ")
             .slice(0, 5000);
           const text = cleanHtml(html).slice(0, 9000);
@@ -213,7 +213,7 @@ export const generateProspectPitch = createServerFn({ method: "POST" })
       .single();
     if (readError || !prospect)
       return { ok: false as const, message: readError?.message || "Prospect introuvable" };
-    const key = process.env.DEEPSEEK_API_KEY;
+    const key = process.env["DEEPSEEK_API_KEY"];
     if (!key) return { ok: false as const, message: "DEEPSEEK_API_KEY n'est pas configurée." };
     const system =
       "Tu es commercial B2B pour AlloClient. Réponds uniquement en JSON valide avec les clés phone_pitch, argument_1, argument_2, followup_sms, email_subject, email_body, likely_objection, objection_response. Français, ton humain, sans chiffres ni prix inventés, et ne promets rien qui n'est pas dans la fiche.";
@@ -272,7 +272,7 @@ export const importProspectsCsv = createServerFn({ method: "POST" })
       line
         .match(/(?:^|;)\s*(?:"((?:[^"]|"")*)"|([^;]*))/g)
         ?.map((v) => v.replace(/^;\s*/, "").replace(/^"|"$/g, "").replace(/""/g, '"')) ?? [];
-    const headers = parse(lines[0]).map((h) => h.toLowerCase());
+    const headers = parse(lines[0] ?? "").map((h) => h.toLowerCase());
     const val = (row: string[], ...names: string[]) =>
       row[headers.findIndex((h) => names.includes(h))] || null;
     let imported = 0;
@@ -324,7 +324,7 @@ export const callSalesProspect = createServerFn({ method: "POST" })
     if (!/^\+33[1-9]\d{8}$/.test(phone))
       return { ok: false as const, message: "Numéro français invalide." };
     const demoNumber =
-      process.env.PUBLIC_DEMO_PHONE_NUMBER || process.env.PUBLIC_DEMO_OVH_NUMBER || "+33185099115";
+      process.env["PUBLIC_DEMO_PHONE_NUMBER"] || process.env["PUBLIC_DEMO_OVH_NUMBER"] || "+33185099115";
     const suffix = demoNumber.replace(/\D/g, "").slice(-9);
     const { data: configs } = await supabaseAdmin
       .from("telephony_configs")
@@ -397,22 +397,22 @@ export const logProspectEvent = createServerFn({ method: "POST" })
     if (eventError) return { ok: false as const, message: eventError.message };
     const patch: Record<string, unknown> = { updated_at: new Date().toISOString() };
     const stage = STAGE_BY_EVENT[data.eventType];
-    if (stage) patch.funnel_stage = stage;
-    if (data.intent) patch.intent = data.intent;
+    if (stage) patch["funnel_stage"] = stage;
+    if (data.intent) patch["intent"] = data.intent;
     if (data.eventType === "refus") {
-      patch.do_not_contact = true;
-      patch.next_followup_date = null;
-      patch.status = "do_not_call";
+      patch["do_not_contact"] = true;
+      patch["next_followup_date"] = null;
+      patch["status"] = "do_not_call";
     } else if (["appel_non_decroche", "relance_faite", "sms_envoye"].includes(data.eventType)) {
       const date = nextFollowup(prospect.followup_step || 0);
-      patch.followup_step = (prospect.followup_step || 0) + 1;
-      patch.next_followup_date = date;
-      if (!date) patch.funnel_stage = "plus_tard";
+      patch["followup_step"] = (prospect.followup_step || 0) + 1;
+      patch["next_followup_date"] = date;
+      if (!date) patch["funnel_stage"] = "plus_tard";
     }
-    if (data.eventType === "objection") patch.objection_received = data.note || null;
+    if (data.eventType === "objection") patch["objection_received"] = data.note || null;
     const { data: row, error } = await supabaseAdmin
       .from("sales_prospects")
-      .update(patch)
+      .update(patch as never)
       .eq("id", data.id)
       .select("*")
       .single();
