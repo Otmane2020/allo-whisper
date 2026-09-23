@@ -186,3 +186,22 @@ test("Landing demande de clarifier au lieu d'inventer quand la réponse est ambi
   assert.match(settings.agent.think.prompt, /phrase mal transcrite en besoin commercial inventé/);
   assert.match(settings.agent.think.prompt, /Si la personne te coupe, abandonne la phrase en cours/);
 });
+
+
+test("Deepgram Voice Agent utilise un LLM managé sans endpoint externe", () => {
+  for (const purpose of ["public_prospecting", "cold_prospecting", "standard", "onboarding_courtesy"]) {
+    const settings = buildAgentSettings(config, purpose);
+    assert.equal(settings.agent.think.provider.type, "open_ai");
+    assert.equal(settings.agent.think.provider.model, "gpt-5.6-luna");
+    assert.equal(settings.agent.think.provider.reasoning_mode, "low");
+    assert.equal(settings.agent.think.endpoint, undefined);
+    assert.equal(settings.agent.think.context_length, undefined);
+  }
+});
+
+test("les prompts restent sous la limite Deepgram des LLM managés", () => {
+  for (const purpose of ["public_prospecting", "cold_prospecting", "standard", "onboarding_courtesy"]) {
+    const settings = buildAgentSettings(config, purpose);
+    assert.ok(settings.agent.think.prompt.length < 25000, `${purpose}: ${settings.agent.think.prompt.length}`);
+  }
+});
