@@ -23,6 +23,7 @@ const eventSchema = z.discriminatedUnion("event", [
     direction: z.enum(["inbound", "outbound"]).default("inbound"),
     call_purpose: z.string().max(60).optional(),
     prospect_id: z.string().uuid().optional(),
+    callback_job_id: z.string().min(3).max(128).optional(),
   }),
   z.object({
     event: z.literal("call_ended"),
@@ -32,6 +33,7 @@ const eventSchema = z.discriminatedUnion("event", [
     summary: z.string().max(2000).optional(),
     call_purpose: z.string().max(60).optional(),
     prospect_id: z.string().uuid().optional(),
+    callback_job_id: z.string().min(3).max(128).optional(),
   }),
   z.object({
     event: z.literal("message"),
@@ -126,7 +128,18 @@ export const Route = createFileRoute("/api/public/voice-events")({
               { onConflict: "call_sid" },
             );
             if (error) throw error;
-            await supabaseAdmin.from("voice_learning_events").insert({ business_id: event.business_id ?? null, call_id: event.call_id, call_purpose: event.call_purpose ?? null, prospect_id: event.prospect_id ?? null, event_type: "call_started", payload: { direction: event.direction } });
+            if (event.callback_job_id) {
+              const { error: callbackError } = await supabaseAdmin
+                .from("calls")
+                .update({
+                  status: "en_cours",
+                  summary: "Appel de démonstration en cours",
+                })
+                .eq("call_sid", event.callback_job_id)
+                .in("status", ["callback_processing", "callback_dispatched", "callback_pending"]);
+              if (callbackError) throw callbackError;
+            }
+            await supabaseAdmin.from("voice_learning_events").insert({ business_id: event.business_id ?? null, call_id: event.call_id, call_purpose: event.call_purpose ?? null, prospect_id: event.prospect_id ?? null, event_type: "call_started", payload: { direction: event.direction, callback_job_id: event.callback_job_id ?? null } });
           } else if (event.event === "call_ended") {
             const { error } = await supabaseAdmin
               .from("calls")
@@ -138,7 +151,19 @@ export const Route = createFileRoute("/api/public/voice-events")({
               })
               .eq("call_sid", event.call_id);
             if (error) throw error;
-            await supabaseAdmin.from("voice_learning_events").insert({ business_id: event.business_id ?? null, call_id: event.call_id, call_purpose: event.call_purpose ?? null, prospect_id: event.prospect_id ?? null, event_type: "call_ended", payload: { duration_seconds: event.duration_seconds ?? null, summary: event.summary ?? null } });
+            if (event.callback_job_id) {
+              const { error: callbackError } = await supabaseAdmin
+                .from("calls")
+                .update({
+                  status: "termine",
+                  ended_at: new Date().toISOString(),
+                  duration_seconds: event.duration_seconds ?? null,
+                  summary: event.summary ?? "Appel terminé",
+                })
+                .eq("call_sid", event.callback_job_id);
+              if (callbackError) throw callbackError;
+            }
+            await supabaseAdmin.from("voice_learning_events").insert({ business_id: event.business_id ?? null, call_id: event.call_id, call_purpose: event.call_purpose ?? null, prospect_id: event.prospect_id ?? null, event_type: "call_ended", payload: { duration_seconds: event.duration_seconds ?? null, summary: event.summary ?? null, callback_job_id: event.callback_job_id ?? null } });
           } else {
             const { error } = await supabaseAdmin.from("call_messages").insert({
               call_sid: event.call_id,
