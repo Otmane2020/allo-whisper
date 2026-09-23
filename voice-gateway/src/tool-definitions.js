@@ -12,8 +12,8 @@ const DEFINITIONS = {
   get_product: tool("get_product", "Lit la fiche réelle d'un produit.", { product_id: string() }, ["product_id"]),
   check_stock: tool("check_stock", "Vérifie le stock connu. null signifie inconnu.", { product_id: string() }, ["product_id"]),
   get_order_status: tool("get_order_status", "Consulte une commande après vérification de l'identité. La référence est un identifiant littéral, jamais une date.", { order_number: string("Référence exacte confirmée par l'appelant, sans conversion en date."), identity: string("E-mail ou nom confirmé par l'appelant.") }, ["order_number", "identity"]),
-  create_callback_request: tool("create_callback_request", "Enregistre une demande de rappel client sans garantir d'horaire.", { name: string(), phone: string(), reason: string() }, ["name", "phone", "reason"], { defer_until_eot: true }),
-  create_customer_appointment: tool("create_customer_appointment", "Enregistre une demande de rendez-vous dans l'agenda de l'entreprise cliente.", { name: string(), phone: string(), email: string(), preferred_date: string(), reason: string() }, ["name", "phone", "preferred_date", "reason"], { defer_until_eot: true }),
+  create_callback_request: tool("create_callback_request", "Enregistre une demande de rappel client sans garantir d'horaire. Le numéro de l'appelant est injecté automatiquement par le gateway lorsqu'il est disponible ; ne demander un autre numéro que si nécessaire.", { name: string(), phone: string("Numéro alternatif uniquement si nécessaire ; sinon le gateway utilise le numéro de l'appelant."), reason: string() }, ["name", "reason"], { defer_until_eot: true }),
+  create_customer_appointment: tool("create_customer_appointment", "Enregistre une demande de rendez-vous dans l'agenda de l'entreprise cliente. Le numéro de l'appelant est injecté automatiquement par le gateway lorsqu'il est disponible.", { name: string(), phone: string("Numéro alternatif uniquement si nécessaire ; sinon le gateway utilise le numéro de l'appelant."), email: string(), preferred_date: string(), reason: string() }, ["name", "preferred_date", "reason"], { defer_until_eot: true }),
   transfer_to_human: tool("transfer_to_human", "Transfère vers un conseiller humain configuré.", { number: string("Numéro configuré, ou omettre pour le conseiller par défaut.") }, [], { defer_until_eot: true }),
   get_sales_calendar_availability: tool("get_sales_calendar_availability", "Retourne de vrais créneaux libres de l'agenda commercial AlloClient autour du moment demandé.", { preferred_date: string("Date et heure souhaitées en ISO 8601 avec décalage, par exemple 2026-09-29T14:00:00+02:00.") }, ["preferred_date"], { defer_until_eot: true }),
   request_sales_demo: tool("request_sales_demo", "Réserve réellement un créneau de démonstration AlloClient parmi les créneaux retournés par get_sales_calendar_availability. Le numéro appelé est injecté automatiquement par le système : ne le demande jamais.", { name: string(), email: string(), activity: string(), preferred_date: string("Créneau ISO 8601 exact choisi parmi les disponibilités retournées."), need: string(), note: string() }, ["name", "preferred_date", "need"], { defer_until_eot: true }),
@@ -25,7 +25,7 @@ const DEFINITIONS = {
 };
 
 export const TOOL_NAMES = {
-  public_prospecting: ["get_sales_calendar_availability", "request_sales_demo", "end_call"],
+  public_prospecting: ["get_sales_calendar_availability", "request_sales_demo", "schedule_sales_callback", "end_call"],
   cold_prospecting: ["get_sales_calendar_availability", "request_sales_demo", "update_prospect_status", "add_prospect_note", "schedule_sales_callback", "mark_do_not_contact", "end_call"],
   standard: ["search_pages", "search_catalog", "get_product", "check_stock", "get_order_status", "create_callback_request", "create_customer_appointment", "transfer_to_human", "end_call"],
   onboarding_courtesy: ["end_call"],
