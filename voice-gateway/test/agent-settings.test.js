@@ -183,6 +183,16 @@ test("Standard ne prétend pas retrouver une commande uniquement au téléphone"
 });
 
 
+test("Landing demande l'activité avant de diagnostiquer les appels", () => {
+  const settings = buildAgentSettings(config, "public_prospecting");
+  assert.match(settings.agent.think.prompt, /vous faites quoi comme activité/);
+  assert.match(settings.agent.think.prompt, /Si le prospect a déjà donné spontanément son activité/);
+  assert.match(settings.agent.think.prompt, /Ordre prioritaire du Landing/);
+  assert.match(settings.agent.think.prompt, /comprendre l'activité de l'entreprise/);
+  assert.match(settings.agent.think.prompt, /L'activité doit servir immédiatement à adapter la conversation/);
+  assert.match(settings.agent.think.prompt, /commerce → stock\/commandes/);
+});
+
 test("Landing demande de clarifier au lieu d'inventer quand la réponse est ambiguë", () => {
   const settings = buildAgentSettings(config, "public_prospecting");
   assert.match(settings.agent.think.prompt, /qu'est-ce qui vous a amené sur AlloClient aujourd'hui/);
