@@ -2,7 +2,7 @@ const string = (description) => ({ type: "string", ...(description ? { descripti
 const tool = (name, description, properties = {}, required = [], options = {}) => ({
   name,
   description,
-  parameters: { type: "object", properties, required, additionalProperties: false },
+  parameters: { type: "object", properties, required },
   ...options,
 });
 
