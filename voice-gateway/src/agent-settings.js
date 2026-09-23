@@ -491,23 +491,15 @@ export function buildAgentSettings(config = {}, requestedPurpose = "standard", r
           // description du paramètre order_number dans tool-definitions.js.
         },
       },
-      // DeepSeek V4 Pro est l'unique cerveau. Deepgram garde l'orchestration temps
-      // réel (listen/turn-taking/speak/functions) et appelle directement
-      // l'API DeepSeek via son endpoint OpenAI-compatible, sans OpenRouter,
-      // Gemini ni OpenAI en fallback.
+      // Voice Agent Deepgram de bout en bout : Deepgram orchestre l'écoute,
+      // le LLM managé, les tools et la synthèse vocale sur la même session.
+      // Aucun endpoint LLM externe n'est appelé depuis le chemin temps réel.
       think: {
         provider: {
           type: "open_ai",
-          model: "deepseek-v4-pro",
+          model: "gpt-5.6-luna",
+          reasoning_mode: "low",
         },
-        endpoint: {
-          url: "https://api.deepseek.com/chat/completions",
-          headers: {
-            authorization: `Bearer ${runtime.deepseekApiKey}`,
-          },
-        },
-        // BYO LLM: conserver le maximum de contexte autorisé par Deepgram.
-        context_length: "max",
         prompt: `${context.prompt}\n\nCONTEXTE TEMPOREL\nDate et heure actuelles en Europe/Paris : ${new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", dateStyle: "full", timeStyle: "long" }).format(new Date())}. Pour toute action de calendrier, convertis les dates relatives données par l'appelant en date/heure ISO 8601 avec décalage horaire avant d'appeler l'outil.`,
         functions: toolsForPurpose(purpose),
       },
