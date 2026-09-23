@@ -1,5 +1,13 @@
 export function parseInboundAppArgs(args = []) {
-  const [scenario, calledNumber = "inconnu", rawPurpose, rawBusinessId, rawProspectId, rawContactNumber] = args;
+  const [
+    scenario,
+    calledNumber = "inconnu",
+    rawPurpose,
+    rawBusinessId,
+    rawProspectId,
+    rawContactNumber,
+    rawCallbackJobId,
+  ] = args;
   return {
     scenario,
     calledNumber,
@@ -7,10 +15,18 @@ export function parseInboundAppArgs(args = []) {
     businessId: rawBusinessId === "_" ? null : rawBusinessId || null,
     prospectId: rawProspectId || null,
     contactNumber: rawContactNumber || null,
+    callbackJobId: rawCallbackJobId || null,
   };
 }
 
-export function buildInboundAppArgs({ calledNumber, callPurpose, businessId, prospectId, contactNumber }) {
+export function buildInboundAppArgs({
+  calledNumber,
+  callPurpose,
+  businessId,
+  prospectId,
+  contactNumber,
+  callbackJobId,
+}) {
   return [
     "inbound",
     calledNumber,
@@ -18,5 +34,6 @@ export function buildInboundAppArgs({ calledNumber, callPurpose, businessId, pro
     businessId || "_",
     prospectId || "",
     contactNumber || "",
+    callbackJobId || "",
   ].join(",");
 }
