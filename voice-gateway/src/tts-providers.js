@@ -38,11 +38,14 @@ export function buildSpeakConfig({
   }
 
   const model = SPEAK_VOICES[voiceGender] ?? SPEAK_VOICES.femme;
-  // Aura-2 on Deepgram Voice Agent Speak v1 supports a native speaking-rate
-  // multiplier from 0.7x to 1.5x. Keep the speed inside Deepgram so the
-  // telephony gateway never time-stretches or re-encodes Olivia's audio.
+  // Deepgram Aura-2 speed controls are currently available for English and
+  // Spanish voices. Do not send speed for French Aura voices: the French
+  // provider can reject the speak request and immediately end the call.
   const deepgramProvider = { type: "deepgram", version: "v1", model };
-  const nativeSpeed = clampDeepgramSpeed(speed);
-  if (nativeSpeed !== null) deepgramProvider.speed = nativeSpeed;
+  const baseLanguage = String(languageCode || "").toLowerCase().split("-")[0];
+  if (baseLanguage === "en" || baseLanguage === "es") {
+    const nativeSpeed = clampDeepgramSpeed(speed);
+    if (nativeSpeed !== null) deepgramProvider.speed = nativeSpeed;
+  }
   return { provider: deepgramProvider };
 }
