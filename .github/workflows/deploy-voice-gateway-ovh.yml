@@ -1,0 +1,86 @@
+name: Deploy voice gateway to OVH
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "voice-gateway/src/**"
+      - "voice-gateway/package.json"
+      - "voice-gateway/package-lock.json"
+      - "voice-gateway/Dockerfile"
+      - ".github/workflows/deploy-voice-gateway-ovh.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: voice-gateway-ovh-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+
+      - name: Prepare deploy archive
+        run: |
+          tar -czf /tmp/voice-gateway-deploy.tgz \
+            -C voice-gateway \
+            src package.json package-lock.json Dockerfile
+
+      - name: Configure SSH
+        env:
+          OVH_HOST: ${{ secrets.OVH_HOST }}
+          OVH_SSH_KEY: ${{ secrets.OVH_SSH_KEY }}
+        run: |
+          test -n "$OVH_HOST"
+          test -n "$OVH_SSH_KEY"
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$OVH_SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -H "$OVH_HOST" >> ~/.ssh/known_hosts
+
+      - name: Upload gateway code only
+        env:
+          OVH_HOST: ${{ secrets.OVH_HOST }}
+          OVH_USER: ${{ secrets.OVH_USER }}
+        run: |
+          test -n "$OVH_USER"
+          scp /tmp/voice-gateway-deploy.tgz "$OVH_USER@$OVH_HOST:/tmp/voice-gateway-deploy.tgz"
+
+      - name: Rebuild and restart gateway only
+        env:
+          OVH_HOST: ${{ secrets.OVH_HOST }}
+          OVH_USER: ${{ secrets.OVH_USER }}
+          DEPLOY_SHA: ${{ github.sha }}
+        run: |
+          ssh "$OVH_USER@$OVH_HOST" "DEPLOY_SHA='$DEPLOY_SHA' bash -s" <<'REMOTE'
+          set -euo pipefail
+
+          # Never replace .env, SIP, Asterisk configuration or telephony credentials.
+          sudo tar -xzf /tmp/voice-gateway-deploy.tgz -C /root/voice-gateway
+          rm -f /tmp/voice-gateway-deploy.tgz
+
+          # Olivia French playback speed requested for production.
+          if sudo grep -q '^TTS_SPEED=' /root/voice-gateway/.env; then
+            sudo sed -i 's/^TTS_SPEED=.*/TTS_SPEED=1.2/' /root/voice-gateway/.env
+          else
+            printf '%s\n' 'TTS_SPEED=1.2' | sudo tee -a /root/voice-gateway/.env >/dev/null
+          fi
+
+          cd /root/voice-gateway
+          sudo docker compose build gateway
+          # --no-deps is deliberate: do not restart or alter Asterisk.
+          sudo docker compose up -d --no-deps --force-recreate gateway
+
+          sleep 3
+          sudo docker exec voice-gateway-gateway-1 node --check /app/src/agent-settings.js
+          sudo docker exec voice-gateway-gateway-1 node --check /app/src/call.js
+          sudo docker exec voice-gateway-gateway-1 sh -c 'test "$TTS_SPEED" = "1.2"'
+          printf '%s\n' "$DEPLOY_SHA" | sudo tee /root/voice-gateway/.deployed_commit >/dev/null
+          sudo docker compose logs --tail=20 gateway
+          REMOTE
