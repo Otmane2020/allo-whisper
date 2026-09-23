@@ -26,6 +26,7 @@ export class DeepgramAgentSession {
       error: [],
       latency: [],
       thinking: [],
+      agentStartedSpeaking: [],
     };
   }
 
