@@ -96,6 +96,10 @@ test("les trois contextes gardent Flux v2 en français sans agent.language ni sm
     assert.equal(settings.agent.listen.provider.version, "v2");
     assert.equal(settings.agent.listen.provider.model, "flux-general-multi");
     assert.deepEqual(settings.agent.listen.provider.language_hints, ["fr"]);
+    assert.equal(settings.agent.listen.provider.eot_threshold, 0.8);
+    assert.equal(settings.agent.listen.provider.eager_eot_threshold, undefined);
+    assert.equal(settings.agent.listen.provider.eot_timeout_ms, 3500);
+    assert.ok(settings.agent.listen.provider.keyterms.includes("Allo Client"));
     // smart_format n'existe pas dans le schéma Flux v2 : Deepgram renvoie
     // UNPARSABLE_CLIENT_MESSAGE avec true OU false (vérifié en direct).
     assert.equal(settings.agent.listen.provider.smart_format, undefined);
@@ -172,4 +176,13 @@ test("Standard ne prétend pas retrouver une commande uniquement au téléphone"
     /numéro de téléphone de l'appelant suffit réellement à identifier une commande/,
   );
   assert.match(settings.agent.think.prompt, /Demande toujours la référence de commande/);
+});
+
+
+test("Landing demande de clarifier au lieu d'inventer quand la réponse est ambiguë", () => {
+  const settings = buildAgentSettings(config, "public_prospecting");
+  assert.match(settings.agent.think.prompt, /Qu'est-ce que vous aimeriez surtout améliorer dans la gestion de vos appels/);
+  assert.match(settings.agent.think.prompt, /NE DEVINE PAS/);
+  assert.match(settings.agent.think.prompt, /phrase mal transcrite en besoin commercial inventé/);
+  assert.match(settings.agent.think.prompt, /Si la personne te coupe, abandonne la phrase en cours/);
 });
