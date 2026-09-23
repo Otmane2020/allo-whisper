@@ -68,22 +68,36 @@ jobs:
       - name: Configure SSH
         env:
           OVH_SSH_KEY: ${{ secrets.OVH_SSH_KEY }}
+          OVH_SSH_PASSPHRASE: ${{ secrets.OVH_SSH_PASSPHRASE }}
         run: |
           if [ -z "$OVH_SSH_KEY" ]; then
             echo "::error::Secret GitHub OVH_SSH_KEY absent ou vide (Settings > Secrets and variables > Actions)."
             exit 1
           fi
+
           install -m 700 -d ~/.ssh
           printf '%s\n' "$OVH_SSH_KEY" | tr -d '\r' > ~/.ssh/id_ovh
           chmod 600 ~/.ssh/id_ovh
-          # Une clé protégée par passphrase ne peut pas être utilisée en CI.
+
+          # Accepte soit une clé CI sans passphrase, soit la clé existante
+          # protégée. Dans ce second cas, on déverrouille uniquement la COPIE
+          # éphémère du runner GitHub ; la clé d'origine et le VPS restent inchangés.
           if ! ssh-keygen -y -P "" -f ~/.ssh/id_ovh > ~/.ssh/id_ovh.pub 2>/dev/null; then
-            echo "::error::OVH_SSH_KEY n'est pas une clé privée OpenSSH valide sans passphrase."
-            exit 1
+            if [ -z "$OVH_SSH_PASSPHRASE" ]; then
+              echo "::error::La clé OVH_SSH_KEY est protégée. Ajoutez le secret OVH_SSH_PASSPHRASE avec sa passphrase."
+              exit 1
+            fi
+            if ! ssh-keygen -p -P "$OVH_SSH_PASSPHRASE" -N "" -f ~/.ssh/id_ovh >/dev/null 2>&1; then
+              echo "::error::Impossible de déverrouiller OVH_SSH_KEY : passphrase incorrecte ou clé invalide."
+              exit 1
+            fi
+            ssh-keygen -y -P "" -f ~/.ssh/id_ovh > ~/.ssh/id_ovh.pub
           fi
+
           echo "Empreinte de la clé CI : $(ssh-keygen -lf ~/.ssh/id_ovh.pub | awk '{print $2}')"
           ssh-keyscan -T 15 -t ed25519,ecdsa,rsa "$OVH_HOST" >> ~/.ssh/known_hosts 2>/dev/null
           test -s ~/.ssh/known_hosts
+
           cat > ~/.ssh/config <<EOF
           Host ovh
             HostName $OVH_HOST
@@ -94,6 +108,7 @@ jobs:
             ConnectTimeout 20
             ServerAliveInterval 15
           EOF
+
           ssh ovh 'echo "SSH OK: $(whoami)@$(hostname)"'
 
       - name: Upload gateway code
