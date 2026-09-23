@@ -7,6 +7,23 @@ const authorized = (request: Request) => {
   return validGatewaySecret(token, process.env["VOICE_GATEWAY_SECRET"]);
 };
 
+const readPublicDemoContext = (summary?: string | null) => {
+  const prefix = "PUBLIC_DEMO_CONTEXT:";
+  if (!summary?.startsWith(prefix)) return { firstName: null, activity: null };
+  try {
+    const value = JSON.parse(summary.slice(prefix.length)) as {
+      firstName?: string;
+      activity?: string;
+    };
+    return {
+      firstName: typeof value.firstName === "string" ? value.firstName.trim().slice(0, 60) : null,
+      activity: typeof value.activity === "string" ? value.activity.trim().slice(0, 120) : null,
+    };
+  } catch {
+    return { firstName: null, activity: null };
+  }
+};
+
 export const Route = createFileRoute("/api/public/telephony/callback-jobs")({
   server: {
     handlers: {
@@ -32,7 +49,7 @@ export const Route = createFileRoute("/api/public/telephony/callback-jobs")({
 
           const { data: job, error } = await supabaseAdmin
             .from("calls")
-            .select("call_sid, business_id, direction, to_number, from_number")
+            .select("call_sid, business_id, direction, to_number, from_number, summary")
             .eq("business_id", business.business_id)
             .eq("status", "callback_pending")
             .order("created_at", { ascending: true })
@@ -50,6 +67,7 @@ export const Route = createFileRoute("/api/public/telephony/callback-jobs")({
               .eq("status", "callback_pending");
             if (claimError) return Response.json({ ok: false, error: "File de rappels indisponible" }, { status: 503 });
           }
+          const publicDemoContext = job ? readPublicDemoContext(job.summary) : null;
           return Response.json({
             ok: true,
             job: job
@@ -59,6 +77,8 @@ export const Route = createFileRoute("/api/public/telephony/callback-jobs")({
                   to: job.to_number,
                   phoneNumber: job.from_number,
                   prospectId: job.call_sid.startsWith("prospect:") ? job.call_sid.split(":")[1] || null : null,
+                  leadName: publicDemoContext?.firstName ?? null,
+                  leadActivity: publicDemoContext?.activity ?? null,
                   callPurpose:
                     job.call_sid.startsWith("prospect:")
                       ? "cold_prospecting"
