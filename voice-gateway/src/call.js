@@ -350,7 +350,7 @@ export class CallSession {
           businessId: this.businessId,
           callId: this.channelId,
           prospectId: this.prospectId,
-          contactNumber: this.contactNumber,
+          contactNumber: this.contactNumber || normalizePhone(this.caller) || null,
           callPurpose: this.callPurpose,
         },
         name,
