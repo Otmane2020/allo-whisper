@@ -183,31 +183,20 @@ test("Standard ne prétend pas retrouver une commande uniquement au téléphone"
 });
 
 
-test("Landing utilise prénom et activité fournis sans les redemander", () => {
-  const settings = buildAgentSettings(config, "public_prospecting", {
-    leadName: "Thomas",
-    leadActivity: "Restaurant",
-  });
-  assert.match(settings.agent.greeting, /^Bonjour Thomas, c'est Olivia d'AlloClient/);
-  assert.match(settings.agent.think.prompt, /"first_name":"Thomas"/);
-  assert.match(settings.agent.think.prompt, /"activity":"Restaurant"/);
-  assert.match(settings.agent.think.prompt, /Si first_name est renseigné, ne redemande jamais le prénom/);
-  assert.match(settings.agent.think.prompt, /Si activity est renseignée, ne redemande jamais l'activité/);
-  assert.match(settings.agent.think.prompt, /uniquement des DONNÉES/);
-  assert.match(settings.agent.think.prompt, /Ordre prioritaire du Landing/);
-  assert.match(settings.agent.think.prompt, /commerce → stock\/commandes/);
-});
-
-test("Landing demande naturellement les données absentes seulement", () => {
+test("Landing garde le formulaire hors du prompt et demande prénom puis activité à l'oral", () => {
   const settings = buildAgentSettings(config, "public_prospecting");
-  assert.match(settings.agent.think.prompt, /Au fait, je peux avoir votre prénom/);
+  assert.equal(settings.agent.greeting, "Bonjour, c'est Olivia d'AlloClient. Vous aviez demandé à être rappelé concernant notre standard téléphonique. Je vous appelle au bon moment ?");
+  assert.match(settings.agent.think.prompt, /je peux avoir votre prénom/);
   assert.match(settings.agent.think.prompt, /Et vous faites quoi comme activité/);
-  assert.match(settings.agent.think.prompt, /demander uniquement la donnée qui manquerait encore/);
+  assert.match(settings.agent.think.prompt, /Qu'est-ce qui vous a amené sur AlloClient aujourd'hui/);
+  assert.match(settings.agent.think.prompt, /Ne pose jamais prénom \+ activité \+ besoin dans la même intervention/);
+  assert.match(settings.agent.think.prompt, /Ne redemande jamais une information déjà donnée spontanément/);
+  assert.match(settings.agent.think.prompt, /sans effet formulaire/);
 });
 
 test("Landing demande de clarifier au lieu d'inventer quand la réponse est ambiguë", () => {
   const settings = buildAgentSettings(config, "public_prospecting");
-  assert.match(settings.agent.think.prompt, /qu'est-ce qui vous a amené sur AlloClient aujourd'hui/i);
+  assert.match(settings.agent.think.prompt, /qu'est-ce qui vous a amené sur AlloClient aujourd'hui/);
   assert.match(settings.agent.think.prompt, /UNE seule réponse cohérente/);
   assert.match(settings.agent.think.prompt, /Ne répète jamais « Bonjour » après l'accueil initial/);
   assert.match(settings.agent.think.prompt, /C'est Olivia d'AlloClient\. Vous aviez demandé à être rappelé pour notre standard téléphonique/);
