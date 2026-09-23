@@ -82,6 +82,9 @@ export class DeepgramAgentSession {
           case "AgentThinking":
             this.emit("thinking");
             break;
+          case "AgentStartedSpeaking":
+            this.emit("agentStartedSpeaking");
+            break;
           case "UserStartedSpeaking":
             this.emit("speechStarted");
             break;
