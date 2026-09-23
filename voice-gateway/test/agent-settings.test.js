@@ -19,14 +19,13 @@ test("Landing rappelle uniquement les prospects qui ont demandé à être rappel
   const settings = buildAgentSettings(config, "public_prospecting");
   assert.match(settings.agent.greeting, /^Bonjour, c'est Olivia d'AlloClient/);
   assert.match(settings.agent.greeting, /demandé à être rappelé/);
-  assert.match(settings.agent.think.prompt, /Ce n'est PAS un appel à froid/);
-  assert.match(settings.agent.think.prompt, /démonstration personnalisée avec un expert/);
+  assert.match(settings.agent.think.prompt, /Ce n'est pas un cold call/);
+  assert.match(settings.agent.think.prompt, /courte démo personnalisée avec l'équipe/);
   assert.deepEqual(names(settings), ["get_sales_calendar_availability", "request_sales_demo", "end_call"]);
-  assert.match(settings.agent.think.prompt, /réserver un créneau plus tard/);
   assert.doesNotMatch(settings.agent.think.prompt, /schedule_sales_callback/);
-  assert.match(settings.agent.think.prompt, /Ne promets jamais un simple rappel programmé depuis ce parcours/);
-  assert.match(settings.agent.think.prompt, /frais d'installation actuellement offerts/i);
-  assert.match(settings.agent.think.prompt, /Ne promets jamais un nouveau rappel depuis un répondeur/);
+  assert.match(settings.agent.think.prompt, /Ne promets jamais un simple rappel programmé/);
+  assert.match(settings.agent.think.prompt, /installation actuellement offerte/i);
+  assert.match(settings.agent.think.prompt, /Ne promets aucun nouveau rappel depuis le répondeur/);
   assert.doesNotMatch(settings.agent.think.prompt, /appel sortant à froid depuis le module Prospects/);
   assert.doesNotMatch(settings.agent.greeting, /agent IA|intelligence artificielle/i);
 });
@@ -140,8 +139,8 @@ test("aucun prompt commercial ne prétend que le prospect a demandé l'appel à 
 
 test("les scénarios commerciaux ne promettent jamais un e-mail sans outil", () => {
   const landing = buildAgentSettings(config, "public_prospecting");
-  assert.match(landing.agent.think.prompt, /Je ne peux pas déclencher l'envoi d'un e-mail depuis cet appel/);
-  assert.match(landing.agent.think.prompt, /Ne dis jamais .*je vous l'envoie.*sans outil d'envoi réellement disponible et réussi/s);
+  assert.match(landing.agent.think.prompt, /Aucun outil e-mail n'est disponible/);
+  assert.match(landing.agent.think.prompt, /ne prétends jamais envoyer un e-mail/i);
 
   const cold = buildAgentSettings(config, "cold_prospecting");
   assert.match(cold.agent.think.prompt, /Aucun outil e-mail n'est disponible/);
@@ -183,30 +182,26 @@ test("Standard ne prétend pas retrouver une commande uniquement au téléphone"
 });
 
 
-test("Landing garde le formulaire hors du prompt et demande prénom puis activité à l'oral", () => {
+test("Landing collecte prénom et activité en un seul tour oral pour éviter les latences inutiles", () => {
   const settings = buildAgentSettings(config, "public_prospecting");
   assert.equal(settings.agent.greeting, "Bonjour, c'est Olivia d'AlloClient. Vous aviez demandé à être rappelé concernant notre standard téléphonique. Je vous appelle au bon moment ?");
-  assert.match(settings.agent.think.prompt, /je peux avoir votre prénom/);
-  assert.match(settings.agent.think.prompt, /Et vous faites quoi comme activité/);
+  assert.match(settings.agent.think.prompt, /je peux avoir votre prénom et savoir en deux mots votre activité/);
+  assert.match(settings.agent.think.prompt, /S'il ne donne qu'une des deux informations, demande uniquement celle qui manque/);
   assert.match(settings.agent.think.prompt, /Qu'est-ce qui vous a amené sur AlloClient aujourd'hui/);
-  assert.match(settings.agent.think.prompt, /Ne pose jamais prénom \+ activité \+ besoin dans la même intervention/);
-  assert.match(settings.agent.think.prompt, /Ne redemande jamais une information déjà donnée spontanément/);
-  assert.match(settings.agent.think.prompt, /sans effet formulaire/);
+  assert.match(settings.agent.think.prompt, /ne les redemande pas/i);
 });
 
-test("Landing demande de clarifier au lieu d'inventer quand la réponse est ambiguë", () => {
+test("Landing privilégie une conversation courte plutôt qu'un interrogatoire", () => {
   const settings = buildAgentSettings(config, "public_prospecting");
-  assert.match(settings.agent.think.prompt, /qu'est-ce qui vous a amené sur AlloClient aujourd'hui/i);
-  assert.match(settings.agent.think.prompt, /UNE seule réponse cohérente/);
+  assert.match(settings.agent.think.prompt, /Réagis d'abord à ce que la personne vient de dire/);
+  assert.match(settings.agent.think.prompt, /Ne produis jamais « Parfait\. »/);
+  assert.match(settings.agent.think.prompt, /Évite l'interrogatoire/);
+  assert.match(settings.agent.think.prompt, /Si le besoin est déjà clair, ne cherche pas d'autres informations inutiles/);
+  assert.match(settings.agent.think.prompt, /Oui, je vous écoute/);
+  assert.match(settings.agent.think.prompt, /Si tu n'as pas compris, demande simplement de répéter\. Ne devine pas/);
   assert.match(settings.agent.think.prompt, /Ne répète jamais « Bonjour » après l'accueil initial/);
-  assert.match(settings.agent.think.prompt, /C'est Olivia d'AlloClient\. Vous aviez demandé à être rappelé pour notre standard téléphonique/);
-  assert.match(settings.agent.think.prompt, /ne la relance surtout pas avec une nouvelle question/);
-  assert.match(settings.agent.think.prompt, /Ne repose jamais mot pour mot une question posée dans les deux tours précédents/);
   assert.match(settings.agent.think.prompt, /On n'a pas de service client/);
-  assert.match(settings.agent.think.prompt, /qui répond quand le téléphone sonne/);
-  assert.match(settings.agent.think.prompt, /NE DEVINE PAS/);
-  assert.match(settings.agent.think.prompt, /phrase mal transcrite en besoin commercial inventé/);
-  assert.match(settings.agent.think.prompt, /Si la personne te coupe, abandonne la phrase en cours/);
+  assert.match(settings.agent.think.prompt, /qui répond aujourd'hui quand le téléphone sonne/);
 });
 
 
@@ -216,6 +211,7 @@ test("Deepgram Voice Agent utilise Gemini 3.1 Flash Lite managé sans endpoint e
     assert.equal(settings.agent.think.provider.type, "google");
     assert.equal(settings.agent.think.provider.model, "gemini-3.1-flash-lite");
     if (purpose === "cold_prospecting") assert.equal(settings.agent.think.provider.temperature, 0.35);
+    else if (purpose === "public_prospecting") assert.equal(settings.agent.think.provider.temperature, 0.2);
     else assert.equal(settings.agent.think.provider.temperature, undefined);
     assert.equal(settings.agent.think.endpoint, undefined);
     assert.equal(settings.agent.think.context_length, undefined);
@@ -275,3 +271,12 @@ test("Cold reste court pour limiter la latence du LLM", () => {
   assert.equal(names(settings).includes("add_prospect_note"), false);
 });
 
+
+
+test("Landing reste compact pour réduire la latence LLM", () => {
+  const settings = buildAgentSettings(config, "public_prospecting");
+  assert.ok(settings.agent.think.prompt.length < 7000, `landing prompt: ${settings.agent.think.prompt.length}`);
+  assert.doesNotMatch(settings.agent.think.prompt, /ACCUEIL\s*→ QUESTION SIMPLE/);
+  assert.doesNotMatch(settings.agent.think.prompt, /PROSPECT INTÉRESSÉ MAIS HÉSITANT/);
+  assert.doesNotMatch(settings.agent.think.prompt, /OBJECTION —/);
+});
