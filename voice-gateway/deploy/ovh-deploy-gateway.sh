@@ -55,7 +55,7 @@ done
 check() { $C grep -q "$1" "/app/src/$2" || fail "absent du conteneur: '$1' dans $2"; echo "OK  $2: $1"; }
 check "Je peux vous prendre 20 secondes" agent-settings.js
 check "quand vous êtes occupé avec un client et que le téléphone sonne" agent-settings.js
-check "Après un refus clair, INTERDICTION" agent-settings.js
+check "interdiction absolue de poser une autre question" agent-settings.js
 check "gemini-3.1-flash-lite" agent-settings.js
 check "nova-3" agent-settings.js
 check "aura-2-agathe-fr" tts-providers.js
