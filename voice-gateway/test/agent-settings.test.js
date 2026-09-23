@@ -219,3 +219,12 @@ test("la téléphonie conserve le G.711 mu-law 8 kHz malgré le Playground navig
   assert.deepEqual(settings.audio.input, { encoding: "mulaw", sample_rate: 8000 });
   assert.deepEqual(settings.audio.output, { encoding: "mulaw", sample_rate: 8000, container: "none" });
 });
+
+
+test("les fonctions Deepgram restent compatibles avec Gemini", () => {
+  for (const purpose of ["public_prospecting", "cold_prospecting", "standard", "onboarding_courtesy"]) {
+    const settings = buildAgentSettings(config, purpose);
+    const serialized = JSON.stringify(settings.agent.think.functions);
+    assert.equal(serialized.includes("additionalProperties"), false);
+  }
+});
