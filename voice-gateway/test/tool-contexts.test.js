@@ -15,8 +15,8 @@ test("le gateway transmet le contexte commercial complet et le sentinel", async 
     const result = await executeVoiceTool(
       cfg,
       { businessId: null, callId: "call-1", prospectId: "11111111-1111-4111-8111-111111111111", callPurpose: "cold_prospecting" },
-      "add_prospect_note",
-      { note: "Rappeler jeudi" },
+      "update_prospect_status",
+      { outcome: "not_interested" },
     );
     assert.equal(result.success, true);
     assert.deepEqual(payload, {
@@ -24,8 +24,8 @@ test("le gateway transmet le contexte commercial complet et le sentinel", async 
       call_id: "call-1",
       prospect_id: "11111111-1111-4111-8111-111111111111",
       call_purpose: "cold_prospecting",
-      tool: "add_prospect_note",
-      arguments: { note: "Rappeler jeudi" },
+      tool: "update_prospect_status",
+      arguments: { outcome: "not_interested" },
     });
   } finally {
     globalThis.fetch = originalFetch;
@@ -133,6 +133,25 @@ test("le Standard signale missing_phone sans appeler l'API distante", async () =
     );
     assert.equal(callback.missing_phone, true);
     assert.equal(appointment.missing_phone, true);
+    assert.equal(called, false);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+
+test("le Cold n'expose plus la prise de note CRM pendant la conversation", async () => {
+  const originalFetch = globalThis.fetch;
+  let called = false;
+  globalThis.fetch = async () => { called = true; };
+  try {
+    const result = await executeVoiceTool(
+      cfg,
+      { businessId: null, callId: "call-note", prospectId: "11111111-1111-4111-8111-111111111111", callPurpose: "cold_prospecting" },
+      "add_prospect_note",
+      { note: "inutile" },
+    );
+    assert.match(result.error, /contexte/);
     assert.equal(called, false);
   } finally {
     globalThis.fetch = originalFetch;
