@@ -188,7 +188,14 @@ test("Standard ne prétend pas retrouver une commande uniquement au téléphone"
 
 test("Landing demande de clarifier au lieu d'inventer quand la réponse est ambiguë", () => {
   const settings = buildAgentSettings(config, "public_prospecting");
-  assert.match(settings.agent.think.prompt, /Qu'est-ce que vous aimeriez surtout améliorer dans la gestion de vos appels/);
+  assert.match(settings.agent.think.prompt, /qu'est-ce qui vous a amené sur AlloClient aujourd'hui/);
+  assert.match(settings.agent.think.prompt, /UNE seule réponse cohérente/);
+  assert.match(settings.agent.think.prompt, /Ne répète jamais « Bonjour » après l'accueil initial/);
+  assert.match(settings.agent.think.prompt, /C'est Olivia d'AlloClient\. Vous aviez demandé à être rappelé pour notre standard téléphonique/);
+  assert.match(settings.agent.think.prompt, /ne la relance surtout pas avec une nouvelle question/);
+  assert.match(settings.agent.think.prompt, /Ne repose jamais mot pour mot une question posée dans les deux tours précédents/);
+  assert.match(settings.agent.think.prompt, /On n'a pas de service client/);
+  assert.match(settings.agent.think.prompt, /qui répond quand le téléphone sonne/);
   assert.match(settings.agent.think.prompt, /NE DEVINE PAS/);
   assert.match(settings.agent.think.prompt, /phrase mal transcrite en besoin commercial inventé/);
   assert.match(settings.agent.think.prompt, /Si la personne te coupe, abandonne la phrase en cours/);
