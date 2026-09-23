@@ -30,3 +30,10 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Deployment SSH keys — never commit private/public CI key files
+ovh_github_ci
+ovh_github_ci.pub
+allo_whisper_ovh_ci
+allo_whisper_ovh_ci.pub
+*.key
