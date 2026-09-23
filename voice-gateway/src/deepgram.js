@@ -1,6 +1,6 @@
 import WebSocket from "ws";
 
-import { error as logError, info } from "./logger.js";
+import { error as logError, info, warn } from "./logger.js";
 
 /**
  * Session Deepgram Voice Agent : WebSocket bidirectionnel.
@@ -101,6 +101,9 @@ export class DeepgramAgentSession {
           case "FunctionCallCancelled":
             for (const fn of msg.functions ?? []) this.functionNames.delete(fn.id);
             break;
+          case "Warning":
+            warn("Avertissement Deepgram", { code: msg.code, description: msg.description });
+            break;
           case "Error":
             clearTimeout(timeout);
             reject(new Error(msg.description ?? "erreur Deepgram"));
@@ -112,16 +115,21 @@ export class DeepgramAgentSession {
         }
       });
 
-      ws.on("close", (code) => {
+      ws.on("close", (code, rawReason) => {
+        const reason = rawReason?.toString?.() || "";
+        const wasHealthy = this.healthy;
+        this.healthy = false;
         reject(new Error(`Deepgram : fermeture avant connexion (${code})`));
         clearTimeout(timeout);
         clearInterval(this.keepAlive);
-        this.emit("close", code);
+        warn("WebSocket Deepgram fermé", { code, reason, wasHealthy });
+        this.emit("close", code, reason);
       });
 
       ws.on("error", (err) => {
         clearTimeout(timeout);
         logError("WebSocket Deepgram", { message: err.message });
+        this.emit("error", err);
         reject(err);
       });
     });
