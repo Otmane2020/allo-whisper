@@ -485,16 +485,15 @@ export function buildAgentSettings(config = {}, requestedPurpose = "standard", r
         prompt: `${context.prompt}\n\nCONTEXTE TEMPOREL\nDate et heure actuelles en Europe/Paris : ${new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", dateStyle: "full", timeStyle: "long" }).format(new Date())}. Pour toute action de calendrier, convertis les dates relatives données par l'appelant en date/heure ISO 8601 avec décalage horaire avant d'appeler l'outil.`,
         functions: toolsForPurpose(purpose),
       },
-      // Deepgram orchestre toujours la session. Le TTS peut être Deepgram
-      // ou ElevenLabs (BYO TTS) sans post-traitement audio dans le gateway.
+      // TTS natif Deepgram uniquement. Olivia commerciale utilise toujours
+      // Agathe FR ; le Standard respecte le genre vocal configuré du client.
       speak: buildSpeakConfig({
-        voiceGender: config.voice_gender,
-        speed: runtime.ttsSpeed,
-        provider: runtime.ttsProvider,
-        elevenLabsApiKey: runtime.elevenLabsApiKey,
-        elevenLabsVoiceId: runtime.elevenLabsVoiceId,
-        elevenLabsModelId: runtime.elevenLabsModelId,
-        languageCode: runtime.deepgramLanguage || "fr",
+        voiceGender: ["public_prospecting", "cold_prospecting"].includes(purpose)
+          ? "femme"
+          : config.voice_gender,
+        speed: 1,
+        provider: "deepgram",
+        languageCode: "fr",
       }),
     },
   };
