@@ -28,15 +28,16 @@ test("tracking attributes startup stages and provider latency without transcript
 });
 test("no fabricated latency before reports", () =>
   assert.equal(new CallMetrics("test").snapshot("end").response_avg_ms, null));
-test("French prompt interpolates company, uses supported settings, no DeepSeek or provider speed", () => {
+test("French prompt interpolates company, uses supported settings, DeepSeek-only brain, no provider speed", () => {
   const s = buildAgentSettings({ company_name: "Maison Martin" });
   assert.match(s.agent.think.prompt, /Maison Martin/);
   assert.ok(!s.agent.think.prompt.includes("{{company_name}}"));
   assert.match(s.agent.greeting, /Maison Martin/);
   assert.equal(s.agent.language, undefined);
   assert.deepEqual(s.agent.listen.provider.language_hints, ["fr"]);
-  assert.equal(s.agent.think.provider.temperature, 0.58);
+  assert.equal(s.agent.think.provider.model, "deepseek-v4-pro");
+  assert.equal(s.agent.think.endpoint.url, "https://api.deepseek.com/chat/completions");
   assert.equal(s.agent.speak.provider.speed, undefined);
   assert.equal(s.audio.output.encoding, "mulaw");
-  assert.ok(!JSON.stringify(s).includes("deepseek"));
+  assert.ok(!/gemini|openrouter|gpt-/i.test(JSON.stringify(s)));
 });

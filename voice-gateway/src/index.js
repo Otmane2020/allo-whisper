@@ -251,6 +251,8 @@ startHealthServer({
     active_calls: state.activeCalls,
     last_call: state.lastCall,
     last_originate: state.lastOriginate,
+    build_commit: cfg.buildCommit,
+    tts_speed: cfg.ttsSpeed ?? 1,
   }),
 });
 
@@ -258,4 +260,6 @@ process.on("SIGTERM", () => process.exit(0));
 info("Passerelle vocale AlloClient démarrée", {
   rtp_port: cfg.rtp.port,
   health_port: cfg.healthPort,
+  build_commit: cfg.buildCommit,
+  tts_speed: cfg.ttsSpeed ?? 1,
 });

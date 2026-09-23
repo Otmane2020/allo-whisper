@@ -1,13 +1,20 @@
 name: Deploy voice gateway to OVH
 
+# GitHub main est la source de vérité : chaque push touchant le gateway est
+# testé, déployé sur le VPS OVH, puis vérifié DANS le conteneur final.
+# Asterisk / SIP / téléphonie ne sont jamais recréés ni modifiés.
+
 on:
   push:
     branches: [main]
     paths:
       - "voice-gateway/src/**"
+      - "voice-gateway/test/**"
       - "voice-gateway/package.json"
       - "voice-gateway/package-lock.json"
       - "voice-gateway/Dockerfile"
+      - "voice-gateway/.dockerignore"
+      - "voice-gateway/deploy/**"
       - ".github/workflows/deploy-voice-gateway-ovh.yml"
   workflow_dispatch:
 
@@ -18,69 +25,86 @@ concurrency:
 permissions:
   contents: read
 
+env:
+  OVH_HOST: 51.178.17.236
+  OVH_USER: ubuntu
+  APP_DIR: /root/voice-gateway
+  GATEWAY_CONTAINER: voice-gateway-gateway-1
+  ASTERISK_CONTAINER: voice-gateway-asterisk-1
+
 jobs:
-  deploy:
+  test:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: voice-gateway
     steps:
-      - name: Checkout main
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: voice-gateway/package-lock.json
+      - run: npm ci
+      - name: Syntax check
+        run: for f in src/*.js; do node --check "$f"; done
+      - run: npm test
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Prepare deploy archive
+      - name: Prepare deploy archive (gateway code only)
         run: |
           tar -czf /tmp/voice-gateway-deploy.tgz \
             -C voice-gateway \
-            src package.json package-lock.json Dockerfile
+            src package.json package-lock.json Dockerfile .dockerignore
 
       - name: Configure SSH
         env:
-          OVH_HOST: 51.178.17.236
           OVH_SSH_KEY: ${{ secrets.OVH_SSH_KEY }}
         run: |
-          test -n "$OVH_HOST"
-          test -n "$OVH_SSH_KEY"
+          if [ -z "$OVH_SSH_KEY" ]; then
+            echo "::error::Secret GitHub OVH_SSH_KEY absent ou vide (Settings > Secrets and variables > Actions)."
+            exit 1
+          fi
           install -m 700 -d ~/.ssh
-          printf '%s\n' "$OVH_SSH_KEY" > ~/.ssh/id_ed25519
-          chmod 600 ~/.ssh/id_ed25519
-          ssh-keyscan -H "$OVH_HOST" >> ~/.ssh/known_hosts
+          printf '%s\n' "$OVH_SSH_KEY" | tr -d '\r' > ~/.ssh/id_ovh
+          chmod 600 ~/.ssh/id_ovh
+          # Une clé protégée par passphrase ne peut pas être utilisée en CI.
+          if ! ssh-keygen -y -P "" -f ~/.ssh/id_ovh > ~/.ssh/id_ovh.pub 2>/dev/null; then
+            echo "::error::OVH_SSH_KEY n'est pas une clé privée OpenSSH valide sans passphrase."
+            exit 1
+          fi
+          echo "Empreinte de la clé CI : $(ssh-keygen -lf ~/.ssh/id_ovh.pub | awk '{print $2}')"
+          ssh-keyscan -T 15 -t ed25519,ecdsa,rsa "$OVH_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          test -s ~/.ssh/known_hosts
+          cat > ~/.ssh/config <<EOF
+          Host ovh
+            HostName $OVH_HOST
+            User $OVH_USER
+            IdentityFile ~/.ssh/id_ovh
+            IdentitiesOnly yes
+            BatchMode yes
+            ConnectTimeout 20
+            ServerAliveInterval 15
+          EOF
+          ssh ovh 'echo "SSH OK: $(whoami)@$(hostname)"'
 
-      - name: Upload gateway code only
-        env:
-          OVH_HOST: 51.178.17.236
-          OVH_USER: ubuntu
-        run: |
-          test -n "$OVH_USER"
-          scp /tmp/voice-gateway-deploy.tgz "$OVH_USER@$OVH_HOST:/tmp/voice-gateway-deploy.tgz"
+      - name: Upload gateway code
+        run: scp /tmp/voice-gateway-deploy.tgz voice-gateway/deploy/ovh-deploy-gateway.sh ovh:/tmp/
 
-      - name: Rebuild and restart gateway only
+      - name: Rebuild and recreate gateway only, then verify
         env:
-          OVH_HOST: 51.178.17.236
-          OVH_USER: ubuntu
           DEPLOY_SHA: ${{ github.sha }}
         run: |
-          ssh "$OVH_USER@$OVH_HOST" "DEPLOY_SHA='$DEPLOY_SHA' bash -s" <<'REMOTE'
-          set -euo pipefail
+          ssh ovh "APP_DIR='$APP_DIR' GW='$GATEWAY_CONTAINER' AST='$ASTERISK_CONTAINER' bash /tmp/ovh-deploy-gateway.sh '$DEPLOY_SHA'"
 
-          # Never replace .env, SIP, Asterisk configuration or telephony credentials.
-          sudo tar -xzf /tmp/voice-gateway-deploy.tgz -C /root/voice-gateway
-          rm -f /tmp/voice-gateway-deploy.tgz
-
-          # Olivia French playback speed requested for production.
-          if sudo grep -q '^TTS_SPEED=' /root/voice-gateway/.env; then
-            sudo sed -i 's/^TTS_SPEED=.*/TTS_SPEED=1.2/' /root/voice-gateway/.env
-          else
-            printf '%s\n' 'TTS_SPEED=1.2' | sudo tee -a /root/voice-gateway/.env >/dev/null
-          fi
-
-          cd /root/voice-gateway
-          sudo docker compose build gateway
-          # --no-deps is deliberate: do not restart or alter Asterisk.
-          sudo docker compose up -d --no-deps --force-recreate gateway
-
-          sleep 3
-          sudo docker exec voice-gateway-gateway-1 node --check /app/src/agent-settings.js
-          sudo docker exec voice-gateway-gateway-1 node --check /app/src/call.js
-          sudo docker exec voice-gateway-gateway-1 sh -c 'test "$TTS_SPEED" = "1.2"'
-          printf '%s\n' "$DEPLOY_SHA" | sudo tee /root/voice-gateway/.deployed_commit >/dev/null
-          sudo docker compose logs --tail=20 gateway
-          REMOTE
+      - name: Cleanup SSH key
+        if: always()
+        run: rm -f ~/.ssh/id_ovh ~/.ssh/id_ovh.pub

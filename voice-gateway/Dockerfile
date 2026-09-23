@@ -8,6 +8,10 @@ RUN apt-get update \
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev
+# Commit Git déployé : placé après npm ci pour ne pas invalider le cache des
+# dépendances, mais avant COPY src pour que chaque commit reconstruise src.
+ARG BUILD_COMMIT=unknown
+ENV BUILD_COMMIT=$BUILD_COMMIT
 COPY src ./src
 RUN mkdir -p /sounds
 
