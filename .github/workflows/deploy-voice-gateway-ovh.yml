@@ -111,6 +111,17 @@ jobs:
 
           ssh ovh 'echo "SSH OK: $(whoami)@$(hostname)"'
 
+      - name: Capture pre-deploy voice diagnostics
+        run: |
+          ssh ovh '
+            echo "=== LAST CALL METRICS ==="
+            sudo tail -n 1 /sounds/diagnostics/calls.jsonl 2>/dev/null || true
+            echo "=== VOICE ENGINE EVENTS ==="
+            sudo docker logs --since 30m "$GATEWAY_CONTAINER" 2>&1 |
+              grep -E "Session Deepgram prête|Erreur moteur vocal|Erreur Deepgram|WebSocket Deepgram fermé|Session Deepgram fermée|Appel terminé|Mesures appel|Avertissement Deepgram" |
+              tail -n 100 || true
+          '
+
       - name: Upload gateway code
         run: scp /tmp/voice-gateway-deploy.tgz voice-gateway/deploy/ovh-deploy-gateway.sh ovh:/tmp/
 
