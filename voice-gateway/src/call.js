@@ -60,6 +60,7 @@ export class CallSession {
     this.turns = 0;
     this.finished = false;
     this.pendingHangup = false;
+    this.agentSpeaking = false;
     this.transferPlaybackId = null;
     this.metrics = new CallMetrics(this.channelId);
     this.events = Promise.resolve();
@@ -278,13 +279,24 @@ export class CallSession {
     this.dg.on("audio", (audio) => {
       if (this.finished) return;
       this.metrics.mark("first_audio_received");
-      if (audio.length) this.rtp.pushAudio(audio);
+      if (audio.length) {
+        this.agentSpeaking = true;
+        this.rtp.pushAudio(audio);
+      }
     });
     this.dg.on("latency", (report) => this.metrics.latency(report));
     this.dg.on("thinking", () => this.metrics.mark("first_thinking"));
+    this.dg.on("agentStartedSpeaking", () => {
+      this.agentSpeaking = true;
+    });
     this.dg.on("speechStarted", () => {
-      this.metrics.interruptions += 1;
-      this.rtp.clearAudio();
+      // Deepgram émet UserStartedSpeaking à chaque nouvelle prise de parole
+      // utilisateur. Ce n'est une interruption que si Olivia parle réellement.
+      if (this.agentSpeaking) {
+        this.metrics.interruptions += 1;
+        this.rtp.clearAudio();
+        this.agentSpeaking = false;
+      }
       this.pendingHangup = false;
       clearTimeout(this.hangupTimer);
     });
@@ -301,11 +313,10 @@ export class CallSession {
     });
     this.dg.on("audioDone", () => {
       this.rtp.flushAudio?.();
-      if (this.pendingHangup) {
-        void this.rtp.waitForDrain().then(() => {
-          if (this.pendingHangup && !this.finished) return this.end("fin_normale");
-        });
-      }
+      void Promise.resolve(this.rtp.waitForDrain?.()).then(() => {
+        this.agentSpeaking = false;
+        if (this.pendingHangup && !this.finished) return this.end("fin_normale");
+      });
     });
     this.dg.on("functionCall", (name, id, args) => {
       if (name === "transfer_to_human") {
