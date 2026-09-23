@@ -3,7 +3,6 @@ const REQUIRED = [
   "OVH_SIP_PASSWORD",
   "OVH_SIP_SERVER",
   "DEEPGRAM_API_KEY",
-  "DEEPSEEK_API_KEY",
   "ALLOCLIENT_API_URL",
   "VOICE_GATEWAY_SECRET",
 ];
@@ -35,7 +34,6 @@ export function loadConfig(env = process.env) {
     ovhPhoneNumber: env.OVH_PHONE_NUMBER || env.OVH_SIP_USERNAME,
     ovhSipServer: env.OVH_SIP_SERVER,
     deepgramApiKey: env.DEEPGRAM_API_KEY,
-    deepseekApiKey: env.DEEPSEEK_API_KEY,
     // The historical Lovable hostname redirects across origins. fetch drops
     // Authorization on that redirect, so gateway-only endpoints return 401.
     alloClientUrl: env.ALLOCLIENT_API_URL.replace(/\/+$/, "").replace(
