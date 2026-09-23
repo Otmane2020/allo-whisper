@@ -20,8 +20,13 @@ export async function executeVoiceTool(
     return { error: "Prospect indisponible" };
 
   const toolArgs = { ...(args ?? {}) };
-  if (["public_prospecting", "cold_prospecting"].includes(purpose) && name === "request_sales_demo" && contactNumber) {
-    toolArgs.phone = contactNumber;
+  if (contactNumber && !toolArgs.phone) {
+    if (["public_prospecting", "cold_prospecting"].includes(purpose) && name === "request_sales_demo") {
+      toolArgs.phone = contactNumber;
+    }
+    if (purpose === "standard" && ["create_callback_request", "create_customer_appointment"].includes(name)) {
+      toolArgs.phone = contactNumber;
+    }
   }
 
   const timeout = AbortSignal.timeout(2500);
