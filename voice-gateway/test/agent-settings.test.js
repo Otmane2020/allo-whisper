@@ -34,10 +34,10 @@ test("Landing rappelle uniquement les prospects qui ont demandé à être rappel
 test("Cold est piloté par l'intention et non par un questionnaire", () => {
   const settings = buildAgentSettings(config, "cold_prospecting");
   assert.equal(settings.agent.greeting, "Bonjour, je suis Olivia d'AlloClient. Comment allez-vous ?");
-  assert.match(settings.agent.think.prompt, /Ton objectif n'est pas de réciter un script ni de remplir un questionnaire/);
-  assert.match(settings.agent.think.prompt, /Ne pose pas automatiquement une question à chaque tour/);
+  assert.match(settings.agent.think.prompt, /Avoir une vraie conversation, pas réciter un script ni remplir un questionnaire/);
+  assert.match(settings.agent.think.prompt, /Ne pose pas une question à chaque tour/);
   assert.match(settings.agent.think.prompt, /Deux questions de découverte suffisent généralement/);
-  assert.match(settings.agent.think.prompt, /Si le besoin est déjà clair, arrête de qualifier/);
+  assert.match(settings.agent.think.prompt, /Si le besoin est clair, arrête de qualifier/);
   assert.match(settings.agent.think.prompt, /Je vous dérange peut-être/);
   assert.match(settings.agent.think.prompt, /Chez vous, ça se passe comment quand le téléphone sonne/);
   assert.match(settings.agent.think.prompt, /Vos clients appellent surtout pour quoi/);
@@ -166,11 +166,11 @@ test("Landing ne promet jamais un rappel simple non supporté", () => {
 test("Cold reste fluide et s'arrête immédiatement après un refus", () => {
   const settings = buildAgentSettings(config, "cold_prospecting");
   assert.match(settings.agent.think.prompt, /Une prise de parole = une réponse cohérente/);
-  assert.match(settings.agent.think.prompt, /Ne produis jamais un acquiescement isolé/);
-  assert.match(settings.agent.think.prompt, /Si le prospect te coupe, abandonne la phrase en cours/);
+  assert.match(settings.agent.think.prompt, /Jamais « Parfait\. » ou « D'accord\. » seuls/);
+  assert.match(settings.agent.think.prompt, /Si elle te coupe, abandonne ta phrase/);
   assert.match(settings.agent.think.prompt, /Après un refus clair, aucune nouvelle question/);
   assert.match(settings.agent.think.prompt, /Je comprends\. Retenez simplement AlloClient\.fr/);
-  assert.match(settings.agent.think.prompt, /ne relance pas/i);
+  assert.match(settings.agent.think.prompt, /seconde tentative/i);
 });
 
 test("Standard ne prétend pas retrouver une commande uniquement au téléphone", () => {
@@ -247,10 +247,10 @@ test("les fonctions Deepgram restent compatibles avec Gemini", () => {
 
 test("Cold choisit une seule prochaine étape au lieu de réciter trois closings", () => {
   const settings = buildAgentSettings(config, "cold_prospecting");
-  assert.match(settings.agent.think.prompt, /propose UNE prochaine étape adaptée/);
-  assert.match(settings.agent.think.prompt, /Pour un besoin simple/);
-  assert.match(settings.agent.think.prompt, /Pour un besoin plus complexe/);
-  assert.match(settings.agent.think.prompt, /Ne propose pas systématiquement trois options à la fois/);
+  assert.match(settings.agent.think.prompt, /propose UNE étape adaptée/);
+  assert.match(settings.agent.think.prompt, /Besoin simple/);
+  assert.match(settings.agent.think.prompt, /Besoin plus complexe/);
+  assert.match(settings.agent.think.prompt, /Ne propose jamais trois options à la fois/);
   assert.doesNotMatch(settings.agent.think.prompt, /CLOSING 1/);
   assert.doesNotMatch(settings.agent.think.prompt, /CLOSING 2/);
   assert.doesNotMatch(settings.agent.think.prompt, /CLOSING 3/);
