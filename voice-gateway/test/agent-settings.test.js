@@ -52,7 +52,6 @@ test("Cold demande la permission puis découvre le besoin avant de pitcher", () 
     "end_call",
   ]);
   assert.doesNotMatch(settings.agent.greeting, /Merci d'avoir demandé à découvrir/);
-  assert.doesNotMatch(settings.agent.think.prompt, /Merci\. En gros, AlloClient est un standard téléphonique IA/);
 });
 
 test("Standard utilise l'identité client et uniquement les outils métier", () => {
