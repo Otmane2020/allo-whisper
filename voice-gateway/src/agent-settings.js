@@ -331,29 +331,26 @@ export function buildAgentSettings(config = {}, requestedPurpose = "standard", r
           // description du paramètre order_number dans tool-definitions.js.
         },
       },
-      // Deux LLM gérés par Deepgram : Gemini reste prioritaire, avec un
-      // fallback OpenAI indépendant si un tour Gemini échoue ou expire.
-      think: [
-        {
-          provider: {
-            type: "google",
-            version: "ai-studio-v1beta",
-            model: "gemini-3.1-flash-lite",
-            temperature: context.temperature,
-          },
-          prompt: `${context.prompt}\n\nCONTEXTE TEMPOREL\nDate et heure actuelles en Europe/Paris : ${new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", dateStyle: "full", timeStyle: "long" }).format(new Date())}. Pour toute action de calendrier, convertis les dates relatives données par l'appelant en date/heure ISO 8601 avec décalage horaire avant d'appeler l'outil.`,
-          functions: toolsForPurpose(purpose),
+      // DeepSeek est l'unique cerveau. Deepgram garde l'orchestration temps
+      // réel (listen/turn-taking/speak/functions) et appelle directement
+      // l'API DeepSeek via son endpoint OpenAI-compatible, sans OpenRouter,
+      // Gemini ni OpenAI en fallback.
+      think: {
+        provider: {
+          type: "open_ai",
+          model: "deepseek-flash",
         },
-        {
-          provider: {
-            type: "open_ai",
-            model: "gpt-5.6-luna",
-            temperature: context.temperature,
+        endpoint: {
+          url: "https://api.deepseek.com/chat/completions",
+          headers: {
+            authorization: `Bearer ${runtime.deepseekApiKey}`,
           },
-          prompt: `${context.prompt}\n\nCONTEXTE TEMPOREL\nDate et heure actuelles en Europe/Paris : ${new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", dateStyle: "full", timeStyle: "long" }).format(new Date())}. Pour toute action de calendrier, convertis les dates relatives données par l'appelant en date/heure ISO 8601 avec décalage horaire avant d'appeler l'outil.`,
-          functions: toolsForPurpose(purpose),
         },
-      ],
+        // BYO LLM: conserver le maximum de contexte autorisé par Deepgram.
+        context_length: "max",
+        prompt: `${context.prompt}\n\nCONTEXTE TEMPOREL\nDate et heure actuelles en Europe/Paris : ${new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", dateStyle: "full", timeStyle: "long" }).format(new Date())}. Pour toute action de calendrier, convertis les dates relatives données par l'appelant en date/heure ISO 8601 avec décalage horaire avant d'appeler l'outil.`,
+        functions: toolsForPurpose(purpose),
+      },
       // Deepgram orchestre toujours la session. Le TTS peut être Deepgram
       // ou ElevenLabs (BYO TTS) sans post-traitement audio dans le gateway.
       speak: buildSpeakConfig({
