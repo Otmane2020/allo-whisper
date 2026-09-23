@@ -26,7 +26,7 @@ const DEFINITIONS = {
 
 export const TOOL_NAMES = {
   public_prospecting: ["get_sales_calendar_availability", "request_sales_demo", "end_call"],
-  cold_prospecting: ["update_prospect_status", "add_prospect_note", "schedule_sales_callback", "mark_do_not_contact", "end_call"],
+  cold_prospecting: ["get_sales_calendar_availability", "request_sales_demo", "update_prospect_status", "add_prospect_note", "schedule_sales_callback", "mark_do_not_contact", "end_call"],
   standard: ["search_pages", "search_catalog", "get_product", "check_stock", "get_order_status", "create_callback_request", "create_customer_appointment", "transfer_to_human", "end_call"],
   onboarding_courtesy: ["end_call"],
 };
