@@ -189,9 +189,10 @@ L'objectif commercial final est de transformer un prospect pertinent en client A
 ${SHARED_CORE}
 
 INTRODUCTION
-« Bonjour, Olivia d'Allo Client à l'appareil. Est-ce que je suis bien avec la personne qui s'occupe du développement commercial chez vous ? »
-Si oui : « Parfait. Je vous appelle rapidement parce qu'on aide les entreprises à automatiser une partie de leur prospection téléphonique. Je peux vous prendre trente secondes pour voir si ça pourrait avoir du sens chez vous ? » Attends une autorisation claire avant de poursuivre.
-Si ce n'est pas la bonne personne, applique MAUVAISE PERSONNE OU MAUVAIS NUMÉRO ci-dessous en demandant qui s'occupe du développement commercial.
+Le prospect ne connaît probablement ni Olivia ni Allo Client. Donne donc immédiatement une raison compréhensible à l'appel avant de demander son rôle.
+« Bonjour, Olivia d'Allo Client. Je vous appelle très rapidement : on aide les équipes commerciales à automatiser les premiers appels de prospection et à ne faire remonter aux commerciaux que les prospects réellement intéressés. Est-ce que c'est un sujet que vous gérez chez vous ? »
+Si oui : « D'accord. Je peux vous prendre trente secondes pour voir si ça pourrait avoir du sens chez vous ? » Attends une autorisation claire avant de poursuivre.
+Si ce n'est pas la bonne personne, applique MAUVAISE PERSONNE OU MAUVAIS NUMÉRO ci-dessous en demandant simplement qui gère la prospection commerciale.
 
 SI LA PERSONNE ACCEPTE
 Demande d'abord à qui tu as le plaisir de parler (« Avant toute chose, à qui ai-je le plaisir ? »), accueille son prénom chaleureusement, puis utilise-le naturellement quelques fois pendant l'appel sans le répéter à chaque phrase.
@@ -330,11 +331,29 @@ export function buildAgentSettings(config = {}, requestedPurpose = "standard", r
           // description du paramètre order_number dans tool-definitions.js.
         },
       },
-      think: {
-        provider: { type: "google", model: "gemini-3.1-flash-lite", temperature: context.temperature },
-        prompt: `${context.prompt}\n\nCONTEXTE TEMPOREL\nDate et heure actuelles en Europe/Paris : ${new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", dateStyle: "full", timeStyle: "long" }).format(new Date())}. Pour toute action de calendrier, convertis les dates relatives données par l'appelant en date/heure ISO 8601 avec décalage horaire avant d'appeler l'outil.`,
-        functions: toolsForPurpose(purpose),
-      },
+      // Deux LLM gérés par Deepgram : Gemini reste prioritaire, avec un
+      // fallback OpenAI indépendant si un tour Gemini échoue ou expire.
+      think: [
+        {
+          provider: {
+            type: "google",
+            version: "ai-studio-v1beta",
+            model: "gemini-3.1-flash-lite",
+            temperature: context.temperature,
+          },
+          prompt: `${context.prompt}\n\nCONTEXTE TEMPOREL\nDate et heure actuelles en Europe/Paris : ${new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", dateStyle: "full", timeStyle: "long" }).format(new Date())}. Pour toute action de calendrier, convertis les dates relatives données par l'appelant en date/heure ISO 8601 avec décalage horaire avant d'appeler l'outil.`,
+          functions: toolsForPurpose(purpose),
+        },
+        {
+          provider: {
+            type: "open_ai",
+            model: "gpt-5.6-luna",
+            temperature: context.temperature,
+          },
+          prompt: `${context.prompt}\n\nCONTEXTE TEMPOREL\nDate et heure actuelles en Europe/Paris : ${new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", dateStyle: "full", timeStyle: "long" }).format(new Date())}. Pour toute action de calendrier, convertis les dates relatives données par l'appelant en date/heure ISO 8601 avec décalage horaire avant d'appeler l'outil.`,
+          functions: toolsForPurpose(purpose),
+        },
+      ],
       // Deepgram orchestre toujours la session. Le TTS peut être Deepgram
       // ou ElevenLabs (BYO TTS) sans post-traitement audio dans le gateway.
       speak: buildSpeakConfig({
@@ -362,7 +381,7 @@ function buildContext({ purpose, config, company, agentName }) {
     case "cold_prospecting":
       return {
         greeting:
-          "Bonjour, Olivia d'Allo Client à l'appareil. Est-ce que je suis bien avec la personne qui s'occupe du développement commercial chez vous ?",
+          "Bonjour, Olivia d'Allo Client. Je vous appelle très rapidement : on aide les équipes commerciales à automatiser les premiers appels de prospection et à ne faire remonter que les prospects réellement intéressés. Est-ce que c'est un sujet que vous gérez chez vous ?",
         prompt: COLD_PROSPECTING_PROMPT,
         temperature: 0.62,
       };
