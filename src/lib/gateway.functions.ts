@@ -260,6 +260,8 @@ export const requestPublicTestCall = createServerFn({ method: "POST" })
   .inputValidator((data) =>
     z
       .object({
+        firstName: z.string().trim().min(2).max(60),
+        activity: z.string().trim().min(2).max(120),
         phone: z.string().min(6).max(24),
         consent: z.literal(true),
         website: z.string().max(0).optional(),
@@ -272,6 +274,8 @@ export const requestPublicTestCall = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }) => {
     const phone = normalizeFrPhone(data.phone);
+    const firstName = data.firstName.trim();
+    const activity = data.activity.trim();
     const email = data.email?.trim() || undefined;
 
     const request = getRequest();
@@ -349,9 +353,11 @@ export const requestPublicTestCall = createServerFn({ method: "POST" })
         from_number: demoPhoneNumber,
         to_number: phone,
         status: "callback_pending",
-        summary: email
-          ? `Rappel de démonstration en attente (e-mail : ${email})`
-          : "Rappel de démonstration en attente",
+        summary: `PUBLIC_DEMO_CONTEXT:${JSON.stringify({
+          firstName,
+          activity,
+          email: email ?? null,
+        })}`,
       });
       if (error) throw error;
 
