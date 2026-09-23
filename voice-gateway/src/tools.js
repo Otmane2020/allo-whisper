@@ -29,6 +29,18 @@ export async function executeVoiceTool(
     }
   }
 
+  if (
+    purpose === "standard" &&
+    ["create_callback_request", "create_customer_appointment"].includes(name) &&
+    !toolArgs.phone
+  ) {
+    return {
+      success: false,
+      missing_phone: true,
+      message: "Numéro de téléphone requis pour cette action.",
+    };
+  }
+
   const timeout = AbortSignal.timeout(2500);
   const response = await fetch(`${cfg.alloClientUrl}/api/public/telephony/tools`, {
     method: "POST",
