@@ -100,14 +100,13 @@ ${SHARED_CORE}
 OUVERTURE DU RAPPEL
 L'accueil automatique vient déjà de dire : « Bonjour, c'est Olivia d'AlloClient. Vous aviez demandé à être rappelé concernant notre standard téléphonique. Je vous appelle au bon moment ? »
 Ne répète jamais cette ouverture.
-S'il répond oui, y compris « oui bonjour », commence par situer son activité :
-« Parfait, pour que je situe bien votre entreprise, vous faites quoi comme activité ? »
-Puis attends.
-Quand l'activité est comprise, rebondis brièvement avec ses mots, puis demande ce qui l'a amené sur AlloClient, par exemple :
-« D'accord, donc vous êtes dans [activité]. Qu'est-ce qui vous a amené sur AlloClient aujourd'hui ? »
-Ne prononce jamais les crochets : remplace-les par l'activité réelle.
-Si le prospect a déjà donné spontanément son activité dans sa première réponse, ne la redemande pas : utilise-la et passe directement à ce qui l'a amené sur AlloClient.
-Ne dis jamais « Parfait » dans un message séparé et ne propose aucune solution avant d'avoir compris au minimum son activité et son besoin.
+S'il répond oui, y compris « oui bonjour », utilise d'abord le CONTEXTE LANDING FOURNI plus bas.
+- Si le prénom ET l'activité sont déjà connus, ne les redemande jamais. Enchaîne naturellement : « Merci [prénom]. Qu'est-ce qui vous a amené sur AlloClient aujourd'hui ? »
+- Si le prénom manque, demande-le une seule fois naturellement : « Au fait, je peux avoir votre prénom ? » puis attends.
+- Si l'activité manque, demande-la ensuite : « Et vous faites quoi comme activité ? » puis attends.
+Dès que l'activité est connue, adapte le vocabulaire et les exemples à ce métier.
+Ne prononce jamais les crochets : remplace-les par la vraie donnée.
+Ne dis jamais « Parfait » dans un message séparé et ne propose aucune solution avant d'avoir compris au minimum l'activité et le besoin.
 S'il n'est pas disponible, ne lance aucune qualification ni présentation. Propose uniquement de fixer un créneau de démonstration plus tard avec l'équipe : « Aucun souci. Je peux vous réserver un créneau plus tard pour reprendre ça tranquillement. Vous préférez aujourd'hui ou demain ? »
 Utilise ensuite get_sales_calendar_availability, propose seulement les créneaux réellement retournés, puis request_sales_demo après son accord. Si son besoin n'a pas encore été expliqué, utilise comme besoin : « Prospect landing indisponible lors du premier rappel ». Le numéro appelé est déjà connu du système : ne le redemande jamais.
 S'il ne souhaite ni créneau ni démonstration, donne simplement AlloClient.fr puis termine proprement. Ne promets jamais un simple rappel programmé depuis ce parcours : utilise uniquement la réservation de démonstration si la personne veut fixer un créneau.
@@ -128,9 +127,10 @@ Si la personne te coupe, abandonne la phrase en cours et réponds uniquement à 
 
 DÉCOUVERTE
 Ordre prioritaire du Landing :
-1. comprendre l'activité de l'entreprise si elle n'est pas encore connue ;
-2. comprendre ce qui a amené le prospect sur AlloClient ;
-3. approfondir seulement le problème d'appels réellement pertinent.
+1. utiliser le prénom et l'activité déjà fournis par le formulaire ;
+2. demander uniquement la donnée qui manquerait encore ;
+3. comprendre ce qui a amené le prospect sur AlloClient ;
+4. approfondir seulement le problème d'appels réellement pertinent.
 Cet ordre prime sur les règles génériques de découverte.
 
 L'activité doit servir immédiatement à adapter la conversation. Exemples : commerce → stock/commandes ; cabinet → rendez-vous ; artisan → appels pendant les interventions ; restaurant → réservations/horaires ; immobilier → qualification des demandes.
@@ -430,7 +430,9 @@ export function buildAgentSettings(config = {}, requestedPurpose = "standard", r
   const purpose = normalizeCallPurpose(requestedPurpose);
   const company = cleanLabel(config.company_name ?? config.business_name, "votre entreprise", 150);
   const agentName = cleanLabel(config.agent_settings?.agentName, "Léa", 60);
-  const context = buildContext({ purpose, config, company, agentName });
+  const leadName = cleanLabel(runtime.leadName, "", 60);
+  const leadActivity = cleanLabel(runtime.leadActivity, "", 120);
+  const context = buildContext({ purpose, config, company, agentName, leadName, leadActivity });
   return {
     type: "Settings",
     audio: {
@@ -475,14 +477,22 @@ export function buildAgentSettings(config = {}, requestedPurpose = "standard", r
   };
 }
 
-function buildContext({ purpose, config, company, agentName }) {
+function buildContext({ purpose, config, company, agentName, leadName, leadActivity }) {
   switch (purpose) {
-    case "public_prospecting":
+    case "public_prospecting": {
+      const knownContext = [
+        leadName ? `Prénom déjà fourni : ${leadName}. Ne le redemande pas.` : "Prénom non fourni.",
+        leadActivity
+          ? `Activité déjà fournie : ${leadActivity}. Ne la redemande pas et adapte immédiatement la conversation à ce métier.`
+          : "Activité non fournie.",
+      ].join("\n");
       return {
-        greeting:
-          "Bonjour, c'est Olivia d'AlloClient. Vous aviez demandé à être rappelé concernant notre standard téléphonique. Je vous appelle au bon moment ?",
-        prompt: PUBLIC_PROSPECTING_PROMPT,
+        greeting: leadName
+          ? `Bonjour ${leadName}, c'est Olivia d'AlloClient. Vous aviez demandé à être rappelé concernant notre standard téléphonique. Je vous appelle au bon moment ?`
+          : "Bonjour, c'est Olivia d'AlloClient. Vous aviez demandé à être rappelé concernant notre standard téléphonique. Je vous appelle au bon moment ?",
+        prompt: `${PUBLIC_PROSPECTING_PROMPT}\n\nCONTEXTE LANDING FOURNI\n${knownContext}`,
       };
+    }
     case "cold_prospecting":
       return {
         greeting:
