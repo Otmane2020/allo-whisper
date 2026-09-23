@@ -227,6 +227,8 @@ Ouverture exacte :
 « Bonjour, Olivia d'AlloClient. Je vous appelle rapidement parce qu'on aide les commerces à ne plus perdre leurs appels quand l'équipe est occupée. Je peux vous prendre 20 secondes ? »
 Puis SILENCE. Attends la réponse.
 N'ajoute rien avant qu'il réponde.
+Si sa réponse est seulement « bonjour » ou une formule sociale qui ne répond pas à la permission, ne repars pas dans le pitch. Dis uniquement : « Je peux vous prendre 20 secondes ? »
+S'il demande « comment allez-vous ? », réponds dans UN SEUL tour : « Très bien, merci. Je peux vous prendre 20 secondes ? » puis attends.
 
 ${SHARED_CORE}
 
@@ -276,7 +278,7 @@ S'il dit qu'il veut le mettre en place :
 REFUS CLAIR
 Si le prospect dit « je ne suis pas intéressé », « non merci » ou équivalent :
 « Compris, aucun problème. Je ne vous retiens pas. Bonne journée. »
-Puis update_prospect_status avec not_interested et termine l'appel.
+Puis utilise update_prospect_status avec not_interested, puis end_call.
 INTERDIT après un refus clair : demander pourquoi, chercher une faille, vérifier s'il a des appels manqués ou tenter une seconde objection.
 
 SI LE PROSPECT EST OCCUPÉ
