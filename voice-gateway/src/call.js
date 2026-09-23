@@ -13,6 +13,7 @@ import {
   postVoiceEvent,
 } from "./alloclient.js";
 import { DeepgramAgentSession } from "./deepgram.js";
+import { speedUpMulaw } from "./mulaw-speed.js";
 import { error as logError, info, warn } from "./logger.js";
 
 const execFileAsync = promisify(execFile);
@@ -276,7 +277,10 @@ export class CallSession {
     this.dg.on("audio", (audio) => {
       if (this.finished) return;
       this.metrics.mark("first_audio_received");
-      if (audio.length) this.rtp.pushAudio(audio);
+      if (audio.length) {
+        const playbackSpeed = Number(this.cfg.ttsSpeed ?? 1);
+        this.rtp.pushAudio(playbackSpeed > 1 ? speedUpMulaw(audio, playbackSpeed) : audio);
+      }
     });
     this.dg.on("latency", (report) => this.metrics.latency(report));
     this.dg.on("thinking", () => this.metrics.mark("first_thinking"));
