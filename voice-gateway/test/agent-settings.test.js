@@ -264,9 +264,3 @@ test("Cold reste court pour limiter la latence du LLM", () => {
   assert.equal(names(settings).includes("add_prospect_note"), false);
 });
 
-  const settings = buildAgentSettings(config, "cold_prospecting");
-  assert.doesNotMatch(settings.agent.think.prompt, /ACCUEIL\s*→ QUESTION SIMPLE/);
-  assert.doesNotMatch(settings.agent.think.prompt, /Tu ne récites jamais un script mot à mot/);
-  assert.doesNotMatch(settings.agent.think.prompt, /Aujourd'hui, qu'est-ce qui se passe lorsqu'un appel reste sans réponse chez vous/);
-  assert.match(settings.agent.think.prompt, /N'applique aucune règle générique de prospection extérieure à ce bloc/);
-});
