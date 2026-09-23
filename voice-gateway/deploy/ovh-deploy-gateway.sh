@@ -54,7 +54,7 @@ for f in agent-settings call config tool-definitions mulaw-speed; do
 done
 check() { $C grep -q "$1" "/app/src/$2" || fail "absent du conteneur: '$1' dans $2"; echo "OK  $2: $1"; }
 check "Bonjour, je suis Olivia d'AlloClient. Comment allez-vous" agent-settings.js
-check "quand vous êtes occupé avec un client et que le téléphone sonne" agent-settings.js
+check "Ne pose pas une question à chaque tour" agent-settings.js
 check "Après un refus clair, aucune nouvelle question" agent-settings.js
 check "gemini-3.1-flash-lite" agent-settings.js
 check "nova-3" agent-settings.js
