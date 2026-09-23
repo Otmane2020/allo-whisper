@@ -61,3 +61,51 @@ test("le CRM cold exige un prospectId", async () => {
   );
   assert.match(result.error, /Prospect/);
 });
+
+
+test("le Standard injecte le numéro appelant dans rappel et rendez-vous sans le redemander", async () => {
+  const originalFetch = globalThis.fetch;
+  const payloads = [];
+  globalThis.fetch = async (_url, init) => {
+    payloads.push(JSON.parse(init.body));
+    return { ok: true, json: async () => ({ result: { success: true } }) };
+  };
+  try {
+    await executeVoiceTool(
+      cfg,
+      { businessId: "business-test", callId: "call-4", contactNumber: "CALLER_PHONE", callPurpose: "standard" },
+      "create_callback_request",
+      { name: "Sophie", reason: "Suivi dossier" },
+    );
+    await executeVoiceTool(
+      cfg,
+      { businessId: "business-test", callId: "call-5", contactNumber: "CALLER_PHONE", callPurpose: "standard" },
+      "create_customer_appointment",
+      { name: "Sophie", preferred_date: "2026-09-24T10:00:00+02:00", reason: "Rendez-vous" },
+    );
+    assert.equal(payloads[0].arguments.phone, "CALLER_PHONE");
+    assert.equal(payloads[1].arguments.phone, "CALLER_PHONE");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("un numéro alternatif donné explicitement n'est jamais écrasé", async () => {
+  const originalFetch = globalThis.fetch;
+  let payload;
+  globalThis.fetch = async (_url, init) => {
+    payload = JSON.parse(init.body);
+    return { ok: true, json: async () => ({ result: { success: true } }) };
+  };
+  try {
+    await executeVoiceTool(
+      cfg,
+      { businessId: "business-test", callId: "call-6", contactNumber: "CALLER_PHONE", callPurpose: "standard" },
+      "create_callback_request",
+      { name: "Sophie", phone: "ALT_PHONE", reason: "Rappeler sur mon autre numéro" },
+    );
+    assert.equal(payload.arguments.phone, "ALT_PHONE");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
