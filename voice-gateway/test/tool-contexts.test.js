@@ -109,3 +109,32 @@ test("un numéro alternatif donné explicitement n'est jamais écrasé", async (
     globalThis.fetch = originalFetch;
   }
 });
+
+
+test("le Standard signale missing_phone sans appeler l'API distante", async () => {
+  const originalFetch = globalThis.fetch;
+  let called = false;
+  globalThis.fetch = async () => {
+    called = true;
+    return { ok: true, json: async () => ({ result: { success: true } }) };
+  };
+  try {
+    const callback = await executeVoiceTool(
+      cfg,
+      { businessId: "business-test", callId: "call-hidden-1", contactNumber: null, callPurpose: "standard" },
+      "create_callback_request",
+      { name: "Sophie", reason: "Suivi dossier" },
+    );
+    const appointment = await executeVoiceTool(
+      cfg,
+      { businessId: "business-test", callId: "call-hidden-2", contactNumber: null, callPurpose: "standard" },
+      "create_customer_appointment",
+      { name: "Sophie", preferred_date: "2026-09-24T10:00:00+02:00", reason: "Rendez-vous" },
+    );
+    assert.equal(callback.missing_phone, true);
+    assert.equal(appointment.missing_phone, true);
+    assert.equal(called, false);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
