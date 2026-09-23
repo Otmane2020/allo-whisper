@@ -36,7 +36,7 @@ test("Cold est piloté par l'intention et non par un questionnaire", () => {
   assert.equal(settings.agent.greeting, "Bonjour, je suis Olivia d'AlloClient. Comment allez-vous ?");
   assert.match(settings.agent.think.prompt, /Avoir une vraie conversation, pas réciter un script ni remplir un questionnaire/);
   assert.match(settings.agent.think.prompt, /Ne pose pas une question à chaque tour/);
-  assert.match(settings.agent.think.prompt, /Deux questions de découverte suffisent généralement/);
+  assert.match(settings.agent.think.prompt, /deux questions de découverte suffisent généralement/i);
   assert.match(settings.agent.think.prompt, /Si le besoin est clair, arrête de qualifier/);
   assert.match(settings.agent.think.prompt, /Je vous dérange peut-être/);
   assert.match(settings.agent.think.prompt, /Chez vous, ça se passe comment quand le téléphone sonne/);
