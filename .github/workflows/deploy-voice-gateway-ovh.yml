@@ -34,7 +34,7 @@ jobs:
 
       - name: Configure SSH
         env:
-          OVH_HOST: ${{ secrets.OVH_HOST }}
+          OVH_HOST: 51.178.17.236
           OVH_SSH_KEY: ${{ secrets.OVH_SSH_KEY }}
         run: |
           test -n "$OVH_HOST"
@@ -46,16 +46,16 @@ jobs:
 
       - name: Upload gateway code only
         env:
-          OVH_HOST: ${{ secrets.OVH_HOST }}
-          OVH_USER: ${{ secrets.OVH_USER }}
+          OVH_HOST: 51.178.17.236
+          OVH_USER: ubuntu
         run: |
           test -n "$OVH_USER"
           scp /tmp/voice-gateway-deploy.tgz "$OVH_USER@$OVH_HOST:/tmp/voice-gateway-deploy.tgz"
 
       - name: Rebuild and restart gateway only
         env:
-          OVH_HOST: ${{ secrets.OVH_HOST }}
-          OVH_USER: ${{ secrets.OVH_USER }}
+          OVH_HOST: 51.178.17.236
+          OVH_USER: ubuntu
           DEPLOY_SHA: ${{ github.sha }}
         run: |
           ssh "$OVH_USER@$OVH_HOST" "DEPLOY_SHA='$DEPLOY_SHA' bash -s" <<'REMOTE'
