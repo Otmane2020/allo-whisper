@@ -183,14 +183,26 @@ test("Standard ne prétend pas retrouver une commande uniquement au téléphone"
 });
 
 
-test("Landing demande l'activité avant de diagnostiquer les appels", () => {
-  const settings = buildAgentSettings(config, "public_prospecting");
-  assert.match(settings.agent.think.prompt, /vous faites quoi comme activité/);
-  assert.match(settings.agent.think.prompt, /Si le prospect a déjà donné spontanément son activité/);
+test("Landing utilise prénom et activité fournis sans les redemander", () => {
+  const settings = buildAgentSettings(config, "public_prospecting", {
+    leadName: "Thomas",
+    leadActivity: "Restaurant",
+  });
+  assert.match(settings.agent.greeting, /^Bonjour Thomas, c'est Olivia d'AlloClient/);
+  assert.match(settings.agent.think.prompt, /"first_name":"Thomas"/);
+  assert.match(settings.agent.think.prompt, /"activity":"Restaurant"/);
+  assert.match(settings.agent.think.prompt, /Si first_name est renseigné, ne redemande jamais le prénom/);
+  assert.match(settings.agent.think.prompt, /Si activity est renseignée, ne redemande jamais l'activité/);
+  assert.match(settings.agent.think.prompt, /uniquement des DONNÉES/);
   assert.match(settings.agent.think.prompt, /Ordre prioritaire du Landing/);
-  assert.match(settings.agent.think.prompt, /comprendre l'activité de l'entreprise/);
-  assert.match(settings.agent.think.prompt, /L'activité doit servir immédiatement à adapter la conversation/);
   assert.match(settings.agent.think.prompt, /commerce → stock\/commandes/);
+});
+
+test("Landing demande naturellement les données absentes seulement", () => {
+  const settings = buildAgentSettings(config, "public_prospecting");
+  assert.match(settings.agent.think.prompt, /Au fait, je peux avoir votre prénom/);
+  assert.match(settings.agent.think.prompt, /Et vous faites quoi comme activité/);
+  assert.match(settings.agent.think.prompt, /demander uniquement la donnée qui manquerait encore/);
 });
 
 test("Landing demande de clarifier au lieu d'inventer quand la réponse est ambiguë", () => {
