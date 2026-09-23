@@ -39,7 +39,21 @@ const FALLBACK_CONFIG = {
  * conversation, interruption naturelle) -> transfert humain ou fin d'appel.
  */
 export class CallSession {
-  constructor({ ari, cfg, rtp, channel, calledNumber, callPurpose, businessId, prospectId, contactNumber, callbackJobId, state }) {
+  constructor({
+    ari,
+    cfg,
+    rtp,
+    channel,
+    calledNumber,
+    callPurpose,
+    businessId,
+    prospectId,
+    contactNumber,
+    callbackJobId,
+    leadName,
+    leadActivity,
+    state,
+  }) {
     this.ari = ari;
     this.cfg = cfg;
     this.rtp = rtp;
@@ -52,6 +66,8 @@ export class CallSession {
     this.prospectId = prospectId ?? null;
     this.contactNumber = contactNumber ?? null;
     this.callbackJobId = callbackJobId ?? null;
+    this.leadName = leadName ?? null;
+    this.leadActivity = leadActivity ?? null;
     this.config = FALLBACK_CONFIG;
     this.bridgeId = null;
     this.agentChannelId = null;
@@ -204,7 +220,11 @@ export class CallSession {
       //    automatiquement (agent.greeting), puis la conversation commence.
       this.dg = new DeepgramAgentSession({
         apiKey: this.cfg.deepgramApiKey,
-        settings: buildAgentSettings(this.config, this.callPurpose, this.cfg),
+        settings: buildAgentSettings(this.config, this.callPurpose, {
+          ...this.cfg,
+          leadName: this.leadName,
+          leadActivity: this.leadActivity,
+        }),
       });
       this.wireDeepgram(callId);
       if (this.openNow === false && this.config.agent_settings?.afterHoursMode === "message")
@@ -268,8 +288,11 @@ export class CallSession {
   }
 
   wireDeepgram(callId) {
-    const outputEncoding =
-      buildAgentSettings(this.config, this.callPurpose, this.cfg).audio.output.encoding;
+    const outputEncoding = buildAgentSettings(this.config, this.callPurpose, {
+      ...this.cfg,
+      leadName: this.leadName,
+      leadActivity: this.leadActivity,
+    }).audio.output.encoding;
     if (outputEncoding !== "mulaw") {
       throw new Error(`Encodage Deepgram inattendu: ${outputEncoding}`);
     }
