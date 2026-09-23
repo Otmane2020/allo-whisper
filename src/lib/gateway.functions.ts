@@ -387,7 +387,7 @@ export const getPublicDemoCallStatus = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { data: call, error } = await supabaseAdmin
       .from("calls")
-      .select("status, summary, created_at")
+      .select("status, summary, created_at, duration_seconds, ended_at")
       .eq("call_sid", data.callId)
       .maybeSingle();
 
@@ -405,11 +405,38 @@ export const getPublicDemoCallStatus = createServerFn({ method: "POST" })
         message: "L'appel n'a pas pu être lancé. Réessayez dans quelques instants.",
       };
     }
+    if (call.status === "termine") {
+      const duration =
+        typeof call.duration_seconds === "number" && call.duration_seconds >= 0
+          ? ` après ${call.duration_seconds} s`
+          : "";
+      return {
+        ok: true as const,
+        state: "ended" as const,
+        message: `L'appel est terminé${duration}.`,
+      };
+    }
+    if (call.status === "en_cours") {
+      return {
+        ok: true as const,
+        state: "live" as const,
+        message: "Vous êtes actuellement en ligne avec Olivia.",
+      };
+    }
     if (call.status === "callback_dispatched") {
+      const dispatchedForMs = Date.now() - new Date(call.created_at).getTime();
+      if (Number.isFinite(dispatchedForMs) && dispatchedForMs > 120_000) {
+        return {
+          ok: false as const,
+          state: "stalled" as const,
+          message:
+            "L'appel n'a pas été décroché ou s'est interrompu avant la connexion. Vous pouvez réessayer.",
+        };
+      }
       return {
         ok: true as const,
         state: "dispatched" as const,
-        message: "AlloClient a lancé votre appel. Votre téléphone devrait sonner.",
+        message: "AlloClient compose votre numéro. Votre téléphone devrait sonner.",
       };
     }
     if (call.status === "callback_processing") {
