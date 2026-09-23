@@ -1,0 +1,3 @@
+# Scripts exécutés sur le VPS Linux : toujours LF, même depuis un clone Windows.
+*.sh text eol=lf
+voice-gateway/** text=auto eol=lf
