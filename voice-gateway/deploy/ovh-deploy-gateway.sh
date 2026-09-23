@@ -56,7 +56,7 @@ check() { $C grep -q "$1" "/app/src/$2" || fail "absent du conteneur: '$1' dans 
 check "Je peux vous prendre 20 secondes" agent-settings.js
 check "Quand vous êtes avec un client et que le téléphone sonne" agent-settings.js
 check "INTERDIT après un refus clair" agent-settings.js
-check "deepseek" agent-settings.js
+check "gpt-5.6-luna" agent-settings.js
 check "aura-2-agathe-fr" tts-providers.js
 
 # Le code du conteneur doit être identique octet par octet au dépôt.
