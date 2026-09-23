@@ -21,7 +21,9 @@ test("Landing rappelle uniquement les prospects qui ont demandé à être rappel
   assert.match(settings.agent.greeting, /demandé à être rappelé/);
   assert.match(settings.agent.think.prompt, /Ce n'est PAS un appel à froid/);
   assert.match(settings.agent.think.prompt, /démonstration personnalisée avec un expert/);
-  assert.deepEqual(names(settings), ["get_sales_calendar_availability", "request_sales_demo", "end_call"]);
+  assert.deepEqual(names(settings), ["get_sales_calendar_availability", "request_sales_demo", "schedule_sales_callback", "end_call"]);
+  assert.match(settings.agent.think.prompt, /utilise schedule_sales_callback/);
+  assert.match(settings.agent.think.prompt, /Ne promets jamais un nouveau rappel depuis un répondeur/);
   assert.doesNotMatch(settings.agent.think.prompt, /appel sortant à froid depuis le module Prospects/);
   assert.doesNotMatch(settings.agent.greeting, /agent IA|intelligence artificielle/i);
 });
@@ -66,6 +68,12 @@ test("Standard utilise l'identité client et uniquement les outils métier", () 
   assert.doesNotMatch(settings.agent.think.prompt, /commerciale.*Allo Client/i);
   assert.doesNotMatch(settings.agent.think.prompt, /appel sortant à froid/);
   assert.equal(names(settings).includes("request_sales_demo"), false);
+  assert.match(settings.agent.think.prompt, /L'accueil configuré de l'entreprise/);
+  assert.match(settings.agent.think.prompt, /Ne redemande pas son numéro par défaut/);
+  const callbackTool = settings.agent.think.functions.find((item) => item.name === "create_callback_request");
+  const appointmentTool = settings.agent.think.functions.find((item) => item.name === "create_customer_appointment");
+  assert.equal(callbackTool.parameters.required.includes("phone"), false);
+  assert.equal(appointmentTool.parameters.required.includes("phone"), false);
   // Isolation : Standard ne doit jamais représenter Allo Client commercialement.
   assert.doesNotMatch(settings.agent.think.prompt, /Tu es Olivia/);
 });
@@ -114,4 +122,20 @@ test("la courtoisie onboarding reste isolée et n'expose que end_call", () => {
 test("aucun prompt commercial ne prétend que le prospect a demandé l'appel à froid", () => {
   const settings = buildAgentSettings(config, "cold_prospecting");
   assert.doesNotMatch(settings.agent.think.prompt, /vous avez demandé (une démonstration|à être recontacté)/i);
+});
+
+
+test("les objections commerciales ne promettent jamais un e-mail sans outil", () => {
+  for (const purpose of ["public_prospecting", "cold_prospecting"]) {
+    const settings = buildAgentSettings(config, purpose);
+    assert.match(settings.agent.think.prompt, /Je ne peux pas déclencher l'envoi d'un e-mail depuis cet appel/);
+    assert.match(settings.agent.think.prompt, /Ne dis jamais .*je vous l'envoie.*sans outil d'envoi réellement disponible et réussi/s);
+  }
+});
+
+test("aucune température fantôme n'est envoyée au moteur", () => {
+  for (const purpose of ["public_prospecting", "cold_prospecting", "standard", "onboarding_courtesy"]) {
+    const settings = buildAgentSettings(config, purpose);
+    assert.equal(settings.agent.think.temperature, undefined);
+  }
 });
