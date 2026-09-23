@@ -320,7 +320,8 @@ export class CallSession {
       logError("Erreur moteur vocal", { call: callId, message: err?.message || "Erreur distante" });
       this.state.deepgramOk = false;
     });
-    this.dg.on("close", () => {
+    this.dg.on("close", (code, reason) => {
+      warn("Session Deepgram fermée", { call: callId, code, reason: reason || undefined });
       if (!this.finished && !this.transferred) {
         void (async () => {
           this.state.deepgramOk = false;
