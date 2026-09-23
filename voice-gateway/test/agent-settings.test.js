@@ -21,8 +21,10 @@ test("Landing rappelle uniquement les prospects qui ont demandé à être rappel
   assert.match(settings.agent.greeting, /demandé à être rappelé/);
   assert.match(settings.agent.think.prompt, /Ce n'est PAS un appel à froid/);
   assert.match(settings.agent.think.prompt, /démonstration personnalisée avec un expert/);
-  assert.deepEqual(names(settings), ["get_sales_calendar_availability", "request_sales_demo", "schedule_sales_callback", "end_call"]);
-  assert.match(settings.agent.think.prompt, /utilise schedule_sales_callback/);
+  assert.deepEqual(names(settings), ["get_sales_calendar_availability", "request_sales_demo", "end_call"]);
+  assert.match(settings.agent.think.prompt, /réserver un créneau plus tard/);
+  assert.match(settings.agent.think.prompt, /N'utilise jamais schedule_sales_callback dans le parcours Landing/);
+  assert.match(settings.agent.think.prompt, /frais d'installation actuellement offerts/i);
   assert.match(settings.agent.think.prompt, /Ne promets jamais un nouveau rappel depuis un répondeur/);
   assert.doesNotMatch(settings.agent.think.prompt, /appel sortant à froid depuis le module Prospects/);
   assert.doesNotMatch(settings.agent.greeting, /agent IA|intelligence artificielle/i);
@@ -35,7 +37,10 @@ test("Cold demande la permission puis découvre le besoin avant de pitcher", () 
   assert.match(settings.agent.think.prompt, /n'a demandé aucun rappel/);
   assert.match(settings.agent.think.prompt, /Quand vous êtes avec un client et que le téléphone sonne/);
   assert.match(settings.agent.think.prompt, /Ne présente pas encore les produits, commandes, livraisons/);
-  assert.match(settings.agent.think.prompt, /INTERDIT après un refus clair/);
+  assert.match(settings.agent.think.prompt, /REFUS CLAIR — PRIORITÉ ABSOLUE/);
+  assert.match(settings.agent.think.prompt, /phrase contient à la fois une objection et un refus/);
+  assert.match(settings.agent.think.prompt, /offres commencent à 79 € par mois/);
+  assert.match(settings.agent.think.prompt, /Installation actuellement offerte/);
   assert.deepEqual(names(settings), [
     "get_sales_calendar_availability",
     "request_sales_demo",
@@ -70,6 +75,11 @@ test("Standard utilise l'identité client et uniquement les outils métier", () 
   assert.equal(names(settings).includes("request_sales_demo"), false);
   assert.match(settings.agent.think.prompt, /L'accueil configuré de l'entreprise/);
   assert.match(settings.agent.think.prompt, /Ne redemande pas son numéro par défaut/);
+  assert.match(settings.agent.think.prompt, /missing_phone=true/);
+  assert.match(settings.agent.think.prompt, /exige toujours une référence de commande ET une identité/);
+  assert.match(settings.agent.think.prompt, /numéro de téléphone de l'appelant ne remplace jamais la référence/);
+  assert.match(settings.agent.think.prompt, /DEMANDE de rendez-vous/);
+  assert.match(settings.agent.think.prompt, /Votre demande de rendez-vous est bien enregistrée/);
   const callbackTool = settings.agent.think.functions.find((item) => item.name === "create_callback_request");
   const appointmentTool = settings.agent.think.functions.find((item) => item.name === "create_customer_appointment");
   assert.equal(callbackTool.parameters.required.includes("phone"), false);
@@ -138,4 +148,27 @@ test("aucune température fantôme n'est envoyée au moteur", () => {
     const settings = buildAgentSettings(config, purpose);
     assert.equal(settings.agent.think.temperature, undefined);
   }
+});
+
+
+test("Landing ne promet jamais un rappel simple non supporté", () => {
+  const settings = buildAgentSettings(config, "public_prospecting");
+  assert.equal(names(settings).includes("schedule_sales_callback"), false);
+  assert.match(settings.agent.think.prompt, /get_sales_calendar_availability/);
+  assert.match(settings.agent.think.prompt, /request_sales_demo/);
+});
+
+test("Cold donne la priorité au refus sur les objections", () => {
+  const settings = buildAgentSettings(config, "cold_prospecting");
+  assert.match(settings.agent.think.prompt, /Cette règle est prioritaire sur toutes les objections/);
+  assert.match(settings.agent.think.prompt, /ne fais pas de mini-pitch/);
+});
+
+test("Standard ne prétend pas retrouver une commande uniquement au téléphone", () => {
+  const settings = buildAgentSettings(config, "standard");
+  assert.doesNotMatch(
+    settings.agent.think.prompt,
+    /numéro de téléphone de l'appelant suffit réellement à identifier une commande/,
+  );
+  assert.match(settings.agent.think.prompt, /Demande toujours la référence de commande/);
 });
