@@ -7,7 +7,7 @@ function session() {
   return { dg, sent };
 }
 test("function response uses id, name and content, not output", () => {
-  const { dg, sent } = session(); dg.functionNames.set("test-id", "end_call");
+  const { dg, sent } = session(); dg.functionNames.set("test-id", { name: "end_call" });
   assert.equal(dg.sendFunctionResponse("test-id", "ok"), true);
   assert.deepEqual(sent[0], { type: "FunctionCallResponse", id: "test-id", name: "end_call", content: "ok" });
   assert.equal(dg.sendFunctionResponse("test-id", "ok"), false); assert.equal(sent.length, 1);

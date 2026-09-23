@@ -1,0 +1,97 @@
+#!/usr/bin/env bash
+# Déploiement du voice-gateway sur le VPS OVH (exécuté par GitHub Actions).
+# Usage : bash ovh-deploy-gateway.sh <commit_sha>
+# Ne touche jamais .env (hors TTS_SPEED), Asterisk, SIP ni la téléphonie.
+DEPLOY_SHA="${1:?commit SHA requis}"
+APP_DIR="${APP_DIR:-/root/voice-gateway}"
+GW="${GW:-voice-gateway-gateway-1}"
+AST="${AST:-voice-gateway-asterisk-1}"
+exec </dev/null
+set -euo pipefail
+fail() { echo "::error::$*"; exit 1; }
+COMPOSE="sudo docker compose -f $APP_DIR/docker-compose.yml"
+
+sudo test -f "$APP_DIR/.env" || fail ".env production introuvable dans $APP_DIR (jamais recréé automatiquement)"
+sudo test -f "$APP_DIR/docker-compose.yml" || fail "docker-compose.yml introuvable"
+
+# 1. Extraction dans un dossier temporaire, puis remplacement complet de
+#    src/ : aucun fichier obsolète ne peut survivre d'un déploiement à l'autre.
+STAGE=$(mktemp -d)
+tar -xzf /tmp/voice-gateway-deploy.tgz -C "$STAGE"
+rm -f /tmp/voice-gateway-deploy.tgz
+test -f "$STAGE/src/index.js" || fail "archive invalide"
+sudo rm -rf "$APP_DIR/src.prev"
+if sudo test -d "$APP_DIR/src"; then sudo mv "$APP_DIR/src" "$APP_DIR/src.prev"; fi
+sudo cp -a "$STAGE/src" "$APP_DIR/src"
+for f in package.json package-lock.json Dockerfile .dockerignore; do
+  sudo cp "$STAGE/$f" "$APP_DIR/$f"
+done
+rm -rf "$STAGE"
+
+# 2. TTS_SPEED=1.2 sans toucher aux autres variables/secrets.
+if sudo grep -q '^TTS_SPEED=' "$APP_DIR/.env"; then
+  sudo sed -i 's/^TTS_SPEED=.*/TTS_SPEED=1.2/' "$APP_DIR/.env"
+else
+  printf '\nTTS_SPEED=1.2\n' | sudo tee -a "$APP_DIR/.env" >/dev/null
+fi
+
+# 3. Build du gateway seul ; BUILD_COMMIT invalide la couche src.
+$COMPOSE build --build-arg BUILD_COMMIT="$DEPLOY_SHA" gateway
+
+# 4. Recréation du gateway uniquement (--no-deps : Asterisk intact).
+AST_ID_BEFORE=$(sudo docker inspect -f '{{.Id}}' "$AST" 2>/dev/null || true)
+AST_START_BEFORE=$(sudo docker inspect -f '{{.State.StartedAt}}' "$AST" 2>/dev/null || true)
+$COMPOSE up -d --no-deps --force-recreate gateway
+
+# 5. Vérifications dans le conteneur final.
+sleep 12
+C="sudo docker exec $GW"
+test "$(sudo docker inspect -f '{{.State.Running}}' "$GW")" = "true" || fail "gateway non démarré"
+$C sh -c 'test "$BUILD_COMMIT" = "'"$DEPLOY_SHA"'"' || fail "BUILD_COMMIT du conteneur ≠ $DEPLOY_SHA"
+$C sh -c 'test "$TTS_SPEED" = "1.2"' || fail "TTS_SPEED ≠ 1.2 dans le conteneur"
+for f in agent-settings call config tool-definitions mulaw-speed; do
+  $C node --check "/app/src/$f.js" || fail "syntaxe invalide /app/src/$f.js"
+done
+check() { $C grep -q "$1" "/app/src/$2" || fail "absent du conteneur: '$1' dans $2"; echo "OK  $2: $1"; }
+check "Je peux vous prendre 20 secondes" agent-settings.js
+check "Quand vous êtes avec un client et que le téléphone sonne" agent-settings.js
+check "INTERDIT après un refus clair" agent-settings.js
+check "deepseek" agent-settings.js
+check "aura-2-agathe-fr" tts-providers.js
+check "speedUpMulaw" call.js
+check "export function speedUpMulaw" mulaw-speed.js
+
+# Le code du conteneur doit être identique octet par octet au dépôt.
+for f in $(sudo find "$APP_DIR/src" -type f -name '*.js' -printf '%P\n'); do
+  HOST_SUM=$(sudo sha256sum "$APP_DIR/src/$f" | cut -d' ' -f1)
+  CT_SUM=$($C sha256sum "/app/src/$f" | cut -d' ' -f1)
+  test "$HOST_SUM" = "$CT_SUM" || fail "src/$f diffère entre le dépôt et le conteneur"
+done
+echo "OK  /app/src identique au commit $DEPLOY_SHA"
+
+# 6. Santé : ARI connecté, pas de boucle de redémarrage, health endpoint.
+ARI_OK=0
+for i in $(seq 1 12); do
+  LOGS=$(sudo docker logs "$GW" 2>&1 || true)
+  if grep -q "ARI connecté" <<<"$LOGS"; then ARI_OK=1; break; fi
+  sleep 5
+done
+test "$ARI_OK" = 1 || { tail -n 60 <<<"$LOGS"; fail "ARI connecté absent des logs"; }
+RESTARTS=$(sudo docker inspect -f '{{.RestartCount}}' "$GW")
+test "$RESTARTS" = "0" || fail "gateway en boucle de redémarrage (RestartCount=$RESTARTS)"
+PORT=$(sudo grep -E '^HEALTH_PORT=' "$APP_DIR/.env" | tail -1 | cut -d= -f2 || true)
+HEALTH=$(curl -fsS "http://127.0.0.1:${PORT:-3000}/health") || fail "/health injoignable"
+grep -q "\"build_commit\":\"$DEPLOY_SHA\"" <<<"$HEALTH" || fail "/health ne rapporte pas $DEPLOY_SHA"
+
+# 7. Asterisk n'a pas été touché et reste healthy.
+test "$(sudo docker inspect -f '{{.Id}}' "$AST")" = "$AST_ID_BEFORE" || fail "Asterisk a été recréé"
+test "$(sudo docker inspect -f '{{.State.StartedAt}}' "$AST")" = "$AST_START_BEFORE" || fail "Asterisk a redémarré"
+AST_HEALTH=$(sudo docker inspect -f '{{.State.Health.Status}}' "$AST")
+test "$AST_HEALTH" = "healthy" || fail "Asterisk: $AST_HEALTH"
+echo "OK  Asterisk healthy, non redémarré"
+
+# 8. Trace du commit réellement déployé.
+printf '%s\n' "$DEPLOY_SHA" | sudo tee "$APP_DIR/.deployed_commit" >/dev/null
+echo "DEPLOYED $DEPLOY_SHA"
+echo "$HEALTH"
+sudo docker logs --tail=25 "$GW" 2>&1

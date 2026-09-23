@@ -13,7 +13,7 @@ import {
   postVoiceEvent,
 } from "./alloclient.js";
 import { DeepgramAgentSession } from "./deepgram.js";
-import { speedUpMulaw } from "./mulaw-speed.js";
+import { createMulawSpeedState, speedUpMulaw } from "./mulaw-speed.js";
 import { error as logError, info, warn } from "./logger.js";
 
 const execFileAsync = promisify(execFile);
@@ -271,15 +271,17 @@ export class CallSession {
     if (outputEncoding !== "mulaw") {
       throw new Error(`Encodage Deepgram inattendu: ${outputEncoding}`);
     }
-    // Deepgram Voice Agent fournit déjà du G.711 mu-law 8 kHz, exactement le
-    // format attendu par Asterisk RTP payload type 0. Aucun décodage, réencodage
-    // ni accélération locale : on transmet l'audio natif tel quel.
+    // Deepgram Voice Agent fournit du G.711 mu-law 8 kHz (payload RTP 0).
+    // Aura FR ne supporte pas le paramètre speed : si TTS_SPEED > 1, l'audio
+    // est accéléré localement (rééchantillonnage continu entre les fragments,
+    // sortie toujours en mu-law 8 kHz). Sinon il est transmis tel quel.
+    const playbackSpeed = Number(this.cfg.ttsSpeed ?? 1);
+    let speedState = createMulawSpeedState();
     this.dg.on("audio", (audio) => {
       if (this.finished) return;
       this.metrics.mark("first_audio_received");
       if (audio.length) {
-        const playbackSpeed = Number(this.cfg.ttsSpeed ?? 1);
-        this.rtp.pushAudio(playbackSpeed > 1 ? speedUpMulaw(audio, playbackSpeed) : audio);
+        this.rtp.pushAudio(playbackSpeed > 1 ? speedUpMulaw(audio, playbackSpeed, speedState) : audio);
       }
     });
     this.dg.on("latency", (report) => this.metrics.latency(report));
@@ -287,6 +289,7 @@ export class CallSession {
     this.dg.on("speechStarted", () => {
       this.metrics.interruptions += 1;
       this.rtp.clearAudio();
+      speedState = createMulawSpeedState();
       this.pendingHangup = false;
       clearTimeout(this.hangupTimer);
     });
@@ -302,6 +305,7 @@ export class CallSession {
       });
     });
     this.dg.on("audioDone", () => {
+      speedState = createMulawSpeedState();
       this.rtp.flushAudio?.();
       if (this.pendingHangup) {
         void this.rtp.waitForDrain().then(() => {

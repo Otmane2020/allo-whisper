@@ -59,6 +59,8 @@ export function loadConfig(env = process.env) {
     rtp: { host: env.RTP_HOST ?? "127.0.0.1", port: Number(env.RTP_PORT ?? 20002) },
     soundsDir: env.SOUNDS_DIR ?? "/sounds",
     healthPort: Number(env.HEALTH_PORT ?? 3000),
+    // SHA Git injecté au build Docker (ARG BUILD_COMMIT) par le déploiement OVH.
+    buildCommit: env.BUILD_COMMIT || "unknown",
     heartbeatSeconds: Number(env.HEARTBEAT_SECONDS ?? 60),
   };
 }

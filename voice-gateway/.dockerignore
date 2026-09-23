@@ -1,0 +1,11 @@
+# Contexte de build du gateway : seul le code applicatif est nécessaire.
+# .env (secrets de production) ne doit jamais entrer dans l'image.
+.env
+.env.*
+node_modules
+test
+asterisk
+*.md
+.deployed_commit
+src.prev
+deploy
