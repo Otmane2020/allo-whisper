@@ -77,3 +77,34 @@ test("la configuration de secours embarque les nouveaux champs multi-client", as
   assert.equal(fresh.config.answer_mode, "always");
   assert.equal(fresh.config.fallback_number, null);
 });
+
+
+test("UserStartedSpeaking ne compte une interruption que si Olivia parle réellement", () => {
+  const callbacks = {};
+  let clears = 0;
+  const session = new CallSession({
+    ari: {},
+    cfg: {},
+    rtp: {
+      pushAudio: () => {},
+      clearAudio: () => { clears += 1; },
+      flushAudio: () => {},
+      waitForDrain: async () => {},
+    },
+    channel: { id: "barge-test", caller: { number: "0600000000" } },
+    calledNumber: "0185099115",
+    state: { activeCalls: 0, deepgramOk: true },
+  });
+  session.config = {};
+  session.dg = { on: (name, fn) => { callbacks[name] = fn; } };
+  session.wireDeepgram("barge-test");
+
+  callbacks.speechStarted();
+  assert.equal(session.metrics.interruptions, 0);
+  assert.equal(clears, 0);
+
+  callbacks.agentStartedSpeaking();
+  callbacks.speechStarted();
+  assert.equal(session.metrics.interruptions, 1);
+  assert.equal(clears, 1);
+});
