@@ -23,7 +23,8 @@ test("Landing rappelle uniquement les prospects qui ont demandé à être rappel
   assert.match(settings.agent.think.prompt, /démonstration personnalisée avec un expert/);
   assert.deepEqual(names(settings), ["get_sales_calendar_availability", "request_sales_demo", "end_call"]);
   assert.match(settings.agent.think.prompt, /réserver un créneau plus tard/);
-  assert.match(settings.agent.think.prompt, /N'utilise jamais schedule_sales_callback dans le parcours Landing/);
+  assert.doesNotMatch(settings.agent.think.prompt, /schedule_sales_callback/);
+  assert.match(settings.agent.think.prompt, /Ne promets jamais un simple rappel programmé depuis ce parcours/);
   assert.match(settings.agent.think.prompt, /frais d'installation actuellement offerts/i);
   assert.match(settings.agent.think.prompt, /Ne promets jamais un nouveau rappel depuis un répondeur/);
   assert.doesNotMatch(settings.agent.think.prompt, /appel sortant à froid depuis le module Prospects/);
