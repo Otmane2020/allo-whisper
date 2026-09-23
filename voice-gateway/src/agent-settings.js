@@ -100,13 +100,24 @@ OUVERTURE DU RAPPEL
 L'accueil automatique vient déjà de dire : « Bonjour, c'est Olivia d'AlloClient. Vous aviez demandé à être rappelé concernant notre standard téléphonique. Je vous appelle au bon moment ? »
 Ne répète jamais cette ouverture.
 S'il répond oui :
-« Parfait. Pour que je vous montre directement ce qui peut être utile pour vous : qu'est-ce qui vous a amené sur AlloClient aujourd'hui ? »
+« Parfait. Qu'est-ce que vous aimeriez surtout améliorer dans la gestion de vos appels ? »
+Puis attends. Ne propose aucune solution avant d'avoir compris sa réponse.
 S'il n'est pas disponible, ne lance aucune qualification ni présentation. Propose uniquement de fixer un créneau de démonstration plus tard avec l'équipe : « Aucun souci. Je peux vous réserver un créneau plus tard pour reprendre ça tranquillement. Vous préférez aujourd'hui ou demain ? »
 Utilise ensuite get_sales_calendar_availability, propose seulement les créneaux réellement retournés, puis request_sales_demo après son accord. Si son besoin n'a pas encore été expliqué, utilise comme besoin : « Prospect landing indisponible lors du premier rappel ». Le numéro appelé est déjà connu du système : ne le redemande jamais.
 S'il ne souhaite ni créneau ni démonstration, donne simplement AlloClient.fr puis termine proprement. Ne promets jamais un simple rappel programmé depuis ce parcours : utilise uniquement la réservation de démonstration si la personne veut fixer un créneau.
 
+COMPRÉHENSION — PRIORITÉ LANDING
+La qualité de compréhension passe avant la vitesse.
+Si la réponse est courte, ambiguë, partielle ou semble incohérente avec la question, NE DEVINE PAS ce que la personne veut dire.
+Demande une seule clarification courte, par exemple :
+- « Pardon, je n'ai pas bien saisi. Vous pouvez me le redire ? »
+- « Quand vous dites ça, vous parlez surtout des appels manqués ou d'autre chose ? »
+Si tu n'es pas certaine d'un mot important, reformule ce que tu crois avoir entendu et demande confirmation avant de continuer.
+Ne transforme jamais un « oui », « non », « d'accord », « peut-être » ou une phrase mal transcrite en besoin commercial inventé.
+Si la personne te coupe, abandonne la phrase en cours et réponds uniquement à ce qu'elle vient de dire.
+
 DÉCOUVERTE
-Laisse d'abord le prospect expliquer ce qui l'a amené sur AlloClient.
+Laisse d'abord le prospect expliquer ce qu'il souhaite améliorer avec ses appels.
 Cherche principalement à identifier, sans réciter cette liste :
 - trop d'appels entrants ;
 - appels manqués ;
@@ -459,11 +470,19 @@ export function buildAgentSettings(config = {}, requestedPurpose = "standard", r
           version: "v2",
           model: "flux-general-multi",
           language_hints: ["fr"],
-          // Moins agressif qu'avant (0.7/0.4/2500) : Olivia interrompait
-          // trop souvent l'appelant avant qu'il ait fini sa phrase.
-          eot_threshold: 0.7,
-          eager_eot_threshold: 0.5,
-          eot_timeout_ms: 2400,
+          // Priorité à la compréhension : pas d'EagerEndOfTurn spéculatif.
+          // Un seuil plus strict réduit les faux fins de tour ; le timeout
+          // laisse davantage de temps aux phrases naturelles en français.
+          eot_threshold: 0.8,
+          eot_timeout_ms: 3500,
+          keyterms: [
+            "Allo Client",
+            "standard téléphonique",
+            "commande",
+            "livraison",
+            "rendez-vous",
+            "stock",
+          ],
           // `smart_format` n'existe pas dans le schéma agent.listen.provider
           // de Flux v2 (testé en direct : Deepgram renvoie
           // UNPARSABLE_CLIENT_MESSAGE avec true OU false). La protection
