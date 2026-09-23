@@ -532,7 +532,7 @@ export class CallSession {
       call_id: this.channelId,
       business_id: this.businessId ?? undefined,
       duration_seconds: durationSeconds,
-      summary: `Appel ${reason === "fin_normale" ? "terminé normalement" : `terminé (${reason})`} — ${this.turns} messages conversationnels, ${durationSeconds} s. Démarrage : ${metrics.startup_ms.answered ?? "inconnu"} ms ; réponse moyenne Deepgram : ${metrics.response_avg_ms ?? "non mesurée"} ms ; interruptions réelles : ${metrics.interruptions}.`,
+      summary: `Appel ${reason === "fin_normale" ? "terminé normalement" : `terminé (${reason})`} — ${this.turns} messages conversationnels, ${durationSeconds} s. Démarrage : ${metrics.startup_ms.answered ?? "inconnu"} ms ; latence moyenne : ${metrics.response_avg_ms ?? "non mesurée"} ms (STT ${metrics.component_avg_ms?.stt ?? "?"} / Gemini texte ${metrics.component_avg_ms?.llm_first_text ?? "?"} / TTS ${metrics.component_avg_ms?.tts ?? "?"} ms) ; interruptions réelles : ${metrics.interruptions}.`,
     });
     info("Appel terminé", { call: this.channelId, reason, durationSeconds });
   }
