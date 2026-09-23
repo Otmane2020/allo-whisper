@@ -42,6 +42,8 @@ test("standard : conserve le businessId et n'ajoute aucun prospect", () => {
     prospectId: null,
     contactNumber: null,
     callbackJobId: null,
+    leadName: null,
+    leadActivity: null,
   });
 });
 
@@ -54,6 +56,8 @@ test("le contexte entrant absent retombe explicitement sur standard", () => {
     prospectId: null,
     contactNumber: null,
     callbackJobId: null,
+    leadName: null,
+    leadActivity: null,
   });
 });
 
