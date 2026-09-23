@@ -464,41 +464,23 @@ export function buildAgentSettings(config = {}, requestedPurpose = "standard", r
     },
     agent: {
       greeting: context.greeting,
+      // Configuration identique au Playground Deepgram validé en français.
+      // On laisse Deepgram gérer nativement la transcription et le tour de parole.
       listen: {
         provider: {
           type: "deepgram",
-          version: "v2",
-          model: "flux-general-multi",
-          language_hints: ["fr"],
-          // Priorité à la compréhension : pas d'EagerEndOfTurn spéculatif.
-          // Un seuil plus strict réduit les faux fins de tour ; le timeout
-          // laisse davantage de temps aux phrases naturelles en français.
-          eot_threshold: 0.8,
-          eot_timeout_ms: 3500,
-          keyterms: [
-            "Allo Client",
-            "standard téléphonique",
-            "commande",
-            "livraison",
-            "rendez-vous",
-            "stock",
-          ],
-          // `smart_format` n'existe pas dans le schéma agent.listen.provider
-          // de Flux v2 (testé en direct : Deepgram renvoie
-          // UNPARSABLE_CLIENT_MESSAGE avec true OU false). La protection
-          // contre la conversion d'une référence de commande en date se fait
-          // uniquement via les instructions du prompt Standard et la
-          // description du paramètre order_number dans tool-definitions.js.
+          version: "v1",
+          model: "nova-3",
+          language: "fr",
         },
       },
-      // Voice Agent Deepgram de bout en bout : Deepgram orchestre l'écoute,
-      // le LLM managé, les tools et la synthèse vocale sur la même session.
-      // Aucun endpoint LLM externe n'est appelé depuis le chemin temps réel.
+      // Voice Agent Deepgram de bout en bout, comme dans le Playground :
+      // Nova-3 écoute, Gemini réfléchit, Aura-2 Agathe parle.
+      // Aucun endpoint LLM externe ni clé Gemini n'est géré par notre gateway.
       think: {
         provider: {
-          type: "open_ai",
-          model: "gpt-5.6-luna",
-          reasoning_mode: "low",
+          type: "google",
+          model: "gemini-3.1-flash-lite",
         },
         prompt: `${context.prompt}\n\nCONTEXTE TEMPOREL\nDate et heure actuelles en Europe/Paris : ${new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", dateStyle: "full", timeStyle: "long" }).format(new Date())}. Pour toute action de calendrier, convertis les dates relatives données par l'appelant en date/heure ISO 8601 avec décalage horaire avant d'appeler l'outil.`,
         functions: toolsForPurpose(purpose),
