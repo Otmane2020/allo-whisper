@@ -31,33 +31,28 @@ test("Landing rappelle uniquement les prospects qui ont demandé à être rappel
   assert.doesNotMatch(settings.agent.greeting, /agent IA|intelligence artificielle/i);
 });
 
-test("Cold suit exactement le tunnel optimisé autonome", () => {
+test("Cold est piloté par l'intention et non par un questionnaire", () => {
   const settings = buildAgentSettings(config, "cold_prospecting");
-  assert.match(settings.agent.greeting, /ne plus perdre leurs appels/);
-  assert.match(settings.agent.greeting, /20 secondes/);
-  assert.match(settings.agent.think.prompt, /CE SCRIPT COLD EST AUTONOME ET PRIORITAIRE/);
-  assert.match(settings.agent.think.prompt, /Merci\. En gros, AlloClient est un standard téléphonique IA/);
-  assert.match(settings.agent.think.prompt, /quand vous êtes occupé avec un client et que le téléphone sonne, comment vous gérez ça/);
-  assert.match(settings.agent.think.prompt, /Où est ma commande/);
-  assert.match(settings.agent.think.prompt, /Est-ce que vous avez ce produit en stock/);
-  assert.match(settings.agent.think.prompt, /Quels sont vos horaires/);
-  assert.match(settings.agent.think.prompt, /transfère l'appel à votre équipe avec le contexte/);
-  assert.match(settings.agent.think.prompt, /Vous recevez plutôt quelques appels par jour ou beaucoup d'appels/);
-  assert.match(settings.agent.think.prompt, /Et généralement, les clients vous appellent surtout pour quoi/);
-  assert.match(settings.agent.think.prompt, /JE NE SUIS PAS INTÉRESSÉ/);
-  assert.match(settings.agent.think.prompt, /interdiction absolue de poser une autre question/);
-  assert.match(settings.agent.think.prompt, /offres commencent à 79 € par mois/i);
-  assert.match(settings.agent.think.prompt, /Installation actuellement offerte/);
+  assert.equal(settings.agent.greeting, "Bonjour, je suis Olivia d'AlloClient. Comment allez-vous ?");
+  assert.match(settings.agent.think.prompt, /Ton objectif n'est pas de réciter un script ni de remplir un questionnaire/);
+  assert.match(settings.agent.think.prompt, /Ne pose pas automatiquement une question à chaque tour/);
+  assert.match(settings.agent.think.prompt, /Deux questions de découverte suffisent généralement/);
+  assert.match(settings.agent.think.prompt, /Si le besoin est déjà clair, arrête de qualifier/);
+  assert.match(settings.agent.think.prompt, /Je vous dérange peut-être/);
+  assert.match(settings.agent.think.prompt, /Chez vous, ça se passe comment quand le téléphone sonne/);
+  assert.match(settings.agent.think.prompt, /Vos clients appellent surtout pour quoi/);
+  assert.match(settings.agent.think.prompt, /ne demande pas le volume d'appels juste pour suivre une checklist/i);
+  assert.match(settings.agent.think.prompt, /Les offres commencent à 79 € par mois/);
   assert.deepEqual(names(settings), [
     "get_sales_calendar_availability",
     "request_sales_demo",
     "update_prospect_status",
-    "add_prospect_note",
     "schedule_sales_callback",
     "mark_do_not_contact",
     "end_call",
   ]);
-  assert.doesNotMatch(settings.agent.greeting, /Merci d'avoir demandé à découvrir/);
+  assert.equal(settings.agent.think.provider.temperature, 0.35);
+  assert.doesNotMatch(settings.agent.greeting, /20 secondes/);
 });
 
 test("Standard utilise l'identité client et uniquement les outils métier", () => {
@@ -149,8 +144,8 @@ test("les scénarios commerciaux ne promettent jamais un e-mail sans outil", () 
   assert.match(landing.agent.think.prompt, /Ne dis jamais .*je vous l'envoie.*sans outil d'envoi réellement disponible et réussi/s);
 
   const cold = buildAgentSettings(config, "cold_prospecting");
-  assert.match(cold.agent.think.prompt, /Je ne peux pas déclencher l'envoi d'un e-mail depuis cet appel/);
-  assert.match(cold.agent.think.prompt, /Ne dis jamais « je vous l'envoie » ou « c'est envoyé »/);
+  assert.match(cold.agent.think.prompt, /Aucun outil e-mail n'est disponible/);
+  assert.match(cold.agent.think.prompt, /ne prétends jamais envoyer un e-mail/i);
 });
 
 test("aucune température fantôme n'est envoyée au moteur", () => {
@@ -168,13 +163,14 @@ test("Landing ne promet jamais un rappel simple non supporté", () => {
   assert.match(settings.agent.think.prompt, /request_sales_demo/);
 });
 
-test("Cold donne la priorité au refus et impose un seul tour cohérent", () => {
+test("Cold reste fluide et s'arrête immédiatement après un refus", () => {
   const settings = buildAgentSettings(config, "cold_prospecting");
-  assert.match(settings.agent.think.prompt, /Une prise de parole = un seul tour cohérent/);
-  assert.match(settings.agent.think.prompt, /Si le prospect te coupe, abandonne immédiatement ta phrase/);
-  assert.match(settings.agent.think.prompt, /Ne reprends pas ta phrase précédente/);
-  assert.match(settings.agent.think.prompt, /interdiction absolue de poser une autre question/);
-  assert.match(settings.agent.think.prompt, /Je comprends\. Je vous donne simplement le nom : AlloClient\.fr/);
+  assert.match(settings.agent.think.prompt, /Une prise de parole = une réponse cohérente/);
+  assert.match(settings.agent.think.prompt, /Ne produis jamais un acquiescement isolé/);
+  assert.match(settings.agent.think.prompt, /Si le prospect te coupe, abandonne la phrase en cours/);
+  assert.match(settings.agent.think.prompt, /Après un refus clair, aucune nouvelle question/);
+  assert.match(settings.agent.think.prompt, /Je comprends\. Retenez simplement AlloClient\.fr/);
+  assert.match(settings.agent.think.prompt, /ne relance pas/i);
 });
 
 test("Standard ne prétend pas retrouver une commande uniquement au téléphone", () => {
@@ -208,6 +204,8 @@ test("Deepgram Voice Agent utilise Gemini 3.1 Flash Lite managé sans endpoint e
     const settings = buildAgentSettings(config, purpose);
     assert.equal(settings.agent.think.provider.type, "google");
     assert.equal(settings.agent.think.provider.model, "gemini-3.1-flash-lite");
+    if (purpose === "cold_prospecting") assert.equal(settings.agent.think.provider.temperature, 0.35);
+    else assert.equal(settings.agent.think.provider.temperature, undefined);
     assert.equal(settings.agent.think.endpoint, undefined);
     assert.equal(settings.agent.think.context_length, undefined);
   }
@@ -247,18 +245,25 @@ test("les fonctions Deepgram restent compatibles avec Gemini", () => {
 });
 
 
-test("Cold conserve les trois closings définis", () => {
+test("Cold choisit une seule prochaine étape au lieu de réciter trois closings", () => {
   const settings = buildAgentSettings(config, "cold_prospecting");
-  assert.match(settings.agent.think.prompt, /CLOSING 1 — DÉMO IMMÉDIATE/);
-  assert.match(settings.agent.think.prompt, /CLOSING 2 — DÉMO AVEC UN EXPERT/);
-  assert.match(settings.agent.think.prompt, /CLOSING 3 — PROSPECT DÉJÀ CONVAINCU/);
-  assert.match(settings.agent.think.prompt, /Vous êtes devant votre téléphone ou un ordinateur actuellement/);
-  assert.match(settings.agent.think.prompt, /Vous êtes plutôt disponible aujourd'hui ou demain/);
-  assert.match(settings.agent.think.prompt, /Vous pouvez commencer directement sur AlloClient\.fr/);
+  assert.match(settings.agent.think.prompt, /propose UNE prochaine étape adaptée/);
+  assert.match(settings.agent.think.prompt, /Pour un besoin simple/);
+  assert.match(settings.agent.think.prompt, /Pour un besoin plus complexe/);
+  assert.match(settings.agent.think.prompt, /Ne propose pas systématiquement trois options à la fois/);
+  assert.doesNotMatch(settings.agent.think.prompt, /CLOSING 1/);
+  assert.doesNotMatch(settings.agent.think.prompt, /CLOSING 2/);
+  assert.doesNotMatch(settings.agent.think.prompt, /CLOSING 3/);
 });
 
+test("Cold reste court pour limiter la latence du LLM", () => {
+  const settings = buildAgentSettings(config, "cold_prospecting");
+  assert.ok(settings.agent.think.prompt.length < 6500, `cold prompt: ${settings.agent.think.prompt.length}`);
+  assert.doesNotMatch(settings.agent.think.prompt, /ACCUEIL\s*→ QUESTION SIMPLE/);
+  assert.doesNotMatch(settings.agent.think.prompt, /CE SCRIPT COLD EST AUTONOME ET PRIORITAIRE/);
+  assert.equal(names(settings).includes("add_prospect_note"), false);
+});
 
-test("Cold n'hérite plus des règles génériques qui diluaient le script", () => {
   const settings = buildAgentSettings(config, "cold_prospecting");
   assert.doesNotMatch(settings.agent.think.prompt, /ACCUEIL\s*→ QUESTION SIMPLE/);
   assert.doesNotMatch(settings.agent.think.prompt, /Tu ne récites jamais un script mot à mot/);
