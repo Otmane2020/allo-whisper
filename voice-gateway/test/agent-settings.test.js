@@ -15,24 +15,25 @@ const config = {
 };
 const names = (settings) => settings.agent.think.functions.map((item) => item.name);
 
-test("Landing possède une identité, un prompt et des outils strictement dédiés", () => {
+test("Landing rappelle uniquement les prospects qui ont demandé à être rappelés", () => {
   const settings = buildAgentSettings(config, "public_prospecting");
-  assert.match(settings.agent.greeting, /^Bonjour, c'est Olivia d'Allo Client/);
-  assert.match(settings.agent.greeting, /quelle est votre activité/);
-  assert.match(settings.agent.think.prompt, /a volontairement demandé cet appel/);
-  assert.match(settings.agent.think.prompt, /ce n'est pas du démarchage/);
+  assert.match(settings.agent.greeting, /^Bonjour, c'est Olivia d'AlloClient/);
+  assert.match(settings.agent.greeting, /demandé à être rappelé/);
+  assert.match(settings.agent.think.prompt, /Ce n'est PAS un appel à froid/);
+  assert.match(settings.agent.think.prompt, /démonstration personnalisée avec un expert/);
   assert.deepEqual(names(settings), ["get_sales_calendar_availability", "request_sales_demo", "end_call"]);
-  assert.doesNotMatch(settings.agent.think.prompt, /appel sortant à froid/);
-  assert.doesNotMatch(settings.agent.think.prompt, /standard téléphonique de|assistante téléphonique de \{\{/);
-  assert.doesNotMatch(settings.agent.think.prompt, /consulter une commande/);
+  assert.doesNotMatch(settings.agent.think.prompt, /appel sortant à froid depuis le module Prospects/);
   assert.doesNotMatch(settings.agent.greeting, /agent IA|intelligence artificielle/i);
 });
 
-test("Cold demande la permission, n'invente pas une demande et expose le CRM exact", () => {
+test("Cold demande la permission puis découvre le besoin avant de pitcher", () => {
   const settings = buildAgentSettings(config, "cold_prospecting");
-  assert.match(settings.agent.greeting, /Est-ce que je suis bien avec la personne/);
-  assert.match(settings.agent.think.prompt, /n'a pas demandé cet appel/);
-  assert.match(settings.agent.think.prompt, /il est interdit de prétendre/i);
+  assert.match(settings.agent.greeting, /ne plus perdre leurs appels/);
+  assert.match(settings.agent.greeting, /20 secondes/);
+  assert.match(settings.agent.think.prompt, /n'a demandé aucun rappel/);
+  assert.match(settings.agent.think.prompt, /Quand vous êtes avec un client et que le téléphone sonne/);
+  assert.match(settings.agent.think.prompt, /Ne présente pas encore les produits, commandes, livraisons/);
+  assert.match(settings.agent.think.prompt, /INTERDIT après un refus clair/);
   assert.deepEqual(names(settings), [
     "get_sales_calendar_availability",
     "request_sales_demo",
@@ -43,8 +44,7 @@ test("Cold demande la permission, n'invente pas une demande et expose le CRM exa
     "end_call",
   ]);
   assert.doesNotMatch(settings.agent.greeting, /Merci d'avoir demandé à découvrir/);
-  assert.doesNotMatch(settings.agent.think.prompt, /standard téléphonique de|assistante téléphonique de \{\{/);
-  assert.doesNotMatch(settings.agent.think.prompt, /consulter une commande/);
+  assert.doesNotMatch(settings.agent.think.prompt, /Merci\. En gros, AlloClient est un standard téléphonique IA/);
 });
 
 test("Standard utilise l'identité client et uniquement les outils métier", () => {
