@@ -36,8 +36,8 @@ test("Cold demande la permission puis découvre le besoin avant de pitcher", () 
   assert.match(settings.agent.greeting, /ne plus perdre leurs appels/);
   assert.match(settings.agent.greeting, /20 secondes/);
   assert.match(settings.agent.think.prompt, /n'a demandé aucun rappel/);
-  assert.match(settings.agent.think.prompt, /Quand vous êtes avec un client et que le téléphone sonne/);
-  assert.match(settings.agent.think.prompt, /Ne présente pas encore les produits, commandes, livraisons/);
+  assert.match(settings.agent.think.prompt, /quand vous êtes occupé avec un client et que le téléphone sonne/);
+  assert.match(settings.agent.think.prompt, /seule présentation générale autorisée avant la découverte/);
   assert.match(settings.agent.think.prompt, /REFUS CLAIR — PRIORITÉ ABSOLUE/);
   assert.match(settings.agent.think.prompt, /phrase contient à la fois une objection et un refus/);
   assert.match(settings.agent.think.prompt, /offres commencent à 79 € par mois/);
@@ -52,7 +52,6 @@ test("Cold demande la permission puis découvre le besoin avant de pitcher", () 
     "end_call",
   ]);
   assert.doesNotMatch(settings.agent.greeting, /Merci d'avoir demandé à découvrir/);
-  assert.doesNotMatch(settings.agent.think.prompt, /Merci\. En gros, AlloClient est un standard téléphonique IA/);
 });
 
 test("Standard utilise l'identité client et uniquement les outils métier", () => {

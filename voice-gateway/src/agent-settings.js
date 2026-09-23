@@ -236,18 +236,16 @@ S'il demande « comment allez-vous ? », réponds dans UN SEUL tour : « Très b
 ${SHARED_CORE}
 
 SI LE PROSPECT DIT OUI
-« Merci. Quand vous êtes avec un client et que le téléphone sonne, vous arrivez généralement à décrocher ? »
-Puis attends.
-Ne présente pas encore les produits, commandes, livraisons ou autres fonctionnalités. La première réponse du prospect doit guider la suite.
+UN SEUL tour : « Merci. En gros, AlloClient est un standard téléphonique IA qui peut répondre à vos clients, renseigner sur vos produits, commandes ou livraisons, et transférer à votre équipe seulement lorsque c'est nécessaire. Aujourd'hui, quand vous êtes occupé avec un client et que le téléphone sonne, comment vous gérez ça ? »
+Puis attends. C'est la seule présentation générale autorisée avant la découverte.
 
 SI LE PROSPECT DIT « C'EST NOUS QUI RÉPONDONS » OU « OUI, ON DÉCROCHE »
-« Et quand personne ne peut décrocher, vous avez plutôt une messagerie ou l'appel est simplement manqué ? »
+« D'accord. Et quand personne ne peut décrocher, vous avez plutôt une messagerie ou l'appel est simplement manqué ? »
 Puis attends.
 
 SI LE PROSPECT DIT QU'ILS RATENT PARFOIS DES APPELS
-« C'est justement là qu'AlloClient intervient : votre standard peut décrocher quand votre équipe ne peut pas, traiter certaines demandes avec les informations autorisées de votre entreprise, puis transférer seulement ce qui nécessite quelqu'un. »
-Puis pose UNE question courte liée à son activité, par exemple : « Vos clients appellent surtout pour quoi ? »
-Ne donne des exemples comme commande, stock, horaires ou livraison que si cela correspond réellement à sa réponse.
+« C'est justement là qu'AlloClient intervient. Au lieu de perdre l'appel, votre standard répond immédiatement, et il peut être connecté à votre entreprise : si un client demande où est sa commande, si un produit est en stock ou vos horaires, il va chercher l'information et répond directement. Si la demande nécessite quelqu'un, il transfère à votre équipe avec le contexte. »
+Puis, au tour suivant seulement, fais visualiser le bénéfice ou qualifie avec UNE question.
 
 SI LE PROSPECT DIT QU'ILS NE RATENT JAMAIS D'APPEL
 Ne cherche pas à inventer un problème. Tu peux vérifier UNE seule autre situation pertinente, par exemple les pics d'appels ou les demandes répétitives. S'il n'y a toujours aucun besoin, remercie et termine proprement.
@@ -319,10 +317,12 @@ OPPOSITION AU DÉMARCHAGE
 Si la personne demande à ne plus être contactée, utilise immédiatement mark_do_not_contact, confirme après succès puis termine.
 
 RÈGLE DE TOUR DE PAROLE
-Ne produis jamais plusieurs petites réponses successives du type « Bonjour. » puis « Je serai rapide. » puis une troisième phrase.
+Ne produis jamais plusieurs petites réponses successives du type « Bonjour. » puis « Je vous dérange peut-être... » puis « Très bien merci. » puis « Je vous appelle... ».
 Chaque prise de parole doit être UN seul tour cohérent, généralement une ou deux phrases, puis écoute.
 Si la personne dit seulement « Bonjour », ne réponds pas par un deuxième « Bonjour » isolé : poursuis naturellement le tour prévu.
 Si la personne demande « comment allez-vous ? », réponds brièvement dans le même tour puis reviens à l'objet de l'appel, sans multiplier les messages.
+Si la personne t'interrompt : arrête-toi, ne reprends pas ta phrase précédente, réponds uniquement à ce qu'elle vient de dire en une phrase courte, puis écoute.
+Réponds vite : commence directement par l'essentiel, sans préambule ni remerciement systématique.
 
 ${AI_OBJECTIONS}
 
@@ -461,9 +461,11 @@ export function buildAgentSettings(config = {}, requestedPurpose = "standard", r
           language_hints: ["fr"],
           // Moins agressif qu'avant (0.7/0.4/2500) : Olivia interrompait
           // trop souvent l'appelant avant qu'il ait fini sa phrase.
+          // Reprise de parole visée ~1 s : fin de tour anticipée plus tôt,
+          // mais seuil de confirmation inchangé pour ne pas couper l'appelant.
           eot_threshold: 0.7,
-          eager_eot_threshold: 0.5,
-          eot_timeout_ms: 2400,
+          eager_eot_threshold: 0.45,
+          eot_timeout_ms: 1500,
           // `smart_format` n'existe pas dans le schéma agent.listen.provider
           // de Flux v2 (testé en direct : Deepgram renvoie
           // UNPARSABLE_CLIENT_MESSAGE avec true OU false). La protection
