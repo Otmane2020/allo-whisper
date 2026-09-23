@@ -1,3 +1,12 @@
+const decodeArg = (value) => {
+  if (!value) return null;
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+};
+
 export function parseInboundAppArgs(args = []) {
   const [
     scenario,
@@ -7,6 +16,8 @@ export function parseInboundAppArgs(args = []) {
     rawProspectId,
     rawContactNumber,
     rawCallbackJobId,
+    rawLeadName,
+    rawLeadActivity,
   ] = args;
   return {
     scenario,
@@ -16,6 +27,8 @@ export function parseInboundAppArgs(args = []) {
     prospectId: rawProspectId || null,
     contactNumber: rawContactNumber || null,
     callbackJobId: rawCallbackJobId || null,
+    leadName: decodeArg(rawLeadName),
+    leadActivity: decodeArg(rawLeadActivity),
   };
 }
 
@@ -26,6 +39,8 @@ export function buildInboundAppArgs({
   prospectId,
   contactNumber,
   callbackJobId,
+  leadName,
+  leadActivity,
 }) {
   return [
     "inbound",
@@ -35,5 +50,7 @@ export function buildInboundAppArgs({
     prospectId || "",
     contactNumber || "",
     callbackJobId || "",
+    leadName ? encodeURIComponent(leadName) : "",
+    leadActivity ? encodeURIComponent(leadActivity) : "",
   ].join(",");
 }
