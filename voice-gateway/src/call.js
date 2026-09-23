@@ -39,7 +39,7 @@ const FALLBACK_CONFIG = {
  * conversation, interruption naturelle) -> transfert humain ou fin d'appel.
  */
 export class CallSession {
-  constructor({ ari, cfg, rtp, channel, calledNumber, callPurpose, businessId, prospectId, contactNumber, state }) {
+  constructor({ ari, cfg, rtp, channel, calledNumber, callPurpose, businessId, prospectId, contactNumber, callbackJobId, state }) {
     this.ari = ari;
     this.cfg = cfg;
     this.rtp = rtp;
@@ -51,6 +51,7 @@ export class CallSession {
     this.businessId = businessId ?? null;
     this.prospectId = prospectId ?? null;
     this.contactNumber = contactNumber ?? null;
+    this.callbackJobId = callbackJobId ?? null;
     this.config = FALLBACK_CONFIG;
     this.bridgeId = null;
     this.agentChannelId = null;
@@ -74,6 +75,7 @@ export class CallSession {
           ...payload,
           call_purpose: this.callPurpose,
           prospect_id: this.prospectId ?? undefined,
+          callback_job_id: this.callbackJobId ?? undefined,
         }),
       )
       .catch(() => false);
@@ -122,7 +124,7 @@ export class CallSession {
         business_id: this.businessId ?? undefined,
         from: this.caller,
         to: this.calledNumber,
-        direction: "inbound",
+        direction: this.callbackJobId ? "outbound" : "inbound",
       });
 
       // 2. Sonnerie avant décroché, selon le délai choisi par le client.
