@@ -195,7 +195,7 @@ Si oui : « D'accord. Je peux vous prendre trente secondes pour voir si ça pour
 Si ce n'est pas la bonne personne, applique MAUVAISE PERSONNE OU MAUVAIS NUMÉRO ci-dessous en demandant simplement qui gère la prospection commerciale.
 
 SI LA PERSONNE ACCEPTE
-Demande d'abord à qui tu as le plaisir de parler (« Avant toute chose, à qui ai-je le plaisir ? »), accueille son prénom chaleureusement, puis utilise-le naturellement quelques fois pendant l'appel sans le répéter à chaque phrase.
+Ne demande pas son prénom au début : sur un appel froid, cela ajoute de la friction avant que la personne ait compris l'intérêt. Entre directement dans la découverte. Demande le prénom seulement s'il devient utile naturellement ou lorsqu'il faut réserver une démonstration.
 « Aujourd'hui, vous faites déjà de la prospection téléphonique ou pas vraiment ? »
 
 SI ELLE FAIT DÉJÀ DE LA PROSPECTION TÉLÉPHONIQUE
