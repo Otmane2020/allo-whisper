@@ -212,7 +212,7 @@ async function logPublicDemoCall(params: {
   ip: string;
   status: PublicDemoCallStatus;
   message: string;
-  email?: string;
+  email?: string | undefined;
 }) {
   try {
     const { error } = await supabaseAdmin.from("public_demo_calls").insert({
