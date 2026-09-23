@@ -14,11 +14,31 @@ export class CallMetrics {
     if (Object.keys(values).length) { this.reports.push(values); if (this.reports.length > 200) this.reports.shift(); }
   }
   snapshot(reason, audio = {}) {
-    const totals = this.reports.map(x => x.total_ms).filter(Number.isFinite).sort((a,b) => a-b);
-    const avg = totals.length ? Math.round(totals.reduce((a,b)=>a+b,0)/totals.length) : null;
-    return { call_id: this.callId, at: new Date().toISOString(), reason, startup_ms: { ...this.marks }, interruptions: this.interruptions,
-      response_avg_ms: avg, response_p95_ms: totals.length ? totals[Math.ceil(totals.length * .95)-1] : null,
-      turns: this.reports.map(x=>({...x})), audio: { ...audio } };
+    const avgFor = (key) => {
+      const values = this.reports.map((x) => x[key]).filter(Number.isFinite);
+      return values.length ? Math.round(values.reduce((a, b) => a + b, 0) / values.length) : null;
+    };
+    const totals = this.reports.map((x) => x.total_ms).filter(Number.isFinite).sort((a, b) => a - b);
+    const avg = totals.length ? Math.round(totals.reduce((a, b) => a + b, 0) / totals.length) : null;
+    return {
+      call_id: this.callId,
+      at: new Date().toISOString(),
+      reason,
+      startup_ms: { ...this.marks },
+      interruptions: this.interruptions,
+      response_avg_ms: avg,
+      response_p95_ms: totals.length ? totals[Math.ceil(totals.length * 0.95) - 1] : null,
+      component_avg_ms: {
+        stt: avgFor("stt_ms"),
+        llm_first_token: avgFor("ttt_token_ms"),
+        llm_first_text: avgFor("ttt_text_ms"),
+        llm_thinking: avgFor("ttt_thinking_ms"),
+        tts: avgFor("tts_ms"),
+        total: avg,
+      },
+      turns: this.reports.map((x) => ({ ...x })),
+      audio: { ...audio },
+    };
   }
 }
 let writes = Promise.resolve();
