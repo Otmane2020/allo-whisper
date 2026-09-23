@@ -42,9 +42,8 @@ const ari = new AriClient(cfg.ari);
 const sessions = new Map();
 
 ari.on("StasisStart", (msg) => {
-  const { scenario, calledNumber, callPurpose, businessId, prospectId, contactNumber } = parseInboundAppArgs(
-    msg.args,
-  );
+  const { scenario, calledNumber, callPurpose, businessId, prospectId, contactNumber, callbackJobId } =
+    parseInboundAppArgs(msg.args);
   if (scenario === "inbound") {
     if (state.activeCalls >= 1) {
       warn("Appel simultané refusé (passerelle mono-appel)", { from: msg.channel?.caller?.number });
@@ -61,6 +60,7 @@ ari.on("StasisStart", (msg) => {
       businessId,
       prospectId,
       contactNumber,
+      callbackJobId,
       state,
     });
     sessions.set(msg.channel.id, session);
@@ -147,7 +147,7 @@ setInterval(() => void heartbeat(), cfg.heartbeatSeconds * 1000);
 // l'a raccroché immédiatement.
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-const originate = async ({ to, phoneNumber, ovhNumber, callPurpose, businessId, prospectId }) => {
+const originate = async ({ to, phoneNumber, ovhNumber, callPurpose, businessId, prospectId, id, callbackJobId }) => {
   if (!ari.connected) throw new Error("Le service téléphonique est indisponible");
   if (state.activeCalls >= 1)
     throw new Error("Un appel est déjà en cours, réessayez dans un instant");
@@ -162,6 +162,7 @@ const originate = async ({ to, phoneNumber, ovhNumber, callPurpose, businessId, 
     businessId,
     prospectId,
     contactNumber: number,
+    callbackJobId: callbackJobId || id || null,
   });
 
   const attempts = [];
