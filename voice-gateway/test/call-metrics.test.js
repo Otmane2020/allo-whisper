@@ -34,9 +34,12 @@ test("French prompt uses the managed Deepgram Voice Agent stack with native Fren
   assert.ok(!s.agent.think.prompt.includes("{{company_name}}"));
   assert.match(s.agent.greeting, /Maison Martin/);
   assert.equal(s.agent.language, undefined);
-  assert.deepEqual(s.agent.listen.provider.language_hints, ["fr"]);
-  assert.equal(s.agent.think.provider.model, "gpt-5.6-luna");
-  assert.equal(s.agent.think.provider.reasoning_mode, "low");
+  assert.equal(s.agent.listen.provider.version, "v1");
+  assert.equal(s.agent.listen.provider.model, "nova-3");
+  assert.equal(s.agent.listen.provider.language, "fr");
+  assert.equal(s.agent.listen.provider.language_hints, undefined);
+  assert.equal(s.agent.think.provider.type, "google");
+  assert.equal(s.agent.think.provider.model, "gemini-3.1-flash-lite");
   assert.equal(s.agent.think.endpoint, undefined);
   assert.equal(s.agent.think.context_length, undefined);
   assert.equal(s.agent.speak.provider.type, "deepgram");
