@@ -331,14 +331,14 @@ export function buildAgentSettings(config = {}, requestedPurpose = "standard", r
           // description du paramètre order_number dans tool-definitions.js.
         },
       },
-      // DeepSeek est l'unique cerveau. Deepgram garde l'orchestration temps
+      // DeepSeek V4 Pro est l'unique cerveau. Deepgram garde l'orchestration temps
       // réel (listen/turn-taking/speak/functions) et appelle directement
       // l'API DeepSeek via son endpoint OpenAI-compatible, sans OpenRouter,
       // Gemini ni OpenAI en fallback.
       think: {
         provider: {
           type: "open_ai",
-          model: "deepseek-flash",
+          model: "deepseek-v4-pro",
         },
         endpoint: {
           url: "https://api.deepseek.com/chat/completions",
