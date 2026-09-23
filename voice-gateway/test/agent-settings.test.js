@@ -89,20 +89,18 @@ test("Standard utilise l'identité client et uniquement les outils métier", () 
   assert.doesNotMatch(settings.agent.think.prompt, /Tu es Olivia/);
 });
 
-test("les trois contextes gardent Flux v2 en français sans agent.language ni smart_format", () => {
+test("les trois contextes utilisent Nova-3 v1 français comme le Playground Deepgram", () => {
   for (const purpose of ["public_prospecting", "cold_prospecting", "standard"]) {
     const settings = buildAgentSettings(config, purpose);
     assert.equal(settings.agent.listen.provider.type, "deepgram");
-    assert.equal(settings.agent.listen.provider.version, "v2");
-    assert.equal(settings.agent.listen.provider.model, "flux-general-multi");
-    assert.deepEqual(settings.agent.listen.provider.language_hints, ["fr"]);
-    assert.equal(settings.agent.listen.provider.eot_threshold, 0.8);
+    assert.equal(settings.agent.listen.provider.version, "v1");
+    assert.equal(settings.agent.listen.provider.model, "nova-3");
+    assert.equal(settings.agent.listen.provider.language, "fr");
+    assert.equal(settings.agent.listen.provider.language_hints, undefined);
+    assert.equal(settings.agent.listen.provider.eot_threshold, undefined);
     assert.equal(settings.agent.listen.provider.eager_eot_threshold, undefined);
-    assert.equal(settings.agent.listen.provider.eot_timeout_ms, 3500);
-    assert.ok(settings.agent.listen.provider.keyterms.includes("Allo Client"));
-    // smart_format n'existe pas dans le schéma Flux v2 : Deepgram renvoie
-    // UNPARSABLE_CLIENT_MESSAGE avec true OU false (vérifié en direct).
-    assert.equal(settings.agent.listen.provider.smart_format, undefined);
+    assert.equal(settings.agent.listen.provider.eot_timeout_ms, undefined);
+    assert.equal(settings.agent.listen.provider.keyterms, undefined);
     assert.equal(settings.agent.language, undefined);
   }
 });
@@ -188,12 +186,11 @@ test("Landing demande de clarifier au lieu d'inventer quand la réponse est ambi
 });
 
 
-test("Deepgram Voice Agent utilise un LLM managé sans endpoint externe", () => {
+test("Deepgram Voice Agent utilise Gemini 3.1 Flash Lite managé sans endpoint externe", () => {
   for (const purpose of ["public_prospecting", "cold_prospecting", "standard", "onboarding_courtesy"]) {
     const settings = buildAgentSettings(config, purpose);
-    assert.equal(settings.agent.think.provider.type, "open_ai");
-    assert.equal(settings.agent.think.provider.model, "gpt-5.6-luna");
-    assert.equal(settings.agent.think.provider.reasoning_mode, "low");
+    assert.equal(settings.agent.think.provider.type, "google");
+    assert.equal(settings.agent.think.provider.model, "gemini-3.1-flash-lite");
     assert.equal(settings.agent.think.endpoint, undefined);
     assert.equal(settings.agent.think.context_length, undefined);
   }
@@ -204,4 +201,21 @@ test("les prompts restent sous la limite Deepgram des LLM managés", () => {
     const settings = buildAgentSettings(config, purpose);
     assert.ok(settings.agent.think.prompt.length < 25000, `${purpose}: ${settings.agent.think.prompt.length}`);
   }
+});
+
+
+test("Landing et Cold utilisent toujours Aura-2 Agathe FR native Deepgram", () => {
+  for (const purpose of ["public_prospecting", "cold_prospecting"]) {
+    const settings = buildAgentSettings({ ...config, voice_gender: "homme" }, purpose);
+    assert.equal(settings.agent.speak.provider.type, "deepgram");
+    assert.equal(settings.agent.speak.provider.version, "v1");
+    assert.equal(settings.agent.speak.provider.model, "aura-2-agathe-fr");
+    assert.equal(settings.agent.speak.endpoint, undefined);
+  }
+});
+
+test("la téléphonie conserve le G.711 mu-law 8 kHz malgré le Playground navigateur en linear16", () => {
+  const settings = buildAgentSettings(config, "public_prospecting");
+  assert.deepEqual(settings.audio.input, { encoding: "mulaw", sample_rate: 8000 });
+  assert.deepEqual(settings.audio.output, { encoding: "mulaw", sample_rate: 8000, container: "none" });
 });
