@@ -115,6 +115,8 @@ function LandingPage() {
   const runPublicDemoCall = useServerFn(requestPublicTestCall);
   const loadPublicDemoCallStatus = useServerFn(getPublicDemoCallStatus);
   const loadInboundNumber = useServerFn(getPublicDemoInboundNumber);
+  const [firstName, setFirstName] = useState("");
+  const [activity, setActivity] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [calling, setCalling] = useState(false);
@@ -172,6 +174,22 @@ function LandingPage() {
   const startPhoneDemo = async (event: React.FormEvent) => {
     event.preventDefault();
     if (calling) return;
+    if (firstName.trim().length < 2) {
+      setCallResult({
+        ok: false,
+        message: "Indiquez votre prénom pour qu'Olivia puisse personnaliser l'appel.",
+      });
+      document.getElementById("demo-first-name")?.focus();
+      return;
+    }
+    if (activity.trim().length < 2) {
+      setCallResult({
+        ok: false,
+        message: "Indiquez votre activité pour qu'Olivia adapte la démonstration.",
+      });
+      document.getElementById("demo-activity")?.focus();
+      return;
+    }
     if (!isValidLandingFrPhone(phone)) {
       setCallResult({
         ok: false,
@@ -184,7 +202,14 @@ function LandingPage() {
     setCallResult(null);
     try {
       const result = await runPublicDemoCall({
-        data: { phone, consent: true, website: "", email: email.trim() || undefined },
+        data: {
+          firstName: firstName.trim(),
+          activity: activity.trim(),
+          phone,
+          consent: true,
+          website: "",
+          email: email.trim() || undefined,
+        },
       });
       setCallResult(result);
       if (result.ok && typeof window !== "undefined") {
@@ -261,6 +286,47 @@ function LandingPage() {
                   </div>
 
                   <div className="p-4 sm:p-5">
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <div>
+                        <label
+                          htmlFor="demo-first-name"
+                          className="mb-2 block text-sm font-semibold text-foreground"
+                        >
+                          Votre prénom
+                        </label>
+                        <Input
+                          id="demo-first-name"
+                          type="text"
+                          autoComplete="given-name"
+                          value={firstName}
+                          onChange={(event) => setFirstName(event.target.value)}
+                          maxLength={60}
+                          placeholder="Thomas"
+                          aria-label="Votre prénom"
+                          className="h-12 rounded-[18px] border-2 border-ink/15 bg-[#F7F5EE] px-3 shadow-none placeholder:text-[#8B918C] focus-visible:ring-0"
+                        />
+                      </div>
+                      <div>
+                        <label
+                          htmlFor="demo-activity"
+                          className="mb-2 block text-sm font-semibold text-foreground"
+                        >
+                          Votre activité
+                        </label>
+                        <Input
+                          id="demo-activity"
+                          type="text"
+                          autoComplete="organization-title"
+                          value={activity}
+                          onChange={(event) => setActivity(event.target.value)}
+                          maxLength={120}
+                          placeholder="Ex. restaurant, artisan, e-commerce…"
+                          aria-label="Votre activité"
+                          className="h-12 rounded-[18px] border-2 border-ink/15 bg-[#F7F5EE] px-3 shadow-none placeholder:text-[#8B918C] focus-visible:ring-0"
+                        />
+                      </div>
+                    </div>
+
                     <label
                       htmlFor="tel"
                       className="mb-2 block text-sm font-semibold text-foreground"
