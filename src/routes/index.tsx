@@ -140,7 +140,7 @@ function LandingPage() {
     enabled: Boolean(callResult?.ok && callResult.callId),
     refetchInterval: (query) => {
       const state = query.state.data?.state;
-      return state === "dispatched" || state === "failed" || state === "stalled" ? false : 1_500;
+      return ["ended", "failed", "stalled", "unknown"].includes(state ?? "") ? false : 1_500;
     },
     staleTime: 0,
   });
@@ -151,16 +151,22 @@ function LandingPage() {
     callDelivery?.state === "stalled" ||
     callDelivery?.state === "unknown";
   const callDispatched = callDelivery?.state === "dispatched";
+  const callLive = callDelivery?.state === "live";
+  const callEnded = callDelivery?.state === "ended";
   const callPending = Boolean(
-    callResult?.ok && callResult.callId && !callFailed && !callDispatched,
+    callResult?.ok && callResult.callId && !callFailed && !callLive && !callEnded,
   );
   const callHeading = callFailed
-    ? "L'appel n'a pas été lancé."
-    : callDispatched
-      ? "L'appel a bien été lancé."
-      : callDelivery?.state === "processing"
-        ? "AlloClient prépare l'appel."
-        : "Demande enregistrée, appel non lancé pour l'instant.";
+    ? "L'appel n'a pas pu aboutir."
+    : callEnded
+      ? "Appel terminé."
+      : callLive
+        ? "Appel en cours."
+        : callDispatched
+          ? "Votre téléphone sonne."
+          : callDelivery?.state === "processing"
+            ? "AlloClient prépare l'appel."
+            : "Demande enregistrée, appel non lancé pour l'instant.";
   const callMessage = callDelivery?.message ?? callResult?.message;
 
   const startPhoneDemo = async (event: React.FormEvent) => {
@@ -335,7 +341,7 @@ function LandingPage() {
                         "mt-4 overflow-hidden rounded-[18px] border",
                         callFailed && callResult
                           ? "border-destructive/25 bg-destructive/5"
-                          : callDispatched
+                          : callLive || callEnded
                             ? "border-primary/25 bg-primary/5"
                             : callPending || calling
                               ? "border-amber-300 bg-amber-50"
@@ -364,27 +370,35 @@ function LandingPage() {
                               : callDelivery?.state === "queued"
                                 ? "En file d’attente"
                                 : callDelivery?.state === "processing"
-                                  ? "Ligne occupée · appel en préparation"
+                                  ? "Appel en préparation"
                                   : callDispatched
-                                    ? "Appel lancé"
-                                    : callFailed && callResult
-                                      ? "Appel non lancé"
-                                      : "Ligne disponible"}
+                                    ? "Sonnerie en cours"
+                                    : callLive
+                                      ? "Appel en cours"
+                                      : callEnded
+                                        ? "Appel terminé"
+                                        : callFailed && callResult
+                                          ? "Appel non abouti"
+                                          : "Ligne disponible"}
                           </span>
                         </div>
                         <Badge
-                          variant={callDispatched ? "success" : "secondary"}
+                          variant={callLive || callEnded ? "success" : "secondary"}
                           className="shrink-0"
                         >
                           {callDelivery?.state === "queued"
                             ? "File d’attente"
                             : callDelivery?.state === "processing"
-                              ? "Occupé"
+                              ? "Préparation"
                               : callDispatched
-                                ? "En cours"
-                                : callFailed && callResult
-                                  ? "Erreur"
-                                  : "Disponible"}
+                                ? "Sonnerie"
+                                : callLive
+                                  ? "En ligne"
+                                  : callEnded
+                                    ? "Terminé"
+                                    : callFailed && callResult
+                                      ? "Erreur"
+                                      : "Disponible"}
                         </Badge>
                       </div>
 
@@ -396,6 +410,24 @@ function LandingPage() {
                             <p className="mt-1.5 text-xs text-muted-foreground">
                               Gardez votre téléphone à portée de main. AlloClient compose votre numéro.
                             </p>
+                          ) : callLive ? (
+                            <p className="mt-1.5 text-xs text-muted-foreground">
+                              Vous êtes connecté à Olivia. Le statut passera automatiquement à « Terminé » quand l’appel se termine.
+                            </p>
+                          ) : callEnded ? (
+                            <div className="mt-3">
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                onClick={() => {
+                                  setCallResult(null);
+                                  document.getElementById("tel")?.focus();
+                                }}
+                              >
+                                Relancer un appel
+                              </Button>
+                            </div>
                           ) : callFailed ? (
                             <div className="mt-3 flex flex-wrap items-center gap-3">
                               <Button
