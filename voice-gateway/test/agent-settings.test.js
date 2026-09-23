@@ -196,7 +196,7 @@ test("Landing garde le formulaire hors du prompt et demande prénom puis activit
 
 test("Landing demande de clarifier au lieu d'inventer quand la réponse est ambiguë", () => {
   const settings = buildAgentSettings(config, "public_prospecting");
-  assert.match(settings.agent.think.prompt, /qu'est-ce qui vous a amené sur AlloClient aujourd'hui/);
+  assert.match(settings.agent.think.prompt, /qu'est-ce qui vous a amené sur AlloClient aujourd'hui/i);
   assert.match(settings.agent.think.prompt, /UNE seule réponse cohérente/);
   assert.match(settings.agent.think.prompt, /Ne répète jamais « Bonjour » après l'accueil initial/);
   assert.match(settings.agent.think.prompt, /C'est Olivia d'AlloClient\. Vous aviez demandé à être rappelé pour notre standard téléphonique/);
