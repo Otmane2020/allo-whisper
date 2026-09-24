@@ -63,16 +63,37 @@ function fuzzyScore(query: string, value: string) {
 }
 
 async function fuzzyCatalogFallback(db: any, businessId: string, query: string) {
-  const { data, error } = await db
-    .from("voice_products")
-    .select("id,title,category,description,attributes,price,currency,stock,updated_at")
-    .eq("business_id", businessId)
-    .order("updated_at", { ascending: false })
-    .limit(120);
+  const [{ data: stores, error: storesError }, { data, error }] = await Promise.all([
+    db
+      .from("stores")
+      .select("id")
+      .eq("user_id", businessId)
+      .eq("status", "connected")
+      .eq("access_products", true),
+    db
+      .from("voice_products")
+      .select("id,title,category,description,attributes,price,currency,stock,updated_at,source_store_id")
+      .eq("business_id", businessId)
+      .order("updated_at", { ascending: false })
+      .limit(120),
+  ]);
+  if (storesError) throw storesError;
   if (error) throw error;
+  const allowedStoreIds = new Set((stores ?? []).map((store: any) => store.id));
   return (data ?? [])
+    .filter((row: any) => !row.source_store_id || allowedStoreIds.has(row.source_store_id))
     .map((row: any) => ({
-      row,
+      row: {
+        id: row.id,
+        title: row.title,
+        category: row.category,
+        description: row.description,
+        attributes: row.attributes,
+        price: row.price,
+        currency: row.currency,
+        stock: row.stock,
+        updated_at: row.updated_at,
+      },
       score: fuzzyScore(query, [row.title, row.category, row.description, JSON.stringify(row.attributes ?? {})].join(" ")),
     }))
     .filter((item: any) => item.score >= 40)
