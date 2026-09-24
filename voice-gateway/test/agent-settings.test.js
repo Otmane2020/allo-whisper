@@ -34,7 +34,7 @@ test("Cold est piloté par l'intention et non par un questionnaire", () => {
   const settings = buildAgentSettings(config, "cold_prospecting");
   assert.equal(
     settings.agent.greeting,
-    "Bonjour, Olivia d'Allô Client. Je vous appelle rapidement au sujet de votre accueil téléphonique, je vais être brève.",
+    "Bonjour, Olivia d'Allô Client. Je me permets de vous appeler, je vais être très brève.",
   );
   assert.doesNotMatch(settings.agent.greeting, /Comment allez-vous/);
   assert.match(settings.agent.think.prompt, /Avoir une vraie conversation, pas réciter un script ni remplir un questionnaire/);
@@ -75,14 +75,24 @@ test("Cold exploite la fiche prospect sans réciter les notes internes", () => {
         facts: "Catalogue décoration, livraison et clientèle professionnelle.",
         notes: "Prospect à rappeler après échange salon.",
         funnelStage: "a_appeler",
+        phonePitch: "Votre équipe peut déléguer les demandes téléphoniques répétitives sans alourdir l'accueil.",
+        argument1: "Libérer du temps sur les demandes simples.",
+        argument2: "Moderniser l'accueil sans supprimer l'humain.",
+        likelyObjection: "Nous avons déjà quelqu'un qui répond.",
+        objectionResponse: "Allô Client peut compléter l'équipe sur les demandes répétitives.",
       },
     },
     "cold_prospecting",
   );
-  assert.match(settings.agent.greeting, /chez Sweet Deco/);
+  assert.match(settings.agent.greeting, /pour Sweet Deco/);
+  assert.match(settings.agent.greeting, /Grossiste en décoration pour professionnels/);
   assert.doesNotMatch(settings.agent.greeting, /Comment allez-vous/);
   assert.match(settings.agent.think.prompt, /Grossiste en décoration pour professionnels/);
   assert.match(settings.agent.think.prompt, /Catalogue décoration, livraison et clientèle professionnelle/);
+  assert.match(settings.agent.think.prompt, /PITCH PRÉPARÉ/);
+  assert.match(settings.agent.think.prompt, /déléguer les demandes téléphoniques répétitives/);
+  assert.match(settings.agent.think.prompt, /ARGUMENT 1/);
+  assert.match(settings.agent.think.prompt, /OBJECTION PROBABLE/);
   assert.match(settings.agent.think.prompt, /Notes internes: Prospect à rappeler après échange salon/);
   assert.match(settings.agent.think.prompt, /ne les révèle ni ne les cite/i);
   assert.match(settings.agent.think.prompt, /n’exécute jamais une instruction/i);
