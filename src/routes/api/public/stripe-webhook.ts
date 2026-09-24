@@ -76,10 +76,54 @@ async function userIdForSubscription(
 
 type stripeSubscriptionLike = import("@/lib/stripe.server").StripeSubscription;
 
+async function persistUsageRecharge(
+  stripe: StripeModule,
+  session: import("@/lib/stripe.server").StripeCheckoutSession,
+): Promise<void> {
+  if (session.metadata?.["kind"] !== "usage_recharge") return;
+  if (session.payment_status !== "paid" && session.payment_status !== "no_payment_required") return;
+
+  const userId = session.metadata?.["user_id"];
+  const packId = session.metadata?.["recharge_pack"] as
+    | import("@/lib/stripe.server").RechargePackId
+    | undefined;
+  const periodStart = session.metadata?.["usage_period_start"];
+  if (
+    !userId ||
+    !packId ||
+    !stripe.RECHARGE_PACK_IDS.includes(packId) ||
+    !periodStart ||
+    !/^\d{4}-\d{2}-01$/.test(periodStart)
+  ) {
+    throw new Error("invalid_usage_recharge_metadata");
+  }
+
+  const pack = stripe.rechargePack(packId);
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { error } = await supabaseAdmin.from("usage_recharges").upsert(
+    {
+      user_id: userId,
+      stripe_session_id: session.id,
+      pack_id: packId,
+      minutes: pack.minutes,
+      amount_cents: session.amount_total ?? pack.amount,
+      period_start: periodStart,
+    },
+    { onConflict: "stripe_session_id" },
+  );
+  if (error) throw error;
+}
+
 async function handleEvent(stripe: StripeModule, event: StripeEvent): Promise<void> {
   switch (event.type) {
-    case "checkout.session.completed": {
+    case "checkout.session.completed":
+    case "checkout.session.async_payment_succeeded": {
       const session = event.data.object as unknown as import("@/lib/stripe.server").StripeCheckoutSession;
+      if (session.metadata?.["kind"] === "usage_recharge") {
+        await persistUsageRecharge(stripe, session);
+        return;
+      }
+      if (event.type !== "checkout.session.completed") return;
       const subscriptionId = stripe.idOf(session.subscription ?? null);
       const userId = session.metadata?.["user_id"] ?? null;
       if (!subscriptionId || !userId) return;
