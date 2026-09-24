@@ -387,7 +387,7 @@ export const getPublicDemoCallStatus = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { data: call, error } = await supabaseAdmin
       .from("calls")
-      .select("status, summary, created_at, duration_seconds, ended_at")
+      .select("status, summary, business_id, created_at, started_at, duration_seconds, ended_at")
       .eq("call_sid", data.callId)
       .maybeSingle();
 
@@ -424,13 +424,17 @@ export const getPublicDemoCallStatus = createServerFn({ method: "POST" })
       };
     }
     if (call.status === "callback_dispatched") {
-      const dispatchedForMs = Date.now() - new Date(call.created_at).getTime();
+      // started_at est remis à l'heure d'expédition par le worker. Le temps
+      // passé normalement dans la file ne doit jamais compter comme un
+      // échec de sonnerie.
+      const dispatchedAt = call.started_at ?? call.created_at;
+      const dispatchedForMs = Date.now() - new Date(dispatchedAt).getTime();
       if (Number.isFinite(dispatchedForMs) && dispatchedForMs > 120_000) {
         return {
           ok: false as const,
           state: "stalled" as const,
           message:
-            "L'appel n'a pas été décroché ou s'est interrompu avant la connexion. Vous pouvez réessayer.",
+            "L'appel a quitté la file mais n'a pas pu être connecté. Vous pouvez réessayer.",
         };
       }
       return {
@@ -443,22 +447,32 @@ export const getPublicDemoCallStatus = createServerFn({ method: "POST" })
       return {
         ok: true as const,
         state: "processing" as const,
-        message: "AlloClient prépare maintenant votre appel.",
+        message: "Votre appel quitte la file. AlloClient prépare la composition de votre numéro.",
       };
     }
-    const queuedForMs = Date.now() - new Date(call.created_at).getTime();
-    if (Number.isFinite(queuedForMs) && queuedForMs > 20_000) {
-      return {
-        ok: false as const,
-        state: "stalled" as const,
-        message:
-          "L'appel prend plus de temps que prévu. Réessayez dans quelques instants.",
-      };
+
+    // callback_pending = attente normale. Une conversation peut durer
+    // plusieurs minutes : ne jamais transformer cette attente en erreur après
+    // 20 secondes. On expose la position FIFO pour que la landing explique
+    // clairement ce qui se passe.
+    let queuePosition = 1;
+    if (call.business_id) {
+      const { count } = await supabaseAdmin
+        .from("calls")
+        .select("call_sid", { count: "exact", head: true })
+        .eq("business_id", call.business_id)
+        .eq("status", "callback_pending")
+        .lt("created_at", call.created_at);
+      queuePosition = Math.max(1, Number(count ?? 0) + 1);
     }
     return {
       ok: true as const,
       state: "queued" as const,
-      message: "Demande enregistrée. Votre appel est en cours de préparation.",
+      queuePosition,
+      message:
+        queuePosition === 1
+          ? "Un appel est déjà en cours. Vous êtes le prochain dans la file : Olivia vous appelle automatiquement dès que la ligne se libère."
+          : `Un appel est déjà en cours. Vous êtes en position ${queuePosition} dans la file : votre appel sera lancé automatiquement.`,
     };
   });
 
