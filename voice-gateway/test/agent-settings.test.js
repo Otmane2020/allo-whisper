@@ -41,7 +41,9 @@ test("Cold est piloté par l'intention et non par un questionnaire", () => {
   assert.match(settings.agent.think.prompt, /Chez vous, ça se passe comment quand le téléphone sonne/);
   assert.match(settings.agent.think.prompt, /Vos clients appellent surtout pour quoi/);
   assert.match(settings.agent.think.prompt, /ne demande pas le volume d'appels juste pour suivre une checklist/i);
-  assert.match(settings.agent.think.prompt, /Les offres commencent à 79 € par mois/);
+  assert.match(settings.agent.think.prompt, /soixante-dix-neuf euros par mois/);
+  assert.match(settings.agent.think.prompt, /quatre cents minutes incluses/);
+  assert.doesNotMatch(settings.agent.think.prompt, /400 minutes/);
   assert.deepEqual(names(settings), [
     "get_sales_calendar_availability",
     "request_sales_demo",
@@ -188,6 +190,24 @@ test("Landing collecte prénom et activité en un seul tour oral pour éviter le
   assert.match(settings.agent.think.prompt, /S'il ne donne qu'une des deux informations, demande uniquement celle qui manque/);
   assert.match(settings.agent.think.prompt, /Qu'est-ce qui vous a amené sur AlloClient aujourd'hui/);
   assert.match(settings.agent.think.prompt, /ne les redemande pas/i);
+});
+
+test("Landing vend d'abord l'application avant de proposer une démo", () => {
+  const settings = buildAgentSettings(config, "public_prospecting");
+  assert.match(settings.agent.think.prompt, /pousse vers l'inscription sur AlloClient\.fr/i);
+  assert.match(settings.agent.think.prompt, /Démo avec Ben seulement si hésitation ou besoin complexe/i);
+  assert.match(settings.agent.think.prompt, /évite « pouvez-vous me donner »/i);
+});
+
+test("Cold pousse l'inscription avant la démo et prononce les prix naturellement", () => {
+  const settings = buildAgentSettings(config, "cold_prospecting");
+  assert.match(settings.agent.think.prompt, /Tu appelles pour vendre AlloClient/i);
+  assert.match(settings.agent.think.prompt, /Besoin simple/i);
+  assert.match(settings.agent.think.prompt, /Besoin plus complexe ou hésitation/i);
+  assert.match(settings.agent.think.prompt, /soixante-dix-neuf euros par mois/i);
+  assert.match(settings.agent.think.prompt, /quatre cents minutes incluses/i);
+  assert.match(settings.agent.think.prompt, /évite « pouvez-vous me donner »/i);
+  assert.doesNotMatch(settings.agent.think.prompt, /400 minutes/);
 });
 
 test("Landing privilégie une conversation courte plutôt qu'un interrogatoire", () => {
