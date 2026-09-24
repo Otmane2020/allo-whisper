@@ -10,9 +10,9 @@
 
 ## Tarifs AlloClient
 
-- Essentiel : 9,99 € / mois, 30 minutes incluses, puis 0,20 € / minute supplémentaire.
-- Pro : 29,99 € / mois, 180 minutes incluses, puis 0,18 € / minute supplémentaire.
-- Volume : 59,99 € / mois, 450 minutes incluses, puis 0,16 € / minute supplémentaire.
+- Essentiel : 9,99 € / mois, 30 minutes incluses.
+- Pro : 29,99 € / mois, 180 minutes incluses.
+- Volume : 59,99 € / mois, 450 minutes incluses.
 - Facturation mensuelle sans engagement ou annuelle avec 2 mois offerts.
 - Frais d'installation actuellement offerts.
 - Le client peut passer au forfait supérieur lorsque son volume d'appels augmente.
