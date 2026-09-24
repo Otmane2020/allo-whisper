@@ -85,7 +85,7 @@ export function Pricing() {
                     plan.highlighted && "text-accent",
                   )}
                 >
-                  {formatEuro(yearly ? Math.round(plan.yearly / 12) : plan.monthly)}
+                  {formatEuro(yearly ? plan.yearly : plan.monthly)}
                 </span>
                 <span
                   className={cn(
