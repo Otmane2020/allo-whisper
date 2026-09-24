@@ -5,6 +5,13 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 const planSchema = z.enum(["essentiel", "boutique", "volume"]);
 const billingSchema = z.enum(["monthly", "yearly"]);
+const rechargeSchema = z.enum(["pack30", "pack100", "pack300"]);
+
+const PLAN_RECHARGE_PACK = {
+  essentiel: "pack30",
+  boutique: "pack100",
+  volume: "pack300",
+} as const;
 
 const GENERIC_ERROR = "Le paiement sécurisé est momentanément indisponible. Réessayez plus tard.";
 const NOT_CONFIGURED = "Le paiement sécurisé n'est pas encore activé sur ce compte.";
@@ -71,6 +78,17 @@ export const getSubscriptionStatus = createServerFn({ method: "GET" })
       currentPeriodEnd: data.current_period_end,
       cancelAtPeriodEnd: Boolean(data.cancel_at_period_end),
     };
+  });
+
+/* ------------------------------------------------------------------ */
+/* Consommation mensuelle et plafond                                   */
+/* ------------------------------------------------------------------ */
+
+export const getUsageStatus = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { loadBusinessUsage } = await import("@/lib/usage.server");
+    return loadBusinessUsage(context.userId);
   });
 
 /* ------------------------------------------------------------------ */
@@ -213,6 +231,111 @@ export const createCheckoutSession = createServerFn({ method: "POST" })
         publishableKey: "",
         message: GENERIC_ERROR,
       };
+    }
+  });
+
+/* ------------------------------------------------------------------ */
+/* Recharge prépayée de minutes                                        */
+/* ------------------------------------------------------------------ */
+
+export const createUsageRechargeCheckoutSession = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ pack: rechargeSchema }).parse(input))
+  .handler(async ({ data, context }) => {
+    const stripe = await import("@/lib/stripe.server");
+    if (!stripe.isStripeConfigured()) {
+      return { ok: false as const, url: "", message: NOT_CONFIGURED };
+    }
+
+    try {
+      const { data: subscription, error } = await context.supabase
+        .from("subscriptions")
+        .select("plan,status,stripe_customer_id")
+        .eq("user_id", context.userId)
+        .maybeSingle();
+
+      if (error) {
+        console.error("[billing] recharge subscription", error.code ?? error.message);
+        return { ok: false as const, url: "", message: GENERIC_ERROR };
+      }
+      if (!subscription || !ACTIVE_STATUSES.has(subscription.status ?? "")) {
+        return {
+          ok: false as const,
+          url: "",
+          message: "Un abonnement actif est nécessaire pour acheter des minutes supplémentaires.",
+        };
+      }
+
+      const plan = subscription.plan as keyof typeof PLAN_RECHARGE_PACK | null;
+      const expectedPack = plan ? PLAN_RECHARGE_PACK[plan] : undefined;
+      if (!expectedPack || expectedPack !== data.pack) {
+        return {
+          ok: false as const,
+          url: "",
+          message: "Cette recharge ne correspond pas à votre forfait actuel.",
+        };
+      }
+
+      // Vérifie que la migration Supabase des recharges est bien appliquée
+      // avant d'accepter un paiement que nous ne pourrions pas créditer.
+      const { error: storageError } = await context.supabase
+        .from("usage_recharges")
+        .select("id")
+        .limit(1);
+      if (storageError) {
+        console.error("[billing] recharge storage", storageError.code ?? storageError.message);
+        return {
+          ok: false as const,
+          url: "",
+          message:
+            "Le module de recharge n'est pas encore activé. Appliquez la migration Supabase puis réessayez.",
+        };
+      }
+
+      const [priceId, usage] = await Promise.all([
+        stripe.rechargePriceId(data.pack),
+        import("@/lib/usage.server"),
+      ]);
+      const periodStart = usage.currentUsagePeriodStart();
+      const claims = context.claims as { email?: string };
+      const customerId =
+        subscription.stripe_customer_id ??
+        (await findOrCreateCustomer(context.userId, claims.email));
+      const pack = stripe.rechargePack(data.pack);
+      const origin = appOrigin();
+
+      const session = await stripe.stripeRequest<
+        import("@/lib/stripe.server").StripeCheckoutSession
+      >("/checkout/sessions", {
+        method: "POST",
+        params: {
+          mode: "payment",
+          locale: "fr",
+          customer: customerId,
+          client_reference_id: context.userId,
+          success_url: `${origin}/dashboard/abonnement?recharge=success`,
+          cancel_url: `${origin}/dashboard/abonnement`,
+          "line_items[0][price]": priceId,
+          "line_items[0][quantity]": "1",
+          "metadata[kind]": "usage_recharge",
+          "metadata[user_id]": context.userId,
+          "metadata[recharge_pack]": data.pack,
+          "metadata[recharge_minutes]": pack.minutes,
+          "metadata[usage_period_start]": periodStart,
+        },
+      });
+
+      if (!session.url) {
+        return { ok: false as const, url: "", message: GENERIC_ERROR };
+      }
+      return { ok: true as const, url: session.url, message: "" };
+    } catch (error) {
+      if (error instanceof stripe.StripeRequestError) {
+        console.error("[billing] recharge", error.status, error.stripeType);
+        return { ok: false as const, url: "", message: error.safeMessage };
+      }
+      console.error("[billing] recharge", (error as Error).message);
+      return { ok: false as const, url: "", message: GENERIC_ERROR };
     }
   });
 
