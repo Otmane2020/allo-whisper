@@ -57,7 +57,7 @@ test("Cold est piloté par l'intention et non par un questionnaire", () => {
 test("Standard utilise l'identité client et uniquement les outils métier", () => {
   const settings = buildAgentSettings(config, "standard");
   assert.equal(settings.agent.greeting, config.greeting_message);
-  assert.match(settings.agent.think.prompt, /Sophie, l'assistante téléphonique de Entreprise Test/);
+  assert.match(settings.agent.think.prompt, /Sophie, l'assistante téléphonique adulte de Entreprise Test/);
   assert.match(settings.agent.think.prompt, /9 h à 18 h/);
   assert.deepEqual(names(settings), [
     "search_pages",
