@@ -122,6 +122,20 @@ test("Standard utilise l'identité client et uniquement les outils métier", () 
   assert.doesNotMatch(settings.agent.think.prompt, /Tu es Olivia/);
 });
 
+test("Standard traite commandes, produits et stock en priorité", () => {
+  const settings = buildAgentSettings(config, "standard");
+  assert.match(settings.agent.think.prompt, /PRIORITÉ COMMANDES/);
+  assert.match(settings.agent.think.prompt, /e-mail utilisé lors de la commande/i);
+  assert.match(settings.agent.think.prompt, /utilise immédiatement get_order_status/i);
+  assert.match(settings.agent.think.prompt, /PRIORITÉ PRODUITS ET STOCK/);
+  assert.match(settings.agent.think.prompt, /search_catalog avec les mots exacts/i);
+  assert.match(settings.agent.think.prompt, /check_stock sur le produit identifié/i);
+
+  const orderTool = settings.agent.think.functions.find((item) => item.name === "get_order_status");
+  assert.match(orderTool.description, /e-mail utilisé lors de la commande/i);
+  assert.match(orderTool.parameters.properties.identity.description, /E-mail utilisé lors de la commande/i);
+});
+
 test("Standard précharge un brief métier riche avant le premier outil", () => {
   const settings = buildAgentSettings(
     {
