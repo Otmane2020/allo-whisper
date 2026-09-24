@@ -257,10 +257,10 @@ test("Landing et Cold utilisent toujours Aura-2 Agathe FR native Deepgram", () =
   }
 });
 
-test("Cold parle à 1.15x en natif Deepgram tandis que Landing reste à 1.0x", () => {
+test("Cold garde Aura FR à vitesse native mais reprend la parole plus vite que Landing", () => {
   const cold = buildAgentSettings(config, "cold_prospecting");
   const landing = buildAgentSettings(config, "public_prospecting");
-  assert.equal(cold.agent.speak.provider.speed, 1.15);
+  assert.equal(cold.agent.speak.provider.speed, undefined);
   assert.equal(landing.agent.speak.provider.speed, undefined);
   assert.equal(cold.agent.listen.provider.eot_timeout_ms, 1500);
   assert.equal(landing.agent.listen.provider.eot_timeout_ms, 2200);
