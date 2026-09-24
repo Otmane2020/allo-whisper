@@ -1062,7 +1062,7 @@ export const plans: PricingPlan[] = [
     yearly: 99.9,
     tagline: "Pour démarrer à petit prix et tester sur vos vrais appels.",
     minutes: "30 minutes incluses",
-    extraMinute: "0,20 € la minute supplémentaire",
+    extraMinute: "Besoin de plus ? Passez au Pro à tout moment.",
     features: [
       "Standard téléphonique IA personnalisable",
       "Réponses à partir des données autorisées",
@@ -1081,7 +1081,7 @@ export const plans: PricingPlan[] = [
     yearly: 299.9,
     tagline: "Pour les entreprises qui reçoivent des appels chaque semaine.",
     minutes: "180 minutes incluses",
-    extraMinute: "0,18 € la minute supplémentaire",
+    extraMinute: "Besoin de plus ? Passez au Volume à tout moment.",
     features: [
       "Tout l'Essentiel",
       "Configuration de l'agent et base de connaissances",
@@ -1100,7 +1100,7 @@ export const plans: PricingPlan[] = [
     yearly: 599.9,
     tagline: "Pour les équipes avec un volume d'appels régulier ou plusieurs numéros.",
     minutes: "450 minutes incluses",
-    extraMinute: "0,16 € la minute supplémentaire",
+    extraMinute: "Besoin de plus ? Demandez un volume supérieur.",
     features: [
       "Tout le forfait Pro",
       "Plusieurs équipes et plusieurs numéros",
