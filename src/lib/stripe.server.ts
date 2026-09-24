@@ -159,7 +159,6 @@ const CATALOG: Record<
     yearly: number;
     setup: number;
     includedMinutes: number;
-    extraMinuteCents: number;
   }
 > = {
   essentiel: {
@@ -168,7 +167,6 @@ const CATALOG: Record<
     yearly: 9990,
     setup: 4900,
     includedMinutes: 30,
-    extraMinuteCents: 20,
   },
   boutique: {
     name: "AlloClient Pro",
@@ -176,7 +174,6 @@ const CATALOG: Record<
     yearly: 29990,
     setup: 9900,
     includedMinutes: 180,
-    extraMinuteCents: 18,
   },
   volume: {
     name: "AlloClient Volume",
@@ -184,7 +181,6 @@ const CATALOG: Record<
     yearly: 59990,
     setup: 9900,
     includedMinutes: 450,
-    extraMinuteCents: 16,
   },
 };
 
@@ -209,18 +205,15 @@ async function catalogProduct(plan: PlanId): Promise<string> {
   );
   if (existing) {
     const expectedMinutes = String(CATALOG[plan].includedMinutes);
-    const expectedExtraMinute = String(CATALOG[plan].extraMinuteCents);
     if (
       existing.name !== CATALOG[plan].name ||
-      existing.metadata?.["alloclient_included_minutes"] !== expectedMinutes ||
-      existing.metadata?.["alloclient_extra_minute_cents"] !== expectedExtraMinute
+      existing.metadata?.["alloclient_included_minutes"] !== expectedMinutes
     ) {
       await stripeRequest<StripeProduct>(`/products/${existing.id}`, {
         method: "POST",
         params: {
           name: CATALOG[plan].name,
           "metadata[alloclient_included_minutes]": expectedMinutes,
-          "metadata[alloclient_extra_minute_cents]": expectedExtraMinute,
         },
       });
     }
@@ -236,7 +229,6 @@ async function catalogProduct(plan: PlanId): Promise<string> {
       "metadata[alloclient_kind]": "subscription",
       "metadata[managed_by]": "alloclient",
       "metadata[alloclient_included_minutes]": CATALOG[plan].includedMinutes,
-      "metadata[alloclient_extra_minute_cents]": CATALOG[plan].extraMinuteCents,
     },
   });
   return product.id;
@@ -290,7 +282,6 @@ async function catalogPrice(plan: PlanId, kind: BillingInterval | "setup"): Prom
       "metadata[alloclient_plan]": plan,
       "metadata[alloclient_kind]": kind,
       "metadata[alloclient_included_minutes]": CATALOG[plan].includedMinutes,
-      "metadata[alloclient_extra_minute_cents]": CATALOG[plan].extraMinuteCents,
     },
   });
   return price.id;
