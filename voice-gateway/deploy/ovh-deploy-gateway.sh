@@ -72,7 +72,7 @@ for f in $(sudo find "$APP_DIR/src" -type f -name '*.js' -printf '%P\n'); do
 done
 echo "OK  /app/src identique au commit $DEPLOY_SHA"
 
-# 6. Santé : ARI connecté, pas de boucle de redémarrage, health endpoint.
+# 6. Santé : ARI + vrai handshake Deepgram Voice Agent + health endpoint.
 ARI_OK=0
 for i in $(seq 1 12); do
   LOGS=$(sudo docker logs "$GW" 2>&1 || true)
@@ -80,11 +80,23 @@ for i in $(seq 1 12); do
   sleep 5
 done
 test "$ARI_OK" = 1 || { tail -n 60 <<<"$LOGS"; fail "ARI connecté absent des logs"; }
+
+DG_OK=0
+for i in $(seq 1 12); do
+  LOGS=$(sudo docker logs "$GW" 2>&1 || true)
+  if grep -q "Deepgram Voice Agent prêt" <<<"$LOGS"; then DG_OK=1; break; fi
+  if grep -q "Deepgram Voice Agent indisponible" <<<"$LOGS"; then break; fi
+  sleep 2
+done
+test "$DG_OK" = 1 || { tail -n 80 <<<"$LOGS"; fail "handshake Deepgram Voice Agent non validé"; }
+
 RESTARTS=$(sudo docker inspect -f '{{.RestartCount}}' "$GW")
 test "$RESTARTS" = "0" || fail "gateway en boucle de redémarrage (RestartCount=$RESTARTS)"
 PORT=$(sudo grep -E '^HEALTH_PORT=' "$APP_DIR/.env" | tail -1 | cut -d= -f2 || true)
 HEALTH=$(curl -fsS "http://127.0.0.1:${PORT:-3000}/health") || fail "/health injoignable"
 grep -q "\"build_commit\":\"$DEPLOY_SHA\"" <<<"$HEALTH" || fail "/health ne rapporte pas $DEPLOY_SHA"
+grep -q "\"deepgram\":\"reachable\"" <<<"$HEALTH" || fail "/health ne rapporte pas Deepgram reachable"
+grep -q "\"deepgram_ok\":true" <<<"$HEALTH" || fail "/health ne rapporte pas deepgram_ok=true"
 
 # 7. Asterisk n'a pas été touché et reste healthy.
 test "$(sudo docker inspect -f '{{.Id}}' "$AST")" = "$AST_ID_BEFORE" || fail "Asterisk a été recréé"
