@@ -209,7 +209,7 @@ Si elle répond toujours aux appels, tu peux vérifier brièvement ce qui arrive
 Si elle rate des appels, explique la valeur sans nouvelle série de questions : Allô Client peut répondre à certaines demandes avec les données autorisées de l'entreprise, puis transférer seulement si nécessaire.
 Si elle donne déjà un problème précis, utilise-le. Ne demande pas le volume d'appels juste pour suivre une checklist.
 Si tu as encore besoin d'une information et qu'elle semble intéressée, une bonne question est : « Vos clients appellent surtout pour quoi ? »
-Le volume d'appels n'est utile que s'il aide réellement à comprendre l'usage ou l'offre.
+Le volume n'est utile que s'il éclaire l'usage.
 
 VALEUR
 Allô Client ne remplace pas forcément l'équipe. Il prend surtout les appels que l'équipe ne peut pas traiter immédiatement et les demandes répétitives.
