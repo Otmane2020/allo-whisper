@@ -16,6 +16,7 @@ const state = {
   startedAt: Date.now(),
   activeCalls: 0,
   deepgramOk: false,
+  deepgramCheckedAt: null,
   ovhRegistered: false,
   businessId: null,
   lastCall: null,
@@ -33,6 +34,36 @@ const serviceStatus = (service) => {
     : value.reachable
       ? "reachable"
       : "unavailable";
+};
+
+const checkDeepgram = async () => {
+  try {
+    const response = await fetch("https://api.deepgram.com/v1/auth/token", {
+      headers: { Authorization: `Token ${cfg.deepgramApiKey}` },
+      signal: AbortSignal.timeout(5000),
+    });
+    state.deepgramOk = response.ok;
+    state.deepgramCheckedAt = new Date().toISOString();
+    cfg.onServiceStatus("deepgram", response.ok);
+    if (response.ok) {
+      info("Deepgram authentifié", { checked_at: state.deepgramCheckedAt });
+    } else {
+      warn("Deepgram authentification refusée", {
+        checked_at: state.deepgramCheckedAt,
+        status: response.status,
+      });
+    }
+    return response.ok;
+  } catch (err) {
+    state.deepgramOk = false;
+    state.deepgramCheckedAt = new Date().toISOString();
+    cfg.onServiceStatus("deepgram", false);
+    warn("Deepgram injoignable", {
+      checked_at: state.deepgramCheckedAt,
+      message: err?.message || "erreur inconnue",
+    });
+    return false;
+  }
 };
 
 const rtp = new RtpBridge({ host: cfg.rtp.host, port: cfg.rtp.port });
@@ -131,11 +162,12 @@ const heartbeat = async () => {
   cfg.onServiceStatus("alloclient", ok);
 };
 
-// Premier signal de vie dès le démarrage, sans attendre le premier appel.
-// En cas d'échec, le battement suivant retentera l'identification.
-void heartbeat();
+// Vérifie Deepgram avant le premier heartbeat afin de ne plus afficher
+// "hors ligne" simplement parce qu'aucun appel n'a encore eu lieu.
+void checkDeepgram().then(() => heartbeat());
 
 setInterval(() => void heartbeat(), cfg.heartbeatSeconds * 1000);
+setInterval(() => void checkDeepgram(), 60 * 1000);
 
 // Appel sortant de test demandé depuis AlloClient : on compose le numéro du
 // client via la ligne OVH, puis l'appel suit le parcours entrant classique
@@ -249,6 +281,7 @@ startHealthServer({
     asterisk_ari: ari.connected,
     ovh_registered: state.ovhRegistered,
     deepgram_ok: state.deepgramOk,
+    deepgram_checked_at: state.deepgramCheckedAt,
     active_calls: state.activeCalls,
     last_call: state.lastCall,
     last_originate: state.lastOriginate,
