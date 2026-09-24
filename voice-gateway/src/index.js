@@ -183,7 +183,17 @@ setInterval(() => void checkDeepgram(), 5 * 60 * 1000);
 // l'a raccroché immédiatement.
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-const originate = async ({ to, phoneNumber, ovhNumber, callPurpose, businessId, prospectId, id, callbackJobId }) => {
+const originate = async ({
+  to,
+  phoneNumber,
+  ovhNumber,
+  callPurpose,
+  businessId,
+  prospectId,
+  prospectContext,
+  id,
+  callbackJobId,
+}) => {
   if (!ari.connected) throw new Error("Le service téléphonique est indisponible");
   if (state.activeCalls >= 1)
     throw new Error("Un appel est déjà en cours, réessayez dans un instant");
@@ -192,25 +202,38 @@ const originate = async ({ to, phoneNumber, ovhNumber, callPurpose, businessId, 
   if (!/^\+\d{10,14}$/.test(number)) throw new Error("Numéro de téléphone invalide");
   const calledNumber = normalizePhone(phoneNumber ?? ovhNumber ?? "") || cfg.ovhSipUsername;
   const purpose = callPurpose || "standard";
-  if (purpose === "cold_prospecting" && prospectId) {
-    try {
-      const brief = await fetchProspectContext(cfg, prospectId);
-      if (brief) {
-        prospectBriefs.set(prospectId, brief);
-        info("Contexte prospect chargé", {
+  if (purpose === "cold_prospecting") {
+    if (!prospectId) throw new Error("Prospect absent : appel cold annulé");
+
+    let brief =
+      prospectContext && typeof prospectContext === "object" ? prospectContext : null;
+
+    // Compatibilité avec d'anciens jobs : on tente encore la route dédiée,
+    // mais un cold call ne part plus jamais sans contexte réel.
+    if (!brief) {
+      try {
+        brief = await fetchProspectContext(cfg, prospectId);
+      } catch (err) {
+        warn("Contexte prospect distant indisponible", {
           prospect_id: prospectId,
-          company: brief.companyName ?? null,
-          activity: brief.activity ?? null,
+          message: err?.message || "erreur inconnue",
         });
-      } else {
-        warn("Contexte prospect absent", { prospect_id: prospectId });
       }
-    } catch (err) {
-      warn("Contexte prospect indisponible", {
-        prospect_id: prospectId,
-        message: err?.message || "erreur inconnue",
-      });
     }
+
+    if (!brief?.companyName) {
+      throw new Error("Contexte prospect indisponible : appel cold annulé");
+    }
+
+    prospectBriefs.set(prospectId, brief);
+    info("Contexte prospect prêt avant appel", {
+      prospect_id: prospectId,
+      company: brief.companyName,
+      activity: brief.activity ?? null,
+      has_pitch: Boolean(brief.phonePitch),
+      has_arguments: Boolean(brief.argument1 || brief.argument2),
+      facts_length: String(brief.facts ?? "").length,
+    });
   }
   const appArgs = buildInboundAppArgs({
     calledNumber,
