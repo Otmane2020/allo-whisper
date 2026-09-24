@@ -76,8 +76,8 @@ test("Standard utilise l'identité client et uniquement les outils métier", () 
   assert.match(settings.agent.think.prompt, /L'accueil configuré de l'entreprise/);
   assert.match(settings.agent.think.prompt, /Ne redemande pas son numéro par défaut/);
   assert.match(settings.agent.think.prompt, /missing_phone=true/);
-  assert.match(settings.agent.think.prompt, /exige toujours une référence de commande ET une identité/);
-  assert.match(settings.agent.think.prompt, /numéro de téléphone de l'appelant ne remplace jamais la référence/);
+  assert.match(settings.agent.think.prompt, /Ne suppose jamais que l'entreprise possède une boutique/);
+  assert.match(settings.agent.think.prompt, /Si l'appelant parle réellement d'une commande/);
   assert.match(settings.agent.think.prompt, /DEMANDE de rendez-vous/);
   assert.match(settings.agent.think.prompt, /Votre demande de rendez-vous est bien enregistrée/);
   const callbackTool = settings.agent.think.functions.find((item) => item.name === "create_callback_request");
@@ -172,13 +172,12 @@ test("Cold reste fluide et s'arrête immédiatement après un refus", () => {
   assert.match(settings.agent.think.prompt, /seconde tentative/i);
 });
 
-test("Standard ne prétend pas retrouver une commande uniquement au téléphone", () => {
+test("Standard reste générique et ne suppose jamais une boutique e-commerce", () => {
   const settings = buildAgentSettings(config, "standard");
-  assert.doesNotMatch(
-    settings.agent.think.prompt,
-    /numéro de téléphone de l'appelant suffit réellement à identifier une commande/,
-  );
-  assert.match(settings.agent.think.prompt, /Demande toujours la référence de commande/);
+  assert.match(settings.agent.think.prompt, /Ne suppose jamais que l'entreprise possède une boutique/);
+  assert.match(settings.agent.think.prompt, /entreprise peut vendre des services/);
+  assert.match(settings.agent.think.prompt, /Ne mentionne jamais spontanément une boutique/);
+  assert.doesNotMatch(settings.agent.think.prompt, /SCÉNARIO E-COMMERCE DE RÉFÉRENCE/);
 });
 
 
