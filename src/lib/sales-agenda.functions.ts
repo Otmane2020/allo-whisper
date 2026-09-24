@@ -6,12 +6,28 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 export const listSalesAgenda = createServerFn({ method: "POST" })
   .middleware([requireSuperAdmin])
   .handler(async () => {
-    const { data, error } = await supabaseAdmin
+    const base = "id,name,email,phone,activity,preferred_date,call_id,source,prospect_id,status,need,note,created_at,updated_at";
+    const withScheduled = await supabaseAdmin
       .from("public_demo_meetings")
-      .select("id,name,email,phone,activity,preferred_date,scheduled_at,call_id,source,prospect_id,status,need,note,created_at,updated_at")
+      .select(`${base},scheduled_at`)
       .order("created_at", { ascending: false })
       .limit(500);
-    return error ? { ok: false as const, message: error.message, meetings: [] } : { ok: true as const, meetings: data ?? [] };
+    if (!withScheduled.error) {
+      return { ok: true as const, meetings: withScheduled.data ?? [] };
+    }
+    const fallback = await supabaseAdmin
+      .from("public_demo_meetings")
+      .select(base)
+      .order("created_at", { ascending: false })
+      .limit(500);
+    if (fallback.error) return { ok: false as const, message: fallback.error.message, meetings: [] };
+    return {
+      ok: true as const,
+      meetings: (fallback.data ?? []).map((meeting: any) => ({
+        ...meeting,
+        scheduled_at: meeting.preferred_date || null,
+      })),
+    };
   });
 
 const statusInput = z.object({ id: z.string().uuid(), status: z.enum(["requested","confirmed","completed","cancelled"]) });
