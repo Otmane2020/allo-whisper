@@ -35,6 +35,65 @@ function slotConflict(existing: { scheduled_at?: string | null }[], candidate: D
   });
 }
 
+const BEN_DEMO_EXPERT = "Ben";
+const BEN_DEMO_TIMEZONE = "Europe/Paris";
+const BEN_DEMO_SLOT_MINUTES = 30;
+const BEN_DEMO_OPEN_MINUTE = 10 * 60;
+const BEN_DEMO_LAST_START_MINUTE = 15 * 60;
+
+const parisSlotFormatter = new Intl.DateTimeFormat("en-GB", {
+  timeZone: BEN_DEMO_TIMEZONE,
+  weekday: "short",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
+function benDemoSlotParts(candidate: Date) {
+  const parts = Object.fromEntries(
+    parisSlotFormatter
+      .formatToParts(candidate)
+      .filter((part) => part.type !== "literal")
+      .map((part) => [part.type, part.value]),
+  );
+  return {
+    weekday: String(parts.weekday ?? ""),
+    hour: Number(parts.hour ?? -1),
+    minute: Number(parts.minute ?? -1),
+  };
+}
+
+function isBenDemoSlot(candidate: Date) {
+  if (Number.isNaN(candidate.getTime())) return false;
+  const { weekday, hour, minute } = benDemoSlotParts(candidate);
+  if (!["Mon", "Tue", "Wed", "Thu", "Fri"].includes(weekday)) return false;
+  if (![0, 30].includes(minute)) return false;
+  const minuteOfDay = hour * 60 + minute;
+  return minuteOfDay >= BEN_DEMO_OPEN_MINUTE && minuteOfDay <= BEN_DEMO_LAST_START_MINUTE;
+}
+
+function ceilToHalfHour(date: Date) {
+  const rounded = new Date(date);
+  rounded.setSeconds(0, 0);
+  const minute = rounded.getMinutes();
+  if (minute === 0 || minute === 30) return rounded;
+  rounded.setMinutes(minute < 30 ? 30 : 60, 0, 0);
+  return rounded;
+}
+
+function nextBenDemoSlots(requested: Date, existing: { scheduled_at?: string | null }[], limit = 3) {
+  const slots: Date[] = [];
+  let candidate = ceilToHalfHour(requested);
+  const horizon = new Date(requested.getTime() + 21 * 24 * 60 * 60 * 1000);
+  while (candidate <= horizon && slots.length < limit) {
+    if (candidate >= requested && isBenDemoSlot(candidate) && !slotConflict(existing, candidate)) {
+      slots.push(new Date(candidate));
+    }
+    candidate = new Date(candidate.getTime() + BEN_DEMO_SLOT_MINUTES * 60 * 1000);
+  }
+  return slots;
+}
+
 async function executeTool(db: any, input: any, args: any) {
   if (STANDARD_TOOLS.has(input.tool)) {
     const { data, error } = await db.rpc("voice_tool", {
@@ -74,23 +133,33 @@ async function executeTool(db: any, input: any, args: any) {
       .limit(500);
     if (error) throw error;
     const existing = data ?? [];
-    const candidates = [0, 30, 60, 90, 120, 180]
-      .map((minutes) => new Date(requested.getTime() + minutes * 60 * 1000))
-      .filter((candidate) => !slotConflict(existing, candidate))
-      .slice(0, 3)
-      .map((candidate) => candidate.toISOString());
+    const candidates = nextBenDemoSlots(requested, existing).map((candidate) => candidate.toISOString());
     return {
       success: true,
+      expert: BEN_DEMO_EXPERT,
+      timezone: BEN_DEMO_TIMEZONE,
+      duration_minutes: BEN_DEMO_SLOT_MINUTES,
+      availability_rule: "Lundi au vendredi, 10:00–15:30 heure de Paris. Dernier départ à 15:00.",
       requested_period: requested.toISOString(),
       available_slots: candidates,
       guaranteed: true,
-      message: candidates.length ? "Créneaux réellement disponibles dans l'agenda AlloClient." : "Aucun créneau libre autour de l'heure demandée.",
+      message: candidates.length
+        ? "Créneaux réellement disponibles avec Ben, expert AlloClient."
+        : "Aucun créneau libre avec Ben dans les 21 prochains jours ouvrés.",
     };
   }
 
   if (input.tool === "request_sales_demo") {
     const scheduled = parseSlot(args.preferred_date);
     if (!scheduled) return { success: false, message: "Créneau invalide." };
+    if (!isBenDemoSlot(scheduled)) {
+      return {
+        success: false,
+        outside_hours: true,
+        expert: BEN_DEMO_EXPERT,
+        message: "Ben est disponible pour les démos du lundi au vendredi de 10:00 à 15:30, heure de Paris, par créneaux de 30 minutes.",
+      };
+    }
     const { data: conflicts, error: conflictError } = await db.from("public_demo_meetings")
       .select("scheduled_at,status")
       .in("status", ["requested", "confirmed"])
@@ -112,14 +181,22 @@ async function executeTool(db: any, input: any, args: any) {
       source: input.call_purpose,
       prospect_id: input.prospect_id ?? null,
       need: args.need,
-      note: args.note || null,
+      note: [args.note, "Expert démo : Ben"].filter(Boolean).join(" · "),
       status: "confirmed",
     }).select("id,status,scheduled_at").single();
     if (error) throw error;
     if (input.prospect_id) {
       await db.from("sales_prospects").update({ status: "demo_planifiee", funnel: "demo_planifiee" }).eq("id", input.prospect_id);
     }
-    return { success: true, request: data, guaranteed: true, message: "Rendez-vous confirmé dans l'agenda AlloClient." };
+    return {
+      success: true,
+      request: data,
+      expert: BEN_DEMO_EXPERT,
+      timezone: BEN_DEMO_TIMEZONE,
+      duration_minutes: BEN_DEMO_SLOT_MINUTES,
+      guaranteed: true,
+      message: "Rendez-vous confirmé avec Ben, expert AlloClient.",
+    };
   }
 
   if (!input.prospect_id) throw new Error("prospect_required");
