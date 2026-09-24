@@ -18,8 +18,21 @@ offerts.
 Les nouveaux abonnements utilisent les lookup keys Stripe `v2`. Les anciens abonnements gardent
 leur ancien Price Stripe : aucun client existant n'est migré ou refacturé automatiquement.
 Les produits/prix gérés par AlloClient enregistrent aussi la métadonnée
-`alloclient_included_minutes`. Un client qui a besoin de plus de minutes passe au forfait supérieur ;
-aucune facturation de dépassement non implémentée n'est affichée.
+`alloclient_included_minutes`.
+
+Les dépassements sont gérés par **recharges prépayées**, jamais par consommation illimitée non
+facturée :
+
+| Forfait | Recharge | Prix |
+| --- | ---: | ---: |
+| Essentiel | +30 min | 5,99 € |
+| Pro | +100 min | 14,99 € |
+| Volume | +300 min | 39,99 € |
+
+Les recharges sont ponctuelles, créditées après confirmation Stripe et valables pour le mois
+calendaire en cours. Le dashboard affiche le quota inclus, les recharges, les minutes utilisées,
+le restant et les seuils 80 % / 100 %. À 100 %, les nouveaux appels IA sont bloqués jusqu'à une
+recharge ou un passage au forfait supérieur.
 
 Vous pouvez ensuite les consulter dans le catalogue Stripe. Il n'est pas nécessaire de copier les
 identifiants `price_…`.
@@ -58,6 +71,7 @@ https://alloclient.fr/api/public/stripe-webhook
 Événements à sélectionner :
 
 - `checkout.session.completed`
+- `checkout.session.async_payment_succeeded`
 - `customer.subscription.created`
 - `customer.subscription.updated`
 - `customer.subscription.deleted`
@@ -68,7 +82,14 @@ Copiez le **Signing secret** (`whsec_…`) dans `STRIPE_WEBHOOK_SECRET`. La sign
 `stripe-signature` est vérifiée avant toute écriture en base ; sans elle la requête renvoie 400.
 Les identifiants d'événements sont stockés dans `stripe_webhook_events` (idempotence).
 
-## 4. Customer Portal
+## 4. Migration Supabase pour les recharges
+
+Avant d'activer les recharges en production, exécutez
+`drizzle/migrations/0013_usage_recharges.sql` dans le SQL Editor du Supabase natif Lovable.
+Le checkout de recharge est volontairement refusé si cette table n'est pas disponible, afin de ne
+jamais encaisser un paiement sans pouvoir créditer les minutes.
+
+## 5. Customer Portal
 
 Stripe → **Settings → Billing → Customer portal** : activez le portail, autorisez l'annulation,
 la mise à jour du moyen de paiement et les **modifications d'abonnement**, puis enregistrez.
@@ -77,7 +98,7 @@ Le bouton « Gérer mon abonnement » ouvre le portail. Lorsqu'un client choisit
 affiche le nouveau prix et le prorata éventuel avant confirmation, ce qui évite de créer un second
 abonnement.
 
-## 5. Test mode puis live mode
+## 6. Test mode puis live mode
 
 1. En mode Test : carte `4242 4242 4242 4242`, date future, CVC libre.
 2. Vérifiez que `/dashboard/abonnement` affiche le forfait, le statut et la prochaine échéance.

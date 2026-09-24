@@ -60,6 +60,18 @@ export const Route = createFileRoute("/api/telephony/config/$businessId")({
           );
         }
 
+        let usage;
+        try {
+          const { loadBusinessUsage } = await import("@/lib/usage.server");
+          usage = await loadBusinessUsage(businessId);
+        } catch (usageError) {
+          console.error("[telephony-config] quota indisponible", usageError);
+          return Response.json(
+            { ok: false, error: "Contrôle de consommation indisponible." },
+            { status: 503 },
+          );
+        }
+
         const { data: profile, error: profileError } = await supabaseAdmin
           .from("profiles")
           .select("company_name,agent_settings")
@@ -112,6 +124,21 @@ export const Route = createFileRoute("/api/telephony/config/$businessId")({
           ok: true,
           config: {
             company_name: profile?.company_name || "votre entreprise",
+            billing: {
+              active: usage.active,
+              plan: usage.plan,
+              included_minutes: usage.includedMinutes,
+              recharge_minutes: usage.rechargeMinutes,
+              available_minutes: usage.availableMinutes,
+              used_minutes: usage.usedMinutes,
+              remaining_minutes: usage.remainingMinutes,
+              usage_percent: usage.usagePercent,
+              status: usage.status,
+              blocked: usage.blocked,
+              max_call_seconds: usage.maxCallSeconds,
+              period_start: usage.periodStart,
+              period_end: usage.periodEnd,
+            },
             agent_settings: {
               ...(profile.agent_settings &&
               typeof profile.agent_settings === "object" &&

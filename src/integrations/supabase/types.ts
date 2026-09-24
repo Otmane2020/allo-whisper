@@ -761,6 +761,39 @@ export type Database = {
         }
         Relationships: []
       }
+      usage_recharges: {
+        Row: {
+          amount_cents: number
+          id: string
+          minutes: number
+          pack_id: string
+          period_start: string
+          purchased_at: string
+          stripe_session_id: string
+          user_id: string
+        }
+        Insert: {
+          amount_cents: number
+          id?: string
+          minutes: number
+          pack_id: string
+          period_start: string
+          purchased_at?: string
+          stripe_session_id: string
+          user_id: string
+        }
+        Update: {
+          amount_cents?: number
+          id?: string
+          minutes?: number
+          pack_id?: string
+          period_start?: string
+          purchased_at?: string
+          stripe_session_id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       support_messages: {
         Row: {
           body: string

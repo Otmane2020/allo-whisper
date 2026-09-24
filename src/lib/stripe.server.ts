@@ -151,6 +151,18 @@ export const PLAN_IDS = ["essentiel", "boutique", "volume"] as const;
 export type PlanId = (typeof PLAN_IDS)[number];
 export type BillingInterval = "monthly" | "yearly";
 
+export const RECHARGE_PACK_IDS = ["pack30", "pack100", "pack300"] as const;
+export type RechargePackId = (typeof RECHARGE_PACK_IDS)[number];
+
+export const RECHARGE_PACKS: Record<
+  RechargePackId,
+  { name: string; minutes: number; amount: number }
+> = {
+  pack30: { name: "Recharge AlloClient +30 minutes", minutes: 30, amount: 599 },
+  pack100: { name: "Recharge AlloClient +100 minutes", minutes: 100, amount: 1499 },
+  pack300: { name: "Recharge AlloClient +300 minutes", minutes: 300, amount: 3999 },
+};
+
 const CATALOG: Record<
   PlanId,
   {
@@ -296,6 +308,63 @@ export async function subscriptionPriceId(plan: PlanId, billing: BillingInterval
 export async function setupPriceId(plan: PlanId): Promise<string | null> {
   if (INSTALLATION_OFFER_ACTIVE) return null;
   return catalogPrice(plan, "setup");
+}
+
+async function rechargeProduct(packId: RechargePackId): Promise<string> {
+  const pack = RECHARGE_PACKS[packId];
+  const products = await stripeRequest<StripeList<StripeProduct>>("/products", {
+    params: { active: true, limit: 100 },
+  });
+  const existing = products.data.find(
+    (product) =>
+      product.metadata?.["alloclient_kind"] === "usage_recharge" &&
+      product.metadata?.["alloclient_recharge_pack"] === packId &&
+      product.metadata?.["alloclient_catalog_version"] === "v1",
+  );
+  if (existing) return existing.id;
+
+  const product = await stripeRequest<StripeProduct>("/products", {
+    method: "POST",
+    idempotencyKey: `alloclient-recharge-product-${packId}-v1`,
+    params: {
+      name: pack.name,
+      "metadata[alloclient_kind]": "usage_recharge",
+      "metadata[alloclient_recharge_pack]": packId,
+      "metadata[alloclient_catalog_version]": "v1",
+      "metadata[alloclient_minutes]": pack.minutes,
+      "metadata[managed_by]": "alloclient",
+    },
+  });
+  return product.id;
+}
+
+export async function rechargePriceId(packId: RechargePackId): Promise<string> {
+  const pack = RECHARGE_PACKS[packId];
+  const lookupKey = `alloclient_recharge_${packId}_v1`;
+  const prices = await stripeRequest<StripeList<{ id: string }>>("/prices", {
+    params: { "lookup_keys[]": lookupKey, active: true, limit: 1 },
+  });
+  if (prices.data[0]) return prices.data[0].id;
+
+  const product = await rechargeProduct(packId);
+  const price = await stripeRequest<{ id: string }>("/prices", {
+    method: "POST",
+    idempotencyKey: `alloclient-recharge-price-${packId}-v1`,
+    params: {
+      product,
+      currency: "eur",
+      unit_amount: pack.amount,
+      lookup_key: lookupKey,
+      "metadata[alloclient_kind]": "usage_recharge",
+      "metadata[alloclient_recharge_pack]": packId,
+      "metadata[alloclient_minutes]": pack.minutes,
+    },
+  });
+  return price.id;
+}
+
+export function rechargePack(packId: RechargePackId) {
+  return RECHARGE_PACKS[packId];
 }
 
 /** Retrouve le plan et le cycle à partir d'un price id Stripe. */
