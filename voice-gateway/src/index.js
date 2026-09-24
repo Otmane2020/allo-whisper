@@ -1,4 +1,9 @@
-import { claimCallbackJob, completeCallbackJob, postVoiceEvent } from "./alloclient.js";
+import {
+  claimCallbackJob,
+  completeCallbackJob,
+  fetchProspectContext,
+  postVoiceEvent,
+} from "./alloclient.js";
 import { buildAgentSettings } from "./agent-settings.js";
 import { AriClient, dialTargets } from "./ari.js";
 import { isOvhRegistered } from "./ami.js";
@@ -66,6 +71,7 @@ rtp.start();
 
 const ari = new AriClient(cfg.ari);
 const sessions = new Map();
+const prospectBriefs = new Map();
 
 ari.on("StasisStart", (msg) => {
   const { scenario, calledNumber, callPurpose, businessId, prospectId, contactNumber, callbackJobId } =
@@ -76,6 +82,8 @@ ari.on("StasisStart", (msg) => {
       void ari.hangup(msg.channel.id);
       return;
     }
+    const prospectContext = prospectId ? prospectBriefs.get(prospectId) ?? null : null;
+    if (prospectId) prospectBriefs.delete(prospectId);
     const session = new CallSession({
       ari,
       cfg,
@@ -85,6 +93,7 @@ ari.on("StasisStart", (msg) => {
       callPurpose,
       businessId,
       prospectId,
+      prospectContext,
       contactNumber,
       callbackJobId,
       state,
@@ -183,6 +192,26 @@ const originate = async ({ to, phoneNumber, ovhNumber, callPurpose, businessId, 
   if (!/^\+\d{10,14}$/.test(number)) throw new Error("Numéro de téléphone invalide");
   const calledNumber = normalizePhone(phoneNumber ?? ovhNumber ?? "") || cfg.ovhSipUsername;
   const purpose = callPurpose || "standard";
+  if (purpose === "cold_prospecting" && prospectId) {
+    try {
+      const brief = await fetchProspectContext(cfg, prospectId);
+      if (brief) {
+        prospectBriefs.set(prospectId, brief);
+        info("Contexte prospect chargé", {
+          prospect_id: prospectId,
+          company: brief.companyName ?? null,
+          activity: brief.activity ?? null,
+        });
+      } else {
+        warn("Contexte prospect absent", { prospect_id: prospectId });
+      }
+    } catch (err) {
+      warn("Contexte prospect indisponible", {
+        prospect_id: prospectId,
+        message: err?.message || "erreur inconnue",
+      });
+    }
+  }
   const appArgs = buildInboundAppArgs({
     calledNumber,
     callPurpose: purpose,
