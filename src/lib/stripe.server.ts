@@ -201,7 +201,8 @@ async function catalogProduct(plan: PlanId): Promise<string> {
   const existing = products.data.find(
     (product) =>
       product.metadata?.["alloclient_plan"] === plan &&
-      product.metadata?.["alloclient_kind"] !== "setup",
+      product.metadata?.["alloclient_kind"] !== "setup" &&
+      product.metadata?.["alloclient_catalog_version"] === "v2",
   );
   if (existing) {
     const expectedMinutes = String(CATALOG[plan].includedMinutes);
@@ -228,6 +229,7 @@ async function catalogProduct(plan: PlanId): Promise<string> {
       "metadata[alloclient_plan]": plan,
       "metadata[alloclient_kind]": "subscription",
       "metadata[managed_by]": "alloclient",
+      "metadata[alloclient_catalog_version]": "v2",
       "metadata[alloclient_included_minutes]": CATALOG[plan].includedMinutes,
     },
   });
