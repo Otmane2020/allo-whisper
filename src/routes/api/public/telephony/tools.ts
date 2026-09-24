@@ -22,6 +22,65 @@ async function recordLearning(db: any, input: any, args: unknown, result: unknow
   }).then(() => null, () => null);
 }
 
+function normalizeSearch(value: unknown) {
+  return String(value ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+function editDistanceAtMostOne(a: string, b: string) {
+  if (a === b) return true;
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0, j = 0, diff = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) { i++; j++; continue; }
+    if (++diff > 1) return false;
+    if (a.length > b.length) i++;
+    else if (b.length > a.length) j++;
+    else { i++; j++; }
+  }
+  return diff + (i < a.length || j < b.length ? 1 : 0) <= 1;
+}
+
+function fuzzyScore(query: string, value: string) {
+  const q = normalizeSearch(query);
+  const v = normalizeSearch(value);
+  if (!q || !v) return 0;
+  if (v.includes(q)) return 100;
+  const queryTokens = q.split(" ").filter((token) => token.length > 2);
+  const valueTokens = v.split(" ").filter((token) => token.length > 2);
+  if (!queryTokens.length) return 0;
+  let matched = 0;
+  for (const token of queryTokens) {
+    if (valueTokens.some((candidate) => candidate.includes(token) || token.includes(candidate) || editDistanceAtMostOne(token, candidate))) {
+      matched += 1;
+    }
+  }
+  return Math.round((matched / queryTokens.length) * 80);
+}
+
+async function fuzzyCatalogFallback(db: any, businessId: string, query: string) {
+  const { data, error } = await db
+    .from("voice_products")
+    .select("id,title,category,description,attributes,price,currency,stock,updated_at")
+    .eq("business_id", businessId)
+    .order("updated_at", { ascending: false })
+    .limit(120);
+  if (error) throw error;
+  return (data ?? [])
+    .map((row: any) => ({
+      row,
+      score: fuzzyScore(query, [row.title, row.category, row.description, JSON.stringify(row.attributes ?? {})].join(" ")),
+    }))
+    .filter((item: any) => item.score >= 40)
+    .sort((a: any, b: any) => b.score - a.score)
+    .slice(0, 5)
+    .map((item: any) => item.row);
+}
+
 function parseSlot(value: unknown) {
   const date = new Date(String(value ?? ""));
   return Number.isNaN(date.getTime()) ? null : date;
@@ -102,6 +161,58 @@ function nextBenDemoSlots(requested: Date, existing: DemoMeetingSlot[], limit = 
 }
 
 async function executeTool(db: any, input: any, args: any) {
+  if (input.tool === "find_recent_orders") {
+    const { data: stores, error: storesError } = await db
+      .from("stores")
+      .select("id")
+      .eq("user_id", input.business_id)
+      .eq("status", "connected")
+      .eq("access_orders", true);
+    if (storesError) throw storesError;
+    const allowedStoreIds = new Set((stores ?? []).map((store: any) => store.id));
+
+    const { data, error } = await db
+      .from("voice_orders")
+      .select("reference,status,delivery_estimate,updated_at,source_store_id")
+      .eq("business_id", input.business_id)
+      .eq("identity_hash", args.identity_hash)
+      .order("updated_at", { ascending: false })
+      .limit(20);
+    if (error) throw error;
+
+    const orders = (data ?? [])
+      .filter((row: any) => !row.source_store_id || allowedStoreIds.has(row.source_store_id))
+      .slice(0, 3)
+      .map((row: any) => ({
+        reference: row.reference,
+        status: row.status,
+        delivery_estimate: row.delivery_estimate,
+        updated_at: row.updated_at,
+      }));
+
+    return {
+      success: true,
+      verified: true,
+      orders,
+      count: orders.length,
+      message: orders.length
+        ? "Commandes récentes retrouvées pour cet e-mail."
+        : "Aucune commande récente retrouvée pour cet e-mail.",
+    };
+  }
+
+  if (input.tool === "search_catalog") {
+    const { data, error } = await db.rpc("voice_tool", {
+      p_business: input.business_id,
+      p_call: input.call_id,
+      p_name: input.tool,
+      p_args: args,
+    });
+    if (error) throw error;
+    if (Array.isArray(data) && data.length > 0) return data;
+    return fuzzyCatalogFallback(db, input.business_id, String(args.query ?? ""));
+  }
+
   if (STANDARD_TOOLS.has(input.tool)) {
     const { data, error } = await db.rpc("voice_tool", {
       p_business: input.business_id,
