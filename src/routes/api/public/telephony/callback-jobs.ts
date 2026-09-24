@@ -7,6 +7,36 @@ const authorized = (request: Request) => {
   return validGatewaySecret(token, process.env["VOICE_GATEWAY_SECRET"]);
 };
 
+const compactProspectText = (value: unknown, max = 1200) =>
+  String(value ?? "")
+    .replace(/\[Source https?:\/\/[^\]]+\]/gi, " ")
+    .replace(/Données publiques du site officiel[^:]*:/gi, " ")
+    .replace(/Fiche importée\s*:/gi, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, max);
+
+const toProspectContext = (row: any) => ({
+  id: row.id,
+  companyName: compactProspectText(row.company_name, 160),
+  contactName: compactProspectText(row.contact_name, 120) || null,
+  activity: compactProspectText(row.activity, 260) || null,
+  city: compactProspectText(row.city, 120) || null,
+  zone: compactProspectText(row.zone, 120) || null,
+  website: compactProspectText(row.website, 300) || null,
+  platform: compactProspectText(row.platform, 80) || null,
+  eShop: row.e_shop === true ? true : row.e_shop === false ? false : null,
+  facts: compactProspectText(row.context, 1800) || null,
+  notes: compactProspectText(row.notes, 600) || null,
+  funnelStage: compactProspectText(row.funnel_stage, 80) || null,
+  intent: compactProspectText(row.intent, 80) || null,
+  phonePitch: compactProspectText(row.phone_pitch, 900) || null,
+  argument1: compactProspectText(row.argument_1, 600) || null,
+  argument2: compactProspectText(row.argument_2, 600) || null,
+  likelyObjection: compactProspectText(row.likely_objection, 500) || null,
+  objectionResponse: compactProspectText(row.objection_response, 700) || null,
+});
+
 export const Route = createFileRoute("/api/public/telephony/callback-jobs")({
   server: {
     handlers: {
@@ -42,14 +72,42 @@ export const Route = createFileRoute("/api/public/telephony/callback-jobs")({
             console.error("[callback-jobs] read failed", error.message);
             return Response.json({ ok: false, error: "File de rappels indisponible" }, { status: 503 });
           }
+
+          const prospectId =
+            job?.call_sid.startsWith("prospect:") ? job.call_sid.split(":")[1] || null : null;
+          let prospectContext: ReturnType<typeof toProspectContext> | null = null;
+
+          // Un cold call ne doit jamais partir à l'aveugle. Charge la fiche
+          // AVANT de réserver le job afin qu'un échec laisse l'appel en attente.
+          if (job && prospectId) {
+            const { data: prospect, error: prospectError } = await supabaseAdmin
+              .from("sales_prospects")
+              .select(
+                "id,company_name,contact_name,activity,city,zone,website,platform,e_shop,context,notes,funnel_stage,intent,phone_pitch,argument_1,argument_2,likely_objection,objection_response",
+              )
+              .eq("id", prospectId)
+              .maybeSingle();
+
+            if (prospectError || !prospect) {
+              console.error("[callback-jobs] prospect context missing", prospectId, prospectError?.message);
+              return Response.json(
+                { ok: false, error: "Contexte prospect indisponible : appel non lancé." },
+                { status: 503 },
+              );
+            }
+            prospectContext = toProspectContext(prospect);
+          }
+
           if (job) {
             const { error: claimError } = await supabaseAdmin
               .from("calls")
               .update({ status: "callback_processing" })
               .eq("call_sid", job.call_sid)
               .eq("status", "callback_pending");
-            if (claimError) return Response.json({ ok: false, error: "File de rappels indisponible" }, { status: 503 });
+            if (claimError)
+              return Response.json({ ok: false, error: "File de rappels indisponible" }, { status: 503 });
           }
+
           return Response.json({
             ok: true,
             job: job
@@ -58,9 +116,10 @@ export const Route = createFileRoute("/api/public/telephony/callback-jobs")({
                   businessId: job.business_id,
                   to: job.to_number,
                   phoneNumber: job.from_number,
-                  prospectId: job.call_sid.startsWith("prospect:") ? job.call_sid.split(":")[1] || null : null,
+                  prospectId,
+                  prospectContext,
                   callPurpose:
-                    job.call_sid.startsWith("prospect:")
+                    prospectId
                       ? "cold_prospecting"
                       : job.direction === "outbound_demo"
                         ? "public_prospecting"
