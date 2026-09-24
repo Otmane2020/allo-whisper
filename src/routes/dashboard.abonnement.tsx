@@ -10,12 +10,13 @@ import {
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   createCustomerPortalSession,
+  createPlanChangePortalSession,
   getSubscriptionStatus,
 } from "@/lib/billing.functions";
 import { formatEuro, INSTALLATION_OFFER_ACTIVE, plans } from "@/lib/demo-data";
@@ -80,6 +81,7 @@ function SubscriptionPage() {
 
   const fetchStatus = useServerFn(getSubscriptionStatus);
   const portal = useServerFn(createCustomerPortalSession);
+  const changePlan = useServerFn(createPlanChangePortalSession);
 
   const statusQuery = useQuery({
     queryKey: ["subscription-status"],
@@ -91,6 +93,24 @@ function SubscriptionPage() {
   const [selected, setSelected] = useState<"essentiel" | "boutique" | "volume">(
     requestedPlan ?? "boutique",
   );
+
+  useEffect(() => {
+    if (
+      !requestedPlan &&
+      ["essentiel", "boutique", "volume"].includes(subscription?.plan ?? "")
+    ) {
+      setSelected(subscription?.plan as "essentiel" | "boutique" | "volume");
+    }
+    if (!requestedBilling && subscription?.billingInterval) {
+      setYearly(subscription.billingInterval === "yearly");
+    }
+  }, [
+    requestedBilling,
+    requestedPlan,
+    subscription?.billingInterval,
+    subscription?.plan,
+  ]);
+
   const portalMutation = useMutation({
     mutationFn: () => portal({}),
     onSuccess: (result) => {
@@ -103,6 +123,26 @@ function SubscriptionPage() {
     onError: () => toast.error("Le portail de gestion n'a pas pu s'ouvrir."),
   });
 
+  const changePlanMutation = useMutation({
+    mutationFn: (target: {
+      plan: "essentiel" | "boutique" | "volume";
+      billing: "monthly" | "yearly";
+    }) => changePlan({ data: target }),
+    onSuccess: (result) => {
+      if (!result.ok) {
+        toast.error(result.message);
+        return;
+      }
+      window.location.assign(result.url);
+    },
+    onError: () => toast.error("Le changement de forfait n'a pas pu s'ouvrir."),
+  });
+
+  const selectedBilling = yearly ? "yearly" : "monthly";
+  const currentSelection =
+    Boolean(subscription?.active) &&
+    subscription?.plan === selected &&
+    subscription?.billingInterval === selectedBilling;
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
@@ -237,7 +277,7 @@ function SubscriptionPage() {
               </div>
               <p className="mt-1 text-sm text-muted-foreground">{plan.tagline}</p>
               <p className="mt-5 font-display text-3xl font-bold">
-                {formatEuro(yearly ? Math.round(plan.yearly / 12) : plan.monthly)}
+                {formatEuro(yearly ? plan.yearly / 12 : plan.monthly)}
                 <span className="text-sm font-normal text-muted-foreground"> / mois</span>
               </p>
               <p className="mt-1 text-xs text-muted-foreground">
@@ -270,24 +310,45 @@ function SubscriptionPage() {
             <CreditCard className="h-5 w-5 text-signal" /> Paiement sécurisé
           </p>
           <p className="mt-1 text-sm text-ink-foreground/65">
-            Le formulaire de paiement s'ouvrira sur une page dédiée de votre espace, avec la
-            navigation AlloClient toujours visible.
+            {subscription?.active
+              ? "Stripe vous affiche le nouveau forfait et le prorata éventuel avant confirmation. Aucun second abonnement n’est créé."
+              : "Le formulaire de paiement s'ouvrira sur une page dédiée de votre espace, avec la navigation AlloClient toujours visible."}
           </p>
         </div>
         <Button
           className="mt-4 w-full bg-signal text-signal-foreground hover:bg-signal/90 sm:mt-0 sm:w-auto"
-          disabled={!subscription?.configured}
-          onClick={() =>
+          disabled={
+            !subscription?.configured ||
+            currentSelection ||
+            changePlanMutation.isPending
+          }
+          onClick={() => {
+            if (subscription?.active) {
+              if (currentSelection) return;
+              changePlanMutation.mutate({
+                plan: selected,
+                billing: selectedBilling,
+              });
+              return;
+            }
             void navigate({
               to: "/dashboard/paiement",
               search: {
                 plan: selected,
-                billing: yearly ? "yearly" : "monthly",
+                billing: selectedBilling,
               },
-            })
-          }
+            });
+          }}
         >
-          {subscription?.configured ? "Continuer" : "Paiement en cours d'activation"}
+          {!subscription?.configured
+            ? "Paiement en cours d'activation"
+            : changePlanMutation.isPending
+              ? "Ouverture Stripe…"
+              : currentSelection
+                ? "Forfait actuel"
+                : subscription?.active
+                  ? "Changer de forfait avec Stripe"
+                  : "Continuer"}
         </Button>
       </section>
 
