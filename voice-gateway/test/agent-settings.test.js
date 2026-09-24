@@ -123,6 +123,15 @@ test("Standard utilise l'identité client et uniquement les outils métier", () 
   assert.doesNotMatch(settings.agent.think.prompt, /Tu es Olivia/);
 });
 
+test("Standard traite le SAV avant les questions générales", () => {
+  const settings = buildAgentSettings(config, "standard");
+  assert.match(settings.agent.think.prompt, /SAV, LIVRAISON, RETOUR ET RÉCLAMATION/);
+  assert.match(settings.agent.think.prompt, /Vérifie d'abord la règle réelle de l'entreprise avec search_pages/i);
+  assert.match(settings.agent.think.prompt, /Aucun outil ne rembourse, n'annule ni ne modifie une commande directement/i);
+  assert.match(settings.agent.think.prompt, /propose transfer_to_human/i);
+  assert.match(settings.agent.think.prompt, /crée une demande de rappel/i);
+});
+
 test("Standard traite commandes, produits et stock en priorité", () => {
   const settings = buildAgentSettings(config, "standard");
   assert.match(settings.agent.think.prompt, /PRIORITÉ COMMANDES/);
