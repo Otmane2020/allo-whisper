@@ -21,7 +21,7 @@ const DEFINITIONS = {
   add_prospect_note: tool("add_prospect_note", "Ajoute uniquement une information commerciale utile au prospect.", { note: string() }, ["note"], { defer_until_eot: true }),
   schedule_sales_callback: tool("schedule_sales_callback", "Enregistre une demande de rappel commercial à la date comprise.", { callback_at: string("Date et heure ISO 8601."), note: string() }, ["callback_at"], { defer_until_eot: true }),
   mark_do_not_contact: tool("mark_do_not_contact", "Place immédiatement le prospect en opposition au démarchage.", { reason: string() }, [], { defer_until_eot: true }),
-  end_call: tool("end_call", "Termine l'appel après la formule de fin adaptée.", {}, [], { defer_until_eot: true }),
+  end_call: tool("end_call", "Termine l'appel uniquement si l'appelant dit explicitement au revoir, refuse clairement de continuer, demande de raccrocher, ou après plusieurs relances verbales réellement restées sans réponse. Ne jamais terminer sur une simple pause, une hésitation ou un silence court.", {}, [], { defer_until_eot: true }),
 };
 
 export const TOOL_NAMES = {
