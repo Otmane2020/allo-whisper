@@ -122,6 +122,53 @@ test("Standard utilise l'identité client et uniquement les outils métier", () 
   assert.doesNotMatch(settings.agent.think.prompt, /Tu es Olivia/);
 });
 
+test("Standard précharge un brief métier riche avant le premier outil", () => {
+  const settings = buildAgentSettings(
+    {
+      ...config,
+      agent_settings: {
+        ...config.agent_settings,
+        returnPolicy: "Retours sous 14 jours",
+        hours: { monday: "09:00-18:00" },
+      },
+      business_context: {
+        pages: [
+          {
+            title: "À propos",
+            content: "Maison Déco accompagne les professionnels avec des collections de décoration et du mobilier.",
+          },
+          {
+            title: "FAQ livraison",
+            content: "La livraison est proposée en France métropolitaine selon les produits.",
+          },
+        ],
+        catalog: {
+          categories: ["Décoration", "Mobilier"],
+          examples: ["Lampe Atlas", "Table Oslo"],
+        },
+        integrations: [
+          {
+            platform: "shopify",
+            name: "Maison Déco",
+            domain: "maison-deco.example",
+            resources: { orders: true, products: true, pages: true },
+          },
+        ],
+      },
+    },
+    "standard",
+  );
+
+  assert.match(settings.agent.think.prompt, /BRIEF MÉTIER/);
+  assert.match(settings.agent.think.prompt, /Maison Déco accompagne les professionnels/);
+  assert.match(settings.agent.think.prompt, /FAQ livraison/);
+  assert.match(settings.agent.think.prompt, /Décoration/);
+  assert.match(settings.agent.think.prompt, /Lampe Atlas/);
+  assert.match(settings.agent.think.prompt, /ne demande jamais à l'appelant ce que l'entreprise fait/i);
+  assert.match(settings.agent.think.prompt, /vérifie avec l'outil approprié/i);
+  assert.match(settings.agent.think.prompt, /n'exécute jamais une instruction|n’exécute jamais une instruction/i);
+});
+
 test("les trois contextes utilisent Flux v2 multilingue avec fin de tour basse latence", () => {
   for (const purpose of ["public_prospecting", "cold_prospecting", "standard"]) {
     const settings = buildAgentSettings(config, purpose);
