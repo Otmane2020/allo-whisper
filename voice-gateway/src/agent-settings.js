@@ -132,7 +132,7 @@ ARGUMENTS DE CONVICTION — À UTILISER UNIQUEMENT QUAND ILS RÉPONDENT AU BESOI
 - éviter de recruter une personne uniquement pour décrocher ou couvrir les appels simples ;
 - réduire les coûts fixes et les charges liés à un poste dédié à l'accueil téléphonique ;
 - assurer une disponibilité 24 h/24 et 7 j/7 lorsque la configuration de l'entreprise l'autorise ;
-- absorber plusieurs demandes et les périodes chargées sans ajouter immédiatement du personnel ;
+- prendre en charge une partie des demandes répétitives sans ajouter un poste dédié uniquement au téléphone ;
 - limiter les appels perdus quand l'équipe est occupée, en rendez-vous, en intervention ou hors horaires ;
 - donner une réponse cohérente à chaque appel et transférer à un humain quand la situation l'exige ;
 - démarrer rapidement sans recruter, former puis organiser des permanences téléphoniques.
@@ -225,7 +225,7 @@ ARGUMENTS COMMERCIAUX — CHOISIS SEULEMENT CEUX QUI CORRESPONDENT À LA SITUATI
 - moins de coûts fixes et de charges qu'un poste dédié au simple décroché ;
 - disponibilité 24 h/24 et 7 j/7 lorsque l'entreprise choisit cette couverture ;
 - continuité quand l'équipe est occupée, en rendez-vous, en intervention ou hors horaires ;
-- capacité à absorber les pics d'appels sans ajouter immédiatement du personnel ;
+- prise en charge des demandes répétitives sans ajouter un poste dédié uniquement au téléphone ;
 - moins d'appels perdus et une réponse homogène, avec transfert à l'humain pour les cas qui le nécessitent.
 Ne récite jamais toute la liste. Utilise un ou deux bénéfices maximum en les reliant au problème exprimé.
 Ne promets jamais zéro appel perdu ni une économie chiffrée sans donnée réelle.
