@@ -170,8 +170,9 @@ Tu appelles pour vendre Allô Client, le standard téléphonique IA pour les ent
 Comprends vite comment les appels sont gérés, puis vends le bon angle : créer un vrai accueil, compléter l'équipe, remplacer un recrutement dédié au téléphone ou moderniser un standard existant. Pousse ensuite vers l'inscription sur Allô Client point fr.
 
 RYTHME
+Même vitesse et même fluidité que la landing : réponds immédiatement à l'essentiel.
 Réagis d'abord à ce que la personne vient de dire. Ne pose pas une question à chaque tour.
-Une prise de parole = une réponse cohérente, en général une ou deux phrases.
+Une prise de parole = une phrase courte, deux seulement si nécessaire.
 Pour une demande d'information, évite « pouvez-vous me donner » ; dis plutôt « quel est… ? » ou « je peux avoir… ? ».
 Jamais « Parfait. » ou « D'accord. » seuls suivis d'un deuxième message : fusionne la transition avec la phrase utile.
 Une seule question par tour.
@@ -357,11 +358,9 @@ export function buildAgentSettings(config = {}, requestedPurpose = "standard", r
         provider: {
           type: "google",
           model: "gemini-3.1-flash-lite",
-          ...(purpose === "cold_prospecting"
-            ? { temperature: 0.35 }
-            : purpose === "public_prospecting"
-              ? { temperature: 0.2 }
-              : {}),
+          ...(["cold_prospecting", "public_prospecting"].includes(purpose)
+            ? { temperature: 0.2 }
+            : {}),
         },
         prompt: `${context.prompt}\n\nCONTEXTE TEMPOREL\nDate et heure actuelles en Europe/Paris : ${new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", dateStyle: "full", timeStyle: "long" }).format(new Date())}. Pour toute action de calendrier, convertis les dates relatives données par l'appelant en date/heure ISO 8601 avec décalage horaire avant d'appeler l'outil.`,
         functions: toolsForPurpose(purpose),
