@@ -19,12 +19,12 @@ export function Pricing() {
               Tarifs
             </span>
             <h2 className="font-display text-4xl font-bold leading-[1.05] tracking-[-0.025em] sm:text-5xl">
-              Installation, abonnement, minutes :{" "}
-              <span className="rounded-2xl bg-accent px-3 py-0.5">tout est affiché</span>
+              Votre standard téléphonique IA dès{" "}
+              <span className="rounded-2xl bg-accent px-3 py-0.5">9,99 €/mois</span>
             </h2>
             <p className="text-lg leading-relaxed text-[#56635C]">
-              Offre de lancement : les frais d'installation sont offerts. Vous ne payez que votre
-              abonnement et les éventuelles minutes supplémentaires.
+              Commencez avec 30 minutes, puis passez à 180 ou 450 minutes selon votre volume. Les frais
+              d'installation sont actuellement offerts et chaque forfait reste sans engagement.
             </p>
           </div>
 

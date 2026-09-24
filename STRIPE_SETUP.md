@@ -5,14 +5,21 @@
 Les produits et les prix sont créés automatiquement par AlloClient lors du premier paiement
 (**mode Test** d'abord). Les clés de recherche Stripe sont stables, ce qui évite les doublons.
 
-| Forfait   | Prix mensuel | Prix annuel | Frais d'installation (paiement unique) |
-| --------- | ------------ | ----------- | -------------------------------------- |
-| Essentiel | 79 € / mois  | 790 € / an  | 49 €                                   |
-| Boutique  | 149 € / mois | 1490 € / an | 99 €                                   |
-| Volume    | 149 € / mois | 1490 € / an | 99 €                                   |
+| Forfait   | Prix mensuel   | Prix annuel   | Minutes incluses | Installation |
+| --------- | -------------- | ------------- | ---------------- | ------------ |
+| Essentiel | 9,99 € / mois  | 99,90 € / an  | 30 min           | 49 € offerts |
+| Pro       | 29,99 € / mois | 299,90 € / an | 180 min          | 99 € offerts |
+| Volume    | 59,99 € / mois | 599,90 € / an | 450 min          | 99 € offerts |
 
-Chaque prix récurrent doit être en EUR. Les frais d'installation sont des prix **ponctuels**
-(one-time) rattachés au même produit ou à un produit « Installation ».
+Chaque prix récurrent est en EUR. L'annuel correspond à **10 mois facturés pour 12 mois
+de service**. Les frais d'installation restent des prix **ponctuels**, mais sont actuellement
+offerts.
+
+Les nouveaux abonnements utilisent les lookup keys Stripe `v2`. Les anciens abonnements gardent
+leur ancien Price Stripe : aucun client existant n'est migré ou refacturé automatiquement.
+Les produits/prix gérés par AlloClient enregistrent aussi la métadonnée
+`alloclient_included_minutes`. Un client qui a besoin de plus de minutes passe au forfait supérieur ;
+aucune facturation de dépassement non implémentée n'est affichée.
 
 Vous pouvez ensuite les consulter dans le catalogue Stripe. Il n'est pas nécessaire de copier les
 identifiants `price_…`.
@@ -63,9 +70,12 @@ Les identifiants d'événements sont stockés dans `stripe_webhook_events` (idem
 
 ## 4. Customer Portal
 
-Stripe → **Settings → Billing → Customer portal** : activez le portail, autorisez l'annulation et
-la mise à jour du moyen de paiement, puis enregistrez. Le bouton « Gérer mon abonnement » de
-`/dashboard/abonnement` ouvre ce portail.
+Stripe → **Settings → Billing → Customer portal** : activez le portail, autorisez l'annulation,
+la mise à jour du moyen de paiement et les **modifications d'abonnement**, puis enregistrez.
+Le bouton « Gérer mon abonnement » ouvre le portail. Lorsqu'un client choisit un autre forfait sur
+`/dashboard/abonnement`, AlloClient ouvre un flux Stripe `subscription_update_confirm` : Stripe
+affiche le nouveau prix et le prorata éventuel avant confirmation, ce qui évite de créer un second
+abonnement.
 
 ## 5. Test mode puis live mode
 

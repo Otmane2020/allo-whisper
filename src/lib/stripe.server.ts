@@ -151,10 +151,37 @@ export const PLAN_IDS = ["essentiel", "boutique", "volume"] as const;
 export type PlanId = (typeof PLAN_IDS)[number];
 export type BillingInterval = "monthly" | "yearly";
 
-const CATALOG: Record<PlanId, { name: string; monthly: number; yearly: number; setup: number }> = {
-  essentiel: { name: "AlloClient Essentiel", monthly: 7900, yearly: 79000, setup: 4900 },
-  boutique: { name: "AlloClient Boutique", monthly: 14900, yearly: 149000, setup: 9900 },
-  volume: { name: "AlloClient Volume", monthly: 14900, yearly: 149000, setup: 9900 },
+const CATALOG: Record<
+  PlanId,
+  {
+    name: string;
+    monthly: number;
+    yearly: number;
+    setup: number;
+    includedMinutes: number;
+  }
+> = {
+  essentiel: {
+    name: "AlloClient Essentiel",
+    monthly: 999,
+    yearly: 9990,
+    setup: 4900,
+    includedMinutes: 30,
+  },
+  boutique: {
+    name: "AlloClient Pro",
+    monthly: 2999,
+    yearly: 29990,
+    setup: 9900,
+    includedMinutes: 180,
+  },
+  volume: {
+    name: "AlloClient Volume",
+    monthly: 5999,
+    yearly: 59990,
+    setup: 9900,
+    includedMinutes: 450,
+  },
 };
 
 interface StripeList<T> {
@@ -163,6 +190,7 @@ interface StripeList<T> {
 
 interface StripeProduct {
   id: string;
+  name?: string;
   metadata?: Record<string, string>;
 }
 
@@ -173,18 +201,36 @@ async function catalogProduct(plan: PlanId): Promise<string> {
   const existing = products.data.find(
     (product) =>
       product.metadata?.["alloclient_plan"] === plan &&
-      product.metadata?.["alloclient_kind"] !== "setup",
+      product.metadata?.["alloclient_kind"] !== "setup" &&
+      product.metadata?.["alloclient_catalog_version"] === "v2",
   );
-  if (existing) return existing.id;
+  if (existing) {
+    const expectedMinutes = String(CATALOG[plan].includedMinutes);
+    if (
+      existing.name !== CATALOG[plan].name ||
+      existing.metadata?.["alloclient_included_minutes"] !== expectedMinutes
+    ) {
+      await stripeRequest<StripeProduct>(`/products/${existing.id}`, {
+        method: "POST",
+        params: {
+          name: CATALOG[plan].name,
+          "metadata[alloclient_included_minutes]": expectedMinutes,
+        },
+      });
+    }
+    return existing.id;
+  }
 
   const product = await stripeRequest<StripeProduct>("/products", {
     method: "POST",
-    idempotencyKey: `alloclient-product-${plan}-v1`,
+    idempotencyKey: `alloclient-product-${plan}-v2`,
     params: {
       name: CATALOG[plan].name,
       "metadata[alloclient_plan]": plan,
       "metadata[alloclient_kind]": "subscription",
       "metadata[managed_by]": "alloclient",
+      "metadata[alloclient_catalog_version]": "v2",
+      "metadata[alloclient_included_minutes]": CATALOG[plan].includedMinutes,
     },
   });
   return product.id;
@@ -215,9 +261,9 @@ async function catalogSetupProduct(plan: PlanId): Promise<string> {
 }
 
 async function catalogPrice(plan: PlanId, kind: BillingInterval | "setup"): Promise<string> {
-  // v2 uniquement pour les frais d'installation : ils doivent utiliser un Product Stripe
-  // distinct afin que Checkout ne les affiche jamais comme un second abonnement.
-  const version = kind === "setup" ? "v2" : "v1";
+  // Les nouveaux tarifs récurrents utilisent v2 afin de ne jamais réutiliser
+  // les anciens Price Stripe. Les abonnements existants restent inchangés.
+  const version = "v2";
   const lookupKey = `alloclient_${plan}_${kind}_${version}`;
   const prices = await stripeRequest<StripeList<{ id: string }>>("/prices", {
     params: { "lookup_keys[]": lookupKey, active: true, limit: 1 },
@@ -237,6 +283,7 @@ async function catalogPrice(plan: PlanId, kind: BillingInterval | "setup"): Prom
       ...(recurring ? { "recurring[interval]": kind === "monthly" ? "month" : "year" } : {}),
       "metadata[alloclient_plan]": plan,
       "metadata[alloclient_kind]": kind,
+      "metadata[alloclient_included_minutes]": CATALOG[plan].includedMinutes,
     },
   });
   return price.id;
@@ -279,7 +326,7 @@ export interface StripeSubscription {
   current_period_end?: number;
   metadata?: Record<string, string>;
   items?: {
-    data: Array<{ price?: { id?: string }; current_period_end?: number }>;
+    data: Array<{ id?: string; price?: { id?: string }; current_period_end?: number }>;
   };
 }
 
