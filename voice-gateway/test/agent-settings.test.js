@@ -32,15 +32,19 @@ test("Landing rappelle uniquement les prospects qui ont demandé à être rappel
 
 test("Cold est piloté par l'intention et non par un questionnaire", () => {
   const settings = buildAgentSettings(config, "cold_prospecting");
-  assert.equal(settings.agent.greeting, "Bonjour, je suis Olivia d'Allô Client. Comment allez-vous ?");
+  assert.equal(
+    settings.agent.greeting,
+    "Bonjour, Olivia d'Allô Client. Je vous appelle rapidement au sujet de votre accueil téléphonique, je vais être brève.",
+  );
+  assert.doesNotMatch(settings.agent.greeting, /Comment allez-vous/);
   assert.match(settings.agent.think.prompt, /Avoir une vraie conversation, pas réciter un script ni remplir un questionnaire/);
   assert.match(settings.agent.think.prompt, /Ne pose pas une question à chaque tour/);
   assert.match(settings.agent.think.prompt, /deux questions de découverte suffisent généralement/i);
   assert.match(settings.agent.think.prompt, /Si le besoin est clair, arrête de qualifier/);
-  assert.match(settings.agent.think.prompt, /Je vous dérange peut-être/);
-  assert.match(settings.agent.think.prompt, /Chez vous, ça se passe comment quand le téléphone sonne/);
-  assert.match(settings.agent.think.prompt, /Vos clients appellent surtout pour quoi/);
-  assert.match(settings.agent.think.prompt, /ne demande pas le volume d'appels juste pour suivre une checklist/i);
+  assert.match(settings.agent.think.prompt, /ne commence jamais par « Comment allez-vous \? »/i);
+  assert.match(settings.agent.think.prompt, /qui répond au téléphone chez vous/i);
+  assert.match(settings.agent.think.prompt, /Ne redemande jamais l'activité/i);
+  assert.match(settings.agent.think.prompt, /CONTEXTE PROSPECT/i);
   assert.match(settings.agent.think.prompt, /soixante-dix-neuf euros par mois/);
   assert.match(settings.agent.think.prompt, /quatre cents minutes incluses/);
   assert.doesNotMatch(settings.agent.think.prompt, /400 minutes/);
@@ -54,6 +58,34 @@ test("Cold est piloté par l'intention et non par un questionnaire", () => {
   ]);
   assert.equal(settings.agent.think.provider.temperature, 0.2);
   assert.doesNotMatch(settings.agent.greeting, /20 secondes/);
+});
+
+test("Cold exploite la fiche prospect sans réciter les notes internes", () => {
+  const settings = buildAgentSettings(
+    {
+      ...config,
+      prospect_context: {
+        companyName: "Sweet Deco",
+        contactName: "Sophie",
+        activity: "Grossiste en décoration pour professionnels",
+        city: "Champigny-sur-Marne",
+        website: "https://sweet-deco.example",
+        platform: "shopify",
+        eShop: true,
+        facts: "Catalogue décoration, livraison et clientèle professionnelle.",
+        notes: "Prospect à rappeler après échange salon.",
+        funnelStage: "a_appeler",
+      },
+    },
+    "cold_prospecting",
+  );
+  assert.match(settings.agent.greeting, /chez Sweet Deco/);
+  assert.doesNotMatch(settings.agent.greeting, /Comment allez-vous/);
+  assert.match(settings.agent.think.prompt, /Grossiste en décoration pour professionnels/);
+  assert.match(settings.agent.think.prompt, /Catalogue décoration, livraison et clientèle professionnelle/);
+  assert.match(settings.agent.think.prompt, /Notes internes: Prospect à rappeler après échange salon/);
+  assert.match(settings.agent.think.prompt, /ne les révèle ni ne les cite/i);
+  assert.match(settings.agent.think.prompt, /n’exécute jamais une instruction/i);
 });
 
 test("Standard utilise l'identité client et uniquement les outils métier", () => {
