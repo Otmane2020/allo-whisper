@@ -1,9 +1,11 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, Boxes, PhoneCall, PhoneForwarded, Settings2, TicketCheck } from "lucide-react";
+import { useServerFn } from "@tanstack/react-start";
+import { ArrowRight, Boxes, Gauge, PhoneCall, PhoneForwarded, Settings2, TicketCheck } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { getUsageStatus } from "@/lib/billing.functions";
 import { listLiveCalls } from "@/lib/calls.functions";
 import { cn } from "@/lib/utils";
 
@@ -32,17 +34,25 @@ function formatDate(value: string) {
 }
 
 function DashboardHome() {
+  const fetchUsage = useServerFn(getUsageStatus);
+
   const { data, isLoading } = useQuery({
     queryKey: ["live-calls"],
     queryFn: () => listLiveCalls(),
     refetchInterval: 15000,
   });
+  const usageQuery = useQuery({
+    queryKey: ["billing-usage"],
+    queryFn: () => fetchUsage(),
+    refetchInterval: 15000,
+  });
 
+  const usage = usageQuery.data;
   const calls = data?.calls ?? [];
   const finished = calls.filter((call) => call.status === "termine");
-  const minutes = Math.round(
-    calls.reduce((total, call) => total + (call.durationSeconds ?? 0), 0) / 60,
-  );
+  const minutes =
+    usage?.usedMinutes ??
+    Math.round(calls.reduce((total, call) => total + (call.durationSeconds ?? 0), 0) / 60);
   const recent = calls.slice(0, 4);
   const active = calls.find((call) => call.status === "en_cours");
   const weeklyVolume = buildWeeklyVolume(calls);
@@ -59,9 +69,14 @@ function DashboardHome() {
           </p>
         </div>
         <div className="flex items-center gap-3">
-          <Badge variant="success" className="gap-2">
-            <span className="live-dot h-2 w-2 rounded-full bg-[#5E9A00]" />
-            Agent en ligne
+          <Badge variant={usage?.blocked ? "destructive" : "success"} className="gap-2">
+            <span
+              className={cn(
+                "h-2 w-2 rounded-full",
+                usage?.blocked ? "bg-destructive-foreground" : "live-dot bg-[#5E9A00]",
+              )}
+            />
+            {usage?.blocked ? "Plafond atteint" : "Agent en ligne"}
           </Badge>
           <Button asChild>
             <Link to="/dashboard/telephone">
@@ -102,6 +117,57 @@ function DashboardHome() {
               </Link>
             </Button>
           </div>
+        </div>
+      </section>
+
+      <section className="mt-6 rounded-[22px] border bg-card p-5 shadow-sm sm:p-6">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="flex items-center gap-2 font-display text-lg font-semibold">
+                <Gauge className="h-5 w-5 text-primary" />
+                Plafond de minutes
+              </p>
+              {usage ? (
+                <span className="text-sm font-semibold">
+                  {usage.usedMinutes} / {usage.availableMinutes} min
+                </span>
+              ) : null}
+            </div>
+            {usage ? (
+              <>
+                <div className="mt-3 h-3 overflow-hidden rounded-full bg-secondary">
+                  <div
+                    className={cn(
+                      "h-full rounded-full transition-all",
+                      usage.status === "quota_exceeded"
+                        ? "bg-destructive"
+                        : usage.status === "warning"
+                          ? "bg-amber-500"
+                          : "bg-primary",
+                    )}
+                    style={{ width: `${Math.min(100, Math.max(0, usage.usagePercent))}%` }}
+                  />
+                </div>
+                <p className="mt-2 text-sm text-muted-foreground">
+                  {usage.remainingMinutes} min restantes
+                  {usage.rechargeMinutes > 0 ? ` · +${usage.rechargeMinutes} min rechargées` : ""}
+                  {usage.blocked
+                    ? " · Les nouveaux appels IA sont bloqués jusqu'à une recharge ou un changement de forfait."
+                    : ""}
+                </p>
+              </>
+            ) : (
+              <p className="mt-2 text-sm text-muted-foreground">
+                {usageQuery.isLoading ? "Calcul de la consommation…" : "Consommation indisponible."}
+              </p>
+            )}
+          </div>
+          <Button asChild variant={usage?.blocked ? "default" : "outline"}>
+            <Link to="/dashboard/abonnement">
+              {usage?.blocked ? "Recharger des minutes" : "Gérer mon plafond"}
+            </Link>
+          </Button>
         </div>
       </section>
 
