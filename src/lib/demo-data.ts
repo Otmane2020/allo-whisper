@@ -1011,7 +1011,7 @@ export const advantages: Advantage[] = [
     id: "a5",
     title: "Tarification transparente",
     description:
-      "Frais d'installation affichés, abonnement clair, minutes incluses et prix de la minute supplémentaire.",
+      "Frais d'installation affichés, abonnement clair, minutes incluses et montée de forfait transparente.",
   },
   {
     id: "a6",
