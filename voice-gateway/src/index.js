@@ -42,7 +42,7 @@ const checkDeepgram = async () => {
   try {
     await probeDeepgramVoiceAgent({
       apiKey: cfg.deepgramApiKey,
-      settings: buildAgentSettings({}, "public_prospecting", cfg),
+      settings: buildAgentSettings({}, "cold_prospecting", cfg),
     });
     state.deepgramOk = true;
     state.deepgramCheckedAt = new Date().toISOString();
