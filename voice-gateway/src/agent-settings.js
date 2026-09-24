@@ -371,7 +371,7 @@ export function buildAgentSettings(config = {}, requestedPurpose = "standard", r
         voiceGender: ["public_prospecting", "cold_prospecting"].includes(purpose)
           ? "femme"
           : config.voice_gender,
-        speed: 1,
+        speed: purpose === "cold_prospecting" ? 1.15 : 1,
         provider: "deepgram",
         languageCode: "fr",
       }),
