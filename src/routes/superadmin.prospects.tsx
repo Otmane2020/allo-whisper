@@ -2,9 +2,17 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { CheckCircle2, Loader2, XCircle } from "lucide-react";
+import { CheckCircle2, Loader2, PhoneCall, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   listSalesProspects,
   createSalesProspect,
@@ -154,6 +162,13 @@ function ProspectsPage() {
       ok: boolean;
       title: string;
       message: string;
+    } | null>(null),
+    [callTarget, setCallTarget] = useState<any>(null),
+    [callingId, setCallingId] = useState<string | null>(null),
+    [actionResult, setActionResult] = useState<{
+      ok: boolean;
+      title: string;
+      message: string;
     } | null>(null);
   const open = (p: any) => {
     setSelected(p);
@@ -220,22 +235,52 @@ function ProspectsPage() {
     if (r.ok) {
       setSelected(r.prospect);
       await query.refetch();
-    } else alert(`Génération impossible : ${r.message}`);
+    } else {
+      setActionResult({
+        ok: false,
+        title: "Génération impossible",
+        message: r.message,
+      });
+    }
   };
   const importFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     const r = await importCsv({ data: { csv: await file.text() } });
     if (r.ok) {
-      alert(`${r.imported} prospects importés`);
+      setActionResult({
+        ok: true,
+        title: "Import terminé",
+        message: `${r.imported} prospects importés.`,
+      });
       await query.refetch();
-    } else alert(r.message);
+    } else {
+      setActionResult({ ok: false, title: "Import impossible", message: r.message });
+    }
   };
-  const launchCall = async (p: any) => {
-    if (!window.confirm(`Lancer l'appel vers ${p.company_name} au ${p.phone} ?`)) return;
-    const r = await callProspect({ data: { id: p.id } });
-    alert(r.message);
-    if (r.ok) await query.refetch();
+  const launchCall = async () => {
+    if (!callTarget) return;
+    const p = callTarget;
+    setCallingId(p.id);
+    try {
+      const r = await callProspect({ data: { id: p.id } });
+      setCallTarget(null);
+      setActionResult({
+        ok: r.ok,
+        title: r.ok ? "Appel lancé" : "Appel non lancé",
+        message: r.message,
+      });
+      if (r.ok) await query.refetch();
+    } catch {
+      setCallTarget(null);
+      setActionResult({
+        ok: false,
+        title: "Appel non lancé",
+        message: "Une erreur inattendue s'est produite pendant le lancement de l'appel.",
+      });
+    } finally {
+      setCallingId(null);
+    }
   };
   const organizedContext = parseProspectContext(selected?.context || selected?.notes);
   return (
@@ -364,7 +409,7 @@ function ProspectsPage() {
                   <Button
                     size="sm"
                     disabled={!p.phone || p.status === "do_not_call" || p.do_not_contact}
-                    onClick={() => void launchCall(p)}
+                    onClick={() => setCallTarget(p)}
                   >
                     Appeler
                   </Button>
@@ -406,7 +451,13 @@ function ProspectsPage() {
                       if (r.ok) {
                         setSelected(r.prospect);
                         await query.refetch();
-                      } else alert(r.message);
+                      } else {
+                        setActionResult({
+                          ok: false,
+                          title: "Enregistrement impossible",
+                          message: r.message,
+                        });
+                      }
                     }}
                   >
                     Enregistrer
@@ -636,6 +687,67 @@ function ProspectsPage() {
           </div>
         </div>
       )}
+      <Dialog
+        open={Boolean(callTarget)}
+        onOpenChange={(open) => {
+          if (!open && !callingId) setCallTarget(null);
+        }}
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <div className="mb-2 flex h-11 w-11 items-center justify-center rounded-full bg-primary/10 text-primary">
+              <PhoneCall className="h-5 w-5" />
+            </div>
+            <DialogTitle>Lancer l’appel</DialogTitle>
+            <DialogDescription>
+              {callTarget ? (
+                <>
+                  Confirmer l’appel vers <span className="font-semibold text-foreground">{callTarget.company_name}</span>
+                  {" "}au <span className="font-semibold text-foreground">{callTarget.phone}</span>.
+                </>
+              ) : null}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="rounded-xl border bg-muted/30 p-3 text-sm">
+            Olivia appellera ce prospect depuis le module Prospects avec le contexte commercial enregistré.
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              disabled={Boolean(callingId)}
+              onClick={() => setCallTarget(null)}
+            >
+              Annuler
+            </Button>
+            <Button disabled={Boolean(callingId)} onClick={() => void launchCall()}>
+              {callingId && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              {callingId ? "Lancement…" : "Lancer l’appel"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={Boolean(actionResult)} onOpenChange={(open) => !open && setActionResult(null)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <div className="mb-2 flex items-start gap-3">
+              {actionResult?.ok ? (
+                <CheckCircle2 className="h-6 w-6 shrink-0 text-green-600" />
+              ) : (
+                <XCircle className="h-6 w-6 shrink-0 text-destructive" />
+              )}
+              <div>
+                <DialogTitle>{actionResult?.title}</DialogTitle>
+                <DialogDescription className="mt-2">{actionResult?.message}</DialogDescription>
+              </div>
+            </div>
+          </DialogHeader>
+          <DialogFooter>
+            <Button onClick={() => setActionResult(null)}>Fermer</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       {crawlResult && (
         <div
           className="fixed inset-0 z-[60] grid place-items-center bg-black/40 p-4"
