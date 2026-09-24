@@ -227,6 +227,8 @@ export class CallSession {
         return;
       }
       this.metrics.mark("deepgram_ready");
+      this.state.deepgramOk = true;
+      this.cfg.onServiceStatus?.("deepgram", true);
       await this.ari.answer(callId);
       this.metrics.mark("answered");
       this.rtp.resumeOutput();
@@ -256,6 +258,7 @@ export class CallSession {
     } catch (err) {
       logError("Échec de l'appel", { call: callId, message: err.message });
       this.state.deepgramOk = false;
+      this.cfg.onServiceStatus?.("deepgram", false);
       // IA indisponible : si un numéro de secours est configuré, l'appel est
       // transféré vers un humain au lieu d'être raccroché.
       if (await this.failToFallback()) return;
@@ -364,12 +367,14 @@ export class CallSession {
     this.dg.on("error", (err) => {
       logError("Erreur moteur vocal", { call: callId, message: err?.message || "Erreur distante" });
       this.state.deepgramOk = false;
+      this.cfg.onServiceStatus?.("deepgram", false);
     });
     this.dg.on("close", (code, reason) => {
       warn("Session Deepgram fermée", { call: callId, code, reason: reason || undefined });
       if (!this.finished && !this.transferred) {
         void (async () => {
           this.state.deepgramOk = false;
+          this.cfg.onServiceStatus?.("deepgram", false);
           if (!(await this.failToFallback())) await this.end("deepgram_ferme");
         })();
       }
