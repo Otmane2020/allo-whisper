@@ -347,7 +347,7 @@ export function buildAgentSettings(config = {}, requestedPurpose = "standard", r
           language_hints: ["fr"],
           eot_threshold: 0.7,
           eager_eot_threshold: 0.45,
-          eot_timeout_ms: 2200,
+          eot_timeout_ms: purpose === "cold_prospecting" ? 1500 : 2200,
           keyterms: ["Allo Client", "standard téléphonique"],
         },
       },
