@@ -267,7 +267,11 @@ startHealthServer({
     status: ari.connected && state.ovhRegistered ? "ok" : "degraded",
     asterisk: ari.connected ? "connected" : "disconnected",
     ovhSip: state.ovhRegistered ? "registered" : "unregistered",
-    deepgram: serviceStatus("deepgram"),
+    deepgram: state.deepgramCheckedAt
+      ? state.deepgramOk
+        ? "reachable"
+        : "unavailable"
+      : "unknown",
     openrouter: cfg.voiceEngine === "openrouter" ? serviceStatus("openrouter") : "not_configured",
     alloclient: serviceStatus("alloclient"),
     voice_engine: cfg.voiceEngine,
