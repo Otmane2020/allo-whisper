@@ -333,7 +333,7 @@ export interface StripeSubscription {
   current_period_end?: number;
   metadata?: Record<string, string>;
   items?: {
-    data: Array<{ price?: { id?: string }; current_period_end?: number }>;
+    data: Array<{ id?: string; price?: { id?: string }; current_period_end?: number }>;
   };
 }
 
