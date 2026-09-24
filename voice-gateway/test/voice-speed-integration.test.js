@@ -17,6 +17,17 @@ test("la voix Aura conserve son débit natif pour éviter les déformations", ()
 test("un fragment court est transmis immédiatement sans tampon WSOLA", () => {
   const { callbacks, chunks } = fixture(); callbacks.audio(Buffer.alloc(100)); assert.equal(chunks.length, 1); callbacks.audioDone(); assert.equal(chunks[0].length, 100);
 });
-test("une interruption vide immédiatement l'audio déjà en file", () => {
-  const { callbacks, chunks } = fixture(); callbacks.audio(Buffer.alloc(100)); callbacks.speechStarted(); callbacks.audioDone(); assert.equal(chunks.length, 0);
+test("une interruption vide immédiatement l'audio après l'accueil", () => {
+  const { callbacks, chunks } = fixture();
+  callbacks.audio(Buffer.alloc(100));
+  // Le premier accueil est protégé ; le barge-in devient actif juste après.
+  callbacks.audioDone();
+  const sessionReady = Promise.resolve().then(() => {
+    // audioDone libère greetingPlaybackActive dans une micro-tâche.
+    callbacks.audio(Buffer.alloc(100));
+    callbacks.agentStartedSpeaking?.();
+    callbacks.speechStarted();
+    assert.equal(chunks.length, 0);
+  });
+  return sessionReady;
 });
