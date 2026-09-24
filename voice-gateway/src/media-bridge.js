@@ -1,6 +1,7 @@
 import dgram from "node:dgram";
 
 const SIZE = 160; // 20 ms, G.711 mu-law 8 kHz, RTP payload type 0.
+const PREBUFFER = 6; // 120 ms
 
 export class RtpBridge {
   constructor({ host, port, ssrc }) {
@@ -16,6 +17,8 @@ export class RtpBridge {
     this.stats = { received: 0, sent: 0, agentBytes: 0, maxQueueMs: 0 };
     this.paused = false;
     this.onAgentPacket = null;
+    this.playing = false;
+    this.flushed = false;
   }
 
   setRemote(address, port) {
@@ -46,13 +49,33 @@ export class RtpBridge {
       this.onAudio?.(packet.subarray(offset, end));
     });
     this.socket.bind(this.port, this.host);
-    this.timer = setInterval(() => this.tick(), 20);
+    // Horloge sans dérive : setInterval(20) de Node glisse de plusieurs ms
+    // par tick, ce qui provoquait des trous audio réguliers côté Asterisk.
+    // On envoie autant de paquets que le temps réellement écoulé l'exige.
+    this.clockStart = Date.now();
+    this.packetsDue = 0;
+    this.timer = setInterval(() => this.pump(), 10);
+  }
+
+  pump() {
+    const due = Math.floor((Date.now() - this.clockStart) / 20);
+    let burst = 0;
+    while (this.packetsDue < due && burst < 5) {
+      this.packetsDue++;
+      burst++;
+      this.tick();
+    }
+    if (due - this.packetsDue > 10) this.packetsDue = due; // resynchronise après une pause longue
   }
 
   tick() {
     if (!this.remote || this.paused) return;
-    const hasAudio = this.queue.length > 0;
-    const payload = this.queue.shift() ?? Buffer.alloc(SIZE, 255);
+    // Tampon de gigue : on attend ~120 ms d'audio avant de commencer une
+    // réplique, pour ne pas hacher la voix si Deepgram envoie par à-coups.
+    if (!this.playing && (this.queue.length >= PREBUFFER || (this.queue.length && this.flushed))) this.playing = true;
+    const hasAudio = this.playing && this.queue.length > 0;
+    const payload = (hasAudio ? this.queue.shift() : null) ?? Buffer.alloc(SIZE, 255);
+    if (!this.queue.length) { this.playing = false; this.flushed = false; }
     const header = Buffer.alloc(12);
     header[0] = 128;
     header[1] = 0;
@@ -80,6 +103,7 @@ export class RtpBridge {
   }
 
   flushAudio() {
+    this.flushed = true;
     if (!this.remainder.length) return;
     const last = Buffer.alloc(SIZE, 255);
     this.remainder.copy(last);
@@ -87,7 +111,7 @@ export class RtpBridge {
     this.remainder = Buffer.alloc(0);
   }
 
-  clearAudio() { this.queue = []; this.remainder = Buffer.alloc(0); }
+  clearAudio() { this.queue = []; this.remainder = Buffer.alloc(0); this.playing = false; this.flushed = false; }
   pauseOutput() { this.paused = true; }
   resumeOutput() { this.paused = false; }
   async waitForDrain() {
