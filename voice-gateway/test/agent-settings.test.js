@@ -100,7 +100,10 @@ test("les trois contextes utilisent Flux v2 multilingue avec fin de tour basse l
     assert.deepEqual(settings.agent.listen.provider.language_hints, ["fr"]);
     assert.equal(settings.agent.listen.provider.eot_threshold, 0.7);
     assert.equal(settings.agent.listen.provider.eager_eot_threshold, 0.45);
-    assert.equal(settings.agent.listen.provider.eot_timeout_ms, 2200);
+    assert.equal(
+      settings.agent.listen.provider.eot_timeout_ms,
+      purpose === "cold_prospecting" ? 1500 : 2200,
+    );
     assert.deepEqual(settings.agent.listen.provider.keyterms, ["Allo Client", "standard téléphonique"]);
     assert.equal(settings.agent.language, undefined);
   }
@@ -252,6 +255,15 @@ test("Landing et Cold utilisent toujours Aura-2 Agathe FR native Deepgram", () =
     assert.equal(settings.agent.speak.provider.model, "aura-2-agathe-fr");
     assert.equal(settings.agent.speak.endpoint, undefined);
   }
+});
+
+test("Cold parle à 1.15x en natif Deepgram tandis que Landing reste à 1.0x", () => {
+  const cold = buildAgentSettings(config, "cold_prospecting");
+  const landing = buildAgentSettings(config, "public_prospecting");
+  assert.equal(cold.agent.speak.provider.speed, 1.15);
+  assert.equal(landing.agent.speak.provider.speed, undefined);
+  assert.equal(cold.agent.listen.provider.eot_timeout_ms, 1500);
+  assert.equal(landing.agent.listen.provider.eot_timeout_ms, 2200);
 });
 
 test("la téléphonie conserve le G.711 mu-law 8 kHz malgré le Playground navigateur en linear16", () => {
