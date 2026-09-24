@@ -1,10 +1,12 @@
 import { claimCallbackJob, completeCallbackJob, postVoiceEvent } from "./alloclient.js";
+import { buildAgentSettings } from "./agent-settings.js";
 import { AriClient, dialTargets } from "./ari.js";
 import { isOvhRegistered } from "./ami.js";
 import { resolveBusinessId } from "./business.js";
 import { CallSession } from "./call.js";
 import { buildInboundAppArgs, parseInboundAppArgs } from "./call-context.js";
 import { loadConfig } from "./config.js";
+import { probeDeepgramVoiceAgent } from "./deepgram.js";
 import { startHealthServer } from "./health.js";
 import { info, warn } from "./logger.js";
 import { normalizePhone } from "./phone.js";
@@ -38,27 +40,20 @@ const serviceStatus = (service) => {
 
 const checkDeepgram = async () => {
   try {
-    const response = await fetch("https://api.deepgram.com/v1/auth/token", {
-      headers: { Authorization: `Token ${cfg.deepgramApiKey}` },
-      signal: AbortSignal.timeout(5000),
+    await probeDeepgramVoiceAgent({
+      apiKey: cfg.deepgramApiKey,
+      settings: buildAgentSettings({}, "public_prospecting", cfg),
     });
-    state.deepgramOk = response.ok;
+    state.deepgramOk = true;
     state.deepgramCheckedAt = new Date().toISOString();
-    cfg.onServiceStatus("deepgram", response.ok);
-    if (response.ok) {
-      info("Deepgram authentifié", { checked_at: state.deepgramCheckedAt });
-    } else {
-      warn("Deepgram authentification refusée", {
-        checked_at: state.deepgramCheckedAt,
-        status: response.status,
-      });
-    }
-    return response.ok;
+    cfg.onServiceStatus("deepgram", true);
+    info("Deepgram Voice Agent prêt", { checked_at: state.deepgramCheckedAt });
+    return true;
   } catch (err) {
     state.deepgramOk = false;
     state.deepgramCheckedAt = new Date().toISOString();
     cfg.onServiceStatus("deepgram", false);
-    warn("Deepgram injoignable", {
+    warn("Deepgram Voice Agent indisponible", {
       checked_at: state.deepgramCheckedAt,
       message: err?.message || "erreur inconnue",
     });
@@ -167,7 +162,7 @@ const heartbeat = async () => {
 void checkDeepgram().then(() => heartbeat());
 
 setInterval(() => void heartbeat(), cfg.heartbeatSeconds * 1000);
-setInterval(() => void checkDeepgram(), 60 * 1000);
+setInterval(() => void checkDeepgram(), 5 * 60 * 1000);
 
 // Appel sortant de test demandé depuis AlloClient : on compose le numéro du
 // client via la ligne OVH, puis l'appel suit le parcours entrant classique
