@@ -72,16 +72,19 @@ function AgendaPage() {
   const weekDays = getParisWeekDays();
   const activeMeetings = meetings.filter(
     (meeting: any) =>
-      meeting.scheduled_at &&
+      (meeting.scheduled_at || meeting.preferred_date) &&
       ["requested", "confirmed"].includes(meeting.status || "requested"),
   );
 
   const meetingFor = (dayKey: string, time: string) =>
-    activeMeetings.find(
-      (meeting: any) =>
-        parisDateKey(meeting.scheduled_at) === dayKey &&
-        parisTimeFormatter.format(new Date(meeting.scheduled_at)) === time,
-    );
+    activeMeetings.find((meeting: any) => {
+      const slot = meeting.scheduled_at || meeting.preferred_date;
+      return (
+        slot &&
+        parisDateKey(slot) === dayKey &&
+        parisTimeFormatter.format(new Date(slot)) === time
+      );
+    });
 
   const change = async (id: string, status: "requested"|"confirmed"|"completed"|"cancelled") => {
     await updateSalesMeetingStatus({ data: { id, status } });
@@ -167,7 +170,7 @@ function AgendaPage() {
           <div className="mt-4 grid gap-2 text-sm sm:grid-cols-2">
             <p><b>Expert :</b> Ben</p>
             <p><b>Source :</b> {m.source === "cold_prospecting" || m.source === "cold_call" ? "Prospection Olivia" : "Landing page"}</p>
-            <p className="sm:col-span-2"><b>Démo :</b> {m.scheduled_at ? parisLongFormatter.format(new Date(m.scheduled_at)) : m.preferred_date}</p>
+            <p className="sm:col-span-2"><b>Démo :</b> {(m.scheduled_at || m.preferred_date) ? parisLongFormatter.format(new Date(m.scheduled_at || m.preferred_date)) : "À planifier"}</p>
             {m.need && <p className="sm:col-span-2"><b>Besoin :</b> {m.need}</p>}
             {m.note && <p className="sm:col-span-2"><b>Note :</b> {m.note}</p>}
           </div>
