@@ -38,14 +38,10 @@ export function buildSpeakConfig({
   }
 
   const model = SPEAK_VOICES[voiceGender] ?? SPEAK_VOICES.femme;
-  // Deepgram Aura-2 speed controls are currently available for English and
-  // Spanish voices. Do not send speed for French Aura voices: the French
-  // provider can reject the speak request and immediately end the call.
+  // Use Deepgram's native Voice Agent speed control so pacing changes do not
+  // rely on local G.711 resampling (which changes pitch).
   const deepgramProvider = { type: "deepgram", version: "v1", model };
-  const baseLanguage = String(languageCode || "").toLowerCase().split("-")[0];
-  if (baseLanguage === "en" || baseLanguage === "es") {
-    const nativeSpeed = clampDeepgramSpeed(speed);
-    if (nativeSpeed !== null) deepgramProvider.speed = nativeSpeed;
-  }
+  const nativeSpeed = clampDeepgramSpeed(speed);
+  if (nativeSpeed !== null) deepgramProvider.speed = nativeSpeed;
   return { provider: deepgramProvider };
 }
