@@ -276,7 +276,7 @@ function LandingPage() {
               </p>
 
               <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold text-ink sm:text-base">
-                <span>✓ Dès 9,99 €/mois · 30 min incluses</span>
+                <span>✓ Dès 9,99 €/mois · 30 min incluses · sans engagement</span>
                 <span>✓ Installation actuellement offerte</span>
                 <span>✓ Transfert à l'humain si nécessaire</span>
               </div>
@@ -685,7 +685,7 @@ function LandingPage() {
               <div>
                 <p className="font-display text-2xl font-bold">Un appel manqué peut être une opportunité perdue.</p>
                 <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-foreground/65">
-                  AlloClient commence à 9,99 € par mois avec 30 minutes incluses. Augmentez ensuite votre forfait selon votre volume d’appels, sans engagement.
+                  AlloClient commence à 9,99 € par mois avec 30 minutes incluses. Passez au Pro à 29,99 € (180 min) ou au Volume à 59,99 € (450 min) quand vos appels augmentent, sans engagement.
                 </p>
               </div>
               <Button asChild size="lg" className="mt-5 shrink-0 bg-accent text-ink hover:bg-accent/90 sm:mt-0">
