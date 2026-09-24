@@ -17,7 +17,7 @@ const names = (settings) => settings.agent.think.functions.map((item) => item.na
 
 test("Landing rappelle uniquement les prospects qui ont demandé à être rappelés", () => {
   const settings = buildAgentSettings(config, "public_prospecting");
-  assert.match(settings.agent.greeting, /^Bonjour, c'est Olivia d'AlloClient/);
+  assert.match(settings.agent.greeting, /^Bonjour, c'est Olivia d'Allô Client/);
   assert.match(settings.agent.greeting, /demandé à être rappelé/);
   assert.match(settings.agent.think.prompt, /Ce n'est pas un cold call/);
   assert.match(settings.agent.think.prompt, /courte démo personnalisée avec l'équipe/i);
@@ -32,7 +32,7 @@ test("Landing rappelle uniquement les prospects qui ont demandé à être rappel
 
 test("Cold est piloté par l'intention et non par un questionnaire", () => {
   const settings = buildAgentSettings(config, "cold_prospecting");
-  assert.equal(settings.agent.greeting, "Bonjour, je suis Olivia d'AlloClient. Comment allez-vous ?");
+  assert.equal(settings.agent.greeting, "Bonjour, je suis Olivia d'Allô Client. Comment allez-vous ?");
   assert.match(settings.agent.think.prompt, /Avoir une vraie conversation, pas réciter un script ni remplir un questionnaire/);
   assert.match(settings.agent.think.prompt, /Ne pose pas une question à chaque tour/);
   assert.match(settings.agent.think.prompt, /deux questions de découverte suffisent généralement/i);
@@ -170,7 +170,7 @@ test("Cold reste fluide et s'arrête immédiatement après un refus", () => {
   assert.match(settings.agent.think.prompt, /Jamais « Parfait\. » ou « D'accord\. » seuls/);
   assert.match(settings.agent.think.prompt, /Si elle te coupe, abandonne ta phrase/);
   assert.match(settings.agent.think.prompt, /Après un refus clair, aucune nouvelle question/);
-  assert.match(settings.agent.think.prompt, /Je comprends\. Retenez simplement AlloClient\.fr/);
+  assert.match(settings.agent.think.prompt, /Je comprends\. Retenez simplement Allô Client point fr/);
   assert.match(settings.agent.think.prompt, /seconde tentative/i);
 });
 
@@ -185,23 +185,23 @@ test("Standard reste générique et ne suppose jamais une boutique e-commerce", 
 
 test("Landing collecte prénom et activité en un seul tour oral pour éviter les latences inutiles", () => {
   const settings = buildAgentSettings(config, "public_prospecting");
-  assert.equal(settings.agent.greeting, "Bonjour, c'est Olivia d'AlloClient. Vous aviez demandé à être rappelé concernant notre standard téléphonique. Je vous appelle au bon moment ?");
+  assert.equal(settings.agent.greeting, "Bonjour, c'est Olivia d'Allô Client. Vous aviez demandé à être rappelé concernant notre standard téléphonique. Je vous appelle au bon moment ?");
   assert.match(settings.agent.think.prompt, /je peux avoir votre prénom et savoir en deux mots votre activité/);
   assert.match(settings.agent.think.prompt, /S'il ne donne qu'une des deux informations, demande uniquement celle qui manque/);
-  assert.match(settings.agent.think.prompt, /Qu'est-ce qui vous a amené sur AlloClient aujourd'hui/);
+  assert.match(settings.agent.think.prompt, /Qu'est-ce qui vous a amené sur Allô Client aujourd'hui/);
   assert.match(settings.agent.think.prompt, /ne les redemande pas/i);
 });
 
 test("Landing vend d'abord l'application avant de proposer une démo", () => {
   const settings = buildAgentSettings(config, "public_prospecting");
-  assert.match(settings.agent.think.prompt, /pousse vers l'inscription sur AlloClient\.fr/i);
+  assert.match(settings.agent.think.prompt, /pousse vers l'inscription sur Allô Client point fr/i);
   assert.match(settings.agent.think.prompt, /assurée par Ben, seulement si hésitation ou besoin complexe/i);
   assert.match(settings.agent.think.prompt, /évite « pouvez-vous me donner »/i);
 });
 
 test("Cold pousse l'inscription avant la démo et prononce les prix naturellement", () => {
   const settings = buildAgentSettings(config, "cold_prospecting");
-  assert.match(settings.agent.think.prompt, /Tu appelles pour vendre AlloClient/i);
+  assert.match(settings.agent.think.prompt, /Tu appelles pour vendre Allô Client/i);
   assert.match(settings.agent.think.prompt, /Besoin simple/i);
   assert.match(settings.agent.think.prompt, /Besoin plus complexe ou hésitation/i);
   assert.match(settings.agent.think.prompt, /soixante-dix-neuf euros par mois/i);
