@@ -1,6 +1,7 @@
 import dgram from "node:dgram";
 
 const SIZE = 160; // 20 ms, G.711 mu-law 8 kHz, RTP payload type 0.
+const PREBUFFER = 6; // 120 ms anti-jitter before each agent utterance.
 
 export class RtpBridge {
   constructor({ host, port, ssrc }) {
@@ -16,6 +17,10 @@ export class RtpBridge {
     this.stats = { received: 0, sent: 0, agentBytes: 0, maxQueueMs: 0 };
     this.paused = false;
     this.onAgentPacket = null;
+    this.playing = false;
+    this.flushed = false;
+    this.clockStart = 0;
+    this.packetsDue = 0;
   }
 
   setRemote(address, port) {
@@ -46,13 +51,35 @@ export class RtpBridge {
       this.onAudio?.(packet.subarray(offset, end));
     });
     this.socket.bind(this.port, this.host);
-    this.timer = setInterval(() => this.tick(), 20);
+    // Drift-resistant RTP pacing: a plain 20 ms setInterval can accumulate
+    // scheduler delay and create audible gaps during longer replies.
+    this.clockStart = Date.now();
+    this.packetsDue = 0;
+    this.timer = setInterval(() => this.pump(), 10);
+  }
+
+  pump() {
+    const due = Math.floor((Date.now() - this.clockStart) / 20);
+    let burst = 0;
+    while (this.packetsDue < due && burst < 5) {
+      this.packetsDue++;
+      burst++;
+      this.tick();
+    }
+    if (due - this.packetsDue > 10) this.packetsDue = due;
   }
 
   tick() {
     if (!this.remote || this.paused) return;
-    const hasAudio = this.queue.length > 0;
-    const payload = this.queue.shift() ?? Buffer.alloc(SIZE, 255);
+    if (!this.playing && (this.queue.length >= PREBUFFER || (this.queue.length && this.flushed))) {
+      this.playing = true;
+    }
+    const hasAudio = this.playing && this.queue.length > 0;
+    const payload = (hasAudio ? this.queue.shift() : null) ?? Buffer.alloc(SIZE, 255);
+    if (!this.queue.length) {
+      this.playing = false;
+      this.flushed = false;
+    }
     const header = Buffer.alloc(12);
     header[0] = 128;
     header[1] = 0;
@@ -80,6 +107,7 @@ export class RtpBridge {
   }
 
   flushAudio() {
+    this.flushed = true;
     if (!this.remainder.length) return;
     const last = Buffer.alloc(SIZE, 255);
     this.remainder.copy(last);
@@ -87,7 +115,12 @@ export class RtpBridge {
     this.remainder = Buffer.alloc(0);
   }
 
-  clearAudio() { this.queue = []; this.remainder = Buffer.alloc(0); }
+  clearAudio() {
+    this.queue = [];
+    this.remainder = Buffer.alloc(0);
+    this.playing = false;
+    this.flushed = false;
+  }
   pauseOutput() { this.paused = true; }
   resumeOutput() { this.paused = false; }
   async waitForDrain() {
