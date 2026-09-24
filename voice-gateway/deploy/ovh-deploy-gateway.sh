@@ -28,11 +28,11 @@ for f in package.json package-lock.json Dockerfile .dockerignore; do
 done
 rm -rf "$STAGE"
 
-# 2. Olivia commerciale : lecture x1.2 appliquée localement au mu-law.
+# 2. Voix française Aura native : pas de resampling local qui modifie le pitch.
 if sudo grep -q '^TTS_SPEED=' "$APP_DIR/.env"; then
-  sudo sed -i 's/^TTS_SPEED=.*/TTS_SPEED=1.2/' "$APP_DIR/.env"
+  sudo sed -i 's/^TTS_SPEED=.*/TTS_SPEED=1.0/' "$APP_DIR/.env"
 else
-  printf '\nTTS_SPEED=1.2\n' | sudo tee -a "$APP_DIR/.env" >/dev/null
+  printf '\nTTS_SPEED=1.0\n' | sudo tee -a "$APP_DIR/.env" >/dev/null
 fi
 
 # 3. Build du gateway seul ; BUILD_COMMIT invalide la couche src.
@@ -48,7 +48,7 @@ sleep 12
 C="sudo docker exec $GW"
 test "$(sudo docker inspect -f '{{.State.Running}}' "$GW")" = "true" || fail "gateway non démarré"
 $C sh -c 'test "$BUILD_COMMIT" = "'"$DEPLOY_SHA"'"' || fail "BUILD_COMMIT du conteneur ≠ $DEPLOY_SHA"
-$C sh -c 'test "$TTS_SPEED" = "1.2"' || fail "TTS_SPEED ≠ 1.2 dans le conteneur"
+$C sh -c 'test "$TTS_SPEED" = "1.0"' || fail "TTS_SPEED ≠ 1.0 dans le conteneur"
 for f in agent-settings call config tool-definitions mulaw-speed; do
   $C node --check "/app/src/$f.js" || fail "syntaxe invalide /app/src/$f.js"
 done
@@ -62,7 +62,6 @@ check "gemini-3.1-flash-lite" agent-settings.js
 check "flux-general-multi" agent-settings.js
 check "eager_eot_threshold" agent-settings.js
 check "aura-2-agathe-fr" tts-providers.js
-check "speedUpMulaw" call.js
 
 # Le code du conteneur doit être identique octet par octet au dépôt.
 for f in $(sudo find "$APP_DIR/src" -type f -name '*.js' -printf '%P\n'); do
