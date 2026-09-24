@@ -34,6 +34,22 @@ const eventSchema = z.discriminatedUnion("event", [
     call_purpose: z.string().max(60).optional(),
     prospect_id: z.string().uuid().optional(),
     callback_job_id: z.string().min(3).max(128).optional(),
+    service_outcome: z
+      .object({
+        reason: z.string().max(120),
+        request: z.string().max(500).nullable().optional(),
+        tools: z
+          .array(z.object({ name: z.string().max(100), success: z.boolean() }))
+          .max(20)
+          .default([]),
+        transferred: z.boolean().default(false),
+        callback_created: z.boolean().default(false),
+        appointment_created: z.boolean().default(false),
+        tool_failures: z.number().int().min(0).max(100).default(0),
+        response_avg_ms: z.number().int().nonnegative().nullable().optional(),
+        interruptions: z.number().int().nonnegative().max(1000).default(0),
+      })
+      .optional(),
   }),
   z.object({
     event: z.literal("message"),
@@ -163,7 +179,19 @@ export const Route = createFileRoute("/api/public/voice-events")({
                 .eq("call_sid", event.callback_job_id);
               if (callbackError) throw callbackError;
             }
-            await supabaseAdmin.from("voice_learning_events").insert({ business_id: event.business_id ?? null, call_id: event.call_id, call_purpose: event.call_purpose ?? null, prospect_id: event.prospect_id ?? null, event_type: "call_ended", payload: { duration_seconds: event.duration_seconds ?? null, summary: event.summary ?? null, callback_job_id: event.callback_job_id ?? null } });
+            await supabaseAdmin.from("voice_learning_events").insert({
+              business_id: event.business_id ?? null,
+              call_id: event.call_id,
+              call_purpose: event.call_purpose ?? null,
+              prospect_id: event.prospect_id ?? null,
+              event_type: "call_ended",
+              payload: {
+                duration_seconds: event.duration_seconds ?? null,
+                summary: event.summary ?? null,
+                callback_job_id: event.callback_job_id ?? null,
+                service_outcome: event.service_outcome ?? null,
+              },
+            });
           } else {
             const { error } = await supabaseAdmin.from("call_messages").insert({
               call_sid: event.call_id,
