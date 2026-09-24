@@ -39,7 +39,7 @@ const FALLBACK_CONFIG = {
  * conversation, interruption naturelle) -> transfert humain ou fin d'appel.
  */
 export class CallSession {
-  constructor({ ari, cfg, rtp, channel, calledNumber, callPurpose, businessId, prospectId, contactNumber, callbackJobId, state }) {
+  constructor({ ari, cfg, rtp, channel, calledNumber, callPurpose, businessId, prospectId, prospectContext, contactNumber, callbackJobId, state }) {
     this.ari = ari;
     this.cfg = cfg;
     this.rtp = rtp;
@@ -50,6 +50,7 @@ export class CallSession {
     this.callPurpose = callPurpose ?? "standard";
     this.businessId = businessId ?? null;
     this.prospectId = prospectId ?? null;
+    this.prospectContext = prospectContext ?? null;
     this.contactNumber = contactNumber ?? null;
     this.callbackJobId = callbackJobId ?? null;
     this.config = FALLBACK_CONFIG;
@@ -139,6 +140,9 @@ export class CallSession {
       }
 
       this.metrics.mark("config_done");
+      if (this.callPurpose === "cold_prospecting" && this.prospectContext) {
+        this.config = { ...this.config, prospect_context: this.prospectContext };
+      }
 
       if (!commercial && this.config.billing?.blocked === true) {
         info("Appel IA refusé : plafond de minutes atteint", {
