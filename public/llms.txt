@@ -1,12 +1,21 @@
 # AlloClient
 
-> AlloClient est une solution d'accueil téléphonique et d'agent vocal IA pour entreprises et e-commerce.
+> AlloClient est une solution d'accueil téléphonique et d'agent vocal IA pour entreprises et e-commerce, disponible à partir de 9,99 € par mois.
 
 ## Ressources principales
 
 - [Accueil](/)
 - [Blog](/blog/)
 - [Démo](/demo)
+
+## Tarifs AlloClient
+
+- Essentiel : 9,99 € / mois, 30 minutes incluses, puis 0,20 € / minute supplémentaire.
+- Pro : 29,99 € / mois, 180 minutes incluses, puis 0,18 € / minute supplémentaire.
+- Volume : 59,99 € / mois, 450 minutes incluses, puis 0,16 € / minute supplémentaire.
+- Facturation mensuelle sans engagement ou annuelle avec 2 mois offerts.
+- Frais d'installation actuellement offerts.
+- Le client peut passer au forfait supérieur lorsque son volume d'appels augmente.
 
 ## Guides agent vocal IA, SEO et GEO
 
