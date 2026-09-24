@@ -8,6 +8,7 @@ import { buildAgentSettings } from "./agent-settings.js";
 import { CallMetrics, persistMetrics } from "./call-metrics.js";
 import {
   downloadToFile,
+  fetchCustomerContext,
   fetchTelephonyConfig,
   lookupBusiness,
   postVoiceEvent,
@@ -73,6 +74,14 @@ export class CallSession {
     this.hangupTimer = null;
     this.maxDurationTimer = null;
     this.responseWatchdogTimer = null;
+    this.customerMessages = [];
+    this.toolHistory = [];
+    this.serviceOutcome = {
+      transferred: false,
+      callbackCreated: false,
+      appointmentCreated: false,
+      toolFailures: 0,
+    };
   }
 
   postEvent(payload) {
@@ -142,6 +151,30 @@ export class CallSession {
       this.metrics.mark("config_done");
       if (this.callPurpose === "cold_prospecting" && this.prospectContext) {
         this.config = { ...this.config, prospect_context: this.prospectContext };
+      }
+      if (!commercial && this.businessId) {
+        const callerPhone = normalizePhone(this.contactNumber || this.caller);
+        if (callerPhone) {
+          try {
+            const customerContext = await fetchCustomerContext(
+              this.cfg,
+              this.businessId,
+              callerPhone,
+            );
+            if (customerContext) {
+              this.config = { ...this.config, customer_context: customerContext };
+              info("Historique client chargé", {
+                call: callId,
+                business_id: this.businessId,
+                recent_calls: customerContext.recentCalls?.length ?? 0,
+                callbacks: customerContext.recentCallbacks?.length ?? 0,
+                appointments: customerContext.recentAppointments?.length ?? 0,
+              });
+            }
+          } catch (err) {
+            warn("Historique client indisponible", { call: callId, message: err.message });
+          }
+        }
       }
 
       if (!commercial && this.config.billing?.blocked === true) {
@@ -403,6 +436,10 @@ export class CallSession {
       if (role === "user") armResponseWatchdog();
       else clearResponseWatchdog();
       info("Conversation", { call: callId, role, content });
+      if (role === "user") {
+        this.customerMessages.push(String(content).replace(/\s+/g, " ").trim().slice(0, 500));
+        if (this.customerMessages.length > 8) this.customerMessages.shift();
+      }
       void this.postEvent({
         event: "message",
         call_id: callId,
@@ -470,6 +507,12 @@ export class CallSession {
         name,
         args,
       );
+      const failed = Boolean(result?.error || result?.success === false);
+      this.toolHistory.push({ name, success: !failed });
+      if (this.toolHistory.length > 20) this.toolHistory.shift();
+      if (failed) this.serviceOutcome.toolFailures += 1;
+      if (!failed && name === "create_callback_request") this.serviceOutcome.callbackCreated = true;
+      if (!failed && name === "create_customer_appointment") this.serviceOutcome.appointmentCreated = true;
       this.dg.sendFunctionResponse(functionCallId, JSON.stringify(result));
     } catch (err) {
       warn("Outil métier indisponible", { name });
@@ -584,6 +627,7 @@ export class CallSession {
     await this.ari.addToBridge(this.bridgeId, humanChannelId).catch(() => null);
     // L'agent IA se retire de la conversation.
     this.transferred = true;
+    this.serviceOutcome.transferred = true;
     clearTimeout(this.transferTimer);
     this.pendingTransferLegId = null;
     this.humanChannelId = humanChannelId;
@@ -638,12 +682,43 @@ export class CallSession {
     if (this.reserved) this.state.activeCalls = Math.max(0, this.state.activeCalls - 1);
     const durationSeconds = Math.round((Date.now() - this.startedAt) / 1000);
     this.state.lastCall = { id: this.channelId, at: new Date().toISOString() };
+    const toolNames = [...new Set(this.toolHistory.filter((item) => item.success).map((item) => item.name))];
+    const request = this.customerMessages[0] || null;
+    const serviceSummary =
+      this.callPurpose === "standard"
+        ? [
+            request ? `Demande : ${request}` : "Demande client non identifiée.",
+            toolNames.length ? `Actions : ${toolNames.join(", ")}.` : "Aucune action métier exécutée.",
+            this.serviceOutcome.transferred
+              ? "Résultat : transfert humain."
+              : this.serviceOutcome.callbackCreated
+                ? "Résultat : rappel demandé."
+                : this.serviceOutcome.appointmentCreated
+                  ? "Résultat : rendez-vous demandé."
+                  : this.serviceOutcome.toolFailures > 0
+                    ? "Résultat : au moins une action métier a échoué."
+                    : reason === "fin_normale"
+                      ? "Résultat : appel terminé sans escalade."
+                      : `Résultat : appel terminé (${reason}).`,
+          ].join(" ")
+        : `Appel ${reason === "fin_normale" ? "terminé normalement" : `terminé (${reason})`} — ${this.turns} messages conversationnels, ${durationSeconds} s.`;
     await this.postEvent({
       event: "call_ended",
       call_id: this.channelId,
       business_id: this.businessId ?? undefined,
       duration_seconds: durationSeconds,
-      summary: `Appel ${reason === "fin_normale" ? "terminé normalement" : `terminé (${reason})`} — ${this.turns} messages conversationnels, ${durationSeconds} s. Démarrage : ${metrics.startup_ms.answered ?? "inconnu"} ms ; latence moyenne : ${metrics.response_avg_ms ?? "non mesurée"} ms (STT ${metrics.component_avg_ms?.stt ?? "?"} / Gemini texte ${metrics.component_avg_ms?.llm_first_text ?? "?"} / TTS ${metrics.component_avg_ms?.tts ?? "?"} ms) ; interruptions réelles : ${metrics.interruptions}.`,
+      summary: serviceSummary.slice(0, 2000),
+      service_outcome: {
+        reason,
+        request,
+        tools: this.toolHistory,
+        transferred: this.serviceOutcome.transferred,
+        callback_created: this.serviceOutcome.callbackCreated,
+        appointment_created: this.serviceOutcome.appointmentCreated,
+        tool_failures: this.serviceOutcome.toolFailures,
+        response_avg_ms: metrics.response_avg_ms,
+        interruptions: metrics.interruptions,
+      },
     });
     info("Appel terminé", { call: this.channelId, reason, durationSeconds });
   }
