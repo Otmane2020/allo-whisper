@@ -30,6 +30,11 @@ export function prospectContextUrl(base, prospectId) {
   return `${base}/api/public/telephony/prospect-context?id=${encodeURIComponent(prospectId)}`;
 }
 
+export function customerContextUrl(base, businessId, phone) {
+  const params = new URLSearchParams({ businessId, phone });
+  return `${base}/api/public/telephony/customer-context?${params.toString()}`;
+}
+
 function authHeaders(cfg) {
   // Certains reverse proxies/CDN refusent les requêtes serveur-à-serveur sans
   // User-Agent explicite et renvoient 403 avant même d'atteindre la route.
@@ -71,6 +76,17 @@ export async function fetchProspectContext(cfg, prospectId) {
   if (!response.ok) throw new Error(`contexte prospect : HTTP ${response.status}`);
   const body = await response.json();
   return body.prospect ?? null;
+}
+
+export async function fetchCustomerContext(cfg, businessId, phone) {
+  if (!businessId || !phone) return null;
+  const response = await fetch(customerContextUrl(cfg.alloClientUrl, businessId, phone), {
+    headers: authHeaders(cfg),
+    signal: AbortSignal.timeout(2500),
+  });
+  if (!response.ok) throw new Error(`contexte client : HTTP ${response.status}`);
+  const body = await response.json();
+  return body.customer ?? null;
 }
 
 export async function postVoiceEvent(cfg, payload) {
