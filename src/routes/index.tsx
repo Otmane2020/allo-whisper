@@ -183,6 +183,10 @@ function LandingPage() {
   const callPending = Boolean(
     callResult?.ok && callResult.callId && !callFailed && !callLive && !callEnded,
   );
+  const queuePosition =
+    callDelivery?.state === "queued" && "queuePosition" in callDelivery
+      ? callDelivery.queuePosition
+      : null;
   const callHeading = callFailed
     ? "L'appel n'a pas pu aboutir."
     : callEnded
@@ -192,8 +196,12 @@ function LandingPage() {
         : callDispatched
           ? "Votre téléphone sonne."
           : callDelivery?.state === "processing"
-            ? "AlloClient prépare l'appel."
-            : "Demande enregistrée, appel non lancé pour l'instant.";
+            ? "Votre appel quitte la file."
+            : callDelivery?.state === "queued"
+              ? queuePosition
+                ? `En file d'attente · position ${queuePosition}`
+                : "En file d'attente."
+              : "Demande enregistrée.";
   const callMessage = callDelivery?.message ?? callResult?.message;
 
   const startPhoneDemo = async (event: React.FormEvent) => {
@@ -423,7 +431,9 @@ function LandingPage() {
                           className="shrink-0"
                         >
                           {callDelivery?.state === "queued"
-                            ? "File d’attente"
+                            ? queuePosition
+                              ? `File · #${queuePosition}`
+                              : "File d’attente"
                             : callDelivery?.state === "processing"
                               ? "Préparation"
                               : callDispatched
@@ -442,7 +452,11 @@ function LandingPage() {
                         <div className="border-t border-current/10 px-4 py-3 text-sm">
                           <p className="font-semibold">{callHeading}</p>
                           {callMessage ? <p className="mt-1">{callMessage}</p> : null}
-                          {callDispatched ? (
+                          {callDelivery?.state === "queued" ? (
+                            <p className="mt-1.5 text-xs text-muted-foreground">
+                              Ne relancez pas la demande : votre appel partira automatiquement dès que la ligne sera libre.
+                            </p>
+                          ) : callDispatched ? (
                             <p className="mt-1.5 text-xs text-muted-foreground">
                               Gardez votre téléphone à portée de main. AlloClient compose votre numéro.
                             </p>
