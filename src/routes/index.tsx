@@ -61,20 +61,20 @@ function formatFrPhone(e164: string) {
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "AlloClient — L'accueil téléphonique IA pour l'e-commerce" },
+      { title: "AlloClient — Le standard téléphonique IA pour votre entreprise" },
       {
         name: "description",
         content:
-          "Créez un agent téléphonique IA à partir de votre boutique. AlloClient répond aux appels, consulte vos données autorisées et conserve l'historique dans votre espace.",
+          "AlloClient répond à vos appels clients, peut rester disponible 24 h/24 et 7 j/7 selon votre configuration, utilise les données que vous autorisez et transfère à un humain quand nécessaire.",
       },
       {
         property: "og:title",
-        content: "AlloClient — L'accueil téléphonique IA pour l'e-commerce",
+        content: "AlloClient — Le standard téléphonique IA pour votre entreprise",
       },
       {
         property: "og:description",
         content:
-          "Testez l'agent par téléphone avant de vous inscrire, puis créez votre propre assistant à partir de votre site.",
+          "Testez votre standard téléphonique IA par téléphone avant de vous inscrire, puis adaptez-le à votre entreprise.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -91,6 +91,33 @@ const partners = [
 
 const HERO_WAVEFORM = [
   12, 30, 23, 19, 26, 31, 22, 30, 53, 65, 72, 53, 35, 24, 52, 55, 54, 37, 24, 19, 19, 33, 40, 50,
+];
+
+const whyAlloClient = [
+  {
+    title: "Évitez un recrutement uniquement pour décrocher",
+    description:
+      "Automatisez l'accueil et les demandes simples sans créer immédiatement un poste dédié au téléphone ni les charges fixes qui vont avec.",
+    icon: Headphones,
+  },
+  {
+    title: "Disponible 24 h/24 et 7 j/7",
+    description:
+      "Selon votre configuration, l'agent peut répondre en dehors des horaires, pendant les rendez-vous ou quand votre équipe n'est pas disponible.",
+    icon: Clock3,
+  },
+  {
+    title: "Moins d'interruptions pour votre équipe",
+    description:
+      "L'agent traite les demandes répétitives et laisse vos collaborateurs se concentrer sur les clients et les tâches qui exigent vraiment un humain.",
+    icon: Workflow,
+  },
+  {
+    title: "L'humain reste dans la boucle",
+    description:
+      "Quand une situation nécessite un conseiller, AlloClient peut transférer ou organiser la suite au lieu de prétendre tout résoudre seul.",
+    icon: ShieldCheck,
+  },
 ];
 
 const quickBenefits = [
@@ -564,14 +591,14 @@ function LandingPage() {
 
               <div className="mt-[18px] flex flex-col gap-3">
                 <div className="max-w-[88%] self-start rounded-tl-md rounded-[20px] bg-[#F3F1E8] px-[18px] py-3.5 text-base leading-relaxed">
-                  Bonjour, vous êtes bien chez votre boutique. Comment puis-je vous aider ?
+                  Bonjour, vous êtes bien chez votre entreprise. Comment puis-je vous aider ?
                 </div>
                 <div className="max-w-[88%] self-end rounded-tr-md rounded-[20px] bg-ink px-[18px] py-3.5 text-base leading-relaxed text-ink-foreground">
-                  Je voudrais savoir où en est ma commande.
+                  Je voudrais prendre rendez-vous pour une prestation.
                 </div>
                 <div className="max-w-[88%] self-start rounded-tl-md rounded-[20px] bg-[#F3F1E8] px-[18px] py-3.5 text-base leading-relaxed">
-                  Je peux la rechercher. Donnez-moi votre référence de commande et je vérifierai les
-                  informations autorisées.
+                  Bien sûr. Dites-moi simplement le type de prestation qui vous intéresse et je vais
+                  regarder la prochaine étape avec vous.
                 </div>
               </div>
 
@@ -579,7 +606,7 @@ function LandingPage() {
                 {[
                   ["24/7", "prise d'appel"],
                   ["1 espace", "historique centralisé"],
-                  ["3+", "connecteurs e-commerce"],
+                  ["1 agent", "adapté à votre activité"],
                 ].map(([value, label]) => (
                   <div
                     key={label}
@@ -591,6 +618,38 @@ function LandingPage() {
                 ))}
               </div>
             </div>
+          </div>
+        </section>
+
+        <section className="bg-ink py-14 text-ink-foreground sm:py-20 lg:py-24">
+          <div className="mx-auto flex max-w-[1440px] flex-col gap-12 px-6 sm:px-10 lg:px-20">
+            <div className="flex flex-col justify-between gap-8 lg:flex-row lg:items-end">
+              <div className="max-w-[860px]">
+                <span className="font-mono text-[13px] uppercase tracking-[0.14em] text-accent">
+                  Pourquoi choisir AlloClient ?
+                </span>
+                <h2 className="mt-4 font-display text-4xl font-bold leading-[1.05] tracking-[-0.025em] sm:text-5xl">
+                  Un accueil téléphonique disponible sans créer un poste dédié uniquement au décroché.
+                </h2>
+              </div>
+              <p className="max-w-[430px] text-lg leading-relaxed text-ink-foreground/70">
+                Réduisez les appels manqués et les interruptions de votre équipe, tout en gardant un humain pour les situations qui le nécessitent.
+              </p>
+            </div>
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+              {whyAlloClient.map(({ title, description, icon: Icon }) => (
+                <article key={title} className="rounded-3xl border border-ink-foreground/15 bg-ink-foreground/[0.04] p-6">
+                  <span className="grid h-12 w-12 place-items-center rounded-2xl bg-accent text-ink">
+                    <Icon className="h-6 w-6" />
+                  </span>
+                  <h3 className="mt-5 font-display text-xl font-bold">{title}</h3>
+                  <p className="mt-3 text-[15px] leading-relaxed text-ink-foreground/70">{description}</p>
+                </article>
+              ))}
+            </div>
+            <p className="text-sm text-ink-foreground/55">
+              AlloClient complète votre organisation : il ne remplace pas les décisions, l'expertise ou les situations qui nécessitent un collaborateur.
+            </p>
           </div>
         </section>
 
@@ -844,7 +903,7 @@ function LandingPage() {
               <span className="font-display text-2xl font-bold tracking-tight">AlloClient</span>
             </div>
             <p className="text-base leading-relaxed text-ink-foreground/70">
-              L'accueil téléphonique IA relié aux données autorisées de votre boutique.
+              Le standard téléphonique IA relié aux données que votre entreprise autorise.
             </p>
           </div>
           <nav className="grid grid-cols-2 gap-8 text-sm text-ink-foreground/85 sm:flex sm:gap-16 sm:text-base">
