@@ -41,7 +41,7 @@ export async function executeVoiceTool(
     };
   }
 
-  const timeout = AbortSignal.timeout(2500);
+  const timeout = AbortSignal.timeout(7000);
   const response = await fetch(`${cfg.alloClientUrl}/api/public/telephony/tools`, {
     method: "POST",
     signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
@@ -55,7 +55,18 @@ export async function executeVoiceTool(
       arguments: toolArgs,
     }),
   });
-  if (!response.ok) return { error: `Outil indisponible (${response.status})` };
+  if (!response.ok) {
+    let detail = "";
+    try {
+      const body = await response.json();
+      detail = String(body?.error ?? "");
+    } catch {}
+    return {
+      success: false,
+      retryable: response.status >= 500,
+      message: detail || `Action calendrier indisponible (${response.status})`,
+    };
+  }
   cfg.onServiceStatus?.("alloclient", true);
   const payload = await response.json();
   return payload.result;
