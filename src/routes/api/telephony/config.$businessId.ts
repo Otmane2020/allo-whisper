@@ -17,6 +17,13 @@ function bearerToken(request: Request) {
   return header.startsWith("Bearer ") ? header.slice(7).trim() : "";
 }
 
+const compactContextText = (value: unknown, max = 900) =>
+  String(value ?? "")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, max);
+
 export const Route = createFileRoute("/api/telephony/config/$businessId")({
   server: {
     handlers: {
@@ -105,6 +112,74 @@ export const Route = createFileRoute("/api/telephony/config/$businessId")({
           last_checked_at: store.last_checked_at,
         }));
 
+        // Brief métier préchargé pour que le Standard connaisse l'entreprise
+        // avant la première question. On limite volontairement le volume :
+        // les recherches détaillées restent faites à la demande via les tools.
+        const pageStoreIds = (stores ?? [])
+          .filter((store) => store.status === "connected" && store.access_pages)
+          .map((store) => store.id);
+        const productStoreIds = (stores ?? [])
+          .filter((store) => store.status === "connected" && store.access_products)
+          .map((store) => store.id);
+
+        let businessPages: Array<{ title: string; content: string }> = [];
+        if (pageStoreIds.length) {
+          const { data: pages, error: pagesError } = await supabaseAdmin
+            .from("voice_pages")
+            .select("title,body,updated_at,source_store_id")
+            .eq("business_id", businessId)
+            .in("source_store_id", pageStoreIds)
+            .order("updated_at", { ascending: false })
+            .limit(8);
+          if (pagesError) {
+            console.error("[telephony-config] contexte pages indisponible", pagesError.message);
+          } else {
+            businessPages = (pages ?? [])
+              .map((page) => ({
+                title: compactContextText(page.title, 180),
+                content: compactContextText(page.body, 700),
+              }))
+              .filter((page) => page.title || page.content)
+              .slice(0, 6);
+          }
+        }
+
+        let catalogSummary: { categories: string[]; examples: string[] } | null = null;
+        if (productStoreIds.length) {
+          const { data: products, error: productsError } = await supabaseAdmin
+            .from("voice_products")
+            .select("title,category,updated_at,source_store_id")
+            .eq("business_id", businessId)
+            .in("source_store_id", productStoreIds)
+            .order("updated_at", { ascending: false })
+            .limit(20);
+          if (productsError) {
+            console.error("[telephony-config] résumé catalogue indisponible", productsError.message);
+          } else {
+            const categories = Array.from(
+              new Set((products ?? []).map((p) => compactContextText(p.category, 100)).filter(Boolean)),
+            ).slice(0, 8);
+            const examples = (products ?? [])
+              .map((p) => compactContextText(p.title, 160))
+              .filter(Boolean)
+              .slice(0, 8);
+            if (categories.length || examples.length) catalogSummary = { categories, examples };
+          }
+        }
+
+        const businessContext = {
+          pages: businessPages,
+          catalog: catalogSummary,
+          integrations: integrations
+            .filter((integration) => integration.status === "connected")
+            .map((integration) => ({
+              platform: integration.platform,
+              name: compactContextText(integration.name, 120),
+              domain: compactContextText(integration.domain, 200),
+              resources: integration.resources,
+            })),
+        };
+
         let holdMusicUrl: string | null = null;
         if (data.hold_music_type === "custom" && data.hold_music_path) {
           const { data: signed, error: signError } = await supabaseAdmin.storage
@@ -147,6 +222,7 @@ export const Route = createFileRoute("/api/telephony/config/$businessId")({
                 : {}),
               integrations,
             },
+            business_context: businessContext,
             greeting_message: data.greeting_message,
             voice_gender: data.voice_gender,
             language: data.language,
