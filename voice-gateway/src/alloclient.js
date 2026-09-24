@@ -26,6 +26,10 @@ export function callbackJobsUrl(base) {
   return `${base}/api/public/telephony/callback-jobs`;
 }
 
+export function prospectContextUrl(base, prospectId) {
+  return `${base}/api/public/telephony/prospect-context?id=${encodeURIComponent(prospectId)}`;
+}
+
 function authHeaders(cfg) {
   // Certains reverse proxies/CDN refusent les requêtes serveur-à-serveur sans
   // User-Agent explicite et renvoient 403 avant même d'atteindre la route.
@@ -55,6 +59,18 @@ export async function fetchTelephonyConfig(cfg, businessId) {
   if (!response.ok) throw new Error(`configuration téléphonique : HTTP ${response.status}`);
   const body = await response.json();
   return body.config;
+}
+
+export async function fetchProspectContext(cfg, prospectId) {
+  if (!prospectId) return null;
+  const response = await fetch(prospectContextUrl(cfg.alloClientUrl, prospectId), {
+    headers: authHeaders(cfg),
+    signal: AbortSignal.timeout(2500),
+  });
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error(`contexte prospect : HTTP ${response.status}`);
+  const body = await response.json();
+  return body.prospect ?? null;
 }
 
 export async function postVoiceEvent(cfg, payload) {
