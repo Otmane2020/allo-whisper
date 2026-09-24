@@ -1,0 +1,67 @@
+import { createFileRoute } from "@tanstack/react-router";
+
+import { validGatewaySecret } from "@/lib/voice-tool-validation";
+
+const authorized = (request: Request) => {
+  const token = (request.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
+  return validGatewaySecret(token, process.env["VOICE_GATEWAY_SECRET"]);
+};
+
+const compactText = (value: unknown, max = 1800) =>
+  String(value ?? "")
+    .replace(/\[Source https?:\/\/[^\]]+\]/gi, " ")
+    .replace(/Données publiques du site officiel[^:]*:/gi, " ")
+    .replace(/Fiche importée\s*:/gi, " ")
+    .replace(/\{[^{}]{0,2500}\}/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, max);
+
+export const Route = createFileRoute("/api/public/telephony/prospect-context")({
+  server: {
+    handlers: {
+      GET: async ({ request }) => {
+        if (!authorized(request)) return Response.json({ ok: false }, { status: 401 });
+
+        const id = new URL(request.url).searchParams.get("id") ?? "";
+        if (!/^[0-9a-fA-F-]{36}$/.test(id)) {
+          return Response.json({ ok: false, error: "Prospect invalide" }, { status: 400 });
+        }
+
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const { data, error } = await supabaseAdmin
+          .from("sales_prospects")
+          .select(
+            "id,company_name,contact_name,activity,city,zone,website,platform,e_shop,context,notes,funnel_stage,intent",
+          )
+          .eq("id", id)
+          .maybeSingle();
+
+        if (error) {
+          console.error("[prospect-context] lecture impossible", error.message);
+          return Response.json({ ok: false, error: "Contexte indisponible" }, { status: 503 });
+        }
+        if (!data) return Response.json({ ok: false, error: "Prospect introuvable" }, { status: 404 });
+
+        return Response.json({
+          ok: true,
+          prospect: {
+            id: data.id,
+            companyName: compactText(data.company_name, 160),
+            contactName: compactText(data.contact_name, 120) || null,
+            activity: compactText(data.activity, 260) || null,
+            city: compactText(data.city, 120) || null,
+            zone: compactText(data.zone, 120) || null,
+            website: compactText(data.website, 300) || null,
+            platform: compactText(data.platform, 80) || null,
+            eShop: data.e_shop === true ? true : data.e_shop === false ? false : null,
+            notes: compactText(data.notes, 600) || null,
+            facts: compactText(data.context, 1800) || null,
+            funnelStage: compactText(data.funnel_stage, 80) || null,
+            intent: compactText(data.intent, 80) || null,
+          },
+        });
+      },
+    },
+  },
+});
