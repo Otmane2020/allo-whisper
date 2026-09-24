@@ -76,7 +76,11 @@ export const Route = createFileRoute("/api/public/telephony/callback-jobs")({
             .update({
               status: body.ok ? "callback_dispatched" : "callback_failed",
               summary: body.ok ? "Rappel transmis à la passerelle" : (body.error ?? "Échec de la passerelle").slice(0, 500),
-              ended_at: new Date().toISOString(),
+              // Pour un rappel expédié, started_at sert de timestamp de sortie
+              // de file. ended_at reste réservé à la vraie fin de l'appel.
+              ...(body.ok
+                ? { started_at: new Date().toISOString(), ended_at: null }
+                : { ended_at: new Date().toISOString() }),
             })
             .eq("call_sid", body.id)
             .eq("status", "callback_processing");
