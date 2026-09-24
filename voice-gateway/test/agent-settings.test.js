@@ -99,6 +99,7 @@ test("Standard utilise l'identité client et uniquement les outils métier", () 
     "get_product",
     "check_stock",
     "get_order_status",
+    "find_recent_orders",
     "create_callback_request",
     "create_customer_appointment",
     "transfer_to_human",
@@ -127,6 +128,8 @@ test("Standard traite commandes, produits et stock en priorité", () => {
   assert.match(settings.agent.think.prompt, /PRIORITÉ COMMANDES/);
   assert.match(settings.agent.think.prompt, /e-mail utilisé lors de la commande/i);
   assert.match(settings.agent.think.prompt, /utilise immédiatement get_order_status/i);
+  assert.match(settings.agent.think.prompt, /S'il n'a pas sa référence/i);
+  assert.match(settings.agent.think.prompt, /find_recent_orders/i);
   assert.match(settings.agent.think.prompt, /PRIORITÉ PRODUITS ET STOCK/);
   assert.match(settings.agent.think.prompt, /search_catalog avec les mots exacts/i);
   assert.match(settings.agent.think.prompt, /check_stock sur le produit identifié/i);
@@ -134,6 +137,29 @@ test("Standard traite commandes, produits et stock en priorité", () => {
   const orderTool = settings.agent.think.functions.find((item) => item.name === "get_order_status");
   assert.match(orderTool.description, /e-mail utilisé lors de la commande/i);
   assert.match(orderTool.parameters.properties.identity.description, /E-mail utilisé lors de la commande/i);
+});
+
+test("Standard utilise l'historique client sans le confondre avec une identité vérifiée", () => {
+  const settings = buildAgentSettings(
+    {
+      ...config,
+      customer_context: {
+        recentCalls: [
+          {
+            at: "2026-09-23T10:00:00Z",
+            summary: "Demande : suivi de commande. Résultat : rappel demandé.",
+          },
+        ],
+        recentCallbacks: [{ at: "2026-09-23T10:03:00Z", reason: "Commande bloquée" }],
+        recentAppointments: [],
+      },
+    },
+    "standard",
+  );
+  assert.match(settings.agent.think.prompt, /customer_history/);
+  assert.match(settings.agent.think.prompt, /suivi de commande/);
+  assert.match(settings.agent.think.prompt, /éviter de faire répéter/i);
+  assert.match(settings.agent.think.prompt, /le numéro de téléphone ne prouve jamais l'identité/i);
 });
 
 test("Standard précharge un brief métier riche avant le premier outil", () => {
