@@ -26,7 +26,7 @@ test("streamed x1.2 keeps the exact ratio and is identical to one-shot processin
   assert.deepEqual(streamed, oneShot);
 });
 
-test("call audio applique réellement TTS_SPEED=1.2", () => {
+test("call audio préserve le flux Aura natif même si une ancienne variable TTS_SPEED vaut 1.2", () => {
   const chunks = [], callbacks = {};
   const session = new CallSession({ ari: {}, cfg: { ttsSpeed: 1.2 }, rtp: { pushAudio: (b) => chunks.push(b), clearAudio: () => {}, flushAudio: () => {} }, channel: { id: "t" }, calledNumber: "t", state: {} });
   session.dg = { on: (name, fn) => { callbacks[name] = fn; } };
@@ -34,5 +34,5 @@ test("call audio applique réellement TTS_SPEED=1.2", () => {
   session.wireDeepgram("t");
   for (let i = 0; i < 50; i++) callbacks.audio(Buffer.alloc(160, 0x80));
   const total = Buffer.concat(chunks).length;
-  assert.ok(Math.abs(total - 8000 / 1.2) <= 1, `total ${total}`);
+  assert.equal(total, 8000);
 });
