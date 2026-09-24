@@ -28,11 +28,11 @@ for f in package.json package-lock.json Dockerfile .dockerignore; do
 done
 rm -rf "$STAGE"
 
-# 2. TTS_SPEED=1.2 sans toucher aux autres variables/secrets.
+# 2. TTS_SPEED=1.0 sans toucher aux autres variables/secrets.
 if sudo grep -q '^TTS_SPEED=' "$APP_DIR/.env"; then
-  sudo sed -i 's/^TTS_SPEED=.*/TTS_SPEED=1.2/' "$APP_DIR/.env"
+  sudo sed -i 's/^TTS_SPEED=.*/TTS_SPEED=1.0/' "$APP_DIR/.env"
 else
-  printf '\nTTS_SPEED=1.2\n' | sudo tee -a "$APP_DIR/.env" >/dev/null
+  printf '\nTTS_SPEED=1.0\n' | sudo tee -a "$APP_DIR/.env" >/dev/null
 fi
 
 # 3. Build du gateway seul ; BUILD_COMMIT invalide la couche src.
@@ -48,17 +48,17 @@ sleep 12
 C="sudo docker exec $GW"
 test "$(sudo docker inspect -f '{{.State.Running}}' "$GW")" = "true" || fail "gateway non démarré"
 $C sh -c 'test "$BUILD_COMMIT" = "'"$DEPLOY_SHA"'"' || fail "BUILD_COMMIT du conteneur ≠ $DEPLOY_SHA"
-$C sh -c 'test "$TTS_SPEED" = "1.2"' || fail "TTS_SPEED ≠ 1.2 dans le conteneur"
+$C sh -c 'test "$TTS_SPEED" = "1.0"' || fail "TTS_SPEED ≠ 1.0 dans le conteneur"
 for f in agent-settings call config tool-definitions mulaw-speed; do
   $C node --check "/app/src/$f.js" || fail "syntaxe invalide /app/src/$f.js"
 done
 check() { $C grep -q "$1" "/app/src/$2" || fail "absent du conteneur: '$1' dans $2"; echo "OK  $2: $1"; }
 check "Je peux vous prendre 20 secondes" agent-settings.js
-check "Quand vous êtes avec un client et que le téléphone sonne" agent-settings.js
+check "quand vous êtes occupé avec un client et que le téléphone sonne" agent-settings.js
 check "INTERDIT après un refus clair" agent-settings.js
 check "deepseek" agent-settings.js
 check "aura-2-agathe-fr" tts-providers.js
-check "speedUpMulaw" call.js
+check "PREBUFFER" media-bridge.js
 check "export function speedUpMulaw" mulaw-speed.js
 
 # Le code du conteneur doit être identique octet par octet au dépôt.
