@@ -256,15 +256,24 @@ function LandingPage() {
               </div>
 
               <h1 className="font-display text-[36px] font-extrabold leading-[1.04] tracking-[-0.035em] min-[390px]:text-[40px] sm:text-6xl lg:text-[72px] lg:leading-[1.02]">
-                Ne manquez plus un appel client.{" "}
+                Arrêtez de perdre des clients{" "}
                 <span className="rounded-2xl bg-accent px-3.5 py-0.5 [box-decoration-break:clone] [-webkit-box-decoration-break:clone]">
-                  L'IA décroche pour vous.
+                  quand personne ne décroche.
                 </span>
               </h1>
 
-              <p className="max-w-[620px] text-base leading-relaxed text-[#3E4B44] sm:text-xl">
-                Entrez votre numéro : Olivia vous appelle en quelques secondes pour une vraie
-                démonstration. C'est gratuit, sans abonnement et sans carte bancaire.
+              <p className="max-w-[660px] text-base leading-relaxed text-[#3E4B44] sm:text-xl">
+                AlloClient prend vos appels quand votre équipe ne peut pas répondre, peut rester disponible 24 h/24 et 7 j/7 selon votre configuration, et évite de recruter une personne uniquement pour le décroché.
+              </p>
+
+              <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold text-ink sm:text-base">
+                <span>✓ Dès 79 €/mois</span>
+                <span>✓ Installation actuellement offerte</span>
+                <span>✓ Transfert à l'humain si nécessaire</span>
+              </div>
+
+              <p className="max-w-[620px] text-sm leading-relaxed text-[#56635C] sm:text-base">
+                Testez-le sur votre propre téléphone maintenant : vous saurez en quelques secondes si l'expérience est assez naturelle pour vos clients.
               </p>
 
               <form
@@ -279,9 +288,9 @@ function LandingPage() {
                         <PhoneOutgoing className="h-5 w-5" />
                       </span>
                       <div>
-                        <p className="font-display text-lg font-bold">Testez Olivia maintenant</p>
+                        <p className="font-display text-lg font-bold">Voyez ce qu'un client entend vraiment</p>
                         <p className="text-xs text-ink-foreground/65">
-                          Un vrai appel, gratuit, sans compte et sans carte bancaire.
+                          Olivia vous appelle : aucun formulaire interminable, aucun compte à créer.
                         </p>
                       </div>
                     </div>
@@ -352,7 +361,7 @@ function LandingPage() {
                         <PhoneOutgoing className="mr-2 h-5 w-5 shrink-0" />
                       )}
                       <span>
-                        {calling ? "Olivia prépare votre appel…" : "Recevoir mon appel gratuit"}
+                        {calling ? "Olivia prépare votre appel…" : "Tester AlloClient gratuitement"}
                       </span>
                     </Button>
 
@@ -629,12 +638,22 @@ function LandingPage() {
                   Pourquoi choisir AlloClient ?
                 </span>
                 <h2 className="mt-4 font-display text-4xl font-bold leading-[1.05] tracking-[-0.025em] sm:text-5xl">
-                  Un accueil téléphonique disponible sans créer un poste dédié uniquement au décroché.
+                  Vos appels continuent. Vos charges n'ont pas besoin d'augmenter au même rythme.
                 </h2>
               </div>
-              <p className="max-w-[430px] text-lg leading-relaxed text-ink-foreground/70">
-                Réduisez les appels manqués et les interruptions de votre équipe, tout en gardant un humain pour les situations qui le nécessitent.
-              </p>
+              <div className="max-w-[440px]">
+                <p className="text-lg leading-relaxed text-ink-foreground/70">
+                  Réduisez les appels manqués et les interruptions de votre équipe sans créer immédiatement un poste uniquement pour décrocher.
+                </p>
+                <div className="mt-5 flex flex-wrap gap-3">
+                  <Button asChild className="bg-accent text-ink hover:bg-accent/90">
+                    <a href="#test-ia">Tester maintenant</a>
+                  </Button>
+                  <Button asChild variant="outline" className="border-ink-foreground/30 bg-transparent text-ink-foreground hover:bg-ink-foreground/10">
+                    <a href="#tarifs">Voir les tarifs</a>
+                  </Button>
+                </div>
+              </div>
             </div>
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
               {whyAlloClient.map(({ title, description, icon: Icon }) => (
@@ -646,6 +665,17 @@ function LandingPage() {
                   <p className="mt-3 text-[15px] leading-relaxed text-ink-foreground/70">{description}</p>
                 </article>
               ))}
+            </div>
+            <div className="rounded-3xl border border-accent/30 bg-accent/10 p-6 sm:flex sm:items-center sm:justify-between sm:gap-8">
+              <div>
+                <p className="font-display text-2xl font-bold">Un appel manqué peut être une opportunité perdue.</p>
+                <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-foreground/65">
+                  AlloClient commence à 79 € par mois. Testez d'abord l'expérience gratuitement, puis décidez avec vos propres critères.
+                </p>
+              </div>
+              <Button asChild size="lg" className="mt-5 shrink-0 bg-accent text-ink hover:bg-accent/90 sm:mt-0">
+                <a href="#test-ia">Faire le test gratuit</a>
+              </Button>
             </div>
             <p className="text-sm text-ink-foreground/55">
               AlloClient complète votre organisation : il ne remplace pas les décisions, l'expertise ou les situations qui nécessitent un collaborateur.
