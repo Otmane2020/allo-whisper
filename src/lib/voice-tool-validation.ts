@@ -9,6 +9,7 @@ export const remoteToolSchema = z.enum([
   "get_product",
   "check_stock",
   "get_order_status",
+  "find_recent_orders",
   "create_callback_request",
   "create_customer_appointment",
   "get_sales_calendar_availability",
@@ -22,7 +23,7 @@ export const remoteToolSchema = z.enum([
 const ALLOWED_BY_PURPOSE: Record<z.infer<typeof callPurposeSchema>, Set<string>> = {
   public_prospecting: new Set(["get_sales_calendar_availability", "request_sales_demo"]),
   cold_prospecting: new Set(["get_sales_calendar_availability", "request_sales_demo", "update_prospect_status", "add_prospect_note", "schedule_sales_callback", "mark_do_not_contact"]),
-  standard: new Set(["search_pages", "search_catalog", "get_product", "check_stock", "get_order_status", "create_callback_request", "create_customer_appointment"]),
+  standard: new Set(["search_pages", "search_catalog", "get_product", "check_stock", "get_order_status", "find_recent_orders", "create_callback_request", "create_customer_appointment"]),
 };
 
 export function validGatewaySecret(token: string, secret?: string) {
@@ -56,6 +57,7 @@ const schemas = {
   get_product: z.object({ product_id: z.string().min(1).max(200) }),
   check_stock: z.object({ product_id: z.string().min(1).max(200) }),
   get_order_status: z.object({ order_number: z.string().min(1).max(100), identity: z.string().min(3).max(200) }),
+  find_recent_orders: z.object({ identity: z.string().min(3).max(200) }),
   create_callback_request: z.object({ name: z.string().min(1).max(100), phone: z.string().regex(/^\+\d{10,14}$/), reason: z.string().min(1).max(1000) }),
   create_customer_appointment: z.object({ name: z.string().min(1).max(100), phone: z.string().regex(/^\+\d{10,14}$/), email: optionalText(200), preferred_date: z.string().min(3).max(100), reason: z.string().min(1).max(1000) }),
   get_sales_calendar_availability: z.object({ preferred_date: z.string().datetime({ offset: true }).optional().default("") }),
@@ -76,7 +78,7 @@ const schemas = {
 
 export function validateToolArgs(name: z.infer<typeof remoteToolSchema>, args: unknown) {
   const parsed = schemas[name].parse(args) as Record<string, unknown>;
-  if (name === "get_order_status" && typeof parsed["identity"] === "string") {
+  if (["get_order_status", "find_recent_orders"].includes(name) && typeof parsed["identity"] === "string") {
     const { identity, ...rest } = parsed;
     return { ...rest, identity_hash: createHash("sha256").update(identity.trim().toLowerCase()).digest("hex") };
   }
