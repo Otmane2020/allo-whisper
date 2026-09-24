@@ -61,21 +61,22 @@ function formatFrPhone(e164: string) {
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "AlloClient — Le standard téléphonique IA pour votre entreprise" },
+      { title: "Standard téléphonique IA dès 9,99 €/mois | AlloClient" },
       {
         name: "description",
         content:
-          "AlloClient répond à vos appels clients, peut rester disponible 24 h/24 et 7 j/7 selon votre configuration, utilise les données que vous autorisez et transfère à un humain quand nécessaire.",
+          "Standard téléphonique IA AlloClient dès 9,99 €/mois : 30 minutes incluses, sans engagement, installation actuellement offerte, transfert humain et intégrations métier.",
       },
       {
         property: "og:title",
-        content: "AlloClient — Le standard téléphonique IA pour votre entreprise",
+        content: "Standard téléphonique IA dès 9,99 €/mois | AlloClient",
       },
       {
         property: "og:description",
         content:
-          "Testez votre standard téléphonique IA par téléphone avant de vous inscrire, puis adaptez-le à votre entreprise.",
+          "Testez AlloClient gratuitement puis démarrez à 9,99 €/mois. Trois forfaits de 30 à 450 minutes pour adapter le budget au volume d’appels.",
       },
+      { name: "keywords", content: "standard téléphonique IA pas cher, agent vocal IA, standard IA 9,99 euros, accueil téléphonique IA, assistant téléphonique IA" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -275,7 +276,7 @@ function LandingPage() {
               </p>
 
               <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold text-ink sm:text-base">
-                <span>✓ Dès 79 €/mois</span>
+                <span>✓ Dès 9,99 €/mois · 30 min incluses</span>
                 <span>✓ Installation actuellement offerte</span>
                 <span>✓ Transfert à l'humain si nécessaire</span>
               </div>
@@ -684,7 +685,7 @@ function LandingPage() {
               <div>
                 <p className="font-display text-2xl font-bold">Un appel manqué peut être une opportunité perdue.</p>
                 <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-foreground/65">
-                  AlloClient commence à 79 € par mois. Testez d'abord l'expérience gratuitement, puis décidez avec vos propres critères.
+                  AlloClient commence à 9,99 € par mois avec 30 minutes incluses. Augmentez ensuite votre forfait selon votre volume d’appels, sans engagement.
                 </p>
               </div>
               <Button asChild size="lg" className="mt-5 shrink-0 bg-accent text-ink hover:bg-accent/90 sm:mt-0">
