@@ -38,10 +38,14 @@ export function buildSpeakConfig({
   }
 
   const model = SPEAK_VOICES[voiceGender] ?? SPEAK_VOICES.femme;
-  // Use Deepgram's native Voice Agent speed control so pacing changes do not
-  // rely on local G.711 resampling (which changes pitch).
+  // French Aura currently stays at native speed. Sending a custom speed can
+  // be accepted at SettingsApplied yet fail when the first French audio is
+  // synthesized, which makes prospect calls end immediately.
   const deepgramProvider = { type: "deepgram", version: "v1", model };
-  const nativeSpeed = clampDeepgramSpeed(speed);
-  if (nativeSpeed !== null) deepgramProvider.speed = nativeSpeed;
+  const baseLanguage = String(languageCode || "").toLowerCase().split("-")[0];
+  if (baseLanguage === "en" || baseLanguage === "es") {
+    const nativeSpeed = clampDeepgramSpeed(speed);
+    if (nativeSpeed !== null) deepgramProvider.speed = nativeSpeed;
+  }
   return { provider: deepgramProvider };
 }
