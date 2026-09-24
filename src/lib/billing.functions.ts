@@ -122,6 +122,21 @@ export const createCheckoutSession = createServerFn({ method: "POST" })
     }
 
     try {
+      const { data: currentSubscription } = await context.supabase
+        .from("subscriptions")
+        .select("status")
+        .eq("user_id", context.userId)
+        .maybeSingle();
+      if (ACTIVE_STATUSES.has(currentSubscription?.status ?? "")) {
+        return {
+          ok: false as const,
+          clientSecret: "",
+          publishableKey: "",
+          message:
+            "Vous avez déjà un abonnement AlloClient. Utilisez « Changer de forfait » pour éviter un double abonnement.",
+        };
+      }
+
       const [priceId, setupPrice] = await Promise.all([
         stripe.subscriptionPriceId(data.plan, data.billing),
         stripe.setupPriceId(data.plan),
@@ -265,6 +280,93 @@ export const verifyCheckoutSession = createServerFn({ method: "POST" })
     } catch (error) {
       console.error("[billing] verifyCheckoutSession", (error as Error).message);
       return { ok: false as const, paid: false, message: GENERIC_ERROR };
+    }
+  });
+
+/* ------------------------------------------------------------------ */
+/* Changement de forfait via Stripe Customer Portal                    */
+/* ------------------------------------------------------------------ */
+
+export const createPlanChangePortalSession = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) =>
+    z.object({ plan: planSchema, billing: billingSchema }).parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    const stripe = await import("@/lib/stripe.server");
+    if (!stripe.isStripeConfigured()) {
+      return { ok: false as const, url: "", message: NOT_CONFIGURED };
+    }
+
+    try {
+      const { data: row, error } = await context.supabase
+        .from("subscriptions")
+        .select("stripe_customer_id,stripe_subscription_id,status,plan,billing_interval")
+        .eq("user_id", context.userId)
+        .maybeSingle();
+
+      if (error) {
+        console.error("[billing] plan change read", error.code ?? error.message);
+        return { ok: false as const, url: "", message: GENERIC_ERROR };
+      }
+      if (
+        !row?.stripe_customer_id ||
+        !row.stripe_subscription_id ||
+        !ACTIVE_STATUSES.has(row.status ?? "")
+      ) {
+        return {
+          ok: false as const,
+          url: "",
+          message: "Aucun abonnement actif à modifier.",
+        };
+      }
+      if (row.plan === data.plan && row.billing_interval === data.billing) {
+        return {
+          ok: false as const,
+          url: "",
+          message: "Ce forfait est déjà actif.",
+        };
+      }
+
+      const [subscription, priceId] = await Promise.all([
+        stripe.fetchSubscription(row.stripe_subscription_id),
+        stripe.subscriptionPriceId(data.plan, data.billing),
+      ]);
+      const itemId = subscription.items?.data?.[0]?.id;
+      if (!itemId) {
+        return {
+          ok: false as const,
+          url: "",
+          message: "Impossible d'identifier le forfait Stripe actuel.",
+        };
+      }
+
+      const returnUrl = `${appOrigin()}/dashboard/abonnement`;
+      const portal = await stripe.stripeRequest<{ url?: string }>("/billing_portal/sessions", {
+        method: "POST",
+        params: {
+          customer: row.stripe_customer_id,
+          return_url: returnUrl,
+          "flow_data[type]": "subscription_update_confirm",
+          "flow_data[subscription_update_confirm][subscription]": row.stripe_subscription_id,
+          "flow_data[subscription_update_confirm][items][0][id]": itemId,
+          "flow_data[subscription_update_confirm][items][0][quantity]": "1",
+          "flow_data[subscription_update_confirm][items][0][price]": priceId,
+          "flow_data[after_completion][type]": "redirect",
+          "flow_data[after_completion][redirect][return_url]": returnUrl,
+        },
+      });
+      if (!portal.url) {
+        return { ok: false as const, url: "", message: GENERIC_ERROR };
+      }
+      return { ok: true as const, url: portal.url, message: "" };
+    } catch (error) {
+      if (error instanceof stripe.StripeRequestError) {
+        console.error("[billing] plan change", error.status, error.stripeType);
+        return { ok: false as const, url: "", message: error.safeMessage };
+      }
+      console.error("[billing] plan change", (error as Error).message);
+      return { ok: false as const, url: "", message: GENERIC_ERROR };
     }
   });
 
