@@ -103,9 +103,22 @@ export class CallSession {
         try {
           this.config = await fetchTelephonyConfig(this.cfg, this.businessId);
         } catch (err) {
-          warn("Configuration AlloClient indisponible, valeurs par défaut", {
+          warn("Configuration AlloClient indisponible", {
             message: err.message,
           });
+          if (!commercial) {
+            await this.postEvent({
+              event: "call_started",
+              call_id: callId,
+              business_id: this.businessId ?? undefined,
+              from: this.caller,
+              to: this.calledNumber,
+              direction: this.callbackJobId ? "outbound" : "inbound",
+            });
+            await this.end("controle_quota_indisponible");
+            return;
+          }
+          warn("Appel commercial : utilisation de la configuration de secours");
         }
       } else {
         warn("Numéro OVH inconnu d'AlloClient, configuration par défaut", {
@@ -114,6 +127,26 @@ export class CallSession {
       }
 
       this.metrics.mark("config_done");
+
+      if (!commercial && this.config.billing?.blocked === true) {
+        info("Appel IA refusé : plafond de minutes atteint", {
+          call: callId,
+          business_id: this.businessId,
+          used_minutes: this.config.billing.used_minutes,
+          available_minutes: this.config.billing.available_minutes,
+        });
+        await this.postEvent({
+          event: "call_started",
+          call_id: callId,
+          business_id: this.businessId ?? undefined,
+          from: this.caller,
+          to: this.calledNumber,
+          direction: this.callbackJobId ? "outbound" : "inbound",
+        });
+        await this.end("plafond_minutes_atteint");
+        return;
+      }
+
       this.openNow = isBusinessOpen(this.config.agent_settings?.hours);
       if (this.openNow === false) {
         this.config = {
@@ -249,10 +282,20 @@ export class CallSession {
       // un appel ne doit jamais monopoliser la ligne unique au-delà d'une
       // durée raisonnable. Sans ce filet, un appel resté "actif" bloque
       // indéfiniment tous les rappels suivants (file d'attente).
-      const MAX_CALL_DURATION_MS = 6 * 60 * 1000;
+      const quotaSeconds = Number(this.config.billing?.max_call_seconds);
+      const maxCallSeconds =
+        Number.isFinite(quotaSeconds) && quotaSeconds > 0
+          ? Math.max(1, Math.min(6 * 60, Math.floor(quotaSeconds)))
+          : 6 * 60;
+      const MAX_CALL_DURATION_MS = maxCallSeconds * 1000;
       this.maxDurationTimer = setTimeout(() => {
-        warn("Durée maximale d'appel atteinte, fin forcée", { call: callId });
-        void this.end("duree_maximale_atteinte");
+        warn("Durée maximale d'appel atteinte, fin forcée", {
+          call: callId,
+          max_seconds: maxCallSeconds,
+        });
+        void this.end(
+          maxCallSeconds < 6 * 60 ? "plafond_minutes_atteint" : "duree_maximale_atteinte",
+        );
       }, MAX_CALL_DURATION_MS);
       this.maxDurationTimer.unref?.();
     } catch (err) {
