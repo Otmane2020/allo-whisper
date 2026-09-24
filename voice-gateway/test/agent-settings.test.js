@@ -166,7 +166,7 @@ test("Landing ne promet jamais un rappel simple non supporté", () => {
 
 test("Cold reste fluide et s'arrête immédiatement après un refus", () => {
   const settings = buildAgentSettings(config, "cold_prospecting");
-  assert.match(settings.agent.think.prompt, /Une prise de parole = une réponse cohérente/);
+  assert.match(settings.agent.think.prompt, /Une prise de parole = une phrase courte/);
   assert.match(settings.agent.think.prompt, /Jamais « Parfait\. » ou « D'accord\. » seuls/);
   assert.match(settings.agent.think.prompt, /Si elle te coupe, abandonne ta phrase/);
   assert.match(settings.agent.think.prompt, /Après un refus clair, aucune nouvelle question/);
