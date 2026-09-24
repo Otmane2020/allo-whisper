@@ -5,7 +5,9 @@ import {
   AlertTriangle,
   Check,
   CreditCard,
+  Gauge,
   Loader2,
+  Plus,
   PhoneCall,
   ShieldCheck,
   Sparkles,
@@ -17,7 +19,9 @@ import { Button } from "@/components/ui/button";
 import {
   createCustomerPortalSession,
   createPlanChangePortalSession,
+  createUsageRechargeCheckoutSession,
   getSubscriptionStatus,
+  getUsageStatus,
 } from "@/lib/billing.functions";
 import { formatEuro, INSTALLATION_OFFER_ACTIVE, plans } from "@/lib/demo-data";
 import { cn } from "@/lib/utils";
@@ -80,14 +84,22 @@ function SubscriptionPage() {
   const navigate = Route.useNavigate();
 
   const fetchStatus = useServerFn(getSubscriptionStatus);
+  const fetchUsage = useServerFn(getUsageStatus);
   const portal = useServerFn(createCustomerPortalSession);
   const changePlan = useServerFn(createPlanChangePortalSession);
+  const recharge = useServerFn(createUsageRechargeCheckoutSession);
 
   const statusQuery = useQuery({
     queryKey: ["subscription-status"],
     queryFn: () => fetchStatus(),
   });
+  const usageQuery = useQuery({
+    queryKey: ["billing-usage"],
+    queryFn: () => fetchUsage(),
+    refetchInterval: 15_000,
+  });
   const subscription = statusQuery.data;
+  const usage = usageQuery.data;
 
   const [yearly, setYearly] = useState(requestedBilling === "yearly");
   const [selected, setSelected] = useState<"essentiel" | "boutique" | "volume">(
@@ -136,6 +148,19 @@ function SubscriptionPage() {
       window.location.assign(result.url);
     },
     onError: () => toast.error("Le changement de forfait n'a pas pu s'ouvrir."),
+  });
+
+  const rechargeMutation = useMutation({
+    mutationFn: (pack: "pack30" | "pack100" | "pack300") =>
+      recharge({ data: { pack } }),
+    onSuccess: (result) => {
+      if (!result.ok) {
+        toast.error(result.message);
+        return;
+      }
+      window.location.assign(result.url);
+    },
+    onError: () => toast.error("La recharge de minutes n'a pas pu s'ouvrir."),
   });
 
   const selectedBilling = yearly ? "yearly" : "monthly";
@@ -231,6 +256,158 @@ function SubscriptionPage() {
             </Button>
           </div>
         )}
+      </section>
+
+      <section className="mt-6 rounded-3xl border bg-card p-5 shadow-sm sm:p-6">
+        <div className="flex flex-col gap-5">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p className="flex items-center gap-2 font-semibold">
+                <Gauge className="h-5 w-5 text-primary" />
+                Consommation de minutes
+              </p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Le plafond se réinitialise chaque mois. Les recharges s'ajoutent au quota du mois en cours.
+              </p>
+            </div>
+            {usage ? (
+              <Badge
+                variant={
+                  usage.status === "quota_exceeded"
+                    ? "destructive"
+                    : usage.status === "warning"
+                      ? "secondary"
+                      : usage.status === "ok"
+                        ? "success"
+                        : "neutral"
+                }
+              >
+                {usage.status === "quota_exceeded"
+                  ? "Plafond atteint"
+                  : usage.status === "warning"
+                    ? "Bientôt au plafond"
+                    : usage.status === "ok"
+                      ? "Disponible"
+                      : "Forfait inactif"}
+              </Badge>
+            ) : null}
+          </div>
+
+          {usageQuery.isPending ? (
+            <p className="flex items-center gap-2 text-sm text-muted-foreground">
+              <Loader2 className="h-4 w-4 animate-spin" /> Calcul de votre consommation…
+            </p>
+          ) : usageQuery.isError || !usage ? (
+            <div className="flex flex-wrap items-center gap-3">
+              <p className="text-sm text-destructive">
+                Impossible de calculer la consommation pour le moment.
+              </p>
+              <Button variant="outline" size="sm" onClick={() => void usageQuery.refetch()}>
+                Réessayer
+              </Button>
+            </div>
+          ) : (
+            <>
+              <div className="grid gap-4 sm:grid-cols-4">
+                <div>
+                  <p className="text-xs text-muted-foreground">Utilisées</p>
+                  <p className="mt-1 font-display text-2xl font-bold">{usage.usedMinutes} min</p>
+                </div>
+                <div>
+                  <p className="text-xs text-muted-foreground">Incluses</p>
+                  <p className="mt-1 font-display text-2xl font-bold">{usage.includedMinutes} min</p>
+                </div>
+                <div>
+                  <p className="text-xs text-muted-foreground">Recharges</p>
+                  <p className="mt-1 font-display text-2xl font-bold">+{usage.rechargeMinutes} min</p>
+                </div>
+                <div>
+                  <p className="text-xs text-muted-foreground">Restantes</p>
+                  <p className="mt-1 font-display text-2xl font-bold">{usage.remainingMinutes} min</p>
+                </div>
+              </div>
+
+              <div>
+                <div className="mb-2 flex items-center justify-between gap-3 text-xs text-muted-foreground">
+                  <span>
+                    {usage.usedMinutes} / {usage.availableMinutes} minutes
+                  </span>
+                  <span>{Math.min(100, usage.usagePercent)} %</span>
+                </div>
+                <div className="h-3 overflow-hidden rounded-full bg-secondary">
+                  <div
+                    className={cn(
+                      "h-full rounded-full transition-all",
+                      usage.status === "quota_exceeded"
+                        ? "bg-destructive"
+                        : usage.status === "warning"
+                          ? "bg-amber-500"
+                          : "bg-primary",
+                    )}
+                    style={{ width: `${Math.min(100, Math.max(0, usage.usagePercent))}%` }}
+                  />
+                </div>
+              </div>
+
+              {usage.blocked ? (
+                <div className="rounded-2xl border border-destructive/25 bg-destructive/5 p-4">
+                  <p className="flex items-center gap-2 font-semibold text-destructive">
+                    <AlertTriangle className="h-4 w-4" />
+                    Plafond atteint : les nouveaux appels IA sont bloqués
+                  </p>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    Rechargez des minutes ou passez au forfait supérieur pour réactiver immédiatement l'agent.
+                  </p>
+                </div>
+              ) : usage.status === "warning" ? (
+                <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-amber-950">
+                  <p className="font-semibold">Vous avez utilisé plus de 80 % de votre plafond.</p>
+                  <p className="mt-1 text-sm">
+                    Vous pouvez recharger maintenant afin d'éviter une interruption des prochains appels.
+                  </p>
+                </div>
+              ) : null}
+
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-secondary/50 p-4">
+                <div>
+                  <p className="text-sm font-semibold">
+                    {usage.rechargePack
+                      ? `Ajouter +${usage.rechargePack.minutes} minutes`
+                      : "Recharge indisponible"}
+                  </p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {usage.rechargePack
+                      ? `${formatEuro(usage.rechargePack.priceCents / 100)} · valable jusqu'à la fin du mois en cours`
+                      : "Activez d'abord un forfait AlloClient."}
+                  </p>
+                </div>
+                {usage.rechargePack ? (
+                  <Button
+                    onClick={() => rechargeMutation.mutate(usage.rechargePack!.id)}
+                    disabled={
+                      rechargeMutation.isPending ||
+                      !subscription?.configured ||
+                      !usage.rechargeStorageReady
+                    }
+                  >
+                    {rechargeMutation.isPending ? (
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    ) : (
+                      <Plus className="mr-2 h-4 w-4" />
+                    )}
+                    Recharger
+                  </Button>
+                ) : null}
+              </div>
+
+              {!usage.rechargeStorageReady ? (
+                <p className="text-xs text-destructive">
+                  La table Supabase des recharges n'est pas encore disponible : appliquez la migration 0013 avant d'encaisser une recharge.
+                </p>
+              ) : null}
+            </>
+          )}
+        </div>
       </section>
 
       <div className="mt-6 flex justify-center">
