@@ -705,7 +705,7 @@ function OnboardingPage() {
                     {item.id === "boutique" ? <Badge>Recommandé</Badge> : null}
                   </div>
                   <p className="mt-3 font-display text-2xl font-bold">
-                    {formatEuro(yearly ? Math.round(item.yearly / 12) : item.monthly)}
+                    {formatEuro(yearly ? item.yearly / 12 : item.monthly)}
                     <span className="text-xs font-normal text-muted-foreground"> / mois</span>
                   </p>
                   <p className="mt-1 text-xs text-muted-foreground">
@@ -793,7 +793,7 @@ function OnboardingPage() {
               <p className="font-display text-lg font-bold">
                 {formatEuro(
                   yearly
-                    ? Math.round((plans.find((item) => item.id === plan)?.yearly ?? 0) / 12)
+                    ? (plans.find((item) => item.id === plan)?.yearly ?? 0) / 12
                     : (plans.find((item) => item.id === plan)?.monthly ?? 0),
                 )}
                 <span className="text-xs font-normal text-muted-foreground"> / mois</span>
