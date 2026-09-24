@@ -15,6 +15,7 @@ export class DeepgramAgentSession {
     this.ws = null;
     this.keepAlive = null;
     this.healthy = false;
+    this.intentionalClose = false;
     this.functionNames = new Map();
     this.handlers = {
       audio: [],
@@ -126,7 +127,11 @@ export class DeepgramAgentSession {
         reject(new Error(`Deepgram : fermeture avant connexion (${code})`));
         clearTimeout(timeout);
         clearInterval(this.keepAlive);
-        warn("WebSocket Deepgram fermé", { code, reason, wasHealthy });
+        if (this.intentionalClose) {
+          info("WebSocket Deepgram fermé proprement", { code, wasHealthy });
+        } else {
+          warn("WebSocket Deepgram fermé", { code, reason, wasHealthy });
+        }
         this.emit("close", code, reason);
       });
 
@@ -169,7 +174,20 @@ export class DeepgramAgentSession {
   }
 
   close() {
+    this.intentionalClose = true;
     clearInterval(this.keepAlive);
     if (this.ws && this.ws.readyState !== WebSocket.CLOSED) this.ws.close();
+  }
+}
+
+export async function probeDeepgramVoiceAgent({ apiKey, settings }) {
+  const probeSettings = structuredClone(settings);
+  if (probeSettings.agent) delete probeSettings.agent.greeting;
+  const session = new DeepgramAgentSession({ apiKey, settings: probeSettings });
+  try {
+    await session.connect();
+    return true;
+  } finally {
+    session.close();
   }
 }
