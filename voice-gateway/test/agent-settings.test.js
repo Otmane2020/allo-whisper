@@ -52,7 +52,7 @@ test("Cold est piloté par l'intention et non par un questionnaire", () => {
     "mark_do_not_contact",
     "end_call",
   ]);
-  assert.equal(settings.agent.think.provider.temperature, 0.35);
+  assert.equal(settings.agent.think.provider.temperature, 0.2);
   assert.doesNotMatch(settings.agent.greeting, /20 secondes/);
 });
 
@@ -229,8 +229,7 @@ test("Deepgram Voice Agent utilise Gemini 3.1 Flash Lite managé sans endpoint e
     const settings = buildAgentSettings(config, purpose);
     assert.equal(settings.agent.think.provider.type, "google");
     assert.equal(settings.agent.think.provider.model, "gemini-3.1-flash-lite");
-    if (purpose === "cold_prospecting") assert.equal(settings.agent.think.provider.temperature, 0.35);
-    else if (purpose === "public_prospecting") assert.equal(settings.agent.think.provider.temperature, 0.2);
+    if (["cold_prospecting", "public_prospecting"].includes(purpose)) assert.equal(settings.agent.think.provider.temperature, 0.2);
     else assert.equal(settings.agent.think.provider.temperature, undefined);
     assert.equal(settings.agent.think.endpoint, undefined);
     assert.equal(settings.agent.think.context_length, undefined);
