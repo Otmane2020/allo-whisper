@@ -27,10 +27,17 @@ function parseSlot(value: unknown) {
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
-function slotConflict(existing: { scheduled_at?: string | null }[], candidate: Date) {
+type DemoMeetingSlot = { scheduled_at?: string | null; preferred_date?: string | null };
+
+function meetingSlotValue(row: DemoMeetingSlot) {
+  return row.scheduled_at || row.preferred_date || null;
+}
+
+function slotConflict(existing: DemoMeetingSlot[], candidate: Date) {
   return existing.some((row) => {
-    if (!row.scheduled_at) return false;
-    const at = new Date(row.scheduled_at);
+    const value = meetingSlotValue(row);
+    if (!value) return false;
+    const at = new Date(value);
     return !Number.isNaN(at.getTime()) && Math.abs(at.getTime() - candidate.getTime()) < 30 * 60 * 1000;
   });
 }
@@ -81,7 +88,7 @@ function ceilToHalfHour(date: Date) {
   return rounded;
 }
 
-function nextBenDemoSlots(requested: Date, existing: { scheduled_at?: string | null }[], limit = 3) {
+function nextBenDemoSlots(requested: Date, existing: DemoMeetingSlot[], limit = 3) {
   const slots: Date[] = [];
   let candidate = ceilToHalfHour(requested);
   const horizon = new Date(requested.getTime() + 21 * 24 * 60 * 60 * 1000);
@@ -123,13 +130,11 @@ async function executeTool(db: any, input: any, args: any) {
   }
 
   if (input.tool === "get_sales_calendar_availability") {
-    const requested = parseSlot(args.preferred_date);
-    if (!requested) return { success: false, message: "Date ou heure invalide." };
+    const requested = parseSlot(args.preferred_date) ?? new Date();
     const { data, error } = await db.from("public_demo_meetings")
-      .select("scheduled_at,status")
+      .select("preferred_date,status")
       .in("status", ["requested", "confirmed"])
-      .not("scheduled_at", "is", null)
-      .order("scheduled_at", { ascending: true })
+      .order("created_at", { ascending: true })
       .limit(500);
     if (error) throw error;
     const existing = data ?? [];
@@ -144,7 +149,7 @@ async function executeTool(db: any, input: any, args: any) {
       available_slots: candidates,
       guaranteed: true,
       message: candidates.length
-        ? "Créneaux réellement disponibles avec Ben, expert AlloClient."
+        ? "Créneaux disponibles avec Ben. Propose-en au maximum deux, puis réserve celui choisi."
         : "Aucun créneau libre avec Ben dans les 21 prochains jours ouvrés.",
     };
   }
@@ -161,30 +166,49 @@ async function executeTool(db: any, input: any, args: any) {
       };
     }
     const { data: conflicts, error: conflictError } = await db.from("public_demo_meetings")
-      .select("scheduled_at,status")
+      .select("preferred_date,status")
       .in("status", ["requested", "confirmed"])
-      .not("scheduled_at", "is", null)
-      .order("scheduled_at", { ascending: true })
+      .order("created_at", { ascending: true })
       .limit(500);
     if (conflictError) throw conflictError;
     if (slotConflict(conflicts ?? [], scheduled)) {
-      return { success: false, conflict: true, message: "Ce créneau vient d'être pris. Consultez à nouveau les disponibilités." };
+      const alternatives = nextBenDemoSlots(
+        new Date(scheduled.getTime() + BEN_DEMO_SLOT_MINUTES * 60 * 1000),
+        conflicts ?? [],
+        3,
+      ).map((candidate) => candidate.toISOString());
+      return {
+        success: false,
+        conflict: true,
+        available_slots: alternatives,
+        message: alternatives.length
+          ? "Ce créneau vient d'être pris. Proposez l'un des créneaux alternatifs retournés."
+          : "Ce créneau vient d'être pris. Consultez de nouveau les disponibilités.",
+      };
     }
     const { data, error } = await db.from("public_demo_meetings").insert({
-      name: args.name,
-      email: args.email || null,
+      name: args.name || "Prospect Allô Client",
+      email: args.email || "",
       phone: args.phone,
-      activity: args.activity || null,
+      activity: args.activity || "",
       preferred_date: scheduled.toISOString(),
-      scheduled_at: scheduled.toISOString(),
       call_id: input.call_id,
       source: input.call_purpose,
       prospect_id: input.prospect_id ?? null,
-      need: args.need,
+      need: args.need || "Démonstration Allô Client",
       note: [args.note, "Expert démo : Ben"].filter(Boolean).join(" · "),
       status: "confirmed",
-    }).select("id,status,scheduled_at").single();
+    }).select("id,status,preferred_date").single();
     if (error) throw error;
+    // scheduled_at a été ajouté après la table initiale. Mise à jour best-effort :
+    // si une base ancienne ne possède pas encore la colonne, preferred_date
+    // reste la source de vérité et la réservation reste valide.
+    if (data?.id) {
+      await db.from("public_demo_meetings")
+        .update({ scheduled_at: scheduled.toISOString() })
+        .eq("id", data.id)
+        .then(() => null, () => null);
+    }
     if (input.prospect_id) {
       await db.from("sales_prospects").update({ status: "demo_planifiee", funnel: "demo_planifiee" }).eq("id", input.prospect_id);
     }
@@ -195,7 +219,8 @@ async function executeTool(db: any, input: any, args: any) {
       timezone: BEN_DEMO_TIMEZONE,
       duration_minutes: BEN_DEMO_SLOT_MINUTES,
       guaranteed: true,
-      message: "Rendez-vous confirmé avec Ben, expert AlloClient.",
+      scheduled_at: scheduled.toISOString(),
+      message: "Rendez-vous confirmé avec Ben, expert Allô Client.",
     };
   }
 
