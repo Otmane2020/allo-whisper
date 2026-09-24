@@ -121,9 +121,21 @@ export class CallSession {
           warn("Appel commercial : utilisation de la configuration de secours");
         }
       } else {
-        warn("Numéro OVH inconnu d'AlloClient, configuration par défaut", {
+        warn("Numéro OVH inconnu d'AlloClient", {
           to: this.calledNumber,
         });
+        if (!commercial) {
+          await this.postEvent({
+            event: "call_started",
+            call_id: callId,
+            from: this.caller,
+            to: this.calledNumber,
+            direction: this.callbackJobId ? "outbound" : "inbound",
+          });
+          await this.end("entreprise_inconnue");
+          return;
+        }
+        warn("Appel commercial : utilisation de la configuration de secours");
       }
 
       this.metrics.mark("config_done");
