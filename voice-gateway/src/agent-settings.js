@@ -374,14 +374,18 @@ export function buildAgentSettings(config = {}, requestedPurpose = "standard", r
     },
     agent: {
       greeting: context.greeting,
-      // Configuration identique au Playground Deepgram validé en français.
-      // On laisse Deepgram gérer nativement la transcription et le tour de parole.
+      // Flux v2 est conçu pour les agents vocaux : détection sémantique de
+      // fin de tour et EagerEndOfTurn réduisent la latence sans VAD externe.
       listen: {
         provider: {
           type: "deepgram",
-          version: "v1",
-          model: "nova-3",
-          language: "fr",
+          version: "v2",
+          model: "flux-general-multi",
+          language_hints: ["fr"],
+          eot_threshold: 0.7,
+          eager_eot_threshold: 0.45,
+          eot_timeout_ms: 2200,
+          keyterms: ["Allo Client", "standard téléphonique"],
         },
       },
       // Voice Agent Deepgram de bout en bout, comme dans le Playground :

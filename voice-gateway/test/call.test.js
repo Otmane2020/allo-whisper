@@ -79,7 +79,7 @@ test("la configuration de secours embarque les nouveaux champs multi-client", as
 });
 
 
-test("UserStartedSpeaking ne compte une interruption que si Olivia parle réellement", () => {
+test("l'accueil initial est protégé puis le barge-in fonctionne normalement", () => {
   const callbacks = {};
   let clears = 0;
   const session = new CallSession({
@@ -103,6 +103,15 @@ test("UserStartedSpeaking ne compte une interruption que si Olivia parle réelle
   assert.equal(session.metrics.interruptions, 0);
   assert.equal(clears, 0);
 
+  // Même si Deepgram signale une prise de parole pendant l'accueil,
+  // on ne coupe jamais la première phrase.
+  callbacks.agentStartedSpeaking();
+  callbacks.speechStarted();
+  assert.equal(session.metrics.interruptions, 0);
+  assert.equal(clears, 0);
+
+  // Une fois l'accueil entièrement joué, le barge-in redevient immédiat.
+  session.greetingPlaybackActive = false;
   callbacks.agentStartedSpeaking();
   callbacks.speechStarted();
   assert.equal(session.metrics.interruptions, 1);

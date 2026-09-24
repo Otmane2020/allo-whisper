@@ -88,18 +88,18 @@ test("Standard utilise l'identité client et uniquement les outils métier", () 
   assert.doesNotMatch(settings.agent.think.prompt, /Tu es Olivia/);
 });
 
-test("les trois contextes utilisent Nova-3 v1 français comme le Playground Deepgram", () => {
+test("les trois contextes utilisent Flux v2 multilingue avec fin de tour basse latence", () => {
   for (const purpose of ["public_prospecting", "cold_prospecting", "standard"]) {
     const settings = buildAgentSettings(config, purpose);
     assert.equal(settings.agent.listen.provider.type, "deepgram");
-    assert.equal(settings.agent.listen.provider.version, "v1");
-    assert.equal(settings.agent.listen.provider.model, "nova-3");
-    assert.equal(settings.agent.listen.provider.language, "fr");
-    assert.equal(settings.agent.listen.provider.language_hints, undefined);
-    assert.equal(settings.agent.listen.provider.eot_threshold, undefined);
-    assert.equal(settings.agent.listen.provider.eager_eot_threshold, undefined);
-    assert.equal(settings.agent.listen.provider.eot_timeout_ms, undefined);
-    assert.equal(settings.agent.listen.provider.keyterms, undefined);
+    assert.equal(settings.agent.listen.provider.version, "v2");
+    assert.equal(settings.agent.listen.provider.model, "flux-general-multi");
+    assert.equal(settings.agent.listen.provider.language, undefined);
+    assert.deepEqual(settings.agent.listen.provider.language_hints, ["fr"]);
+    assert.equal(settings.agent.listen.provider.eot_threshold, 0.7);
+    assert.equal(settings.agent.listen.provider.eager_eot_threshold, 0.45);
+    assert.equal(settings.agent.listen.provider.eot_timeout_ms, 2200);
+    assert.deepEqual(settings.agent.listen.provider.keyterms, ["Allo Client", "standard téléphonique"]);
     assert.equal(settings.agent.language, undefined);
   }
 });

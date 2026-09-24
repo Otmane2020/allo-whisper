@@ -13,6 +13,7 @@ import {
   postVoiceEvent,
 } from "./alloclient.js";
 import { DeepgramAgentSession } from "./deepgram.js";
+import { createMulawSpeedState, speedUpMulaw } from "./mulaw-speed.js";
 import { error as logError, info, warn } from "./logger.js";
 
 const execFileAsync = promisify(execFile);
@@ -61,6 +62,10 @@ export class CallSession {
     this.finished = false;
     this.pendingHangup = false;
     this.agentSpeaking = false;
+    // Le premier accueil doit être entendu entièrement avant d'ouvrir le barge-in.
+    // Cela évite qu'un bruit ou un "oui" très précoce coupe Olivia après "Bonjour".
+    this.greetingPlaybackActive = true;
+    this.greetingGuardTimer = null;
     this.transferPlaybackId = null;
     this.metrics = new CallMetrics(this.channelId);
     this.events = Promise.resolve();
@@ -210,7 +215,11 @@ export class CallSession {
       if (this.openNow === false && this.config.agent_settings?.afterHoursMode === "message")
         this.pendingHangup = true;
       this.rtp.onAudio = (pcm) => {
-        if (!this.holdingTransfer) this.dg?.sendAudio(pcm);
+        if (this.holdingTransfer) return;
+        // Pendant l'accueil automatique, on n'envoie pas encore le micro à
+        // Deepgram. Sinon UserStartedSpeaking peut interrompre côté serveur
+        // avant même que toute la phrase d'accueil ait été synthétisée.
+        if (!this.greetingPlaybackActive) this.dg?.sendAudio(pcm);
       };
       await this.dg.connect();
       if (this.finished) {
@@ -221,6 +230,16 @@ export class CallSession {
       await this.ari.answer(callId);
       this.metrics.mark("answered");
       this.rtp.resumeOutput();
+      // Filet de sécurité : si AgentAudioDone n'arrive jamais, ne bloque pas
+      // l'écoute du client indéfiniment.
+      this.greetingGuardTimer = setTimeout(() => {
+        if (this.greetingPlaybackActive) {
+          warn("Fin de protection accueil par timeout", { call: callId });
+          this.greetingPlaybackActive = false;
+          this.agentSpeaking = false;
+        }
+      }, 12000);
+      this.greetingGuardTimer.unref?.();
       this.state.deepgramOk = true;
       info("Appel en cours", { call: callId, from: this.caller, to: this.calledNumber });
       // Filet de sécurité : quelle que soit la cause (messagerie vocale
@@ -273,15 +292,19 @@ export class CallSession {
     if (outputEncoding !== "mulaw") {
       throw new Error(`Encodage Deepgram inattendu: ${outputEncoding}`);
     }
-    // Deepgram Voice Agent fournit déjà du G.711 mu-law 8 kHz (payload RTP 0).
-    // L'audio est transmis octet pour octet : aucune accélération ni
-    // rééchantillonnage local, afin de préserver la voix Aura originale.
+    // Deepgram Voice Agent fournit du G.711 mu-law 8 kHz (payload RTP 0).
+    // Aura FR reste native côté Deepgram ; la vitesse demandée est appliquée
+    // localement de façon continue entre les fragments pour obtenir un vrai x1.2.
+    const playbackSpeed = Number(this.cfg.ttsSpeed ?? 1);
+    let speedState = createMulawSpeedState();
     this.dg.on("audio", (audio) => {
       if (this.finished) return;
       this.metrics.mark("first_audio_received");
       if (audio.length) {
         this.agentSpeaking = true;
-        this.rtp.pushAudio(audio);
+        this.rtp.pushAudio(
+          playbackSpeed > 1.001 ? speedUpMulaw(audio, playbackSpeed, speedState) : audio,
+        );
       }
     });
     this.dg.on("latency", (report) => this.metrics.latency(report));
@@ -290,11 +313,13 @@ export class CallSession {
       this.agentSpeaking = true;
     });
     this.dg.on("speechStarted", () => {
-      // Deepgram émet UserStartedSpeaking à chaque nouvelle prise de parole
-      // utilisateur. Ce n'est une interruption que si Olivia parle réellement.
+      // Défense supplémentaire : l'accueil initial est non interruptible.
+      // Après l'accueil, un vrai UserStartedSpeaking coupe immédiatement Olivia.
+      if (this.greetingPlaybackActive) return;
       if (this.agentSpeaking) {
         this.metrics.interruptions += 1;
         this.rtp.clearAudio();
+        speedState = createMulawSpeedState();
         this.agentSpeaking = false;
       }
       this.pendingHangup = false;
@@ -312,9 +337,16 @@ export class CallSession {
       });
     });
     this.dg.on("audioDone", () => {
+      speedState = createMulawSpeedState();
       this.rtp.flushAudio?.();
+      const finishingGreeting = this.greetingPlaybackActive;
       void Promise.resolve(this.rtp.waitForDrain?.()).then(() => {
         this.agentSpeaking = false;
+        if (finishingGreeting && this.greetingPlaybackActive) {
+          clearTimeout(this.greetingGuardTimer);
+          this.greetingGuardTimer = null;
+          this.greetingPlaybackActive = false;
+        }
         if (this.pendingHangup && !this.finished) return this.end("fin_normale");
       });
     });
@@ -511,6 +543,7 @@ export class CallSession {
     clearTimeout(this.humanTimer);
     clearTimeout(this.transferTimer);
     clearTimeout(this.hangupTimer);
+    clearTimeout(this.greetingGuardTimer);
     clearTimeout(this.maxDurationTimer);
     const metrics = this.metrics.snapshot(reason, this.rtp.stats);
     this.state.lastCallMetrics = metrics;
