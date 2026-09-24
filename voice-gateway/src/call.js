@@ -13,7 +13,6 @@ import {
   postVoiceEvent,
 } from "./alloclient.js";
 import { DeepgramAgentSession } from "./deepgram.js";
-import { createMulawSpeedState, speedUpMulaw } from "./mulaw-speed.js";
 import { error as logError, info, warn } from "./logger.js";
 
 const execFileAsync = promisify(execFile);
@@ -72,6 +71,7 @@ export class CallSession {
     this.reserved = false;
     this.hangupTimer = null;
     this.maxDurationTimer = null;
+    this.responseWatchdogTimer = null;
   }
 
   postEvent(payload) {
@@ -295,19 +295,31 @@ export class CallSession {
     if (outputEncoding !== "mulaw") {
       throw new Error(`Encodage Deepgram inattendu: ${outputEncoding}`);
     }
-    // Deepgram Voice Agent fournit du G.711 mu-law 8 kHz (payload RTP 0).
-    // Aura FR reste native côté Deepgram ; la vitesse demandée est appliquée
-    // localement de façon continue entre les fragments pour obtenir un vrai x1.2.
-    const playbackSpeed = Number(this.cfg.ttsSpeed ?? 1);
-    let speedState = createMulawSpeedState();
+    // Deepgram fournit directement le G.711 mu-law 8 kHz. On transmet
+    // l'audio tel quel : aucun resampling local, donc aucune hausse artificielle
+    // de pitch ni voix "petite fille".
+    const clearResponseWatchdog = () => {
+      clearTimeout(this.responseWatchdogTimer);
+      this.responseWatchdogTimer = null;
+    };
+    const armResponseWatchdog = () => {
+      clearResponseWatchdog();
+      this.responseWatchdogTimer = setTimeout(() => {
+        if (this.finished || this.transferred) return;
+        warn("Réponse vocale tardive, relance de continuité", { call: callId });
+        this.dg?.injectAgentMessage(
+          "Excusez-moi pour ce petit silence, je suis toujours avec vous. Vous pouvez continuer.",
+        );
+      }, 12000);
+      this.responseWatchdogTimer.unref?.();
+    };
     this.dg.on("audio", (audio) => {
       if (this.finished) return;
       this.metrics.mark("first_audio_received");
+      clearResponseWatchdog();
       if (audio.length) {
         this.agentSpeaking = true;
-        this.rtp.pushAudio(
-          playbackSpeed > 1.001 ? speedUpMulaw(audio, playbackSpeed, speedState) : audio,
-        );
+        this.rtp.pushAudio(audio);
       }
     });
     this.dg.on("latency", (report) => this.metrics.latency(report));
@@ -322,7 +334,6 @@ export class CallSession {
       if (this.agentSpeaking) {
         this.metrics.interruptions += 1;
         this.rtp.clearAudio();
-        speedState = createMulawSpeedState();
         this.agentSpeaking = false;
       }
       this.pendingHangup = false;
@@ -330,6 +341,8 @@ export class CallSession {
     });
     this.dg.on("text", (role, content) => {
       this.turns += 1;
+      if (role === "user") armResponseWatchdog();
+      else clearResponseWatchdog();
       info("Conversation", { call: callId, role, content });
       void this.postEvent({
         event: "message",
@@ -340,7 +353,7 @@ export class CallSession {
       });
     });
     this.dg.on("audioDone", () => {
-      speedState = createMulawSpeedState();
+      clearResponseWatchdog();
       this.rtp.flushAudio?.();
       const finishingGreeting = this.greetingPlaybackActive;
       void Promise.resolve(this.rtp.waitForDrain?.()).then(() => {
@@ -550,6 +563,7 @@ export class CallSession {
     clearTimeout(this.hangupTimer);
     clearTimeout(this.greetingGuardTimer);
     clearTimeout(this.maxDurationTimer);
+    clearTimeout(this.responseWatchdogTimer);
     const metrics = this.metrics.snapshot(reason, this.rtp.stats);
     this.state.lastCallMetrics = metrics;
     info("Mesures appel", metrics);
