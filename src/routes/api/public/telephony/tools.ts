@@ -102,6 +102,40 @@ async function fuzzyCatalogFallback(db: any, businessId: string, query: string) 
     .map((item: any) => item.row);
 }
 
+async function fuzzyPagesFallback(db: any, businessId: string, query: string) {
+  const [{ data: stores, error: storesError }, { data, error }] = await Promise.all([
+    db
+      .from("stores")
+      .select("id")
+      .eq("user_id", businessId)
+      .eq("status", "connected")
+      .eq("access_pages", true),
+    db
+      .from("voice_pages")
+      .select("title,body,updated_at,source_store_id")
+      .eq("business_id", businessId)
+      .order("updated_at", { ascending: false })
+      .limit(80),
+  ]);
+  if (storesError) throw storesError;
+  if (error) throw error;
+  const allowedStoreIds = new Set((stores ?? []).map((store: any) => store.id));
+  return (data ?? [])
+    .filter((row: any) => allowedStoreIds.has(row.source_store_id))
+    .map((row: any) => ({
+      row: {
+        title: row.title,
+        content: String(row.body ?? "").slice(0, 3000),
+        updated_at: row.updated_at,
+      },
+      score: fuzzyScore(query, [row.title, row.body].join(" ")),
+    }))
+    .filter((item: any) => item.score >= 35)
+    .sort((a: any, b: any) => b.score - a.score)
+    .slice(0, 3)
+    .map((item: any) => item.row);
+}
+
 function parseSlot(value: unknown) {
   const date = new Date(String(value ?? ""));
   return Number.isNaN(date.getTime()) ? null : date;
@@ -220,6 +254,18 @@ async function executeTool(db: any, input: any, args: any) {
         ? "Commandes récentes retrouvées pour cet e-mail."
         : "Aucune commande récente retrouvée pour cet e-mail.",
     };
+  }
+
+  if (input.tool === "search_pages") {
+    const { data, error } = await db.rpc("voice_tool", {
+      p_business: input.business_id,
+      p_call: input.call_id,
+      p_name: input.tool,
+      p_args: args,
+    });
+    if (error) throw error;
+    if (Array.isArray(data) && data.length > 0) return data;
+    return fuzzyPagesFallback(db, input.business_id, String(args.query ?? ""));
   }
 
   if (input.tool === "search_catalog") {
