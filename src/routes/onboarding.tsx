@@ -718,7 +718,7 @@ function OnboardingPage() {
                       <>+ {formatEuro(item.setup)} d'installation</>
                     )}
                   </p>
-                  <p className="mt-3 text-xs font-medium text-primary">{item.minutes}</p>
+                  <p className="mt-3 text-xs font-medium text-primary">{item.outgoing}</p>
                 </button>
               ))}
             </div>
