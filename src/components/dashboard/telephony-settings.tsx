@@ -433,7 +433,7 @@ export function TelephonySettings({
               </Button>
             </div>
 
-            <div className="space-y-4 p-4">
+            <div className={`space-y-4 p-4 ${config.greetingEnabled ? "" : "pointer-events-none opacity-40"}`}>
               <MessageField
                 label="Message d'accueil"
                 id="tel-greeting-compact"
@@ -576,7 +576,7 @@ export function TelephonySettings({
               </Button>
             </div>
 
-            <div className="space-y-4 p-4">
+            <div className={`space-y-4 p-4 ${config.holdEnabled ? "" : "pointer-events-none opacity-40"}`}>
               <div>
                 <div className="mb-2 flex items-center gap-2">
                   <SlidersHorizontal className="h-4 w-4 text-amber-600" />
