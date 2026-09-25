@@ -14,6 +14,7 @@ services:
       PUBLIC_IP: ${PUBLIC_IP}
       ARI_PASSWORD: ${ARI_PASSWORD}
       AMI_PASSWORD: ${AMI_PASSWORD}
+      VOICE_GATEWAY_SECRET: ${VOICE_GATEWAY_SECRET}
       OVH_SIP_PORT: ${OVH_SIP_PORT:-5060}
       RTP_START: ${RTP_START:-10000}
       RTP_END: ${RTP_END:-20000}
@@ -28,6 +29,7 @@ services:
       options: {max-size: "10m", max-file: "3"}
     volumes:
       - sounds:/var/lib/asterisk/sounds/alloclient
+      - /etc/letsencrypt:/etc/letsencrypt:ro
 
   gateway:
     build: .
