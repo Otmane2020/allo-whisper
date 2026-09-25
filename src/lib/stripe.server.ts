@@ -232,7 +232,7 @@ async function catalogProduct(plan: PlanId): Promise<string> {
     const expectedMinutes = String(CATALOG[plan].includedMobileMinutes);
     if (
       existing.name !== CATALOG[plan].name ||
-      existing.metadata?.["alloclient_included_minutes"] !== expectedMinutes
+      existing.metadata?.["alloclient_included_mobile_minutes"] !== expectedMinutes
     ) {
       await stripeRequest<StripeProduct>(`/products/${existing.id}`, {
         method: "POST",
@@ -331,18 +331,18 @@ async function rechargeProduct(packId: RechargePackId): Promise<string> {
     (product) =>
       product.metadata?.["alloclient_kind"] === "usage_recharge" &&
       product.metadata?.["alloclient_recharge_pack"] === packId &&
-      product.metadata?.["alloclient_catalog_version"] === "v1",
+      product.metadata?.["alloclient_catalog_version"] === "v2",
   );
   if (existing) return existing.id;
 
   const product = await stripeRequest<StripeProduct>("/products", {
     method: "POST",
-    idempotencyKey: `alloclient-recharge-product-${packId}-v1`,
+    idempotencyKey: `alloclient-recharge-product-${packId}-v2`,
     params: {
       name: pack.name,
       "metadata[alloclient_kind]": "usage_recharge",
       "metadata[alloclient_recharge_pack]": packId,
-      "metadata[alloclient_catalog_version]": "v1",
+      "metadata[alloclient_catalog_version]": "v2",
       "metadata[alloclient_minutes]": pack.minutes,
       "metadata[managed_by]": "alloclient",
     },
@@ -352,7 +352,7 @@ async function rechargeProduct(packId: RechargePackId): Promise<string> {
 
 export async function rechargePriceId(packId: RechargePackId): Promise<string> {
   const pack = RECHARGE_PACKS[packId];
-  const lookupKey = `alloclient_recharge_${packId}_v1`;
+  const lookupKey = `alloclient_recharge_${packId}_v2`;
   const prices = await stripeRequest<StripeList<{ id: string }>>("/prices", {
     params: { "lookup_keys[]": lookupKey, active: true, limit: 1 },
   });
@@ -361,7 +361,7 @@ export async function rechargePriceId(packId: RechargePackId): Promise<string> {
   const product = await rechargeProduct(packId);
   const price = await stripeRequest<{ id: string }>("/prices", {
     method: "POST",
-    idempotencyKey: `alloclient-recharge-price-${packId}-v1`,
+    idempotencyKey: `alloclient-recharge-price-${packId}-v2`,
     params: {
       product,
       currency: "eur",
