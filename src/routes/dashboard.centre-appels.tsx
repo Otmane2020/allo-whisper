@@ -2144,18 +2144,18 @@ function StatusCard({
   ok: boolean;
 }) {
   return (
-    <div className="flex items-center gap-3 rounded-2xl border border-border bg-muted p-3.5">
+    <div className="flex items-center gap-2 rounded-md border border-border bg-muted px-2 py-1.5">
       <span
         className={cn(
-          "grid h-10 w-10 shrink-0 place-items-center rounded-xl",
-          ok ? "bg-accent/35 text-ink" : "bg-muted text-muted-foreground",
+          "grid h-7 w-7 shrink-0 place-items-center rounded-md",
+          ok ? "bg-accent/35 text-ink" : "bg-card text-muted-foreground",
         )}
       >
-        <Icon className="h-4 w-4" />
+        <Icon className="h-3.5 w-3.5" />
       </span>
       <div className="min-w-0">
-        <p className="text-[11px] text-muted-foreground">{label}</p>
-        <p className="truncate text-sm font-semibold">{value}</p>
+        <p className="text-[10px] uppercase tracking-wide text-muted-foreground">{label}</p>
+        <p className="truncate text-xs font-semibold">{value}</p>
       </div>
     </div>
   );
