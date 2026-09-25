@@ -608,3 +608,27 @@ export const recordOperatorCallEvent = createServerFn({ method: "POST" })
       ? { ok: false as const, message: "Mise à jour de l'historique impossible." }
       : { ok: true as const, message: "" };
   });
+
+// Réception IA : activée → l'agent IA décroche ; désactivée → le poste
+// opérateur sonne (l'IA ne reprend que si personne ne répond).
+export const getAiReception = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { data } = await context.supabase
+      .from("telephony_configs")
+      .select("ai_enabled")
+      .eq("business_id", context.userId)
+      .maybeSingle();
+    return { enabled: data?.ai_enabled !== false };
+  });
+
+export const setAiReception = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data) => z.object({ enabled: z.boolean() }).parse(data))
+  .handler(async ({ data, context }) => {
+    const { error } = await context.supabase
+      .from("telephony_configs")
+      .upsert({ business_id: context.userId, ai_enabled: data.enabled }, { onConflict: "business_id" });
+    if (error) throw new Error("Impossible d'enregistrer le réglage IA");
+    return { enabled: data.enabled };
+  });
