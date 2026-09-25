@@ -208,6 +208,7 @@ export const Route = createFileRoute("/api/telephony/config/$businessId")({
             company_name: profile?.company_name || "votre entreprise",
             billing: {
               active: usage.active,
+              quota_exempt: usage.quotaExempt,
               plan: usage.plan,
               included_minutes: usage.includedMinutes,
               recharge_minutes: usage.rechargeMinutes,

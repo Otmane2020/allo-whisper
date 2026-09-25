@@ -227,9 +227,11 @@ setInterval(() => void checkDeepgram(), 5 * 60 * 1000);
 
 // Réglage « Standard IA » : synchronisé toutes les 10 s vers le dialplan.
 const syncAiReception = async () => {
-  if (!ari.connected || !state.businessId) return;
+  if (!ari.connected) return;
+  const businessId = state.businessId ?? (await resolveBusinessId({ cfg, state }));
+  if (!businessId) return;
   try {
-    const config = await fetchTelephonyConfig(cfg, state.businessId);
+    const config = await fetchTelephonyConfig(cfg, businessId);
     const enabled = config?.ai_enabled !== false;
     // Toujours réécrit : un redémarrage d'Asterisk efface les variables globales.
     await ari.setGlobalVar("AI_ENABLED", enabled ? "1" : "0");
@@ -239,6 +241,7 @@ const syncAiReception = async () => {
     warn("Synchro Standard IA impossible", { message: err?.message || "erreur inconnue" });
   }
 };
+setTimeout(() => void syncAiReception(), 250);
 setInterval(() => void syncAiReception(), 10000);
 
 // Appel sortant de test demandé depuis AlloClient : on compose le numéro du
@@ -396,7 +399,6 @@ const prepareOperatorAudio = async ({ businessId }) => {
 };
 
 const ALLOCLIENT_SUPABASE_URL = "https://teqvopaxyjwejpimwhgj.supabase.co";
-const AUTHORIZED_OPERATOR_EMAIL = "benyahya.otmane@gmail.com";
 
 const operatorPassword = () =>
   createHash("sha256")
@@ -425,8 +427,13 @@ const authenticateOperatorRequest = async (req) => {
   });
   const user = await response.json().catch(() => null);
   if (!response.ok || !user?.id) throw new Error("Session opérateur invalide");
-  if (String(user.email ?? "").trim().toLowerCase() !== AUTHORIZED_OPERATOR_EMAIL) {
-    throw new Error("Ce compte n'est pas autorisé à utiliser le poste opérateur");
+
+  const businessId = state.businessId ?? (await resolveBusinessId({ cfg, state }));
+  if (!businessId) {
+    throw new Error("La ligne AlloClient n'est rattachée à aucune entreprise");
+  }
+  if (String(user.id) !== String(businessId)) {
+    throw new Error("Ce compte n'est pas rattaché à cette ligne AlloClient");
   }
   return user;
 };

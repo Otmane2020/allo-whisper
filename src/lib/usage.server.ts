@@ -24,6 +24,7 @@ export type UsageStatus = "inactive" | "ok" | "warning" | "quota_exceeded";
 
 export interface BusinessUsage {
   active: boolean;
+  quotaExempt: boolean;
   plan: string | null;
   includedMinutes: number;
   rechargeMinutes: number;
@@ -52,6 +53,7 @@ export function emptyBusinessUsage(now = new Date()): BusinessUsage {
   const bounds = monthBounds(now);
   return {
     active: false,
+    quotaExempt: false,
     plan: null,
     includedMinutes: 0,
     rechargeMinutes: 0,
@@ -130,17 +132,35 @@ export async function loadBusinessUsageWithClient(
 ): Promise<BusinessUsage> {
   const bounds = monthBounds(now);
 
-  const { data: subscription, error: subscriptionError } = await supabase
-    .from("subscriptions")
-    .select("plan,status")
-    .eq("user_id", businessId)
-    .maybeSingle();
+  const [subscriptionResult, profileResult] = await Promise.all([
+    supabase
+      .from("subscriptions")
+      .select("plan,status")
+      .eq("user_id", businessId)
+      .maybeSingle(),
+    supabase
+      .from("profiles")
+      .select("is_superadmin")
+      .eq("id", businessId)
+      .maybeSingle(),
+  ]);
 
+  const { data: subscription, error: subscriptionError } = subscriptionResult;
   if (subscriptionError) {
     console.error("[usage] subscription", subscriptionError.code ?? subscriptionError.message);
   }
+  if (profileResult.error) {
+    console.error(
+      "[usage] owner profile",
+      profileResult.error.code ?? profileResult.error.message,
+    );
+  }
 
-  const active = ACTIVE_STATUSES.has(subscription?.status ?? "");
+  // Le compte propriétaire/superadmin sert aux tests et à l'exploitation :
+  // son absence d'abonnement Stripe ne doit jamais bloquer la téléphonie.
+  // Tous les comptes clients restent soumis exactement aux limites de leur forfait.
+  const quotaExempt = profileResult.data?.is_superadmin === true;
+  const active = quotaExempt || ACTIVE_STATUSES.has(subscription?.status ?? "");
   const plan = subscription?.plan ?? null;
   const includedMinutes = active ? planLimit(plan) : 0;
 
@@ -191,8 +211,8 @@ export async function loadBusinessUsageWithClient(
   const usagePercent =
     availableSeconds > 0 ? Math.round((usedSeconds / availableSeconds) * 1000) / 10 : 0;
 
-  let status: UsageStatus = "inactive";
-  if (active && availableSeconds > 0) {
+  let status: UsageStatus = quotaExempt ? "ok" : "inactive";
+  if (!quotaExempt && active && availableSeconds > 0) {
     status =
       usedSeconds >= availableSeconds
         ? "quota_exceeded"
@@ -203,11 +223,14 @@ export async function loadBusinessUsageWithClient(
 
   // "blocked" signifie uniquement : pas de nouveau départ vers un mobile.
   // Il ne doit jamais bloquer la réception d'un appel entrant.
-  const blocked = !active || availableSeconds <= 0 || usedSeconds >= availableSeconds;
-  const rechargePack = active ? rechargePackForPlan(plan) : null;
+  const blocked = quotaExempt
+    ? false
+    : !active || availableSeconds <= 0 || usedSeconds >= availableSeconds;
+  const rechargePack = !quotaExempt && active ? rechargePackForPlan(plan) : null;
 
   return {
     active,
+    quotaExempt,
     plan,
     includedMinutes,
     rechargeMinutes,
@@ -220,7 +243,11 @@ export async function loadBusinessUsageWithClient(
     callCount,
     status,
     blocked,
-    maxCallSeconds: blocked ? 0 : Math.max(1, Math.min(6 * 60, remainingSeconds)),
+    maxCallSeconds: quotaExempt
+      ? 6 * 60
+      : blocked
+        ? 0
+        : Math.max(1, Math.min(6 * 60, remainingSeconds)),
     periodStart: bounds.periodStart,
     periodEnd: bounds.periodEnd,
     rechargeStorageReady,
