@@ -129,6 +129,22 @@ export interface PricingPlan {
   note?: string;
 }
 
+export type MobileCallPackId =
+  | "reception"
+  | "mobile30"
+  | "mobile60"
+  | "mobile120"
+  | "mobile240"
+  | "mobile600";
+
+export interface MobileCallPack {
+  id: MobileCallPackId;
+  label: string;
+  minutes: number;
+  price: number;
+  description: string;
+}
+
 export interface Capability {
   id: string;
   title: string;
@@ -1060,18 +1076,18 @@ export const plans: PricingPlan[] = [
     setup: 49,
     monthly: 9.99,
     yearly: 99.9,
-    tagline: "Pour démarrer à petit prix et tester sur vos vrais appels.",
-    minutes: "30 minutes incluses",
-    extraMinute: "Recharge +30 min : 5,99 € · ou passez au Pro à tout moment.",
+    tagline: "Pour les petites entreprises qui veulent surtout ne plus rater leurs appels entrants.",
+    minutes: "30 min d'appels IA en réception incluses",
+    extraMinute: "Appels sortants vers mobiles en option · packs prépayés dès 4,99 €.",
     features: [
-      "Standard téléphonique IA personnalisable",
+      "Réception des appels par votre agent IA",
+      "1 appel simultané",
       "Réponses à partir des données autorisées",
-      "Pages, FAQ et informations de votre entreprise",
       "Demande de rappel et transfert humain",
       "Journal d'appels et transcriptions",
     ],
     highlighted: false,
-    note: "5 boutiques pilotes accompagnées",
+    note: "Réception essentielle",
   },
   {
     id: "boutique",
@@ -1079,18 +1095,19 @@ export const plans: PricingPlan[] = [
     setup: 99,
     monthly: 29.99,
     yearly: 299.9,
-    tagline: "Pour les entreprises qui reçoivent des appels chaque semaine.",
-    minutes: "180 minutes incluses",
-    extraMinute: "Recharge +100 min : 14,99 € · ou passez au Volume à tout moment.",
+    tagline: "Pour les entreprises qui reçoivent des appels chaque semaine et automatisent davantage.",
+    minutes: "180 min d'appels IA en réception incluses",
+    extraMinute: "Appels sortants vers mobiles en option · choisissez votre pack au paiement.",
     features: [
       "Tout l'Essentiel",
-      "Configuration de l'agent et base de connaissances",
+      "2 appels simultanés",
+      "Configuration avancée de l'agent et base de connaissances",
       "Intégrations et automatisations avancées",
-      "Actions métier selon les accès autorisés",
       "Transfert humain avec contexte et règles d'escalade",
       "Suivi de qualité et diagnostics d'appel",
     ],
     highlighted: true,
+    note: "Le plus choisi",
   },
   {
     id: "volume",
@@ -1098,9 +1115,9 @@ export const plans: PricingPlan[] = [
     setup: 99,
     monthly: 59.99,
     yearly: 599.9,
-    tagline: "Pour les équipes avec un volume d'appels régulier ou plusieurs numéros.",
-    minutes: "450 minutes incluses",
-    extraMinute: "Recharge +300 min : 39,99 € · ou demandez un volume supérieur.",
+    tagline: "Pour les équipes avec un volume d'appels entrants régulier ou plusieurs numéros.",
+    minutes: "450 min d'appels IA en réception incluses",
+    extraMinute: "Packs mobiles jusqu'à 10 h · volume supérieur sur demande.",
     features: [
       "Tout le forfait Pro",
       "Plusieurs équipes et plusieurs numéros",
@@ -1109,6 +1126,51 @@ export const plans: PricingPlan[] = [
       "Accompagnement dédié et revues mensuelles",
     ],
     highlighted: false,
+  },
+];
+
+export const mobileCallPacks: MobileCallPack[] = [
+  {
+    id: "reception",
+    label: "Réception seulement",
+    minutes: 0,
+    price: 0,
+    description: "Aucun appel sortant vers mobile prépayé.",
+  },
+  {
+    id: "mobile30",
+    label: "30 min vers mobiles",
+    minutes: 30,
+    price: 4.99,
+    description: "Pour quelques rappels clients dans le mois.",
+  },
+  {
+    id: "mobile60",
+    label: "1 h vers mobiles",
+    minutes: 60,
+    price: 9.49,
+    description: "Pour des rappels réguliers.",
+  },
+  {
+    id: "mobile120",
+    label: "2 h vers mobiles",
+    minutes: 120,
+    price: 17.99,
+    description: "Pour une activité sortante modérée.",
+  },
+  {
+    id: "mobile240",
+    label: "4 h vers mobiles",
+    minutes: 240,
+    price: 34.99,
+    description: "Pour une équipe qui rappelle souvent ses clients.",
+  },
+  {
+    id: "mobile600",
+    label: "10 h vers mobiles",
+    minutes: 600,
+    price: 79.99,
+    description: "Pour un volume sortant important.",
   },
 ];
 
