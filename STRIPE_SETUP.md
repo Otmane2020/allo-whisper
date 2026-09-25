@@ -3,55 +3,48 @@
 ## 1. Produits et prix
 
 Les produits et les prix sont créés automatiquement par AlloClient lors du premier paiement
-(**mode Test** d'abord). Les clés de recherche Stripe sont stables, ce qui évite les doublons.
+(**mode Test** d'abord). Les nouveaux abonnements utilisent le catalogue Stripe **v3** afin de
+ne jamais réutiliser les anciens Price. Les abonnements existants restent inchangés.
 
-| Forfait   | Prix mensuel   | Prix annuel   | Minutes IA de réception | Installation |
-| --------- | -------------- | ------------- | ------------------------ | ------------ |
-| Essentiel | 9,99 € / mois  | 99,90 € / an  | 30 min                   | 49 € offerts |
-| Pro       | 29,99 € / mois | 299,90 € / an | 180 min                  | 99 € offerts |
-| Volume    | 59,99 € / mois | 599,90 € / an | 450 min                  | 99 € offerts |
+| Forfait | Prix mensuel | Prix annuel | Réception | Mobiles FR inclus | Recharge |
+| --- | ---: | ---: | --- | ---: | ---: |
+| Essentiel | 19,99 € / mois | 199,90 € / an | sans quota d'appels entrants | 30 min | +30 min : 8,99 € |
+| Pro | 39,99 € / mois | 399,90 € / an | sans quota d'appels entrants | 120 min | +100 min : 24,99 € |
+| Volume | 69,99 € / mois | 699,90 € / an | sans quota d'appels entrants | 300 min | +300 min : 64,99 € |
 
-Chaque prix récurrent est en EUR. L'annuel correspond à **10 mois facturés pour 12 mois
-de service**. Les frais d'installation restent des prix **ponctuels**, mais sont actuellement
-offerts.
+L'annuel correspond à **10 mois facturés pour 12 mois de service**. Les frais d'installation
+restent des prix ponctuels mais sont actuellement offerts.
 
-Les nouveaux abonnements utilisent les lookup keys Stripe `v2`. Les anciens abonnements gardent
-leur ancien Price Stripe : aucun client existant n'est migré ou refacturé automatiquement.
-Les produits/prix gérés par AlloClient enregistrent aussi la métadonnée
-`alloclient_included_minutes`.
+La logique de consommation est volontairement séparée :
 
-Les appels sortants vers mobiles sont **séparés** des minutes IA incluses dans le forfait.
-Le checkout propose par défaut **Réception seulement (0 €)** puis les packs ponctuels suivants :
+- les **appels entrants** ne consomment pas le quota mobile ;
+- les **appels sortants vers fixes français** ne consomment pas le quota mobile ;
+- seuls les **appels sortants vers mobiles français (06/07)** consomment les minutes incluses ;
+- à solde faible, la recharge automatique peut acheter le pack associé au forfait si le client
+  l'a autorisée au checkout ;
+- le client peut activer/désactiver cette option depuis `/dashboard/abonnement` ;
+- si la recharge automatique est désactivée, une recharge manuelle reste disponible.
 
-| Pack mobile | Prix |
-| --- | ---: |
-| Réception seulement | 0 € |
-| 30 min vers mobiles | 4,99 € |
-| 1 h vers mobiles | 9,49 € |
-| 2 h vers mobiles | 17,99 € |
-| 4 h vers mobiles | 34,99 € |
-| 10 h vers mobiles | 79,99 € |
+La recharge automatique utilise le moyen de paiement enregistré par Stripe avec l'abonnement.
+AlloClient crée un PaymentIntent hors session uniquement lorsque le solde mobile passe sous le
+seuil prévu, puis crédite `usage_recharges` **après succès du paiement**.
 
-Ces prix partent d'un coût opérateur observé autour de 0,081 €/minute et conservent une marge
-dégressive sur les plus gros volumes. Le pack mobile est ajouté comme **prix ponctuel** à la
-session Stripe d'abonnement ; il ne devient pas un abonnement séparé.
+Les IDs internes `pack30`, `pack100` et `pack300` sont conservés pour rester compatibles avec la
+migration `0013_usage_recharges.sql`; aucune nouvelle colonne Supabase n'est requise pour cette
+grille. Les Price Stripe des abonnements utilisent des lookup keys `v3`.
 
-Les dépassements sont gérés par **recharges prépayées**, jamais par consommation illimitée non
-facturée :
+Les métadonnées Stripe importantes sont :
 
-| Forfait | Recharge | Prix |
-| --- | ---: | ---: |
-| Essentiel | +30 min | 5,99 € |
-| Pro | +100 min | 14,99 € |
-| Volume | +300 min | 39,99 € |
+- `alloclient_plan`
+- `alloclient_kind`
+- `alloclient_catalog_version = v3`
+- `alloclient_included_mobile_minutes`
+- `auto_recharge` sur l'abonnement
 
-Les recharges sont ponctuelles, créditées après confirmation Stripe et valables pour le mois
-calendaire en cours. Le dashboard affiche le quota inclus, les recharges, les minutes utilisées,
-le restant et les seuils 80 % / 100 %. À 100 %, les nouveaux appels IA sont bloqués jusqu'à une
-recharge ou un passage au forfait supérieur.
+La réception dite illimitée signifie que le **nombre d'appels entrants n'est pas bloqué par le
+quota de minutes mobiles**. Les limitations techniques du plan (notamment appels simultanés) et
+l'usage professionnel normal restent applicables.
 
-Vous pouvez ensuite les consulter dans le catalogue Stripe. Il n'est pas nécessaire de copier les
-identifiants `price_…`.
 
 ## 2. Variables d'environnement
 
