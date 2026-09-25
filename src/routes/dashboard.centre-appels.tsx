@@ -204,6 +204,10 @@ function normalizePhone(value: string, callingCode = "+33") {
     : "";
 }
 
+function isFrenchMobile(value: string) {
+  return /^\+33[67]\d{8}$/.test(normalizePhone(value));
+}
+
 function toSipDialString(value: string, callingCode = "+33") {
   const phone = normalizePhone(value, callingCode);
   if (!phone) return "";
@@ -801,6 +805,12 @@ function CallCenterPage() {
       toast.error("Saisissez un numéro valide.");
       return;
     }
+    if (isFrenchMobile(phone) && config?.ready && config.mobileBlocked) {
+      toast.error(
+        "Crédit d'appels mobiles épuisé. Rechargez depuis Abonnement ou activez la recharge automatique.",
+      );
+      return;
+    }
     if (!voipRegistered || !uaRef.current || !config?.ready || !config.sipDomain) {
       toast.error("Le poste WebRTC n'est pas enregistré.");
       return;
@@ -1048,6 +1058,12 @@ function CallCenterPage() {
       const config = sipConfig.data;
       if (!voipRegistered || !uaRef.current || !config?.ready || !config.sipDomain) {
         toast.error("Le poste WebRTC n'est pas enregistré.");
+        return;
+      }
+      if (isFrenchMobile(phone) && config.mobileBlocked) {
+        toast.error(
+          "Crédit d'appels mobiles épuisé. Rechargez depuis Abonnement ou activez la recharge automatique.",
+        );
         return;
       }
       try {
