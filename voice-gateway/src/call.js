@@ -73,6 +73,10 @@ export class CallSession {
     this.greetingPlaybackActive = true;
     this.greetingGuardTimer = null;
     this.transferPlaybackId = null;
+    this.holdingTransfer = false;
+    this.pendingTransferLegId = null;
+    this.pendingHumanLegId = null;
+    this.humanChannelId = null;
     this.greetingMohActive = false;
     this.holdMessageTimer = null;
     this.metrics = new CallMetrics(this.channelId);
@@ -700,6 +704,7 @@ export class CallSession {
       }
     } catch (err) {
       logError("Transfert impossible", { message: err.message });
+      this.clearHoldMessageRepeat();
       if (this.transferPlaybackId) await this.ari.stopPlayback(this.transferPlaybackId);
       await this.ari.stopMoh?.(this.bridgeId);
       this.holdingTransfer = false;
