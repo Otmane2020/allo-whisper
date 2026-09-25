@@ -34,7 +34,7 @@ test("Cold est piloté par l'intention et non par un questionnaire", () => {
   const settings = buildAgentSettings(config, "cold_prospecting");
   assert.equal(
     settings.agent.greeting,
-    "Bonjour, Olivia d'Allô Client. Je me permets de vous appeler, je vais être très brève.",
+    "Bonjour, Olivia de chez Allô Client. Je cherche la personne qui s'occupe des appels clients, c'est bien vous ?",
   );
   assert.doesNotMatch(settings.agent.greeting, /Comment allez-vous/);
   assert.match(settings.agent.think.prompt, /Avoir une vraie conversation, pas réciter un script ni remplir un questionnaire/);
@@ -45,8 +45,8 @@ test("Cold est piloté par l'intention et non par un questionnaire", () => {
   assert.match(settings.agent.think.prompt, /qui répond au téléphone/i);
   assert.match(settings.agent.think.prompt, /Ne redemande jamais l'activité/i);
   assert.match(settings.agent.think.prompt, /contexte déjà connu/i);
-  assert.match(settings.agent.think.prompt, /soixante-dix-neuf euros par mois/);
-  assert.match(settings.agent.think.prompt, /quatre cents minutes incluses/);
+  assert.match(settings.agent.think.prompt, /neuf euros quatre-vingt-dix-neuf par mois/);
+  assert.match(settings.agent.think.prompt, /trente minutes incluses/);
   assert.doesNotMatch(settings.agent.think.prompt, /400 minutes/);
   assert.deepEqual(names(settings), [
     "get_sales_calendar_availability",
@@ -84,8 +84,8 @@ test("Cold exploite la fiche prospect sans réciter les notes internes", () => {
     },
     "cold_prospecting",
   );
-  assert.match(settings.agent.greeting, /pour Sweet Deco/);
-  assert.match(settings.agent.greeting, /Grossiste en décoration pour professionnels/);
+  assert.match(settings.agent.greeting, /Sophie chez Sweet Deco/);
+  assert.match(settings.agent.think.prompt, /Grossiste en décoration pour professionnels/);
   assert.doesNotMatch(settings.agent.greeting, /Comment allez-vous/);
   assert.match(settings.agent.think.prompt, /Grossiste en décoration pour professionnels/);
   assert.match(settings.agent.think.prompt, /Catalogue décoration, livraison et clientèle professionnelle/);
@@ -308,6 +308,8 @@ test("Landing ne promet jamais un rappel simple non supporté", () => {
 test("Cold reste fluide et s'arrête immédiatement après un refus", () => {
   const settings = buildAgentSettings(config, "cold_prospecting");
   assert.match(settings.agent.think.prompt, /Une prise de parole = une phrase courte/);
+  assert.match(settings.agent.think.prompt, /je vous prends vingt secondes/i);
+  assert.match(settings.agent.think.prompt, /Est-ce que c'est quelque chose qui pourrait vous intéresser/i);
   assert.match(settings.agent.think.prompt, /Jamais « Parfait\. » ou « D'accord\. » seuls/);
   assert.match(settings.agent.think.prompt, /Si elle te coupe, abandonne ta phrase/);
   assert.match(settings.agent.think.prompt, /Après un refus clair, aucune nouvelle question/);
@@ -345,8 +347,8 @@ test("Cold pousse l'inscription avant la démo et prononce les prix naturellemen
   assert.match(settings.agent.think.prompt, /Tu appelles pour vendre Allô Client/i);
   assert.match(settings.agent.think.prompt, /Besoin simple/i);
   assert.match(settings.agent.think.prompt, /Besoin plus complexe ou hésitation/i);
-  assert.match(settings.agent.think.prompt, /soixante-dix-neuf euros par mois/i);
-  assert.match(settings.agent.think.prompt, /quatre cents minutes incluses/i);
+  assert.match(settings.agent.think.prompt, /neuf euros quatre-vingt-dix-neuf par mois/i);
+  assert.match(settings.agent.think.prompt, /trente minutes incluses/i);
   assert.match(settings.agent.think.prompt, /évite « pouvez-vous me donner »/i);
   assert.doesNotMatch(settings.agent.think.prompt, /400 minutes/);
 });
@@ -395,10 +397,10 @@ test("Landing et Cold utilisent toujours Aura-2 Agathe FR native Deepgram", () =
   }
 });
 
-test("Cold garde Aura FR à vitesse native mais reprend la parole plus vite que Landing", () => {
+test("Cold utilise Aura FR à 1.2x et reprend la parole plus vite que Landing", () => {
   const cold = buildAgentSettings(config, "cold_prospecting");
   const landing = buildAgentSettings(config, "public_prospecting");
-  assert.equal(cold.agent.speak.provider.speed, undefined);
+  assert.equal(cold.agent.speak.provider.speed, 1.2);
   assert.equal(landing.agent.speak.provider.speed, undefined);
   assert.equal(cold.agent.listen.provider.eot_timeout_ms, 1500);
   assert.equal(landing.agent.listen.provider.eot_timeout_ms, 2200);
