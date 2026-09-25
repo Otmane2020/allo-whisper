@@ -140,8 +140,23 @@ fi
 $COMPOSE up -d --no-deps --force-recreate gateway
 sleep 8
 GW_HEALTH="$(curl -fsS "http://127.0.0.1:$HEALTH_PORT/health")" || fail "gateway injoignable"
-grep -q '"webrtc_ready":true' <<<"$GW_HEALTH" || fail "webrtc_ready n'est pas vrai"
-grep -Fq ""webrtc_wss_url":"$WSS_URL"" <<<"$GW_HEALTH" || fail "URL WSS incorrecte"
+python3 - "$WSS_URL" "$GW_HEALTH" <<'PY' || fail "Etat WebRTC du gateway invalide"
+import json, sys
+expected_url, raw = sys.argv[1], sys.argv[2]
+try:
+    health = json.loads(raw)
+except json.JSONDecodeError as exc:
+    print(f"JSON health invalide: {exc}", file=sys.stderr)
+    raise SystemExit(1)
+if health.get("webrtc_ready") is not True:
+    print(f"webrtc_ready={health.get('webrtc_ready')!r}", file=sys.stderr)
+    raise SystemExit(1)
+actual = health.get("webrtc_wss_url")
+if actual != expected_url:
+    print(f"webrtc_wss_url attendu={expected_url!r} obtenu={actual!r}", file=sys.stderr)
+    raise SystemExit(1)
+print(f"WebRTC health validé: {actual}")
+PY
 
 sudo tee /usr/local/sbin/alloclient-renew-webrtc >/dev/null <<'RENEW'
 #!/usr/bin/env bash
