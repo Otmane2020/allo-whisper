@@ -162,7 +162,7 @@ function DashboardLayout() {
         <main className="pb-24 lg:pb-0">
           <LineActivationBanner />
           {!pathname.startsWith("/dashboard/centre-appels") ? (
-            <div className="border-b border-slate-200 bg-background px-4 py-3 sm:px-6 lg:px-8">
+            <div className="sticky top-[65px] z-20 border-b border-slate-200 bg-background/95 px-4 py-3 shadow-sm backdrop-blur sm:px-6 lg:top-0 lg:px-8">
               <div className="mx-auto flex max-w-6xl flex-col gap-3 rounded-2xl border border-slate-200 bg-slate-950 px-4 py-3 text-white shadow-sm sm:flex-row sm:items-center sm:justify-between sm:px-5">
                 <div className="flex min-w-0 items-center gap-3">
                   <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/10">
