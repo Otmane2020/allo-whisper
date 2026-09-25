@@ -1,5 +1,5 @@
-import { createHash } from "node:crypto";
 import { createServerFn } from "@tanstack/react-start";
+import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
@@ -43,15 +43,6 @@ function samePhone(a: unknown, b: unknown) {
 
 function safeDomain(value: string) {
   return value.trim().replace(/^https?:\/\//i, "").replace(/\/+$/, "");
-}
-
-function operatorPassword(secret: string) {
-  return createHash("sha256")
-    // Preserve the deployed gateway credential derivation while allowing
-    // every authenticated business line to open its own console.
-    .update(`${secret}:operator-sip:v2:benyahya.otmane@gmail.com`)
-    .digest("hex")
-    .slice(0, 32);
 }
 
 function callContactFromRow(row: any, ownNumber: string | null): CallCenterContact | null {
@@ -328,11 +319,9 @@ export const importCallCenterContactsFromStores = createServerFn({ method: "POST
 export const getOperatorSipConfig = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const gatewayUrl = process.env["VOICE_GATEWAY_URL"]?.replace(/\/+$/, "");
-    const secret = process.env["VOICE_GATEWAY_SECRET"];
-    if (!gatewayUrl || !secret) {
-      return { ok: false as const, ready: false as const, message: "Passerelle non configurée." };
-    }
+    const gatewayUrl = (
+      process.env["VOICE_GATEWAY_URL"] || "http://51.178.17.236:3000"
+    ).replace(/\/+$/, "");
 
     const db = context.supabase as any;
     const { data: config } = await db
@@ -349,32 +338,65 @@ export const getOperatorSipConfig = createServerFn({ method: "POST" })
       };
     }
 
+    const request = getRequest();
+    const authorization = request?.headers.get("authorization") ?? "";
+    const publishableKey = process.env["SUPABASE_PUBLISHABLE_KEY"] ?? "";
+    if (!authorization || !publishableKey) {
+      return {
+        ok: false as const,
+        ready: false as const,
+        lineNumber: ownNumber,
+        message: "Session téléphonique indisponible. Reconnectez-vous puis réessayez.",
+      };
+    }
+
     try {
-      const response = await fetch(`${gatewayUrl}/health`, {
-        signal: AbortSignal.timeout(5000),
+      const response = await fetch(`${gatewayUrl}/operator-config`, {
+        method: "POST",
+        headers: {
+          Authorization: authorization,
+          "x-supabase-key": publishableKey,
+        },
+        signal: AbortSignal.timeout(6000),
         redirect: "error",
       });
-      const health = (await response.json()) as {
-        ovh_number?: string;
+      const payload = (await response.json().catch(() => null)) as {
+        ok?: boolean;
+        line_number?: string;
         webrtc_ready?: boolean;
         webrtc_wss_url?: string;
-      };
-      if (!response.ok || !samePhone(health.ovh_number, ownNumber)) {
+        username?: string;
+        password?: string;
+        message?: string;
+      } | null;
+
+      if (!response.ok || payload?.ok === false) {
         return {
           ok: false as const,
           ready: false as const,
+          lineNumber: ownNumber,
+          message: payload?.message || "Le poste opérateur n'a pas pu être authentifié.",
+        };
+      }
+      if (!samePhone(payload?.line_number, ownNumber)) {
+        return {
+          ok: false as const,
+          ready: false as const,
+          lineNumber: ownNumber,
           message: "Cette passerelle ne correspond pas à la ligne de votre entreprise.",
         };
       }
-      const wssUrl = cleanText(health.webrtc_wss_url, 500);
-      if (!health.webrtc_ready || !/^wss:\/\//i.test(wssUrl)) {
+
+      const wssUrl = cleanText(payload?.webrtc_wss_url, 500);
+      if (!payload?.webrtc_ready || !/^wss:\/\//i.test(wssUrl)) {
         return {
           ok: true as const,
           ready: false as const,
           lineNumber: ownNumber,
-          message: "WebRTC n'est pas encore actif sur la passerelle.",
+          message: "Passerelle connectée. Le poste WebRTC est en cours d'activation.",
         };
       }
+
       const host = new URL(wssUrl.replace(/^wss:/, "https:")).hostname;
       return {
         ok: true as const,
@@ -383,16 +405,17 @@ export const getOperatorSipConfig = createServerFn({ method: "POST" })
         lineNumber: ownNumber,
         wssUrl,
         sipDomain: host,
-        username: "operator",
-        password: operatorPassword(secret),
+        username: cleanText(payload?.username, 80) || "operator",
+        password: cleanText(payload?.password, 200),
         message: "",
       };
-    } catch {
+    } catch (error) {
+      console.error("[call-center] operator gateway", error);
       return {
         ok: false as const,
         ready: false as const,
         lineNumber: ownNumber,
-        message: "La passerelle WebRTC est injoignable.",
+        message: "Passerelle téléphonique joignable via OVH, poste WebRTC à reconnecter.",
       };
     }
   });
@@ -400,20 +423,28 @@ export const getOperatorSipConfig = createServerFn({ method: "POST" })
 export const prepareOperatorHoldAudio = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const gatewayUrl = process.env["VOICE_GATEWAY_URL"]?.replace(/\/+$/, "");
-    const secret = process.env["VOICE_GATEWAY_SECRET"];
-    if (!gatewayUrl || !secret) {
-      return { ok: false as const, prepared: false, message: "Passerelle audio non configurée." };
+    const gatewayUrl = (
+      process.env["VOICE_GATEWAY_URL"] || "http://51.178.17.236:3000"
+    ).replace(/\/+$/, "");
+
+    const request = getRequest();
+    const authorization = request?.headers.get("authorization") ?? "";
+    const publishableKey = process.env["SUPABASE_PUBLISHABLE_KEY"] ?? "";
+    if (!authorization || !publishableKey) {
+      return {
+        ok: false as const,
+        prepared: false,
+        message: "Session téléphonique indisponible.",
+      };
     }
 
     try {
-      const response = await fetch(`${gatewayUrl}/prepare-operator-audio`, {
+      const response = await fetch(`${gatewayUrl}/operator-prepare-audio`, {
         method: "POST",
         headers: {
-          Authorization: `Bearer ${secret}`,
-          "Content-Type": "application/json",
+          Authorization: authorization,
+          "x-supabase-key": publishableKey,
         },
-        body: JSON.stringify({ businessId: context.userId }),
         signal: AbortSignal.timeout(15000),
         redirect: "error",
       });

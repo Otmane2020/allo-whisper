@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import {
   claimCallbackJob,
   completeCallbackJob,
@@ -329,12 +330,66 @@ const prepareOperatorAudio = async ({ businessId }) => {
   };
 };
 
+const ALLOCLIENT_SUPABASE_URL = "https://teqvopaxyjwejpimwhgj.supabase.co";
+const AUTHORIZED_OPERATOR_EMAIL = "benyahya.otmane@gmail.com";
+
+const operatorPassword = () =>
+  createHash("sha256")
+    .update(`${cfg.gatewaySecret}:operator-sip:v2:benyahya.otmane@gmail.com`)
+    .digest("hex")
+    .slice(0, 32);
+
+const authenticateOperatorRequest = async (req) => {
+  const authorization = req.headers.authorization;
+  const publishableKey = req.headers["x-supabase-key"];
+  if (
+    typeof authorization !== "string" ||
+    !authorization.startsWith("Bearer ") ||
+    typeof publishableKey !== "string" ||
+    !publishableKey
+  ) {
+    throw new Error("Session opérateur absente");
+  }
+
+  const response = await fetch(`${ALLOCLIENT_SUPABASE_URL}/auth/v1/user`, {
+    headers: {
+      Authorization: authorization,
+      apikey: publishableKey,
+    },
+    signal: AbortSignal.timeout(5000),
+  });
+  const user = await response.json().catch(() => null);
+  if (!response.ok || !user?.id) throw new Error("Session opérateur invalide");
+  if (String(user.email ?? "").trim().toLowerCase() !== AUTHORIZED_OPERATOR_EMAIL) {
+    throw new Error("Ce compte n'est pas autorisé à utiliser le poste opérateur");
+  }
+  return user;
+};
+
+const getOperatorConfig = async (req) => {
+  await authenticateOperatorRequest(req);
+  return {
+    line_number: cfg.ovhPhoneNumber,
+    webrtc_ready: Boolean(ari.connected && state.ovhRegistered && cfg.webrtcWssUrl),
+    webrtc_wss_url: cfg.webrtcWssUrl,
+    username: "operator",
+    password: operatorPassword(),
+  };
+};
+
+const prepareOperatorAudioForUser = async (req) => {
+  const user = await authenticateOperatorRequest(req);
+  return prepareOperatorAudio({ businessId: user.id });
+};
+
 startHealthServer({
   getDiagnostics: () => state.lastCallMetrics ?? null,
   port: cfg.healthPort,
   secret: cfg.gatewaySecret,
   onOriginate: originate,
   onPrepareOperatorAudio: prepareOperatorAudio,
+  onPrepareOperatorAudioForUser: prepareOperatorAudioForUser,
+  onGetOperatorConfig: getOperatorConfig,
   getStatus: () => ({
     status: ari.connected && state.ovhRegistered ? "ok" : "degraded",
     asterisk: ari.connected ? "connected" : "disconnected",
