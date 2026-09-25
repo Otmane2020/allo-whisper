@@ -227,31 +227,53 @@ export const Route = createFileRoute("/api/public/voice-events")({
                 .eq("call_sid", event.callback_job_id);
               if (callbackError) throw callbackError;
             }
-            if (
-              event.call_purpose === "cold_prospecting" &&
-              event.prospect_id &&
-              event.service_outcome?.answering_machine
-            ) {
-              const left = Boolean(event.service_outcome.voicemail_message_left);
-              await supabaseAdmin
-                .from("sales_prospects")
-                .update({
-                  status: "called",
-                  last_call_at: new Date().toISOString(),
-                  last_action: left
-                    ? "Messagerie détectée · message laissé par Olivia"
-                    : "Messagerie détectée · message non confirmé",
-                  updated_at: new Date().toISOString(),
-                })
-                .eq("id", event.prospect_id);
+            if (event.call_purpose === "cold_prospecting" && event.prospect_id) {
+              const now = new Date().toISOString();
+              if (event.service_outcome?.answering_machine) {
+                const left = Boolean(event.service_outcome.voicemail_message_left);
+                await supabaseAdmin
+                  .from("sales_prospects")
+                  .update({
+                    status: "called",
+                    last_call_at: now,
+                    last_action: left
+                      ? "Messagerie détectée · message laissé par Olivia"
+                      : "Messagerie détectée · message non confirmé",
+                    updated_at: now,
+                  })
+                  .eq("id", event.prospect_id);
 
-              await supabaseAdmin.from("prospect_events").insert({
-                prospect_id: event.prospect_id,
-                event_type: "appel_non_decroche",
-                note: left
-                  ? "Messagerie détectée automatiquement ; Olivia a laissé le message de prospection."
-                  : "Messagerie détectée automatiquement ; message non confirmé.",
-              });
+                await supabaseAdmin.from("prospect_events").insert({
+                  prospect_id: event.prospect_id,
+                  event_type: "appel_non_decroche",
+                  note: left
+                    ? "Messagerie détectée automatiquement ; Olivia a laissé le message de prospection."
+                    : "Messagerie détectée automatiquement ; message non confirmé.",
+                });
+              } else {
+                const { data: currentProspect } = await supabaseAdmin
+                  .from("sales_prospects")
+                  .select("status")
+                  .eq("id", event.prospect_id)
+                  .maybeSingle();
+                const status = String(currentProspect?.status ?? "");
+                const lastAction =
+                  status === "demo_planifiee"
+                    ? "Prospect joint · démonstration planifiée"
+                    : status === "pas_interesse" || status === "do_not_call"
+                      ? "Prospect joint · pas intéressé"
+                      : status === "plus_tard" || event.service_outcome?.callback_created
+                        ? "Prospect joint · rappel demandé"
+                        : "Prospect joint · conversation avec Olivia";
+                await supabaseAdmin
+                  .from("sales_prospects")
+                  .update({
+                    last_call_at: now,
+                    last_action: lastAction,
+                    updated_at: now,
+                  })
+                  .eq("id", event.prospect_id);
+              }
             }
 
             await supabaseAdmin.from("voice_learning_events").insert({
