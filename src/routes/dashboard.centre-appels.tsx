@@ -1223,39 +1223,34 @@ function CallCenterPage() {
             <AiReceptionToggle />
           </div>
 
-          <nav className="mt-3 space-y-1" aria-label="Vues du centre d’appels">
+          <nav className="mt-2 space-y-0.5" aria-label="Vues du centre d’appels">
+            {([
+              ["phone", "Téléphone", Phone],
+              ["contacts", "Annuaire", BookUser],
+              ["history", "Historique", History],
+            ] as const).map(([view, label, Icon]) => (
+              <Button
+                key={view}
+                variant="ghost"
+                size="sm"
+                onClick={() => { setShowAudioStudio(false); setActiveView(view); }}
+                className={cn("h-8 w-full justify-start px-2 text-xs", activeView === view && !showAudioStudio && "bg-accent/20 text-accent-foreground")}
+              >
+                <Icon className="mr-2 h-3.5 w-3.5" /> {label}
+              </Button>
+            ))}
             <Button
               variant="ghost"
-              onClick={() => { setShowAudioStudio(false); setActiveView("phone"); }}
-              className={cn("w-full justify-start", activeView === "phone" && !showAudioStudio && "bg-accent/20 text-accent-foreground")}
-            >
-              <Phone className="mr-2 h-4 w-4" /> Téléphone
-            </Button>
-            <Button
-              variant="ghost"
-              onClick={() => { setShowAudioStudio(false); setActiveView("contacts"); }}
-              className={cn("w-full justify-start", activeView === "contacts" && !showAudioStudio && "bg-accent/20 text-accent-foreground")}
-            >
-              <BookUser className="mr-2 h-4 w-4" /> Annuaire
-            </Button>
-            <Button
-              variant="ghost"
-              onClick={() => { setShowAudioStudio(false); setActiveView("history"); }}
-              className={cn("w-full justify-start", activeView === "history" && !showAudioStudio && "bg-accent/20 text-accent-foreground")}
-            >
-              <History className="mr-2 h-4 w-4" /> Historique
-            </Button>
-            <Button
-              variant="ghost"
+              size="sm"
               onClick={() => {
                 setAudioSection("studio");
                 setShowAudioStudio(true);
               }}
-              className={cn("w-full justify-start", showAudioStudio && "bg-accent/20 text-accent-foreground")}
+              className={cn("h-8 w-full justify-start px-2 text-xs", showAudioStudio && "bg-accent/20 text-accent-foreground")}
             >
-              <Music className="mr-2 h-4 w-4" /> Accueil et attente
+              <Music className="mr-2 h-3.5 w-3.5" /> Accueil et attente
             </Button>
-            <div className="ml-4 space-y-0.5 border-l border-border pl-2">
+            <div className="ml-3.5 space-y-0.5 border-l border-border pl-1.5">
               {([
                 ["studio", "Studio sonore", Sparkles],
                 ["greeting", "Accueil", Mic2],
@@ -1271,38 +1266,43 @@ function CallCenterPage() {
                     setShowAudioStudio(true);
                   }}
                   className={cn(
-                    "h-8 w-full justify-start rounded-md px-2 text-xs",
+                    "h-7 w-full justify-start rounded-md px-2 text-[11px]",
                     showAudioStudio && audioSection === section
                       ? "bg-accent/20 font-semibold text-accent-foreground"
                       : "text-muted-foreground",
                   )}
                 >
-                  <Icon className="mr-2 h-3.5 w-3.5" />
+                  <Icon className="mr-2 h-3 w-3" />
                   {label}
                 </Button>
               ))}
             </div>
             <Button
               variant="ghost"
+              size="sm"
               onClick={() => { setShowAudioStudio(false); setActiveView("stats"); }}
-              className={cn("w-full justify-start", activeView === "stats" && !showAudioStudio && "bg-accent/20 text-accent-foreground")}
+              className={cn("h-8 w-full justify-start px-2 text-xs", activeView === "stats" && !showAudioStudio && "bg-accent/20 text-accent-foreground")}
             >
-              <BarChart3 className="mr-2 h-4 w-4" /> Statistiques
+              <BarChart3 className="mr-2 h-3.5 w-3.5" /> Statistiques
             </Button>
-            <Button asChild variant="ghost" className="w-full justify-start">
-              <Link to="/dashboard/telephone"><Settings2 className="mr-2 h-4 w-4" /> Paramètres</Link>
+            <Button asChild variant="ghost" size="sm" className="h-8 w-full justify-start px-2 text-xs">
+              <Link to="/dashboard/telephone"><Settings2 className="mr-2 h-3.5 w-3.5" /> Paramètres</Link>
             </Button>
           </nav>
 
-          <div className="mt-auto rounded-lg border border-border bg-card p-3">
-            <p className="text-xs font-semibold">Activité récente</p>
-            <dl className="mt-3 space-y-3">
-              <div className="flex items-center justify-between"><dt className="text-xs text-muted-foreground">Appels</dt><dd className="font-mono text-sm font-semibold">{rows.length}</dd></div>
-              <div className="flex items-center justify-between"><dt className="text-xs text-muted-foreground">Décrochés</dt><dd className="font-mono text-sm font-semibold">{answeredCalls.length}</dd></div>
-              <div className="flex items-center justify-between"><dt className="text-xs text-muted-foreground">Temps moyen</dt><dd className="font-mono text-sm font-semibold">{formatDuration(averageDuration)}</dd></div>
-              <div className="flex items-center justify-between"><dt className="text-xs text-muted-foreground">Contacts</dt><dd className="font-mono text-sm font-semibold">{contactRows.length}</dd></div>
-            </dl>
-          </div>
+          <dl className="mt-auto grid grid-cols-2 gap-1.5 rounded-lg border border-border bg-card p-2">
+            {([
+              ["Appels", String(rows.length)],
+              ["Décrochés", String(answeredCalls.length)],
+              ["Moyenne", formatDuration(averageDuration)],
+              ["Contacts", String(contactRows.length)],
+            ] as const).map(([label, value]) => (
+              <div key={label} className="rounded-md bg-muted px-2 py-1.5">
+                <dt className="truncate text-[10px] uppercase tracking-wide text-muted-foreground">{label}</dt>
+                <dd className="font-mono text-xs font-semibold">{value}</dd>
+              </div>
+            ))}
+          </dl>
         </aside>
 
         <main className="min-h-0 overflow-y-auto p-3 md:p-4">
