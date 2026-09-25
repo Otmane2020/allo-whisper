@@ -859,6 +859,12 @@ export class CallSession {
   }
 
   prepareGreetingMusic() {
+    // En prospection, aucune musique ne doit jouer sous Olivia : la conversation
+    // reste sèche et intelligible. La musique d'accueil reste réservée au
+    // standard entrant configuré par le client.
+    if (["cold_prospecting", "public_prospecting"].includes(this.callPurpose)) {
+      return Promise.resolve(false);
+    }
     return this.prepareMusicBed("greeting", this.config.greeting_music, 0.18);
   }
 
@@ -922,6 +928,11 @@ export class CallSession {
     }
 
     let mixMode = this.config.hold_mix_mode || "message_over_music";
+    // En prospection, ne jamais superposer musique + voix IA. Si un transfert
+    // est nécessaire, Olivia dit d'abord son message puis la musique d'attente démarre.
+    if (["cold_prospecting", "public_prospecting"].includes(this.callPurpose) && hasMusic) {
+      mixMode = "message_then_music";
+    }
     if (!hasMusic && (mixMode === "music_only" || mixMode === "message_over_music")) {
       mixMode = "message_only";
     }
