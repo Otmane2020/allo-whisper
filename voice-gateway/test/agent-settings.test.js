@@ -46,7 +46,8 @@ test("Cold est piloté par l'intention et non par un questionnaire", () => {
   assert.match(settings.agent.think.prompt, /Ne redemande jamais activité/i);
   assert.match(settings.agent.think.prompt, /CONTEXTE PROSPECT/i);
   assert.match(settings.agent.think.prompt, /neuf euros quatre-vingt-dix-neuf par mois/);
-  assert.match(settings.agent.think.prompt, /trente minutes incluses/);
+  assert.match(settings.agent.think.prompt, /neuf euros quatre-vingt-dix-neuf par mois/i);
+  assert.match(settings.agent.think.prompt, /Essentiel : neuf euros quatre-vingt-dix-neuf par mois, trente minutes/i);
   assert.doesNotMatch(settings.agent.think.prompt, /400 minutes/);
   assert.deepEqual(names(settings), [
     "get_sales_calendar_availability",
@@ -310,7 +311,8 @@ test("Cold reste fluide et s'arrête immédiatement après un refus", () => {
   assert.match(settings.agent.think.prompt, /Une prise de parole = une phrase courte/);
   assert.match(settings.agent.think.prompt, /je vous prends vingt secondes/i);
   assert.match(settings.agent.think.prompt, /Est-ce que c'est quelque chose qui pourrait vous intéresser/i);
-  assert.match(settings.agent.think.prompt, /Jamais « Parfait\. » ou « D'accord\. » seuls/);
+  assert.match(settings.agent.think.prompt, /Après chaque question, ARRÊTE DE PARLER/i);
+  assert.match(settings.agent.think.prompt, /attends la réponse complète/i);
   assert.match(settings.agent.think.prompt, /Si elle te coupe, abandonne ta phrase/);
   assert.match(settings.agent.think.prompt, /Après un refus clair, aucune nouvelle question/);
   assert.match(settings.agent.think.prompt, /donne seulement Allô Clian point fr puis termine/i);
@@ -344,13 +346,13 @@ test("Landing vend d'abord l'application avant de proposer une démo", () => {
 
 test("Cold pousse l'inscription avant la démo et prononce les prix naturellement", () => {
   const settings = buildAgentSettings(config, "cold_prospecting");
-  assert.match(settings.agent.think.prompt, /Tu appelles pour vendre Allô Client/i);
+  assert.match(settings.agent.think.prompt, /Allô Client est un standard téléphonique avec intelligence artificielle/i);
   assert.match(settings.agent.think.prompt, /Besoin simple/i);
   assert.match(settings.agent.think.prompt, /Besoin plus complexe ou hésitation/i);
   assert.match(settings.agent.think.prompt, /Allô Clian/);
   assert.doesNotMatch(settings.agent.think.prompt, /\bAI\b|AYE AYE/);
   assert.match(settings.agent.think.prompt, /neuf euros quatre-vingt-dix-neuf par mois/i);
-  assert.match(settings.agent.think.prompt, /trente minutes incluses/i);
+  assert.match(settings.agent.think.prompt, /trente minutes/i);
   assert.match(settings.agent.think.prompt, /évite « pouvez-vous me donner »/i);
   assert.doesNotMatch(settings.agent.think.prompt, /400 minutes/);
 });
