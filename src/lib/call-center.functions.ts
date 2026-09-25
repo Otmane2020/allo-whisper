@@ -423,20 +423,28 @@ export const getOperatorSipConfig = createServerFn({ method: "POST" })
 export const prepareOperatorHoldAudio = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const gatewayUrl = process.env["VOICE_GATEWAY_URL"]?.replace(/\/+$/, "");
-    const secret = process.env["VOICE_GATEWAY_SECRET"];
-    if (!gatewayUrl || !secret) {
-      return { ok: false as const, prepared: false, message: "Passerelle audio non configurée." };
+    const gatewayUrl = (
+      process.env["VOICE_GATEWAY_URL"] || "http://51.178.17.236:3000"
+    ).replace(/\/+$/, "");
+
+    const request = getRequest();
+    const authorization = request?.headers.get("authorization") ?? "";
+    const publishableKey = process.env["SUPABASE_PUBLISHABLE_KEY"] ?? "";
+    if (!authorization || !publishableKey) {
+      return {
+        ok: false as const,
+        prepared: false,
+        message: "Session téléphonique indisponible.",
+      };
     }
 
     try {
-      const response = await fetch(`${gatewayUrl}/prepare-operator-audio`, {
+      const response = await fetch(`${gatewayUrl}/operator-prepare-audio`, {
         method: "POST",
         headers: {
-          Authorization: `Bearer ${secret}`,
-          "Content-Type": "application/json",
+          Authorization: authorization,
+          "x-supabase-key": publishableKey,
         },
-        body: JSON.stringify({ businessId: context.userId }),
         signal: AbortSignal.timeout(15000),
         redirect: "error",
       });
