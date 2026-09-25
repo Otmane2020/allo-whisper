@@ -137,7 +137,9 @@ function processTempoFrames(state) {
     }
     output.push(...frame.slice(TEMPO_OVERLAP, TEMPO_SYNTH_HOP));
     state.prevTail = frame.slice(TEMPO_SYNTH_HOP, TEMPO_FRAME);
-    state.expected = bestStart + hopIn;
+    // Keep a fixed global time-compression ratio. The local alignment search
+    // may move the chosen frame a few samples, but must never accumulate drift.
+    state.expected += hopIn;
 
     // Keep the streaming buffer bounded while preserving enough samples for
     // the next alignment search.
