@@ -200,6 +200,8 @@ export const Route = createFileRoute("/api/telephony/config/$businessId")({
           holdMusicUrl = `${origin}/audio/hold/${data.hold_music_library_id}.wav`;
         }
 
+        const greetingOn = data.greeting_enabled !== false;
+        const holdOn = data.hold_enabled !== false;
         return Response.json({
           ok: true,
           config: {
@@ -228,9 +230,11 @@ export const Route = createFileRoute("/api/telephony/config/$businessId")({
               integrations,
             },
             business_context: businessContext,
-            greeting_message: data.greeting_message,
+            greeting_enabled: greetingOn,
+            hold_enabled: holdOn,
+            greeting_message: greetingOn ? data.greeting_message : "",
             greeting_music: {
-              type: data.greeting_music_type,
+              type: greetingOn ? data.greeting_music_type : "none",
               url: greetingMusicUrl,
               volume: Number(data.greeting_music_volume),
             },
@@ -238,11 +242,11 @@ export const Route = createFileRoute("/api/telephony/config/$businessId")({
             language: data.language,
             speech_rate: Number(data.speech_rate),
             response_delay_seconds: data.response_delay_seconds,
-            hold_message: data.hold_message,
+            hold_message: holdOn ? data.hold_message : "",
             hold_mix_mode: data.hold_mix_mode,
             hold_message_repeat_seconds: data.hold_message_repeat_seconds,
             hold_music: {
-              type: data.hold_music_type,
+              type: holdOn ? data.hold_music_type : "none",
               url: holdMusicUrl,
               volume: Number(data.hold_music_volume),
               loop: data.hold_music_loop,

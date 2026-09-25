@@ -337,6 +337,7 @@ export function TelephonySettings({
   if (audioOnly) {
     return (
       <div className="space-y-3 text-slate-950">
+        {audioSection === "all" || audioSection === "studio" ? (
         <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:flex-row sm:items-center sm:justify-between">
           <div className="flex min-w-0 items-center gap-3">
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-violet-100 to-fuchsia-100 text-violet-700">
@@ -359,6 +360,7 @@ export function TelephonySettings({
             </Button>
           </div>
         </div>
+        ) : null}
 
         {audioSection === "studio" ? (
           <div className="grid gap-3 md:grid-cols-3">
@@ -414,9 +416,10 @@ export function TelephonySettings({
                   <Mic2 className="h-4.5 w-4.5" />
                 </span>
                 <div>
-                  <h2 className="text-sm font-bold text-slate-950">Accueil</h2>
-                  <p className="text-[11px] text-slate-500">La première impression de votre standard.</p>
+                  <h2 className="text-sm font-bold text-slate-950">Accueil personnalisé</h2>
+                  <p className="text-[11px] text-slate-500">{config.greetingEnabled ? "Activé" : "Désactivé : message d’accueil standard, sans musique."}</p>
                 </div>
+                <Switch checked={config.greetingEnabled} onCheckedChange={(v) => patch("greetingEnabled", v)} aria-label="Activer l’accueil personnalisé" />
               </div>
               <Button
                 type="button"
@@ -556,9 +559,10 @@ export function TelephonySettings({
                   <Layers3 className="h-4.5 w-4.5" />
                 </span>
                 <div>
-                  <h2 className="text-sm font-bold text-slate-950">Attente</h2>
-                  <p className="text-[11px] text-slate-500">Ce que le client entend pendant une mise en attente.</p>
+                  <h2 className="text-sm font-bold text-slate-950">Musique et message d’attente</h2>
+                  <p className="text-[11px] text-slate-500">{config.holdEnabled ? "Activé" : "Désactivé : silence pendant l’attente."}</p>
                 </div>
+                <Switch checked={config.holdEnabled} onCheckedChange={(v) => patch("holdEnabled", v)} aria-label="Activer l’attente sonore" />
               </div>
               <Button
                 type="button"
@@ -744,7 +748,7 @@ export function TelephonySettings({
           <div className="flex items-center justify-between gap-3 border-b border-rose-100 bg-gradient-to-r from-rose-50 via-white to-pink-50 px-4 py-3">
             <div className="flex items-center gap-3">
               <span className="grid h-9 w-9 place-items-center rounded-xl bg-rose-100 text-rose-700"><Inbox className="h-4.5 w-4.5" /></span>
-              <div><h2 className="text-sm font-bold text-slate-950">Messagerie vocale</h2><p className="text-[11px] text-slate-500">Enregistre un message privé quand personne ne répond.</p></div>
+              <div><h2 className="text-sm font-bold text-slate-950">Messagerie vocale</h2><p className="text-[11px] text-slate-500">{config.voicemailEnabled ? "Activée" : "Désactivée"}</p></div>
             </div>
             <Switch checked={config.voicemailEnabled} onCheckedChange={(v) => patch("voicemailEnabled", v)} aria-label="Activer la messagerie vocale" />
           </div>
@@ -769,10 +773,15 @@ export function TelephonySettings({
             <CheckCircle2 className="h-4 w-4 text-emerald-500" />
             Les réglages sont appliqués aux prochains appels après enregistrement.
           </div>
+          <div className="flex items-center gap-2">
+          <Button type="button" variant="outline" size="sm" onClick={() => void onReset()} className="h-9 rounded-xl border-slate-200 bg-white text-slate-700">
+            <RotateCcw className="mr-1.5 h-3.5 w-3.5" /> Réinitialiser
+          </Button>
           <Button type="button" disabled={saving} onClick={() => void onSave()} className="h-9 rounded-xl bg-slate-950 px-4 text-white hover:bg-slate-800">
             <Save className="mr-1.5 h-3.5 w-3.5" />
             {saving ? "Enregistrement…" : "Enregistrer"}
           </Button>
+          </div>
         </div>
         ) : null}
       </div>
