@@ -1362,7 +1362,7 @@ export const afterHoursModes: { value: AfterHoursMode; label: string; descriptio
   {
     value: "message",
     label: "Message vocal",
-    description: "Le message d’absence est annoncé puis l’appelant peut laisser un message vocal.",
+    description: "Le message d’absence est annoncé puis, si la messagerie vocale est activée, l’appelant peut laisser un message.",
   },
   {
     value: "transfert",
