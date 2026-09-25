@@ -1,5 +1,10 @@
-import { buildSpeakConfig } from "./tts-providers.js";
+import { buildSpeakConfig, SPEAK_VOICES } from "./tts-providers.js";
 import { toolsForPurpose } from "./tool-definitions.js";
+import {
+  applyPronunciationFixes,
+  buildPronunciationPrompt,
+  selectPronunciationFixes,
+} from "./pronunciation.js";
 
 const SHARED_CORE = `OBJECTIF CONVERSATIONNEL
 Ton objectif est d'abord de comprendre la personne, puis d'agir rapidement dès qu'un besoin concret ou une intention claire est identifié.
@@ -373,6 +378,13 @@ export function buildAgentSettings(config = {}, requestedPurpose = "standard", r
   const company = cleanLabel(config.company_name ?? config.business_name, "votre entreprise", 150);
   const agentName = cleanLabel(config.agent_settings?.agentName, "Léa", 60);
   const context = buildContext({ purpose, config, company, agentName });
+  const voiceGender = ["public_prospecting", "cold_prospecting"].includes(purpose)
+    ? "femme"
+    : config.voice_gender;
+  const voiceModel = SPEAK_VOICES[voiceGender] ?? SPEAK_VOICES.femme;
+  const pronunciationFixes = selectPronunciationFixes(config, voiceModel);
+  const spokenGreeting = applyPronunciationFixes(context.greeting ?? "", pronunciationFixes);
+  const pronunciationPrompt = buildPronunciationPrompt(pronunciationFixes);
   return {
     type: "Settings",
     audio: {
@@ -380,7 +392,7 @@ export function buildAgentSettings(config = {}, requestedPurpose = "standard", r
       output: { encoding: "mulaw", sample_rate: 8000, container: "none" },
     },
     agent: {
-      ...(context.greeting ? { greeting: context.greeting } : {}),
+      ...(spokenGreeting ? { greeting: spokenGreeting } : {}),
       // Flux v2 est conçu pour les agents vocaux : détection sémantique de
       // fin de tour et EagerEndOfTurn réduisent la latence sans VAD externe.
       listen: {
@@ -406,15 +418,13 @@ export function buildAgentSettings(config = {}, requestedPurpose = "standard", r
             ? { temperature: 0.2 }
             : {}),
         },
-        prompt: `${context.prompt}\n\nCONTEXTE TEMPOREL\nDate et heure actuelles en Europe/Paris : ${new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", dateStyle: "full", timeStyle: "long" }).format(new Date())}. Pour toute action de calendrier, convertis les dates relatives données par l'appelant en date/heure ISO 8601 avec décalage horaire avant d'appeler l'outil.`,
+        prompt: `${context.prompt}${pronunciationPrompt}\n\nCONTEXTE TEMPOREL\nDate et heure actuelles en Europe/Paris : ${new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", dateStyle: "full", timeStyle: "long" }).format(new Date())}. Pour toute action de calendrier, convertis les dates relatives données par l'appelant en date/heure ISO 8601 avec décalage horaire avant d'appeler l'outil.`,
         functions: toolsForPurpose(purpose),
       },
       // TTS natif Deepgram uniquement. Olivia commerciale utilise toujours
       // Agathe FR ; le Standard respecte le genre vocal configuré du client.
       speak: buildSpeakConfig({
-        voiceGender: ["public_prospecting", "cold_prospecting"].includes(purpose)
-          ? "femme"
-          : config.voice_gender,
+        voiceGender,
         speed: purpose === "standard" ? Number(config.speech_rate ?? 1.15) : 1,
         provider: "deepgram",
         languageCode: "fr",
