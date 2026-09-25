@@ -898,7 +898,7 @@ function CallCenterPage() {
         }
 
         if (monitorPollAttemptRef.current >= 90) {
-          if (monitorStatus !== "voicemail") {
+          if (result.status !== "voicemail") {
             setMonitorStatus("error");
             toast.error(
               "Le prospect n'a pas décroché ou l'écoute n'a pas pu être connectée.",
