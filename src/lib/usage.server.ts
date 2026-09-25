@@ -1,4 +1,5 @@
-import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
 
 export const PLAN_USAGE_LIMITS = {
   essentiel: 30,
@@ -66,13 +67,14 @@ function rechargePackForPlan(plan: string | null | undefined) {
   return PLAN_RECHARGE_PACKS[plan as keyof typeof PLAN_RECHARGE_PACKS];
 }
 
-export async function loadBusinessUsage(
+export async function loadBusinessUsageWithClient(
+  supabase: SupabaseClient<Database>,
   businessId: string,
   now = new Date(),
 ): Promise<BusinessUsage> {
   const bounds = monthBounds(now);
 
-  const { data: subscription, error: subscriptionError } = await supabaseAdmin
+  const { data: subscription, error: subscriptionError } = await supabase
     .from("subscriptions")
     .select("plan,status")
     .eq("user_id", businessId)
@@ -86,7 +88,7 @@ export async function loadBusinessUsage(
   const plan = active ? subscription?.plan ?? null : subscription?.plan ?? null;
   const includedMinutes = active ? planLimit(plan) : 0;
 
-  const { data: calls, error: callsError } = await supabaseAdmin
+  const { data: calls, error: callsError } = await supabase
     .from("calls")
     .select("duration_seconds")
     .eq("business_id", businessId)
@@ -100,7 +102,7 @@ export async function loadBusinessUsage(
 
   let rechargeMinutes = 0;
   let rechargeStorageReady = true;
-  const { data: recharges, error: rechargeError } = await supabaseAdmin
+  const { data: recharges, error: rechargeError } = await supabase
     .from("usage_recharges")
     .select("minutes")
     .eq("user_id", businessId)
@@ -162,4 +164,13 @@ export async function loadBusinessUsage(
     rechargeStorageReady,
     rechargePack,
   };
+}
+
+
+export async function loadBusinessUsage(
+  businessId: string,
+  now = new Date(),
+): Promise<BusinessUsage> {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  return loadBusinessUsageWithClient(supabaseAdmin, businessId, now);
 }
