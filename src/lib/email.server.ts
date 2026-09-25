@@ -96,4 +96,8 @@ export const emailTemplates = {
   lineActivated: (number: string) => ({ subject: "Votre ligne AlloClient est active", html: `<h2>Votre ligne est active</h2><p>Numéro : <strong>${escapeHtml(number)}</strong></p>` }),
   paymentConfirmed: () => ({ subject: "Paiement AlloClient confirmé", html: "<h2>Merci !</h2><p>Votre paiement a bien été confirmé.</p>" }),
   paymentFailed: () => ({ subject: "Action requise — paiement AlloClient", html: "<h2>Paiement non abouti</h2><p>Veuillez mettre à jour votre moyen de paiement depuis votre espace.</p>" }),
+  salesDemoConfirmed: (name: string, when: string, expert: string) => ({
+    subject: "Votre démonstration AlloClient est confirmée",
+    html: `<h2>Rendez-vous confirmé</h2><p>Bonjour ${escapeHtml(name || "client")},</p><p>Votre démonstration AlloClient avec <strong>${escapeHtml(expert)}</strong> est confirmée pour :</p><p style="font-size:18px"><strong>${escapeHtml(when)}</strong></p><p>Durée prévue : 30 minutes.</p><p>Nous utiliserons ce rendez-vous pour voir votre besoin et vous montrer comment configurer votre standard téléphonique.</p><p>— L'équipe AlloClient</p>`,
+  }),
 };
