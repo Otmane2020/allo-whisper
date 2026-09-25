@@ -2157,6 +2157,9 @@ function ActiveCallPanel({
   onDtmf,
   onTransfer,
   monitorOnly = false,
+  voicemailDetected = false,
+  voicemailMessageLeft = false,
+  monitorMessage = "",
 }: {
   callState: CallState;
   remotePhone: string;
@@ -2170,6 +2173,9 @@ function ActiveCallPanel({
   onDtmf: (digit: string) => void;
   onTransfer: (target: string) => void;
   monitorOnly?: boolean;
+  voicemailDetected?: boolean;
+  voicemailMessageLeft?: boolean;
+  monitorMessage?: string;
 }) {
   const [transferTarget, setTransferTarget] = useState("");
   return (
@@ -2185,9 +2191,11 @@ function ActiveCallPanel({
         <UserRound className="h-10 w-10" />
       </span>
       <Badge className="mt-5 rounded-full border border-border bg-secondary text-foreground hover:bg-secondary">
-        {monitorOnly
-          ? "ÉCOUTE IA EN DIRECT"
-          : callState === "incoming"
+        {voicemailDetected
+          ? "MESSAGERIE DÉTECTÉE"
+          : monitorOnly
+            ? "ÉCOUTE IA EN DIRECT"
+            : callState === "incoming"
             ? "APPEL ENTRANT"
             : callState === "ringing"
               ? "SONNERIE…"
@@ -2202,15 +2210,40 @@ function ActiveCallPanel({
 
       {monitorOnly ? (
         <div className="mx-auto mt-7 max-w-md">
-          <div className="rounded-2xl border border-accent/40 bg-accent/10 p-4 text-left">
+          <div
+            className={cn(
+              "rounded-2xl border p-4 text-left",
+              voicemailDetected
+                ? "border-amber-300 bg-amber-50"
+                : "border-accent/40 bg-accent/10",
+            )}
+          >
             <div className="flex items-center gap-3">
-              <span className="grid h-10 w-10 place-items-center rounded-full bg-accent text-ink">
-                <Headphones className="h-5 w-5" />
+              <span
+                className={cn(
+                  "grid h-10 w-10 place-items-center rounded-full",
+                  voicemailDetected ? "bg-amber-200 text-amber-900" : "bg-accent text-ink",
+                )}
+              >
+                {voicemailDetected ? (
+                  <MessageSquareText className="h-5 w-5" />
+                ) : (
+                  <Headphones className="h-5 w-5" />
+                )}
               </span>
               <div>
-                <p className="text-sm font-semibold">Olivia gère la conversation</p>
+                <p className="text-sm font-semibold">
+                  {voicemailDetected
+                    ? voicemailMessageLeft
+                      ? "Message de prospection laissé"
+                      : "Olivia laisse un message"
+                    : "Olivia gère la conversation"}
+                </p>
                 <p className="mt-0.5 text-xs text-muted-foreground">
-                  Vous entendez Olivia et le prospect en temps réel. Votre voix n’est pas injectée dans l’appel.
+                  {voicemailDetected
+                    ? monitorMessage ||
+                      "La boîte vocale du prospect a été détectée. Olivia laisse un message commercial adapté puis termine l’appel."
+                    : "Vous entendez Olivia et le prospect en temps réel. Votre voix n’est pas injectée dans l’appel."}
                 </p>
               </div>
             </div>
