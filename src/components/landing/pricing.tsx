@@ -5,7 +5,12 @@ import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { formatEuro, INSTALLATION_OFFER_ACTIVE, plans } from "@/lib/demo-data";
+import {
+  formatEuro,
+  INSTALLATION_OFFER_ACTIVE,
+  mobileCallPacks,
+  plans,
+} from "@/lib/demo-data";
 
 export function Pricing() {
   const [yearly, setYearly] = useState(false);
@@ -23,8 +28,9 @@ export function Pricing() {
               <span className="rounded-2xl bg-accent px-3 py-0.5">9,99 €/mois</span>
             </h2>
             <p className="text-lg leading-relaxed text-[#56635C]">
-              Commencez avec 30 minutes, puis passez à 180 ou 450 minutes selon votre volume. Les frais
-              d'installation sont actuellement offerts et chaque forfait reste sans engagement.
+              Les forfaits couvrent la réception de vos appels par l'IA. Les appels sortants vers
+              les mobiles sont ajoutés uniquement si vous en avez besoin, sous forme de packs
+              prépayés choisis au paiement. Les frais d'installation sont actuellement offerts.
             </p>
           </div>
 
@@ -172,6 +178,52 @@ export function Pricing() {
               </Button>
             </div>
           ))}
+        </div>
+
+        <div className="rounded-[28px] border border-border bg-background p-6 sm:p-8">
+          <div className="flex flex-col gap-2">
+            <span className="font-mono text-[12px] uppercase tracking-[0.12em] text-[#56635C]">
+              Appels sortants vers mobiles
+            </span>
+            <h3 className="font-display text-2xl font-bold">Ajoutez seulement le volume dont vous avez besoin</h3>
+            <p className="max-w-3xl text-sm leading-relaxed text-[#56635C] sm:text-base">
+              Par défaut, votre forfait est en <strong>réception seulement</strong>. Au paiement,
+              choisissez un pack mobile prépayé si votre agent doit rappeler des clients ou lancer
+              des appels sortants vers des numéros mobiles français.
+            </p>
+          </div>
+
+          <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {mobileCallPacks.map((pack) => (
+              <div
+                key={pack.id}
+                className={cn(
+                  "rounded-2xl border p-4",
+                  pack.id === "reception"
+                    ? "border-primary/30 bg-primary/5"
+                    : "border-border bg-card",
+                )}
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <p className="font-semibold">{pack.label}</p>
+                    <p className="mt-1 text-xs leading-relaxed text-[#56635C]">
+                      {pack.description}
+                    </p>
+                  </div>
+                  <span className="shrink-0 font-display text-lg font-bold">
+                    {pack.price === 0 ? "0 €" : formatEuro(pack.price)}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <p className="mt-4 text-xs leading-relaxed text-[#56635C]">
+            Packs prépayés, sans engagement supplémentaire. Les appels vers les fixes restent gérés
+            selon la configuration téléphonique de votre ligne. Les appels mobiles sortants ne sont
+            pas compris dans les minutes IA de réception.
+          </p>
         </div>
       </div>
     </section>
