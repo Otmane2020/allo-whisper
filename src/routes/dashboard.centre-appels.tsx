@@ -1599,34 +1599,6 @@ function CallCenterPage() {
       {showAudioStudio ? (
         <main className="fixed inset-x-0 bottom-0 top-16 z-30 overflow-y-auto bg-muted p-3 md:p-4 lg:left-[220px] xl:left-[240px]">
           <div className="mx-auto max-w-6xl text-foreground">
-            <div className="sticky top-0 z-10 mb-3 flex items-center justify-between gap-4 border-b border-border bg-background/95 p-3 backdrop-blur">
-              <div className="flex items-center gap-3">
-                <span className="grid h-10 w-10 place-items-center rounded-md bg-accent/20 text-accent-foreground">
-                  <Music className="h-5 w-5" />
-                </span>
-                <div>
-                  <p className="font-display font-semibold">Accueil et attente</p>
-                  <p className="text-xs text-muted-foreground">
-                    Réglages audio du standard · utilisez les sous-onglets à gauche.
-                  </p>
-                </div>
-              </div>
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => {
-                  setShowAudioStudio(false);
-                  holdAudioSyncedRef.current = false;
-                  void prepareHoldAudio({ data: undefined }).then((result) => {
-                    if (!result.ok) toast.error(result.message);
-                  });
-                }}
-                aria-label="Revenir au centre d’appels"
-                title="Revenir au centre d’appels"
-              >
-                <ArrowLeft className="h-5 w-5" />
-              </Button>
-            </div>
             <TelephonySettings
               audioOnly
               audioSection={audioSection}
