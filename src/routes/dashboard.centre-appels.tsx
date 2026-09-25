@@ -17,6 +17,7 @@ import {
   History,
   Layers3,
   Mail,
+  MessageSquareText,
   Music,
   Mic,
   Mic2,
