@@ -1231,11 +1231,16 @@ function CallCenterPage() {
                 value={operatorStatus}
                 disabled={isInCall}
                 onChange={(event) => setOperatorStatus(event.target.value as OperatorStatus)}
-                className="h-8 w-full rounded-md border border-border bg-muted px-2 text-xs font-semibold outline-none disabled:opacity-50"
+                className={cn(
+                  "h-8 w-full rounded-md border px-2 text-xs font-semibold outline-none disabled:opacity-50",
+                  operatorStatus === "available" && "border-accent/60 bg-accent/25 text-foreground",
+                  operatorStatus === "busy" && "border-destructive/60 bg-destructive/15 text-foreground",
+                  operatorStatus === "away" && "border-border bg-muted text-muted-foreground",
+                )}
               >
-                <option value="available">● Disponible</option>
-                <option value="busy">● Occupé</option>
-                <option value="away">● Absent</option>
+                <option value="available" className="bg-background text-foreground">● Disponible</option>
+                <option value="busy" className="bg-background text-foreground">● Occupé</option>
+                <option value="away" className="bg-background text-foreground">● Absent</option>
               </select>
             </label>
             <AiReceptionToggle />
