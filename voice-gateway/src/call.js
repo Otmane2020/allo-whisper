@@ -435,16 +435,15 @@ export class CallSession {
       this.agentSpeaking = true;
     });
     this.dg.on("speechStarted", () => {
-      // Défense supplémentaire : l'accueil initial est non interruptible.
-      // Après l'accueil, un vrai UserStartedSpeaking coupe immédiatement Olivia.
+      // L'accueil initial reste protégé. Ensuite, UserStartedSpeaking doit
+      // toujours vider l'audio local déjà mis en file, même si notre drapeau
+      // agentSpeaking a pris quelques millisecondes de retard.
       if (this.greetingPlaybackActive) return;
-      if (this.agentSpeaking) {
-        this.metrics.interruptions += 1;
-        this.rtp.clearAudio();
-        if (this.coldTempoState)
-          this.coldTempoState = createMulawTempoState(this.coldPlaybackSpeed);
-        this.agentSpeaking = false;
-      }
+      if (this.agentSpeaking) this.metrics.interruptions += 1;
+      this.rtp.clearAudio();
+      if (this.coldTempoState)
+        this.coldTempoState = createMulawTempoState(this.coldPlaybackSpeed);
+      this.agentSpeaking = false;
       this.pendingHangup = false;
       clearTimeout(this.hangupTimer);
     });
