@@ -166,7 +166,7 @@ export class CallSession {
   }
 
   postEvent(payload) {
-    this.events = this.events
+    const result = this.events
       .then(() =>
         postVoiceEvent(this.cfg, {
           ...payload,
@@ -176,7 +176,8 @@ export class CallSession {
         }),
       )
       .catch(() => false);
-    return this.events;
+    this.events = result.then(() => undefined);
+    return result;
   }
 
   async start() {
