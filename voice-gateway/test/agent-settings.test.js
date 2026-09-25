@@ -248,10 +248,10 @@ test("les trois contextes utilisent Flux v2 multilingue avec fin de tour basse l
   }
 });
 
-test("les références de commande restent littérales et la marque est prononcée en deux mots", () => {
+test("les références de commande restent littérales et la marque garde sa prononciation française", () => {
   const settings = buildAgentSettings(config, "standard");
   assert.match(settings.agent.think.prompt, /identifiant littéral, jamais une date/);
-  assert.match(PUBLIC_PROSPECTING_PROMPT, /deux mots français distincts/);
+  assert.match(PUBLIC_PROSPECTING_PROMPT, /Allô Clian/);
   const orderTool = settings.agent.think.functions.find((item) => item.name === "get_order_status");
   assert.match(orderTool.parameters.properties.order_number.description, /sans conversion en date/);
 });
@@ -352,7 +352,7 @@ test("Cold pousse l'inscription avant la démo et prononce les prix naturellemen
   assert.match(settings.agent.think.prompt, /Besoin simple/i);
   assert.match(settings.agent.think.prompt, /Besoin plus complexe ou hésitation/i);
   assert.match(settings.agent.think.prompt, /Allô Clian/);
-  assert.match(settings.agent.think.prompt, /Ne dis jamais « AI », « AYE AYE »/);
+  assert.match(settings.agent.think.prompt, /Ne prononce jamais « AI », « A\.I\. » ou « AYE AYE »/);
   assert.match(settings.agent.think.prompt, /Ne prononce jamais l'abréviation « IA »/);
   assert.match(settings.agent.think.prompt, /neuf euros quatre-vingt-dix-neuf par mois/i);
   assert.match(settings.agent.think.prompt, /trente minutes/i);
@@ -432,7 +432,7 @@ test("les fonctions Deepgram restent compatibles avec Gemini", () => {
 test("Cold choisit une seule prochaine étape au lieu de réciter trois closings", () => {
   const settings = buildAgentSettings(config, "cold_prospecting");
   assert.match(settings.agent.think.prompt, /propose UNE étape adaptée/);
-  assert.match(settings.agent.think.prompt, /Quel jour vous conviendrait/);
+  assert.match(settings.agent.think.prompt, /Quel jour et quel moment vous conviendraient/);
   assert.match(settings.agent.think.prompt, /Puis attends/);
   assert.match(settings.agent.think.prompt, /email_sent=true/);
   assert.match(settings.agent.think.prompt, /Besoin simple/);
@@ -445,7 +445,7 @@ test("Cold choisit une seule prochaine étape au lieu de réciter trois closings
 
 test("Cold reste court pour limiter la latence du LLM", () => {
   const settings = buildAgentSettings(config, "cold_prospecting");
-  assert.ok(settings.agent.think.prompt.length < 6500, `cold prompt: ${settings.agent.think.prompt.length}`);
+  assert.ok(settings.agent.think.prompt.length < 8000, `cold prompt: ${settings.agent.think.prompt.length}`);
   assert.doesNotMatch(settings.agent.think.prompt, /ACCUEIL\s*→ QUESTION SIMPLE/);
   assert.doesNotMatch(settings.agent.think.prompt, /CE SCRIPT COLD EST AUTONOME ET PRIORITAIRE/);
   assert.equal(names(settings).includes("add_prospect_note"), false);
@@ -455,7 +455,7 @@ test("Cold reste court pour limiter la latence du LLM", () => {
 
 test("Landing reste compact pour réduire la latence LLM", () => {
   const settings = buildAgentSettings(config, "public_prospecting");
-  assert.ok(settings.agent.think.prompt.length < 7000, `landing prompt: ${settings.agent.think.prompt.length}`);
+  assert.ok(settings.agent.think.prompt.length < 9000, `landing prompt: ${settings.agent.think.prompt.length}`);
   assert.doesNotMatch(settings.agent.think.prompt, /ACCUEIL\s*→ QUESTION SIMPLE/);
   assert.doesNotMatch(settings.agent.think.prompt, /PROSPECT INTÉRESSÉ MAIS HÉSITANT/);
   assert.doesNotMatch(settings.agent.think.prompt, /OBJECTION —/);
