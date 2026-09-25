@@ -1167,7 +1167,22 @@ function CallCenterPage() {
   const isInCall = callState === "incoming" || callState === "ringing" || callState === "connected";
   const isLiveMonitor = monitorStatus === "connected" && callState === "connected";
 
-  const activeCalls = rows.filter((call) => call.status !== "termine" && call.status !== "echec");
+  const activeCalls = rows.filter(
+    (call) =>
+      call.status !== "termine" &&
+      call.status !== "echec" &&
+      !call.direction?.startsWith("outbound") &&
+      !call.callSid.startsWith("operator:") &&
+      Date.now() - new Date(call.startedAt).getTime() < 15 * 60_000,
+  );
+  const liveInboundSid = activeCalls[0]?.callSid ?? null;
+  const autoListenedRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!liveInboundSid || autoListenedRef.current === liveInboundSid) return;
+    if (operatorStatus !== "available" || !voipRegistered || isInCall) return;
+    autoListenedRef.current = liveInboundSid;
+    void listenLiveInbound();
+  }, [liveInboundSid, operatorStatus, voipRegistered, isInCall, listenLiveInbound]);
   const recentCalls = rows.filter((call) => call.status === "termine" || call.status === "echec").slice(0, 5);
   const answeredCalls = rows.filter((call) => (call.durationSeconds ?? 0) > 0);
   const averageDuration = answeredCalls.length
