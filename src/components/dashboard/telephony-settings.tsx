@@ -1,5 +1,5 @@
 import { useServerFn } from "@tanstack/react-start";
-import { Headphones, Layers3, Music, Pause, Play, RotateCcw, Save, Trash2, Upload, Volume2, Waves } from "lucide-react";
+import { CheckCircle2, Clock3, Headphones, Layers3, Mic2, Music, Pause, Play, RotateCcw, Save, SlidersHorizontal, Sparkles, Trash2, Upload, Volume2, Waves } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -30,7 +30,7 @@ import {
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10 Mo
 const MAX_DURATION_SECONDS = 300; // 5 minutes
 
-export function TelephonySettings() {
+export function TelephonySettings({ audioOnly = false }: { audioOnly?: boolean } = {}) {
   const fetchConfig = useServerFn(getTelephonyConfig);
   const saveConfig = useServerFn(saveTelephonyConfig);
   const resetConfig = useServerFn(resetTelephonyConfig);
@@ -289,7 +289,381 @@ export function TelephonySettings() {
   };
 
   if (!loaded) {
-    return <p className="text-sm text-muted-foreground">Chargement de la configuration…</p>;
+    return (
+      <div className="grid min-h-40 place-items-center rounded-3xl border border-slate-200 bg-white text-sm text-slate-500">
+        Chargement de la configuration…
+      </div>
+    );
+  }
+
+  if (audioOnly) {
+    return (
+      <div className="space-y-3 text-slate-950">
+        <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-violet-100 to-fuchsia-100 text-violet-700">
+              <Sparkles className="h-5 w-5" />
+            </span>
+            <div className="min-w-0">
+              <p className="font-display text-sm font-semibold text-slate-950">Studio sonore</p>
+              <p className="truncate text-xs text-slate-500">
+                Accueil, fond musical et mise en attente.
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button type="button" variant="outline" size="sm" onClick={() => void onReset()} className="h-9 rounded-xl border-slate-200 bg-white text-slate-700">
+              <RotateCcw className="mr-1.5 h-3.5 w-3.5" /> Réinitialiser
+            </Button>
+            <Button type="button" size="sm" disabled={saving} onClick={() => void onSave()} className="h-9 rounded-xl bg-slate-950 px-4 text-white hover:bg-slate-800">
+              {saving ? <Clock3 className="mr-1.5 h-3.5 w-3.5 animate-pulse" /> : <Save className="mr-1.5 h-3.5 w-3.5" />}
+              {saving ? "Enregistrement…" : "Enregistrer"}
+            </Button>
+          </div>
+        </div>
+
+        <div className="grid gap-3 xl:grid-cols-2">
+          <section className="overflow-hidden rounded-3xl border border-sky-100 bg-white shadow-sm">
+            <div className="flex items-center justify-between gap-3 border-b border-sky-100 bg-gradient-to-r from-sky-50 via-white to-cyan-50 px-4 py-3">
+              <div className="flex items-center gap-3">
+                <span className="grid h-9 w-9 place-items-center rounded-xl bg-sky-100 text-sky-700">
+                  <Mic2 className="h-4.5 w-4.5" />
+                </span>
+                <div>
+                  <h2 className="text-sm font-bold text-slate-950">Accueil</h2>
+                  <p className="text-[11px] text-slate-500">La première impression de votre standard.</p>
+                </div>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => void previewCompleteMix("greeting")}
+                className="h-8 rounded-xl border-sky-200 bg-white px-2.5 text-xs text-sky-700 hover:bg-sky-50"
+              >
+                {listening === "greeting-mix" ? <Pause className="mr-1.5 h-3.5 w-3.5" /> : <Headphones className="mr-1.5 h-3.5 w-3.5" />}
+                {listening === "greeting-mix" ? "Arrêter" : "Aperçu"}
+              </Button>
+            </div>
+
+            <div className="space-y-4 p-4">
+              <MessageField
+                label="Message d'accueil"
+                id="tel-greeting-compact"
+                value={config.greetingMessage}
+                listening={listening === "greeting"}
+                onChange={(v) => patch("greetingMessage", v)}
+                onListen={() => void listen("greeting", config.greetingMessage)}
+              />
+
+              <div className="grid gap-2 sm:grid-cols-3">
+                <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3">
+                  <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Voix</p>
+                  <Select value={config.voiceGender} onValueChange={(v) => patch("voiceGender", v as TelephonyConfig["voiceGender"])}>
+                    <SelectTrigger className="mt-2 h-9 border-slate-200 bg-white text-xs">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="femme">Féminine</SelectItem>
+                      <SelectItem value="homme">Masculine</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3">
+                  <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Démarrage</p>
+                  <Select
+                    value={String(config.responseDelaySeconds)}
+                    onValueChange={(value) => patch("responseDelaySeconds", Number(value) as TelephonyConfig["responseDelaySeconds"])}
+                  >
+                    <SelectTrigger className="mt-2 h-9 border-slate-200 bg-white text-xs">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="0">Immédiat</SelectItem>
+                      <SelectItem value="5">5 secondes</SelectItem>
+                      <SelectItem value="10">10 secondes</SelectItem>
+                      <SelectItem value="15">15 secondes</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3">
+                  <div className="flex items-center justify-between">
+                    <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Vitesse</p>
+                    <span className="text-xs font-semibold text-slate-700">{config.speechRate.toFixed(2)}×</span>
+                  </div>
+                  <Slider
+                    className="mt-4"
+                    value={[config.speechRate]}
+                    min={1}
+                    max={1.3}
+                    step={0.01}
+                    onValueChange={([v]) => patch("speechRate", v ?? 1)}
+                    aria-label="Vitesse de parole"
+                  />
+                </div>
+              </div>
+
+              <div className="rounded-2xl border border-violet-100 bg-violet-50/55 p-3">
+                <div className="flex items-center gap-2">
+                  <Waves className="h-4 w-4 text-violet-600" />
+                  <p className="text-xs font-bold text-slate-900">Fond musical d'accueil</p>
+                </div>
+                <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
+                  <button
+                    type="button"
+                    onClick={() => patch("greetingMusicType", "none")}
+                    className={`rounded-xl border px-3 py-2 text-left text-xs transition ${config.greetingMusicType === "none" ? "border-violet-300 bg-white font-semibold text-violet-800 shadow-sm" : "border-violet-100 bg-white/70 text-slate-600 hover:bg-white"}`}
+                  >
+                    Voix seule
+                  </button>
+                  {holdMusicLibrary.map((track) => {
+                    const active = config.greetingMusicType === "library" && config.greetingMusicLibraryId === track.id;
+                    return (
+                      <div key={`compact-greeting-${track.id}`} className={`flex items-center rounded-xl border bg-white ${active ? "border-violet-300 shadow-sm" : "border-violet-100"}`}>
+                        <button
+                          type="button"
+                          className={`min-w-0 flex-1 px-3 py-2 text-left text-xs ${active ? "font-semibold text-violet-800" : "text-slate-600"}`}
+                          onClick={() => {
+                            patch("greetingMusicType", "library");
+                            patch("greetingMusicLibraryId", track.id);
+                          }}
+                        >
+                          <span className="block truncate">{track.label}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => toggleLibraryTrack(`compact-greeting-${track.id}`, track.url)}
+                          className="mr-1 grid h-7 w-7 shrink-0 place-items-center rounded-lg text-violet-600 hover:bg-violet-50"
+                          aria-label={`Écouter ${track.label}`}
+                        >
+                          {playingLibrary === `compact-greeting-${track.id}` ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+                {config.greetingMusicType === "library" ? (
+                  <div className="mt-3 flex items-center gap-3">
+                    <Volume2 className="h-4 w-4 shrink-0 text-violet-600" />
+                    <Slider
+                      className="flex-1"
+                      value={[config.greetingMusicVolume]}
+                      min={0.05}
+                      max={0.45}
+                      step={0.01}
+                      onValueChange={([v]) => patch("greetingMusicVolume", v ?? 0.18)}
+                      aria-label="Volume du fond musical"
+                    />
+                    <span className="w-10 text-right text-xs font-semibold text-violet-700">{Math.round(config.greetingMusicVolume * 100)}%</span>
+                  </div>
+                ) : null}
+              </div>
+            </div>
+          </section>
+
+          <section className="overflow-hidden rounded-3xl border border-amber-100 bg-white shadow-sm">
+            <div className="flex items-center justify-between gap-3 border-b border-amber-100 bg-gradient-to-r from-amber-50 via-white to-orange-50 px-4 py-3">
+              <div className="flex items-center gap-3">
+                <span className="grid h-9 w-9 place-items-center rounded-xl bg-amber-100 text-amber-700">
+                  <Layers3 className="h-4.5 w-4.5" />
+                </span>
+                <div>
+                  <h2 className="text-sm font-bold text-slate-950">Attente</h2>
+                  <p className="text-[11px] text-slate-500">Ce que le client entend pendant une mise en attente.</p>
+                </div>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => void previewCompleteMix("hold")}
+                className="h-8 rounded-xl border-amber-200 bg-white px-2.5 text-xs text-amber-700 hover:bg-amber-50"
+              >
+                {listening === "hold-mix" ? <Pause className="mr-1.5 h-3.5 w-3.5" /> : <Headphones className="mr-1.5 h-3.5 w-3.5" />}
+                {listening === "hold-mix" ? "Arrêter" : "Aperçu"}
+              </Button>
+            </div>
+
+            <div className="space-y-4 p-4">
+              <div>
+                <div className="mb-2 flex items-center gap-2">
+                  <SlidersHorizontal className="h-4 w-4 text-amber-600" />
+                  <p className="text-xs font-bold text-slate-900">Mixage</p>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  {([
+                    ["message_over_music", "Voix + musique"],
+                    ["message_then_music", "Voix puis musique"],
+                    ["music_only", "Musique seule"],
+                    ["message_only", "Message seul"],
+                  ] as const).map(([value, label]) => (
+                    <button
+                      key={value}
+                      type="button"
+                      onClick={() => patch("holdMixMode", value)}
+                      className={`rounded-xl border px-3 py-2 text-left text-xs transition ${config.holdMixMode === value ? "border-amber-300 bg-amber-50 font-semibold text-amber-900 shadow-sm" : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {config.holdMixMode !== "music_only" ? (
+                <MessageField
+                  label="Message d'attente"
+                  id="tel-hold-compact"
+                  value={config.holdMessage}
+                  listening={listening === "hold"}
+                  onChange={(v) => patch("holdMessage", v)}
+                  onListen={() => void listen("hold", config.holdMessage)}
+                />
+              ) : null}
+
+              <div className="rounded-2xl border border-emerald-100 bg-emerald-50/55 p-3">
+                <div className="flex items-center gap-2">
+                  <Music className="h-4 w-4 text-emerald-600" />
+                  <p className="text-xs font-bold text-slate-900">Musique d'attente</p>
+                </div>
+                <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
+                  <button
+                    type="button"
+                    onClick={() => patch("holdMusicType", "none")}
+                    className={`rounded-xl border px-3 py-2 text-left text-xs transition ${config.holdMusicType === "none" ? "border-emerald-300 bg-white font-semibold text-emerald-800 shadow-sm" : "border-emerald-100 bg-white/70 text-slate-600 hover:bg-white"}`}
+                  >
+                    Sans musique
+                  </button>
+                  {holdMusicLibrary.map((track) => {
+                    const active = config.holdMusicType === "library" && config.holdMusicLibraryId === track.id;
+                    return (
+                      <div key={`compact-hold-${track.id}`} className={`flex items-center rounded-xl border bg-white ${active ? "border-emerald-300 shadow-sm" : "border-emerald-100"}`}>
+                        <button
+                          type="button"
+                          className={`min-w-0 flex-1 px-3 py-2 text-left text-xs ${active ? "font-semibold text-emerald-800" : "text-slate-600"}`}
+                          onClick={() => {
+                            patch("holdMusicType", "library");
+                            patch("holdMusicLibraryId", track.id);
+                          }}
+                        >
+                          <span className="block truncate">{track.label}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => toggleLibraryTrack(`compact-hold-${track.id}`, track.url)}
+                          className="mr-1 grid h-7 w-7 shrink-0 place-items-center rounded-lg text-emerald-600 hover:bg-emerald-50"
+                          aria-label={`Écouter ${track.label}`}
+                        >
+                          {playingLibrary === `compact-hold-${track.id}` ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div className="mt-3 rounded-xl border border-dashed border-emerald-200 bg-white/75 p-3">
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-xs font-semibold text-slate-800">Votre musique</p>
+                      <p className="truncate text-[11px] text-slate-500">
+                        {config.holdMusicType === "custom" && config.holdMusicPath
+                          ? config.holdMusicPath.split("/").pop()
+                          : "MP3 ou WAV · 10 Mo max · 5 min max"}
+                      </p>
+                    </div>
+                    {config.holdMusicType === "custom" && config.holdMusicPath ? (
+                      <Button type="button" variant="ghost" size="icon" className="h-8 w-8 rounded-lg text-rose-600" onClick={() => void onDeleteCustom()}>
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    ) : (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={uploading}
+                        onClick={() => fileInputRef.current?.click()}
+                        className="h-8 rounded-xl border-emerald-200 bg-white px-2.5 text-xs text-emerald-700 hover:bg-emerald-50"
+                      >
+                        <Upload className="mr-1.5 h-3.5 w-3.5" />
+                        {uploading ? "Import…" : "Importer"}
+                      </Button>
+                    )}
+                  </div>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept=".mp3,.wav,audio/mpeg,audio/wav"
+                    className="hidden"
+                    onChange={(event) => {
+                      const file = event.target.files?.[0];
+                      event.target.value = "";
+                      if (file) void onUpload(file);
+                    }}
+                  />
+                </div>
+
+                {config.holdMusicType !== "none" ? (
+                  <div className="mt-3 flex items-center gap-3">
+                    <Volume2 className="h-4 w-4 shrink-0 text-emerald-600" />
+                    <Slider
+                      className="flex-1"
+                      value={[config.holdMusicVolume]}
+                      min={0}
+                      max={1}
+                      step={0.05}
+                      onValueChange={([v]) => patch("holdMusicVolume", v ?? 0.35)}
+                      aria-label="Volume de la musique d'attente"
+                    />
+                    <span className="w-10 text-right text-xs font-semibold text-emerald-700">{Math.round(config.holdMusicVolume * 100)}%</span>
+                  </div>
+                ) : null}
+              </div>
+
+              <div className="grid gap-2 sm:grid-cols-2">
+                <div className="flex items-center justify-between rounded-2xl border border-slate-200 bg-slate-50 p-3">
+                  <div>
+                    <p className="text-xs font-semibold text-slate-800">Boucle</p>
+                    <p className="text-[11px] text-slate-500">Continue jusqu'à la reprise.</p>
+                  </div>
+                  <Switch checked={config.holdMusicLoop} onCheckedChange={(v) => patch("holdMusicLoop", v)} />
+                </div>
+                {config.holdMixMode !== "music_only" ? (
+                  <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3">
+                    <p className="text-xs font-semibold text-slate-800">Répéter le message</p>
+                    <Select
+                      value={String(config.holdMessageRepeatSeconds)}
+                      onValueChange={(value) => patch("holdMessageRepeatSeconds", Number(value) as TelephonyConfig["holdMessageRepeatSeconds"])}
+                    >
+                      <SelectTrigger className="mt-2 h-8 border-slate-200 bg-white text-xs">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="0">Jamais</SelectItem>
+                        <SelectItem value="15">Toutes les 15 s</SelectItem>
+                        <SelectItem value="30">Toutes les 30 s</SelectItem>
+                        <SelectItem value="60">Toutes les 60 s</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                ) : null}
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <div className="sticky bottom-2 flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white/95 px-3 py-2.5 shadow-lg backdrop-blur">
+          <div className="flex items-center gap-2 text-xs text-slate-500">
+            <CheckCircle2 className="h-4 w-4 text-emerald-500" />
+            Les réglages sont appliqués aux prochains appels après enregistrement.
+          </div>
+          <Button type="button" disabled={saving} onClick={() => void onSave()} className="h-9 rounded-xl bg-slate-950 px-4 text-white hover:bg-slate-800">
+            <Save className="mr-1.5 h-3.5 w-3.5" />
+            {saving ? "Enregistrement…" : "Enregistrer"}
+          </Button>
+        </div>
+      </div>
+    );
   }
 
   return (
