@@ -72,3 +72,118 @@ export function speedUpMulaw(input, speed = 1, state = null) {
   state.prev = decodeSample(input[n - 1]);
   return Buffer.from(out);
 }
+
+
+const TEMPO_SYNTH_HOP = 160; // 20 ms output at 8 kHz.
+const TEMPO_OVERLAP = 80; // 10 ms crossfade.
+const TEMPO_FRAME = TEMPO_SYNTH_HOP + TEMPO_OVERLAP;
+const TEMPO_SEARCH = 40; // ±5 ms waveform alignment search.
+
+export function createMulawTempoState(speed = 1.2) {
+  return {
+    speed: Number(speed) || 1.2,
+    samples: [],
+    expected: 0,
+    prevTail: null,
+    totalInput: 0,
+    totalOutput: 0,
+  };
+}
+
+function correlation(a, samples, start) {
+  let dot = 0;
+  let aa = 0;
+  let bb = 0;
+  for (let i = 0; i < TEMPO_OVERLAP; i++) {
+    const x = a[i] ?? 0;
+    const y = samples[start + i] ?? 0;
+    dot += x * y;
+    aa += x * x;
+    bb += y * y;
+  }
+  if (!aa || !bb) return dot;
+  return dot / Math.sqrt(aa * bb);
+}
+
+function processTempoFrames(state) {
+  const output = [];
+  const hopIn = Math.max(TEMPO_SYNTH_HOP + 1, Math.round(TEMPO_SYNTH_HOP * state.speed));
+
+  if (!state.prevTail) {
+    if (state.samples.length < TEMPO_FRAME) return output;
+    const frame = state.samples.slice(0, TEMPO_FRAME);
+    output.push(...frame.slice(0, TEMPO_SYNTH_HOP));
+    state.prevTail = frame.slice(TEMPO_SYNTH_HOP, TEMPO_FRAME);
+    state.expected = hopIn;
+  }
+
+  while (state.samples.length >= state.expected + TEMPO_FRAME) {
+    const minStart = Math.max(0, state.expected - TEMPO_SEARCH);
+    const maxStart = Math.min(state.samples.length - TEMPO_FRAME, state.expected + TEMPO_SEARCH);
+    let bestStart = minStart;
+    let bestScore = -Infinity;
+    for (let start = minStart; start <= maxStart; start += 2) {
+      const score = correlation(state.prevTail, state.samples, start);
+      if (score > bestScore) {
+        bestScore = score;
+        bestStart = start;
+      }
+    }
+
+    const frame = state.samples.slice(bestStart, bestStart + TEMPO_FRAME);
+    for (let i = 0; i < TEMPO_OVERLAP; i++) {
+      const w = (i + 1) / (TEMPO_OVERLAP + 1);
+      output.push(state.prevTail[i] * (1 - w) + frame[i] * w);
+    }
+    output.push(...frame.slice(TEMPO_OVERLAP, TEMPO_SYNTH_HOP));
+    state.prevTail = frame.slice(TEMPO_SYNTH_HOP, TEMPO_FRAME);
+    state.expected = bestStart + hopIn;
+
+    // Keep the streaming buffer bounded while preserving enough samples for
+    // the next alignment search.
+    if (state.expected > 4096) {
+      const drop = state.expected - 512;
+      state.samples = state.samples.slice(drop);
+      state.expected -= drop;
+    }
+  }
+  return output;
+}
+
+function encodePcmBuffer(samples) {
+  const out = Buffer.allocUnsafe(samples.length);
+  for (let i = 0; i < samples.length; i++) out[i] = encodeSample(samples[i]);
+  return out;
+}
+
+// WSOLA-like time compression: duration changes, pitch stays approximately
+// constant because we overlap/crossfade waveform periods instead of resampling.
+export function tempoMulaw(input, speed = 1.2, state = null) {
+  const rate = Number(speed);
+  if (!Buffer.isBuffer(input) || !input.length || !Number.isFinite(rate) || rate <= 1.001) return input;
+  const s = state ?? createMulawTempoState(rate);
+  if (Math.abs(s.speed - rate) > 0.001) throw new Error("Tempo state speed mismatch");
+  for (const value of input) s.samples.push(decodeSample(value));
+  s.totalInput += input.length;
+  const pcm = processTempoFrames(s);
+  s.totalOutput += pcm.length;
+  return encodePcmBuffer(pcm);
+}
+
+export function flushMulawTempo(state) {
+  if (!state || state.speed <= 1.001) return Buffer.alloc(0);
+  const target = Math.max(0, Math.floor(state.totalInput / state.speed));
+  if (state.totalOutput >= target) {
+    Object.assign(state, createMulawTempoState(state.speed));
+    return Buffer.alloc(0);
+  }
+
+  // Padding is processing-only and does not count toward target duration.
+  state.samples.push(...Array(TEMPO_FRAME * 3).fill(0));
+  const pcm = processTempoFrames(state);
+  const needed = Math.max(0, target - state.totalOutput);
+  const trimmed = pcm.slice(0, needed);
+  state.totalOutput += trimmed.length;
+  Object.assign(state, createMulawTempoState(state.speed));
+  return encodePcmBuffer(trimmed);
+}
