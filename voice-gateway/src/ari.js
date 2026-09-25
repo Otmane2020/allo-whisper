@@ -109,8 +109,8 @@ export class AriClient {
   stopPlayback(playbackId) {
     return this.request("DELETE", `/playbacks/${playbackId}`).catch(() => null);
   }
-  startMoh(bridgeId) {
-    return this.request("POST", `/bridges/${bridgeId}/moh`, { mohClass: "alloclient-hold" });
+  startMoh(bridgeId, mohClass = "alloclient-hold") {
+    return this.request("POST", `/bridges/${bridgeId}/moh`, { mohClass });
   }
   stopMoh(bridgeId) {
     return this.request("DELETE", `/bridges/${bridgeId}/moh`).catch(() => null);

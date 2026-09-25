@@ -1,5 +1,5 @@
 import { useServerFn } from "@tanstack/react-start";
-import { Music, Pause, Play, RotateCcw, Save, Trash2, Upload, Volume2 } from "lucide-react";
+import { Headphones, Layers3, Music, Pause, Play, RotateCcw, Save, Trash2, Upload, Volume2, Waves } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -46,6 +46,7 @@ export function TelephonySettings() {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const libraryAudioRef = useRef<HTMLAudioElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const previewTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     void fetchConfig().then((result) => {
@@ -63,6 +64,8 @@ export function TelephonySettings() {
     audioRef.current = null;
     libraryAudioRef.current?.pause();
     libraryAudioRef.current = null;
+    if (previewTimeoutRef.current) clearTimeout(previewTimeoutRef.current);
+    previewTimeoutRef.current = null;
     setListening(null);
     setPlayingLibrary(null);
   };
@@ -99,6 +102,116 @@ export function TelephonySettings() {
     audio.onended = () => setPlayingLibrary(null);
     setPlayingLibrary(id);
     void audio.play();
+  };
+
+  const resolveHoldPreviewUrl = async () => {
+    if (config.holdMusicType === "none") return null;
+    if (config.holdMusicType === "library") {
+      return (
+        holdMusicLibrary.find((track) => track.id === config.holdMusicLibraryId)?.url ?? null
+      );
+    }
+    if (!config.holdMusicPath) return null;
+    const { data, error } = await supabase.storage
+      .from("hold-music")
+      .createSignedUrl(config.holdMusicPath, 300);
+    if (error) return null;
+    return data.signedUrl;
+  };
+
+  const previewCompleteMix = async (kind: "greeting" | "hold") => {
+    const previewId = `${kind}-mix`;
+    if (listening === previewId) {
+      stopAudio();
+      return;
+    }
+    stopAudio();
+    setListening(previewId);
+
+    const text = kind === "greeting" ? config.greetingMessage : config.holdMessage;
+    const mode =
+      kind === "greeting"
+        ? config.greetingMusicType === "library"
+          ? "message_over_music"
+          : "message_only"
+        : config.holdMixMode;
+    const needsMessage = mode !== "music_only";
+    const needsMusic = mode !== "message_only";
+
+    const [voiceResult, musicUrl] = await Promise.all([
+      needsMessage
+        ? preview({ data: { text, voiceGender: config.voiceGender } })
+        : Promise.resolve({ ok: true as const, audio: "", message: "" }),
+      needsMusic
+        ? kind === "greeting"
+          ? Promise.resolve(
+              holdMusicLibrary.find((track) => track.id === config.greetingMusicLibraryId)?.url ??
+                null,
+            )
+          : resolveHoldPreviewUrl()
+        : Promise.resolve(null),
+    ]);
+
+    if (needsMessage && !voiceResult.ok) {
+      setListening(null);
+      toast.error(voiceResult.message);
+      return;
+    }
+    if (needsMusic && !musicUrl) {
+      setListening(null);
+      toast.error("La musique sélectionnée n'est pas disponible pour l'aperçu.");
+      return;
+    }
+
+    const stopAfter = (milliseconds: number) => {
+      if (previewTimeoutRef.current) clearTimeout(previewTimeoutRef.current);
+      previewTimeoutRef.current = setTimeout(() => stopAudio(), milliseconds);
+    };
+
+    const startMusic = () => {
+      if (!musicUrl) return null;
+      const music = new Audio(musicUrl);
+      music.loop = true;
+      music.volume =
+        kind === "greeting"
+          ? Math.max(0, Math.min(1, config.greetingMusicVolume))
+          : Math.max(0, Math.min(1, config.holdMusicVolume));
+      libraryAudioRef.current = music;
+      void music.play();
+      return music;
+    };
+
+    const startVoice = () => {
+      if (!needsMessage || !voiceResult.audio) return null;
+      const voice = new Audio(voiceResult.audio);
+      voice.playbackRate = Math.max(1, config.speechRate);
+      voice.preservesPitch = true;
+      audioRef.current = voice;
+      void voice.play();
+      return voice;
+    };
+
+    if (mode === "message_then_music") {
+      const voice = startVoice();
+      if (!voice) {
+        startMusic();
+        stopAfter(7000);
+        return;
+      }
+      voice.onended = () => {
+        startMusic();
+        stopAfter(6500);
+      };
+      return;
+    }
+
+    if (needsMusic) startMusic();
+    const voice = startVoice();
+    if (voice) {
+      voice.onended = () => stopAfter(kind === "greeting" ? 900 : 4500);
+    } else {
+      stopAfter(7000);
+    }
   };
 
   const onSave = async () => {
@@ -267,6 +380,101 @@ export function TelephonySettings() {
           />
         </div>
 
+        <div className="mt-6 rounded-2xl border bg-secondary/25 p-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div>
+              <div className="flex items-center gap-2">
+                <Waves className="h-4 w-4 text-primary" />
+                <h3 className="font-display font-semibold">Fond musical de l'accueil</h3>
+              </div>
+              <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                Faites entendre votre identité sonore sous le message d'accueil, puis la musique
+                s'arrête dès que la conversation commence.
+              </p>
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => void previewCompleteMix("greeting")}
+            >
+              {listening === "greeting-mix" ? (
+                <Pause className="mr-2 h-4 w-4" />
+              ) : (
+                <Headphones className="mr-2 h-4 w-4" />
+              )}
+              {listening === "greeting-mix" ? "Arrêter" : "Écouter le rendu"}
+            </Button>
+          </div>
+
+          <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            <MusicChoice
+              active={config.greetingMusicType === "none"}
+              label="Voix seule"
+              description="Aucun fond musical pendant l'accueil."
+              onSelect={() => patch("greetingMusicType", "none")}
+            />
+            {holdMusicLibrary.map((track) => (
+              <div
+                key={`greeting-${track.id}`}
+                className={`flex items-center gap-2 rounded-xl border p-3 ${
+                  config.greetingMusicType === "library" &&
+                  config.greetingMusicLibraryId === track.id
+                    ? "border-primary bg-primary/5"
+                    : ""
+                }`}
+              >
+                <button
+                  type="button"
+                  className="min-w-0 flex-1 text-left"
+                  onClick={() => {
+                    patch("greetingMusicType", "library");
+                    patch("greetingMusicLibraryId", track.id);
+                  }}
+                >
+                  <p className="truncate text-sm font-semibold">{track.label}</p>
+                  <p className="truncate text-xs text-muted-foreground">{track.description}</p>
+                </button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label={`Écouter ${track.label}`}
+                  onClick={() => toggleLibraryTrack(`greeting-${track.id}`, track.url)}
+                >
+                  {playingLibrary === `greeting-${track.id}` ? (
+                    <Pause className="h-4 w-4" />
+                  ) : (
+                    <Play className="h-4 w-4" />
+                  )}
+                </Button>
+              </div>
+            ))}
+          </div>
+
+          {config.greetingMusicType === "library" ? (
+            <div className="mt-4">
+              <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-3">
+                <span className="text-sm font-medium">Volume sous la voix</span>
+                <span className="text-sm text-muted-foreground">
+                  {Math.round(config.greetingMusicVolume * 100)} %
+                </span>
+              </div>
+              <Slider
+                className="mt-3"
+                value={[config.greetingMusicVolume]}
+                min={0.05}
+                max={0.45}
+                step={0.01}
+                onValueChange={([v]) => patch("greetingMusicVolume", v ?? 0.18)}
+                aria-label="Volume du fond musical de l'accueil"
+              />
+              <p className="mt-1.5 text-xs text-muted-foreground">
+                15 à 25 % est généralement confortable : la voix reste prioritaire.
+              </p>
+            </div>
+          ) : null}
+        </div>
+
         <div className="mt-5">
           <span className="text-sm font-medium">Délai avant le premier accueil</span>
           <div className="mt-2 flex flex-wrap gap-2">
@@ -295,10 +503,53 @@ export function TelephonySettings() {
       <div className="rounded-2xl border bg-card p-5 shadow-sm">
         <h2 className="font-display text-lg font-semibold">Attente et musique</h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Pendant une recherche ou un transfert, l'agent annonce le message d'attente puis diffuse
-          la musique.
+          Construisez l'attente comme sur un standard professionnel : voix sur musique, voix puis
+          musique, musique seule ou message seul.
         </p>
 
+        <div className="mt-4 grid gap-2 sm:grid-cols-2">
+          {(
+            [
+              {
+                value: "message_over_music",
+                label: "Message sur musique",
+                description: "La musique démarre doucement et reste sous la voix.",
+              },
+              {
+                value: "message_then_music",
+                label: "Message puis musique",
+                description: "Le message est entendu seul, puis la musique prend le relais.",
+              },
+              {
+                value: "music_only",
+                label: "Musique seule",
+                description: "Aucune annonce vocale pendant l'attente.",
+              },
+              {
+                value: "message_only",
+                label: "Message seul",
+                description: "Aucune musique pendant le transfert.",
+              },
+            ] as const
+          ).map((mode) => (
+            <button
+              key={mode.value}
+              type="button"
+              onClick={() => patch("holdMixMode", mode.value)}
+              className={`rounded-xl border p-3 text-left transition-colors ${
+                config.holdMixMode === mode.value ? "border-primary bg-primary/5" : "hover:bg-muted/50"
+              }`}
+            >
+              <div className="flex items-center gap-2">
+                <Layers3 className="h-4 w-4 text-primary" />
+                <p className="text-sm font-semibold">{mode.label}</p>
+              </div>
+              <p className="mt-1 text-xs text-muted-foreground">{mode.description}</p>
+            </button>
+          ))}
+        </div>
+
+        {config.holdMixMode !== "music_only" ? (
         <MessageField
           label="Message d'attente"
           id="tel-hold"
@@ -307,6 +558,24 @@ export function TelephonySettings() {
           onChange={(v) => patch("holdMessage", v)}
           onListen={() => void listen("hold", config.holdMessage)}
         />
+        ) : null}
+
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-secondary/40 p-3">
+          <div>
+            <p className="text-sm font-medium">Aperçu complet de l'attente</p>
+            <p className="text-xs text-muted-foreground">
+              Écoutez la voix, la musique et les volumes tels qu'ils seront combinés.
+            </p>
+          </div>
+          <Button type="button" variant="outline" onClick={() => void previewCompleteMix("hold")}>
+            {listening === "hold-mix" ? (
+              <Pause className="mr-2 h-4 w-4" />
+            ) : (
+              <Headphones className="mr-2 h-4 w-4" />
+            )}
+            {listening === "hold-mix" ? "Arrêter" : "Écouter le rendu"}
+          </Button>
+        </div>
 
         <div className="mt-5">
           <span className="text-sm font-medium">Musique d'attente</span>
@@ -335,9 +604,7 @@ export function TelephonySettings() {
                   }}
                 >
                   <p className="truncate text-sm font-semibold">{track.label}</p>
-                  <p className="text-xs text-muted-foreground">
-                    Bibliothèque AlloClient, libre de droits
-                  </p>
+                  <p className="truncate text-xs text-muted-foreground">{track.description}</p>
                 </button>
                 <Button
                   variant="ghost"
@@ -432,6 +699,37 @@ export function TelephonySettings() {
               className="shrink-0"
             />
           </div>
+          {config.holdMixMode !== "music_only" ? (
+            <div className="mt-3 rounded-xl border p-4">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <p className="text-sm font-medium">Répéter le message d'attente</p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    Optionnel : rappelle au client qu'un conseiller est recherché.
+                  </p>
+                </div>
+                <Select
+                  value={String(config.holdMessageRepeatSeconds)}
+                  onValueChange={(value) =>
+                    patch(
+                      "holdMessageRepeatSeconds",
+                      Number(value) as TelephonyConfig["holdMessageRepeatSeconds"],
+                    )
+                  }
+                >
+                  <SelectTrigger className="w-full sm:w-44">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="0">Ne pas répéter</SelectItem>
+                    <SelectItem value="15">Toutes les 15 s</SelectItem>
+                    <SelectItem value="30">Toutes les 30 s</SelectItem>
+                    <SelectItem value="60">Toutes les 60 s</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+          ) : null}
         </div>
       </div>
 
