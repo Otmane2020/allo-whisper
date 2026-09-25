@@ -158,31 +158,21 @@ export const RECHARGE_PACKS: Record<
   RechargePackId,
   { name: string; minutes: number; amount: number }
 > = {
-  pack30: { name: "Recharge AlloClient +30 minutes", minutes: 30, amount: 599 },
-  pack100: { name: "Recharge AlloClient +100 minutes", minutes: 100, amount: 1499 },
-  pack300: { name: "Recharge AlloClient +300 minutes", minutes: 300, amount: 3999 },
-};
-
-export const MOBILE_CALL_PACK_IDS = [
-  "reception",
-  "mobile30",
-  "mobile60",
-  "mobile120",
-  "mobile240",
-  "mobile600",
-] as const;
-export type MobileCallPackId = (typeof MOBILE_CALL_PACK_IDS)[number];
-
-export const MOBILE_CALL_PACKS: Record<
-  MobileCallPackId,
-  { name: string; minutes: number; amount: number }
-> = {
-  reception: { name: "Réception seulement", minutes: 0, amount: 0 },
-  mobile30: { name: "Pack appels mobiles — 30 minutes", minutes: 30, amount: 499 },
-  mobile60: { name: "Pack appels mobiles — 1 heure", minutes: 60, amount: 949 },
-  mobile120: { name: "Pack appels mobiles — 2 heures", minutes: 120, amount: 1799 },
-  mobile240: { name: "Pack appels mobiles — 4 heures", minutes: 240, amount: 3499 },
-  mobile600: { name: "Pack appels mobiles — 10 heures", minutes: 600, amount: 7999 },
+  pack30: {
+    name: "Recharge appels mobiles +30 minutes",
+    minutes: 30,
+    amount: 899,
+  },
+  pack100: {
+    name: "Recharge appels mobiles +100 minutes",
+    minutes: 100,
+    amount: 2499,
+  },
+  pack300: {
+    name: "Recharge appels mobiles +300 minutes",
+    minutes: 300,
+    amount: 6499,
+  },
 };
 
 const CATALOG: Record<
@@ -192,29 +182,29 @@ const CATALOG: Record<
     monthly: number;
     yearly: number;
     setup: number;
-    includedMinutes: number;
+    includedMobileMinutes: number;
   }
 > = {
   essentiel: {
     name: "AlloClient Essentiel",
-    monthly: 999,
-    yearly: 9990,
+    monthly: 1999,
+    yearly: 19990,
     setup: 4900,
-    includedMinutes: 30,
+    includedMobileMinutes: 30,
   },
   boutique: {
     name: "AlloClient Pro",
-    monthly: 2999,
-    yearly: 29990,
+    monthly: 3999,
+    yearly: 39990,
     setup: 9900,
-    includedMinutes: 180,
+    includedMobileMinutes: 120,
   },
   volume: {
     name: "AlloClient Volume",
-    monthly: 5999,
-    yearly: 59990,
-    setup: 9900,
-    includedMinutes: 450,
+    monthly: 6999,
+    yearly: 69990,
+    setup: 14900,
+    includedMobileMinutes: 300,
   },
 };
 
@@ -236,10 +226,10 @@ async function catalogProduct(plan: PlanId): Promise<string> {
     (product) =>
       product.metadata?.["alloclient_plan"] === plan &&
       product.metadata?.["alloclient_kind"] !== "setup" &&
-      product.metadata?.["alloclient_catalog_version"] === "v2",
+      product.metadata?.["alloclient_catalog_version"] === "v3",
   );
   if (existing) {
-    const expectedMinutes = String(CATALOG[plan].includedMinutes);
+    const expectedMinutes = String(CATALOG[plan].includedMobileMinutes);
     if (
       existing.name !== CATALOG[plan].name ||
       existing.metadata?.["alloclient_included_minutes"] !== expectedMinutes
@@ -248,7 +238,7 @@ async function catalogProduct(plan: PlanId): Promise<string> {
         method: "POST",
         params: {
           name: CATALOG[plan].name,
-          "metadata[alloclient_included_minutes]": expectedMinutes,
+          "metadata[alloclient_included_mobile_minutes]": expectedMinutes,
         },
       });
     }
@@ -257,14 +247,14 @@ async function catalogProduct(plan: PlanId): Promise<string> {
 
   const product = await stripeRequest<StripeProduct>("/products", {
     method: "POST",
-    idempotencyKey: `alloclient-product-${plan}-v2`,
+    idempotencyKey: `alloclient-product-${plan}-v3`,
     params: {
       name: CATALOG[plan].name,
       "metadata[alloclient_plan]": plan,
       "metadata[alloclient_kind]": "subscription",
       "metadata[managed_by]": "alloclient",
-      "metadata[alloclient_catalog_version]": "v2",
-      "metadata[alloclient_included_minutes]": CATALOG[plan].includedMinutes,
+      "metadata[alloclient_catalog_version]": "v3",
+      "metadata[alloclient_included_mobile_minutes]": CATALOG[plan].includedMobileMinutes,
     },
   });
   return product.id;
@@ -283,7 +273,7 @@ async function catalogSetupProduct(plan: PlanId): Promise<string> {
 
   const product = await stripeRequest<StripeProduct>("/products", {
     method: "POST",
-    idempotencyKey: `alloclient-setup-product-${plan}-v2`,
+    idempotencyKey: `alloclient-setup-product-${plan}-v3`,
     params: {
       name: `Frais d'installation — ${CATALOG[plan].name}`,
       "metadata[alloclient_plan]": plan,
@@ -295,9 +285,9 @@ async function catalogSetupProduct(plan: PlanId): Promise<string> {
 }
 
 async function catalogPrice(plan: PlanId, kind: BillingInterval | "setup"): Promise<string> {
-  // Les nouveaux tarifs récurrents utilisent v2 afin de ne jamais réutiliser
-  // les anciens Price Stripe. Les abonnements existants restent inchangés.
-  const version = "v2";
+  // Le catalogue v3 sépare la réception illimitée du quota mobile sortant.
+  // Les anciens abonnements/Price Stripe restent inchangés.
+  const version = "v3";
   const lookupKey = `alloclient_${plan}_${kind}_${version}`;
   const prices = await stripeRequest<StripeList<{ id: string }>>("/prices", {
     params: { "lookup_keys[]": lookupKey, active: true, limit: 1 },
@@ -317,7 +307,7 @@ async function catalogPrice(plan: PlanId, kind: BillingInterval | "setup"): Prom
       ...(recurring ? { "recurring[interval]": kind === "monthly" ? "month" : "year" } : {}),
       "metadata[alloclient_plan]": plan,
       "metadata[alloclient_kind]": kind,
-      "metadata[alloclient_included_minutes]": CATALOG[plan].includedMinutes,
+      "metadata[alloclient_included_mobile_minutes]": CATALOG[plan].includedMobileMinutes,
     },
   });
   return price.id;
@@ -389,65 +379,121 @@ export function rechargePack(packId: RechargePackId) {
   return RECHARGE_PACKS[packId];
 }
 
-async function mobileCallPackProduct(packId: MobileCallPackId): Promise<string> {
-  const pack = MOBILE_CALL_PACKS[packId];
-  if (pack.amount <= 0) throw new Error("mobile_pack_has_no_price");
+const PLAN_AUTO_RECHARGE_PACK: Record<PlanId, RechargePackId> = {
+  essentiel: "pack30",
+  boutique: "pack100",
+  volume: "pack300",
+};
 
-  const products = await stripeRequest<StripeList<StripeProduct>>("/products", {
-    params: { active: true, limit: 100 },
-  });
-  const existing = products.data.find(
-    (product) =>
-      product.metadata?.["alloclient_kind"] === "mobile_call_pack" &&
-      product.metadata?.["alloclient_mobile_pack"] === packId &&
-      product.metadata?.["alloclient_catalog_version"] === "v1",
-  );
-  if (existing) return existing.id;
+const AUTO_RECHARGE_THRESHOLD_MINUTES: Record<PlanId, number> = {
+  essentiel: 3,
+  boutique: 10,
+  volume: 25,
+};
 
-  const product = await stripeRequest<StripeProduct>("/products", {
+export async function maybeAutoRechargeMobileMinutes(userId: string): Promise<{
+  charged: boolean;
+  reason: string;
+  minutes?: number;
+  amount?: number;
+}> {
+  const { loadBusinessUsage } = await import("@/lib/usage.server");
+  const usage = await loadBusinessUsage(userId);
+  if (!usage.active || !usage.plan || !(usage.plan in PLAN_AUTO_RECHARGE_PACK)) {
+    return { charged: false, reason: "inactive" };
+  }
+
+  const plan = usage.plan as PlanId;
+  if (usage.remainingMinutes > AUTO_RECHARGE_THRESHOLD_MINUTES[plan]) {
+    return { charged: false, reason: "enough_credit" };
+  }
+
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const db = supabaseAdmin as any;
+  const { data: row, error: subscriptionError } = await db
+    .from("subscriptions")
+    .select("stripe_customer_id,stripe_subscription_id,status")
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (subscriptionError || !row?.stripe_customer_id || !row?.stripe_subscription_id) {
+    return { charged: false, reason: "subscription_unavailable" };
+  }
+
+  const subscription = await fetchSubscription(row.stripe_subscription_id);
+  if (subscription.metadata?.["auto_recharge"] !== "true") {
+    return { charged: false, reason: "disabled" };
+  }
+
+  const packId = PLAN_AUTO_RECHARGE_PACK[plan];
+  const pack = RECHARGE_PACKS[packId];
+
+  const { data: existingRecharges, error: rechargeReadError } = await db
+    .from("usage_recharges")
+    .select("id")
+    .eq("user_id", userId)
+    .eq("period_start", usage.periodStart);
+  if (rechargeReadError) {
+    console.warn("[stripe] auto recharge storage unavailable", rechargeReadError.message);
+    return { charged: false, reason: "storage_unavailable" };
+  }
+
+  const customerId = row.stripe_customer_id as string;
+  let paymentMethodId = idOf(subscription.default_payment_method ?? null);
+  if (!paymentMethodId) {
+    const customer = await stripeRequest<StripeCustomer>(`/customers/${customerId}`);
+    paymentMethodId = idOf(customer.invoice_settings?.default_payment_method ?? null);
+  }
+  if (!paymentMethodId) {
+    return { charged: false, reason: "payment_method_missing" };
+  }
+
+  const sequence = (existingRecharges ?? []).length;
+  const intent = await stripeRequest<StripePaymentIntent>("/payment_intents", {
     method: "POST",
-    idempotencyKey: `alloclient-mobile-pack-product-${packId}-v1`,
+    idempotencyKey: `alloclient-auto-mobile-${userId}-${usage.periodStart}-${sequence}`,
     params: {
-      name: pack.name,
-      "metadata[alloclient_kind]": "mobile_call_pack",
-      "metadata[alloclient_mobile_pack]": packId,
-      "metadata[alloclient_catalog_version]": "v1",
-      "metadata[alloclient_minutes]": pack.minutes,
-      "metadata[managed_by]": "alloclient",
-    },
-  });
-  return product.id;
-}
-
-export async function mobileCallPackPriceId(packId: MobileCallPackId): Promise<string | null> {
-  const pack = MOBILE_CALL_PACKS[packId];
-  if (pack.amount <= 0) return null;
-
-  const lookupKey = `alloclient_mobile_${packId}_v1`;
-  const prices = await stripeRequest<StripeList<{ id: string }>>("/prices", {
-    params: { "lookup_keys[]": lookupKey, active: true, limit: 1 },
-  });
-  if (prices.data[0]) return prices.data[0].id;
-
-  const product = await mobileCallPackProduct(packId);
-  const price = await stripeRequest<{ id: string }>("/prices", {
-    method: "POST",
-    idempotencyKey: `alloclient-mobile-pack-price-${packId}-v1`,
-    params: {
-      product,
+      amount: pack.amount,
       currency: "eur",
-      unit_amount: pack.amount,
-      lookup_key: lookupKey,
-      "metadata[alloclient_kind]": "mobile_call_pack",
-      "metadata[alloclient_mobile_pack]": packId,
-      "metadata[alloclient_minutes]": pack.minutes,
+      customer: customerId,
+      payment_method: paymentMethodId,
+      off_session: true,
+      confirm: true,
+      description: pack.name,
+      "metadata[kind]": "usage_recharge",
+      "metadata[user_id]": userId,
+      "metadata[recharge_pack]": packId,
+      "metadata[recharge_minutes]": pack.minutes,
+      "metadata[usage_period_start]": usage.periodStart,
+      "metadata[automatic]": "true",
     },
   });
-  return price.id;
-}
 
-export function mobileCallPack(packId: MobileCallPackId) {
-  return MOBILE_CALL_PACKS[packId];
+  if (intent.status !== "succeeded") {
+    return { charged: false, reason: intent.status || "payment_pending" };
+  }
+
+  const { error: insertError } = await db.from("usage_recharges").upsert(
+    {
+      user_id: userId,
+      stripe_session_id: intent.id,
+      pack_id: packId,
+      minutes: pack.minutes,
+      amount_cents: pack.amount,
+      period_start: usage.periodStart,
+    },
+    { onConflict: "stripe_session_id" },
+  );
+  if (insertError) {
+    console.error("[stripe] auto recharge persist", insertError.message);
+    throw new Error("auto_recharge_persist_failed");
+  }
+
+  return {
+    charged: true,
+    reason: "charged",
+    minutes: pack.minutes,
+    amount: pack.amount,
+  };
 }
 
 /** Retrouve le plan et le cycle à partir d'un price id Stripe. */
@@ -474,12 +520,26 @@ export interface StripeSubscription {
   id: string;
   customer: string | { id: string };
   status: string;
+  default_payment_method?: string | { id: string } | null;
   cancel_at_period_end?: boolean;
   current_period_end?: number;
   metadata?: Record<string, string>;
   items?: {
     data: Array<{ id?: string; price?: { id?: string }; current_period_end?: number }>;
   };
+}
+
+export interface StripeCustomer {
+  id: string;
+  invoice_settings?: {
+    default_payment_method?: string | { id: string } | null;
+  };
+}
+
+export interface StripePaymentIntent {
+  id: string;
+  status: string;
+  amount?: number;
 }
 
 export interface StripeCheckoutSession {
