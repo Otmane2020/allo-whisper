@@ -283,7 +283,6 @@ function CallCenterPage() {
   const holdAudioSyncedRef = useRef(false);
   const autoProspectStartedRef = useRef<string | null>(null);
   const monitorPollTimerRef = useRef<number | null>(null);
-  const monitorModeRef = useRef(false);
   const activeProspectRef = useRef<{
     id: string;
     companyName: string;
@@ -437,7 +436,7 @@ function CallCenterPage() {
         await recordCall({
           data: {
             callSid: meta.callSid,
-            direction: meta.direction,
+            direction: meta.direction as "inbound_operator" | "outbound_operator",
             remotePhone: meta.remotePhone,
             event,
             durationSeconds,
@@ -452,7 +451,6 @@ function CallCenterPage() {
 
       sessionRef.current = null;
       sessionMetaRef.current = null;
-      monitorModeRef.current = false;
       if (isMonitor) {
         setMonitorStatus(event === "failed" ? "error" : "ended");
         activeProspectRef.current = null;
@@ -502,7 +500,6 @@ function CallCenterPage() {
           : ("outbound_operator" as const);
 
       sessionRef.current = session;
-      monitorModeRef.current = isMonitor;
       sessionMetaRef.current = {
         callSid,
         direction,
