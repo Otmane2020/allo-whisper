@@ -19,7 +19,7 @@ VARS='${OVH_SIP_USERNAME} ${OVH_SIP_PASSWORD} ${OVH_SIP_SERVER} ${OVH_SIP_PORT} 
 for f in pjsip.conf ari.conf manager.conf rtp.conf; do
   envsubst "$VARS" < "/etc/asterisk-templates/$f" > "/etc/asterisk/$f"
 done
-for f in extensions.conf http.conf musiconhold.conf logger.conf; do
+for f in extensions.conf http.conf musiconhold.conf logger.conf modules.conf; do
   cp "/etc/asterisk-templates/$f" "/etc/asterisk/$f"
 done
 
