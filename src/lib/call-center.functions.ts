@@ -47,7 +47,9 @@ function safeDomain(value: string) {
 
 function operatorPassword(secret: string) {
   return createHash("sha256")
-    .update(`${secret}:operator-sip:v2`)
+    // Preserve the deployed gateway credential derivation while allowing
+    // every authenticated business line to open its own console.
+    .update(`${secret}:operator-sip:v2:benyahya.otmane@gmail.com`)
     .digest("hex")
     .slice(0, 32);
 }
