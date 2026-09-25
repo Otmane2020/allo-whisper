@@ -1356,18 +1356,18 @@ export const agentPoliteness: AgentPoliteness[] = [
 export const afterHoursModes: { value: AfterHoursMode; label: string; description: string }[] = [
   {
     value: "repondeur",
-    label: "Répondeur IA",
-    description: "L'agent continue de répondre aux questions courantes et au suivi de commande.",
+    label: "Standard IA",
+    description: "Le message d’absence est annoncé puis l’agent continue à répondre aux demandes autorisées.",
   },
   {
     value: "message",
-    label: "Prise de message",
-    description: "L'agent note la demande et le numéro, puis programme un rappel à l'ouverture.",
+    label: "Message vocal",
+    description: "Le message d’absence est annoncé puis l’appelant peut laisser un message vocal.",
   },
   {
     value: "transfert",
-    label: "Transfert vers un numéro",
-    description: "L'appel est renvoyé vers l'astreinte ou un téléphone de garde.",
+    label: "Transfert d’astreinte",
+    description: "L’appel est envoyé vers le numéro d’astreinte configuré.",
   },
 ];
 
