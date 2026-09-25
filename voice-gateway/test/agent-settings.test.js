@@ -42,7 +42,7 @@ test("Cold est piloté par l'intention et non par un questionnaire", () => {
   assert.match(settings.agent.think.prompt, /deux questions de découverte suffisent généralement/i);
   assert.match(settings.agent.think.prompt, /Si le besoin est clair, arrête de qualifier/);
   assert.match(settings.agent.think.prompt, /ne demande jamais « Comment allez-vous \? »/i);
-  assert.match(settings.agent.think.prompt, /qui répond au téléphone/i);
+  assert.match(settings.agent.think.prompt, /DÉCOUVERTE APRÈS INTÉRÊT/i);
   assert.match(settings.agent.think.prompt, /Ne redemande jamais l'activité/i);
   assert.match(settings.agent.think.prompt, /contexte déjà connu/i);
   assert.match(settings.agent.think.prompt, /neuf euros quatre-vingt-dix-neuf par mois/);
