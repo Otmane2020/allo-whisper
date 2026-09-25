@@ -1,5 +1,6 @@
 import type { BlogArticle, BlogFaq, BlogSection } from "./types";
 import { lot2Articles } from "./lot2";
+import { lot3Articles } from "./lot3";
 
 export type { BlogArticle, BlogFaq, BlogSection } from "./types";
 
@@ -745,7 +746,7 @@ const legacyArticles: BlogArticle[] = baseArticles.map((article, index) => ({
   ],
 }));
 
-export const blogArticles: BlogArticle[] = [...lot2Articles, ...legacyArticles].sort(
+export const blogArticles: BlogArticle[] = [...lot3Articles, ...lot2Articles, ...legacyArticles].sort(
   (a, b) => (a.publishedAt < b.publishedAt ? 1 : a.publishedAt > b.publishedAt ? -1 : 0),
 );
 
