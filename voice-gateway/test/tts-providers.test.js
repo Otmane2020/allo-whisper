@@ -18,10 +18,10 @@ test("buildSpeakConfig retombe sur la voix féminine pour un genre inconnu", () 
 });
 
 
-test("buildSpeakConfig n'envoie pas de speed à Aura FR", () => {
-  const speak = buildSpeakConfig({ voiceGender: "femme", speed: 1.15, languageCode: "fr" });
+test("buildSpeakConfig transmet la vitesse native à Aura FR", () => {
+  const speak = buildSpeakConfig({ voiceGender: "femme", speed: 1.2, languageCode: "fr" });
   assert.equal(speak.provider.type, "deepgram");
   assert.equal(speak.provider.version, "v1");
   assert.equal(speak.provider.model, SPEAK_VOICES.femme);
-  assert.equal(speak.provider.speed, undefined);
+  assert.equal(speak.provider.speed, 1.2);
 });
