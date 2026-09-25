@@ -523,6 +523,7 @@ export class CallSession {
           callId: this.channelId,
           prospectId: this.prospectId,
           contactNumber: this.contactNumber || normalizePhone(this.caller) || null,
+          contactEmail: this.prospectContext?.email ?? null,
           callPurpose: this.callPurpose,
         },
         name,
