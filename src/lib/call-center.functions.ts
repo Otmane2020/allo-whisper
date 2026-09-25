@@ -330,6 +330,18 @@ export const getOperatorSipConfig = createServerFn({ method: "POST" })
       .eq("business_id", context.userId)
       .maybeSingle();
     const ownNumber = normalizePhone(config?.ovh_number);
+    let mobileUsage: { blocked: boolean; remainingMinutes: number } | null = null;
+    try {
+      const { loadBusinessUsageWithClient } = await import("@/lib/usage.server");
+      const usage = await loadBusinessUsageWithClient(context.supabase, context.userId);
+      mobileUsage = {
+        blocked: usage.blocked,
+        remainingMinutes: usage.remainingMinutes,
+      };
+    } catch (error) {
+      console.warn("[call-center] mobile usage unavailable", error);
+    }
+
     if (!ownNumber) {
       return {
         ok: false as const,
@@ -407,6 +419,8 @@ export const getOperatorSipConfig = createServerFn({ method: "POST" })
         sipDomain: host,
         username: cleanText(payload?.username, 80) || "operator",
         password: cleanText(payload?.password, 200),
+        mobileBlocked: mobileUsage?.blocked ?? false,
+        mobileRemainingMinutes: mobileUsage?.remainingMinutes ?? null,
         message: "",
       };
     } catch (error) {
@@ -604,6 +618,26 @@ export const recordOperatorCallEvent = createServerFn({ method: "POST" })
       .update(patch)
       .eq("call_sid", data.callSid)
       .eq("business_id", context.userId);
+
+    if (
+      !error &&
+      data.event === "ended" &&
+      data.direction === "outbound_operator"
+    ) {
+      try {
+        const { isFrenchMobileNumber } = await import("@/lib/usage.server");
+        if (isFrenchMobileNumber(remote)) {
+          const { maybeAutoRechargeMobileMinutes } = await import("@/lib/stripe.server");
+          await maybeAutoRechargeMobileMinutes(context.userId);
+        }
+      } catch (rechargeError) {
+        console.warn(
+          "[call-center] auto recharge unavailable",
+          rechargeError instanceof Error ? rechargeError.message : rechargeError,
+        );
+      }
+    }
+
     return error
       ? { ok: false as const, message: "Mise à jour de l'historique impossible." }
       : { ok: true as const, message: "" };
