@@ -39,6 +39,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { TelephonySettings } from "@/components/dashboard/telephony-settings";
+import { LogoMark } from "@/components/logo-mark";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -752,27 +753,25 @@ function CallCenterPage() {
   const isInCall = callState === "incoming" || callState === "ringing" || callState === "connected";
 
   return (
-    <div className="fixed inset-0 z-[80] flex min-h-dvh flex-col overflow-hidden bg-slate-950 text-slate-100">
+    <div className="fixed inset-0 z-[80] flex min-h-dvh flex-col overflow-hidden bg-background text-foreground">
       <audio ref={remoteAudioRef} autoPlay className="hidden" />
 
-      <header className="flex h-16 shrink-0 items-center gap-3 border-b border-white/10 bg-slate-950/95 px-4 backdrop-blur md:px-6">
+      <header className="flex h-[72px] shrink-0 items-center gap-3 border-b border-border bg-background/95 px-4 shadow-[0_8px_30px_rgba(20,32,27,0.04)] backdrop-blur md:px-6">
         <Link
           to="/dashboard"
-          className="grid h-9 w-9 place-items-center rounded-xl border border-white/10 bg-white/5 text-slate-300 transition hover:bg-white/10 hover:text-white"
+          className="grid h-9 w-9 place-items-center rounded-xl border border-border bg-card text-muted-foreground transition hover:bg-secondary hover:text-foreground"
           aria-label="Retour au tableau de bord"
         >
           <ArrowLeft className="h-4 w-4" />
         </Link>
 
         <div className="flex min-w-0 items-center gap-3">
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-emerald-400/15 text-emerald-300">
-            <Headset className="h-5 w-5" />
-          </span>
+          <LogoMark className="h-10 w-10 shrink-0" />
           <div className="min-w-0">
             <h1 className="truncate font-display text-base font-semibold md:text-lg">
               Centre d’appels
             </h1>
-            <p className="truncate text-[11px] text-slate-400 md:text-xs">
+            <p className="truncate text-[11px] text-muted-foreground md:text-xs">
               Poste opérateur AlloClient · {lineNumber}
             </p>
           </div>
@@ -783,10 +782,10 @@ function CallCenterPage() {
             className={cn(
               "rounded-full border px-3 py-1 font-medium",
               voipRegistered
-                ? "border-emerald-400/20 bg-emerald-400/10 text-emerald-300"
+                ? "border-accent/60 bg-accent/30 text-foreground"
                 : gatewayReady
-                  ? "border-amber-400/20 bg-amber-400/10 text-amber-200"
-                  : "border-rose-400/20 bg-rose-400/10 text-rose-200",
+                  ? "border-amber-300 bg-amber-50 text-amber-800"
+                  : "border-rose-200 bg-rose-50 text-rose-700",
             )}
           >
             <CircleDot className="mr-1.5 h-3 w-3" />
@@ -797,7 +796,7 @@ function CallCenterPage() {
                 : "Passerelle à vérifier"}
           </Badge>
 
-          <div className="flex rounded-xl border border-white/10 bg-white/5 p-1">
+          <div className="flex rounded-xl border border-border bg-card p-1 shadow-sm">
             {([
               ["available", "Disponible"],
               ["busy", "Occupé"],
@@ -812,11 +811,11 @@ function CallCenterPage() {
                   "rounded-lg px-3 py-1.5 text-xs font-medium transition disabled:opacity-40",
                   operatorStatus === value
                     ? value === "available"
-                      ? "bg-emerald-400 text-slate-950"
+                      ? "bg-accent text-ink"
                       : value === "busy"
-                        ? "bg-rose-400 text-slate-950"
-                        : "bg-amber-300 text-slate-950"
-                    : "text-slate-400 hover:text-white",
+                        ? "bg-rose-400 text-ink"
+                        : "bg-amber-300 text-ink"
+                    : "text-muted-foreground hover:bg-muted hover:text-foreground",
                 )}
               >
                 {label}
@@ -829,7 +828,7 @@ function CallCenterPage() {
           <Button
             variant="ghost"
             onClick={() => setShowAudioStudio(true)}
-            className="hidden rounded-xl px-3 text-slate-300 hover:bg-white/10 hover:text-white sm:flex"
+            className="hidden rounded-xl px-3 text-foreground hover:bg-secondary sm:flex"
             title="Message d'accueil, sonnerie et musique d'attente"
           >
             <Music className="mr-2 h-4 w-4" />
@@ -839,7 +838,7 @@ function CallCenterPage() {
             variant="ghost"
             size="icon"
             onClick={() => void sipConfig.refetch()}
-            className="rounded-xl text-slate-300 hover:bg-white/10 hover:text-white"
+            className="rounded-xl text-foreground hover:bg-secondary"
             title="Actualiser la connexion"
           >
             <Settings2 className="h-4 w-4" />
@@ -848,15 +847,15 @@ function CallCenterPage() {
       </header>
 
       <div className="grid min-h-0 flex-1 grid-cols-1 xl:grid-cols-[340px_minmax(0,1fr)_360px]">
-        <aside className="hidden min-h-0 flex-col border-r border-white/10 bg-slate-950/80 xl:flex">
-          <div className="border-b border-white/10 p-4">
-            <div className="grid grid-cols-2 rounded-xl border border-white/10 bg-white/[0.03] p-1">
+        <aside className="hidden min-h-0 flex-col border-r border-border bg-card xl:flex">
+          <div className="border-b border-border p-4">
+            <div className="grid grid-cols-2 rounded-xl border border-border bg-muted p-1">
               <button
                 type="button"
                 onClick={() => setLeftView("contacts")}
                 className={cn(
                   "flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold",
-                  leftView === "contacts" ? "bg-white/10 text-white" : "text-slate-500",
+                  leftView === "contacts" ? "bg-accent text-ink shadow-sm" : "text-muted-foreground",
                 )}
               >
                 <BookUser className="h-3.5 w-3.5" />
@@ -867,7 +866,7 @@ function CallCenterPage() {
                 onClick={() => setLeftView("history")}
                 className={cn(
                   "flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold",
-                  leftView === "history" ? "bg-white/10 text-white" : "text-slate-500",
+                  leftView === "history" ? "bg-accent text-ink shadow-sm" : "text-muted-foreground",
                 )}
               >
                 <History className="h-3.5 w-3.5" />
@@ -876,12 +875,12 @@ function CallCenterPage() {
             </div>
 
             <div className="relative mt-3">
-              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
                 placeholder="Nom, société, téléphone…"
-                className="h-10 border-white/10 bg-white/5 pl-9 text-slate-100 placeholder:text-slate-500"
+                className="h-10 border-border bg-background pl-9 text-foreground placeholder:text-muted-foreground"
               />
             </div>
 
@@ -890,7 +889,7 @@ function CallCenterPage() {
                 <Button
                   size="sm"
                   onClick={() => setShowContactForm(true)}
-                  className="rounded-xl bg-emerald-400 text-slate-950 hover:bg-emerald-300"
+                  className="rounded-xl bg-accent font-semibold text-ink hover:bg-accent/80"
                 >
                   <Plus className="mr-1.5 h-3.5 w-3.5" />
                   Ajouter
@@ -900,7 +899,7 @@ function CallCenterPage() {
                   variant="outline"
                   disabled={importingContacts}
                   onClick={() => void runImport()}
-                  className="rounded-xl border-white/10 bg-white/5 text-slate-200 hover:bg-white/10"
+                  className="rounded-xl border-border bg-background text-foreground hover:bg-secondary"
                 >
                   {importingContacts ? (
                     <RefreshCw className="mr-1.5 h-3.5 w-3.5 animate-spin" />
@@ -917,7 +916,7 @@ function CallCenterPage() {
             {leftView === "contacts" ? (
               <div className="space-y-2">
                 {contacts.data?.message ? (
-                  <div className="rounded-xl border border-amber-300/15 bg-amber-300/[0.06] p-3 text-xs text-amber-100">
+                  <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
                     {contacts.data.message}
                   </div>
                 ) : null}
@@ -935,17 +934,17 @@ function CallCenterPage() {
                       className={cn(
                         "cursor-pointer rounded-2xl border p-3 transition",
                         selectedContact?.id === contact.id
-                          ? "border-emerald-400/30 bg-emerald-400/[0.07]"
-                          : "border-white/10 bg-white/[0.03] hover:bg-white/[0.06]",
+                          ? "border-accent bg-accent/20 shadow-sm"
+                          : "border-border bg-background hover:bg-secondary/70",
                       )}
                     >
                       <div className="flex items-center gap-3">
-                        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/5 text-slate-300">
+                        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-muted text-foreground">
                           <UserRound className="h-4 w-4" />
                         </span>
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-sm font-semibold">{contact.name}</p>
-                          <p className="truncate text-xs text-slate-500">
+                          <p className="truncate text-xs text-muted-foreground">
                             {contact.company || displayPhone(contact.phone)}
                           </p>
                         </div>
@@ -956,13 +955,13 @@ function CallCenterPage() {
                             callContact(contact);
                           }}
                           disabled={!voipRegistered || isInCall}
-                          className="grid h-9 w-9 place-items-center rounded-xl bg-emerald-400/15 text-emerald-300 disabled:opacity-30"
+                          className="grid h-9 w-9 place-items-center rounded-xl bg-accent text-ink transition hover:bg-accent/80 disabled:opacity-30"
                           title="Appeler"
                         >
                           <Phone className="h-4 w-4" />
                         </button>
                       </div>
-                      <div className="mt-2 flex items-center justify-between text-[10px] text-slate-500">
+                      <div className="mt-2 flex items-center justify-between text-[10px] text-muted-foreground">
                         <span>{displayPhone(contact.phone)}</span>
                         <span>{sourceLabel(contact.source)}</span>
                       </div>
@@ -980,15 +979,15 @@ function CallCenterPage() {
                     return (
                       <article
                         key={call.callSid}
-                        className="rounded-2xl border border-white/10 bg-white/[0.03] p-3"
+                        className="rounded-2xl border border-border bg-background p-3 shadow-[0_8px_24px_rgba(20,32,27,0.03)]"
                       >
                         <div className="flex items-center gap-3">
                           <span
                             className={cn(
                               "grid h-9 w-9 place-items-center rounded-xl",
                               isLive
-                                ? "bg-emerald-400/15 text-emerald-300"
-                                : "bg-white/5 text-slate-400",
+                                ? "bg-accent/35 text-ink"
+                                : "bg-muted text-muted-foreground",
                             )}
                           >
                             {call.direction.startsWith("outbound") ? (
@@ -1003,12 +1002,12 @@ function CallCenterPage() {
                                 ? displayPhone(call.to)
                                 : displayPhone(call.from)}
                             </p>
-                            <p className="truncate text-[11px] text-slate-500">
+                            <p className="truncate text-[11px] text-muted-foreground">
                               {call.summary || call.status}
                             </p>
                           </div>
                         </div>
-                        <div className="mt-2 flex items-center gap-2 text-[10px] text-slate-600">
+                        <div className="mt-2 flex items-center gap-2 text-[10px] text-muted-foreground">
                           <Clock3 className="h-3 w-3" />
                           {new Date(call.startedAt).toLocaleString("fr-FR", {
                             day: "2-digit",
@@ -1028,7 +1027,7 @@ function CallCenterPage() {
           </div>
         </aside>
 
-        <main className="min-h-0 overflow-y-auto bg-[radial-gradient(circle_at_top,rgba(16,185,129,0.10),transparent_38%),linear-gradient(to_bottom,#020617,#0f172a)]">
+        <main className="min-h-0 overflow-y-auto bg-[radial-gradient(circle_at_top,rgba(210,255,63,0.17),transparent_34%),linear-gradient(to_bottom,#FAF8F2,#F3F1E8)]">
           <div className="mx-auto flex min-h-full max-w-5xl flex-col px-4 py-5 md:px-8 md:py-8">
             <section className="grid gap-3 md:grid-cols-3">
               <StatusCard
@@ -1062,25 +1061,25 @@ function CallCenterPage() {
             </section>
 
             {!lineActivation.isLoading && !lineActivation.data?.lineReady ? (
-              <div className="mt-4 flex flex-col gap-3 rounded-2xl border border-amber-300/15 bg-amber-300/[0.06] px-4 py-3 text-sm text-amber-100 sm:flex-row sm:items-center sm:justify-between">
+              <div className="mt-4 flex flex-col gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <p className="font-semibold">Le serveur WebRTC est prêt, mais ce compte n'a pas encore de ligne attribuée.</p>
-                  <p className="mt-1 text-xs text-amber-100/70">
+                  <p className="mt-1 text-xs text-amber-700">
                     Une ligne doit être rattachée au compte avant de fournir les identifiants SIP du poste navigateur.
                   </p>
                 </div>
-                <Button asChild variant="outline" className="shrink-0 border-amber-200/20 bg-amber-200/5 text-amber-50 hover:bg-amber-200/10">
+                <Button asChild variant="outline" className="shrink-0 border-amber-200 bg-white text-amber-900 hover:bg-amber-100">
                   <Link to="/dashboard/telephone">Configurer la ligne</Link>
                 </Button>
               </div>
             ) : voipError || sipConfig.data?.message ? (
-              <div className="mt-4 rounded-2xl border border-amber-300/15 bg-amber-300/[0.06] px-4 py-3 text-sm text-amber-100">
+              <div className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
                 {voipError || sipConfig.data?.message}
               </div>
             ) : null}
 
             <section className="flex flex-1 items-center justify-center py-6 md:py-8">
-              <div className="w-full max-w-3xl rounded-[32px] border border-white/10 bg-white/[0.045] p-5 shadow-2xl shadow-black/30 backdrop-blur-xl md:p-8">
+              <div className="w-full max-w-3xl rounded-[32px] border border-border bg-card p-5 shadow-[0_26px_70px_rgba(20,32,27,0.10)] md:p-8">
                 {isInCall ? (
                   <ActiveCallPanel
                     callState={callState}
@@ -1107,10 +1106,10 @@ function CallCenterPage() {
                 )}
 
                 {isInCall ? (
-                  <div className="mt-6 rounded-2xl border border-white/10 bg-slate-950/45 p-4 text-left">
+                  <div className="mt-6 rounded-2xl border border-border bg-muted p-4 text-left">
                     <div className="flex items-center justify-between gap-3">
                       <p className="text-sm font-semibold">Notes de l’appel</p>
-                      <span className="text-[10px] uppercase tracking-wide text-slate-600">
+                      <span className="text-[10px] uppercase tracking-wide text-muted-foreground">
                         enregistrées dans l’historique
                       </span>
                     </div>
@@ -1122,20 +1121,20 @@ function CallCenterPage() {
                         callNotesRef.current = value;
                       }}
                       placeholder="Demande du client, décision, action à suivre…"
-                      className="mt-3 min-h-24 w-full resize-none rounded-xl border border-white/10 bg-white/[0.035] p-3 text-sm text-slate-200 outline-none placeholder:text-slate-600 focus:border-emerald-400/30"
+                      className="mt-3 min-h-24 w-full resize-none rounded-xl border border-input bg-card p-3 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-ink"
                     />
                   </div>
                 ) : null}
 
-                <div className="mt-7 rounded-2xl border border-white/10 bg-slate-950/50 p-4">
+                <div className="mt-7 rounded-2xl border border-border bg-muted p-4">
                   <div className="flex flex-col gap-4 md:flex-row md:items-center">
                     <div className="flex min-w-0 flex-1 items-center gap-3">
                       <span
                         className={cn(
                           "grid h-10 w-10 shrink-0 place-items-center rounded-xl",
                           microphoneReady
-                            ? "bg-emerald-400/15 text-emerald-300"
-                            : "bg-white/5 text-slate-400",
+                            ? "bg-accent/35 text-ink"
+                            : "bg-muted text-muted-foreground",
                         )}
                       >
                         <Mic className="h-4 w-4" />
@@ -1144,7 +1143,7 @@ function CallCenterPage() {
                         <p className="text-sm font-semibold">
                           {microphoneReady ? "Microphone autorisé" : "Préparer le casque"}
                         </p>
-                        <p className="truncate text-xs text-slate-500">
+                        <p className="truncate text-xs text-muted-foreground">
                           {microphoneError ||
                             (microphoneReady
                               ? audioDevices.find((device) => device.deviceId === selectedDeviceId)
@@ -1158,7 +1157,7 @@ function CallCenterPage() {
                       <select
                         value={selectedDeviceId}
                         onChange={(event) => setSelectedDeviceId(event.target.value)}
-                        className="h-10 max-w-full rounded-xl border border-white/10 bg-slate-900 px-3 text-xs text-slate-200 outline-none"
+                        className="h-10 max-w-full rounded-xl border border-input bg-card px-3 text-xs text-foreground outline-none"
                       >
                         {audioDevices.map((device, index) => (
                           <option key={device.deviceId} value={device.deviceId}>
@@ -1171,7 +1170,7 @@ function CallCenterPage() {
                     <Button
                       variant="outline"
                       onClick={microphoneReady ? releaseMicrophone : () => void prepareMicrophone()}
-                      className="h-10 rounded-xl border-white/10 bg-white/5 text-slate-200 hover:bg-white/10 hover:text-white"
+                      className="h-10 rounded-xl border-border bg-card text-foreground hover:bg-secondary"
                     >
                       {microphoneReady ? "Désactiver" : "Tester le micro"}
                     </Button>
@@ -1182,25 +1181,25 @@ function CallCenterPage() {
           </div>
         </main>
 
-        <aside className="hidden min-h-0 flex-col border-l border-white/10 bg-slate-950/80 xl:flex">
-          <div className="border-b border-white/10 p-5">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">
+        <aside className="hidden min-h-0 flex-col border-l border-border bg-card xl:flex">
+          <div className="border-b border-border p-5">
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
               Fiche contact
             </p>
             {selectedContact ? (
               <div className="mt-4 flex items-center gap-3">
-                <span className="grid h-11 w-11 place-items-center rounded-xl bg-emerald-400/10 text-emerald-300">
+                <span className="grid h-11 w-11 place-items-center rounded-xl bg-accent/35 text-ink">
                   <UserRound className="h-5 w-5" />
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-semibold">{selectedContact.name}</p>
-                  <p className="truncate text-xs text-slate-500">
+                  <p className="truncate text-xs text-muted-foreground">
                     {selectedContact.company || sourceLabel(selectedContact.source)}
                   </p>
                 </div>
               </div>
             ) : (
-              <p className="mt-3 text-sm text-slate-500">
+              <p className="mt-3 text-sm text-muted-foreground">
                 Sélectionnez un contact dans l’annuaire.
               </p>
             )}
@@ -1246,16 +1245,16 @@ function CallCenterPage() {
                 <Button
                   onClick={() => callContact(selectedContact)}
                   disabled={!voipRegistered || isInCall}
-                  className="mt-5 h-12 w-full rounded-2xl bg-emerald-400 font-bold text-slate-950 hover:bg-emerald-300"
+                  className="mt-5 h-12 w-full rounded-2xl bg-accent font-bold text-ink hover:bg-accent/80"
                 >
                   <Phone className="mr-2 h-4 w-4" />
                   Appeler ce contact
                 </Button>
 
                 {selectedContact.notes ? (
-                  <div className="mt-5 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
-                    <p className="text-xs font-semibold text-slate-400">Notes</p>
-                    <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-300">
+                  <div className="mt-5 rounded-2xl border border-border bg-muted p-4">
+                    <p className="text-xs font-semibold text-muted-foreground">Notes</p>
+                    <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-foreground">
                       {selectedContact.notes}
                     </p>
                   </div>
@@ -1265,7 +1264,7 @@ function CallCenterPage() {
                   <Button
                     variant="ghost"
                     onClick={() => void removeContact(selectedContact)}
-                    className="mt-4 w-full rounded-xl text-rose-300 hover:bg-rose-400/10 hover:text-rose-200"
+                    className="mt-4 w-full rounded-xl text-destructive hover:bg-destructive/10 hover:text-destructive"
                   >
                     <Trash2 className="mr-2 h-4 w-4" />
                     Supprimer de l’annuaire
@@ -1274,16 +1273,16 @@ function CallCenterPage() {
               </div>
             ) : (
               <div className="space-y-4">
-                <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+                <div className="rounded-2xl border border-border bg-muted p-4">
                   <p className="text-sm font-semibold">Annuaire centralisé</p>
-                  <p className="mt-2 text-xs leading-5 text-slate-500">
+                  <p className="mt-2 text-xs leading-5 text-muted-foreground">
                     Contacts manuels, clients Shopify/WooCommerce et numéros récents sont regroupés
                     au même endroit.
                   </p>
                 </div>
                 <Button
                   onClick={() => setShowContactForm(true)}
-                  className="w-full rounded-xl bg-emerald-400 text-slate-950 hover:bg-emerald-300"
+                  className="w-full rounded-xl bg-accent font-semibold text-ink hover:bg-accent/80"
                 >
                   <Plus className="mr-2 h-4 w-4" />
                   Nouveau contact
@@ -1295,8 +1294,8 @@ function CallCenterPage() {
       </div>
 
       {showAudioStudio ? (
-        <div className="fixed inset-0 z-[100] overflow-y-auto bg-slate-950/90 p-3 backdrop-blur-md md:p-6">
-          <div className="mx-auto min-h-full max-w-6xl rounded-[28px] border border-white/10 bg-background p-4 text-foreground shadow-2xl md:p-6">
+        <div className="fixed inset-0 z-[100] overflow-y-auto bg-ink/45 p-3 backdrop-blur-md md:p-6">
+          <div className="mx-auto min-h-full max-w-6xl rounded-[28px] border border-border bg-background p-4 text-foreground shadow-[0_30px_100px_rgba(20,32,27,0.22)] md:p-6">
             <div className="sticky top-0 z-10 mb-5 flex items-center justify-between gap-4 rounded-2xl border bg-background/95 p-3 backdrop-blur">
               <div className="flex items-center gap-3">
                 <span className="grid h-10 w-10 place-items-center rounded-xl bg-primary/10 text-primary">
@@ -1364,11 +1363,11 @@ function DialerPanel({
 
   return (
     <div className="mx-auto max-w-md text-center">
-      <span className="mx-auto grid h-20 w-20 place-items-center rounded-full bg-emerald-400/15 ring-8 ring-emerald-400/[0.04]">
-        <Phone className="h-8 w-8 text-emerald-300" />
+      <span className="mx-auto grid h-20 w-20 place-items-center rounded-full bg-accent/35 ring-8 ring-accent/15">
+        <Phone className="h-8 w-8 text-ink" />
       </span>
       <h2 className="mt-5 font-display text-2xl font-bold">Composer un appel</h2>
-      <p className="mt-2 text-sm text-slate-500">
+      <p className="mt-2 text-sm text-muted-foreground">
         {voipRegistered
           ? "Le correspondant sera appelé depuis votre ligne AlloClient."
           : "Passez en Disponible et attendez la connexion du poste VoIP."}
@@ -1382,13 +1381,13 @@ function DialerPanel({
             if (event.key === "Enter") onCall();
           }}
           placeholder="06 12 34 56 78"
-          className="h-14 border-white/10 bg-slate-950/60 pr-12 text-center text-xl font-semibold tracking-wide text-white"
+          className="h-14 border-input bg-card pr-12 text-center text-xl font-semibold tracking-wide text-foreground shadow-sm"
         />
         {number ? (
           <button
             type="button"
             onClick={() => setNumber(number.slice(0, -1))}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white"
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
             aria-label="Effacer"
           >
             <Delete className="h-5 w-5" />
@@ -1402,10 +1401,10 @@ function DialerPanel({
             key={digit}
             type="button"
             onClick={() => onDigit(digit)}
-            className="flex h-14 flex-col items-center justify-center rounded-2xl border border-white/10 bg-white/[0.04] text-lg font-semibold transition hover:bg-white/[0.09]"
+            className="flex h-14 flex-col items-center justify-center rounded-2xl border border-border bg-muted text-lg font-semibold transition hover:bg-secondary"
           >
             {digit}
-            {letters ? <span className="text-[8px] tracking-[0.16em] text-slate-600">{letters}</span> : null}
+            {letters ? <span className="text-[8px] tracking-[0.16em] text-muted-foreground">{letters}</span> : null}
           </button>
         ))}
       </div>
@@ -1413,7 +1412,7 @@ function DialerPanel({
       <Button
         onClick={onCall}
         disabled={!voipRegistered || !number.trim() || callState !== "idle"}
-        className="mt-6 h-14 min-w-52 rounded-2xl bg-emerald-400 text-base font-bold text-slate-950 hover:bg-emerald-300"
+        className="mt-6 h-14 min-w-52 rounded-2xl bg-accent text-base font-bold text-ink hover:bg-accent/80"
       >
         <PhoneCall className="mr-2 h-5 w-5" />
         Appeler
@@ -1454,13 +1453,13 @@ function ActiveCallPanel({
         className={cn(
           "mx-auto grid h-24 w-24 place-items-center rounded-full ring-8",
           callState === "connected"
-            ? "bg-emerald-400/15 text-emerald-300 ring-emerald-400/[0.04]"
-            : "bg-sky-400/15 text-sky-300 ring-sky-400/[0.04]",
+            ? "bg-accent/35 text-ink ring-accent/15"
+            : "bg-amber-100 text-amber-700 ring-amber-100",
         )}
       >
         <UserRound className="h-10 w-10" />
       </span>
-      <Badge className="mt-5 rounded-full bg-white/10 text-slate-200 hover:bg-white/10">
+      <Badge className="mt-5 rounded-full border border-border bg-secondary text-foreground hover:bg-secondary">
         {callState === "incoming"
           ? "APPEL ENTRANT"
           : callState === "ringing"
@@ -1470,7 +1469,7 @@ function ActiveCallPanel({
       <h2 className="mt-4 font-display text-3xl font-bold tracking-tight">
         {displayPhone(remotePhone)}
       </h2>
-      <p className="mt-2 text-sm text-slate-500">
+      <p className="mt-2 text-sm text-muted-foreground">
         {callState === "connected" ? formatDuration(callSeconds) : "Connexion en cours"}
       </p>
 
@@ -1478,7 +1477,7 @@ function ActiveCallPanel({
         <div className="mt-8 flex justify-center gap-3">
           <Button
             onClick={onAnswer}
-            className="h-14 rounded-2xl bg-emerald-400 px-8 font-bold text-slate-950 hover:bg-emerald-300"
+            className="h-14 rounded-2xl bg-accent px-8 font-bold text-ink hover:bg-accent/80"
           >
             <Phone className="mr-2 h-5 w-5" />
             Décrocher
@@ -1517,7 +1516,7 @@ function ActiveCallPanel({
                   key={digit}
                   type="button"
                   onClick={() => onDtmf(digit)}
-                  className="h-9 rounded-lg border border-white/10 bg-white/[0.04] text-xs font-semibold hover:bg-white/[0.09]"
+                  className="h-9 rounded-lg border border-border bg-muted text-xs font-semibold hover:bg-secondary"
                 >
                   {digit}
                 </button>
@@ -1528,14 +1527,14 @@ function ActiveCallPanel({
                   value={transferTarget}
                   onChange={(event) => setTransferTarget(event.target.value)}
                   placeholder="Numéro à transférer"
-                  className="h-10 border-white/10 bg-white/[0.04] text-sm"
+                  className="h-10 border-border bg-muted text-sm"
                 />
                 <Button
                   type="button"
                   variant="outline"
                   disabled={!transferTarget.trim()}
                   onClick={() => onTransfer(transferTarget)}
-                  className="h-10 shrink-0 rounded-xl border-white/10 bg-white/[0.04] text-slate-200 hover:bg-white/[0.09]"
+                  className="h-10 shrink-0 rounded-xl border-border bg-muted text-foreground hover:bg-secondary"
                 >
                   <PhoneForwarded className="mr-1.5 h-4 w-4" />
                   Transférer
@@ -1574,7 +1573,7 @@ function ContactForm({
     <div>
       <div className="flex items-center justify-between">
         <p className="font-semibold">Nouveau contact</p>
-        <button type="button" onClick={onCancel} className="text-xs text-slate-500 hover:text-white">
+        <button type="button" onClick={onCancel} className="text-xs text-muted-foreground hover:text-foreground">
           Annuler
         </button>
       </div>
@@ -1583,37 +1582,37 @@ function ContactForm({
           value={value.name}
           onChange={(event) => onChange({ ...value, name: event.target.value })}
           placeholder="Nom *"
-          className="border-white/10 bg-white/5"
+          className="border-border bg-muted"
         />
         <Input
           value={value.company}
           onChange={(event) => onChange({ ...value, company: event.target.value })}
           placeholder="Entreprise"
-          className="border-white/10 bg-white/5"
+          className="border-border bg-muted"
         />
         <Input
           value={value.phone}
           onChange={(event) => onChange({ ...value, phone: event.target.value })}
           placeholder="Téléphone *"
-          className="border-white/10 bg-white/5"
+          className="border-border bg-muted"
         />
         <Input
           value={value.email}
           onChange={(event) => onChange({ ...value, email: event.target.value })}
           placeholder="E-mail"
-          className="border-white/10 bg-white/5"
+          className="border-border bg-muted"
         />
         <textarea
           value={value.notes}
           onChange={(event) => onChange({ ...value, notes: event.target.value })}
           placeholder="Notes"
-          className="min-h-28 w-full resize-none rounded-xl border border-white/10 bg-white/5 p-3 text-sm outline-none placeholder:text-slate-600"
+          className="min-h-28 w-full resize-none rounded-xl border border-border bg-muted p-3 text-sm outline-none placeholder:text-muted-foreground"
         />
       </div>
       <Button
         onClick={onSave}
         disabled={saving}
-        className="mt-4 w-full rounded-xl bg-emerald-400 text-slate-950 hover:bg-emerald-300"
+        className="mt-4 w-full rounded-xl bg-accent font-semibold text-ink hover:bg-accent/80"
       >
         {saving ? <RefreshCw className="mr-2 h-4 w-4 animate-spin" /> : <Plus className="mr-2 h-4 w-4" />}
         Enregistrer
@@ -1634,17 +1633,17 @@ function StatusCard({
   ok: boolean;
 }) {
   return (
-    <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.035] p-3.5">
+    <div className="flex items-center gap-3 rounded-2xl border border-border bg-muted p-3.5">
       <span
         className={cn(
           "grid h-10 w-10 shrink-0 place-items-center rounded-xl",
-          ok ? "bg-emerald-400/15 text-emerald-300" : "bg-white/5 text-slate-500",
+          ok ? "bg-accent/35 text-ink" : "bg-muted text-muted-foreground",
         )}
       >
         <Icon className="h-4 w-4" />
       </span>
       <div className="min-w-0">
-        <p className="text-[11px] text-slate-500">{label}</p>
+        <p className="text-[11px] text-muted-foreground">{label}</p>
         <p className="truncate text-sm font-semibold">{value}</p>
       </div>
     </div>
@@ -1667,10 +1666,10 @@ function CallAction({
       type="button"
       onClick={onClick}
       className={cn(
-        "flex min-w-0 flex-col items-center gap-2 rounded-2xl border px-2 py-3 text-xs transition",
+        "flex min-w-0 flex-col items-center gap-2 rounded-2xl border px-2 py-3 text-xs font-medium transition",
         active
-          ? "border-emerald-400/30 bg-emerald-400/10 text-emerald-200"
-          : "border-white/10 bg-white/[0.035] text-slate-300 hover:bg-white/[0.07]",
+          ? "border-accent bg-accent/25 text-ink"
+          : "border-border bg-card text-foreground hover:bg-secondary",
       )}
     >
       <Icon className="h-5 w-5" />
@@ -1689,13 +1688,13 @@ function DetailRow({
   value: string;
 }) {
   return (
-    <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-3">
-      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-white/5 text-slate-400">
+    <div className="flex items-center gap-3 rounded-xl border border-border bg-background p-3">
+      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-secondary text-muted-foreground">
         <Icon className="h-4 w-4" />
       </span>
       <div className="min-w-0">
-        <p className="text-[10px] uppercase tracking-wide text-slate-600">{label}</p>
-        <p className="truncate text-sm font-medium text-slate-200">{value}</p>
+        <p className="text-[10px] uppercase tracking-wide text-muted-foreground">{label}</p>
+        <p className="truncate text-sm font-medium text-foreground">{value}</p>
       </div>
     </div>
   );
@@ -1711,10 +1710,10 @@ function EmptyState({
   body: string;
 }) {
   return (
-    <div className="rounded-2xl border border-dashed border-white/10 p-5 text-center">
-      <Icon className="mx-auto h-5 w-5 text-slate-600" />
-      <p className="mt-2 text-sm font-semibold text-slate-400">{title}</p>
-      <p className="mt-1 text-xs leading-5 text-slate-600">{body}</p>
+    <div className="rounded-2xl border border-dashed border-border bg-muted/50 p-5 text-center">
+      <Icon className="mx-auto h-5 w-5 text-muted-foreground" />
+      <p className="mt-2 text-sm font-semibold text-muted-foreground">{title}</p>
+      <p className="mt-1 text-xs leading-5 text-muted-foreground">{body}</p>
     </div>
   );
 }
