@@ -21,5 +21,5 @@ for f in extensions.conf http.conf musiconhold.conf logger.conf; do
   cp "/etc/asterisk-templates/$f" "/etc/asterisk/$f"
 done
 
-mkdir -p /var/lib/asterisk/sounds/alloclient/hold /var/lib/asterisk/sounds/alloclient/greeting
+mkdir -p /var/lib/asterisk/sounds/alloclient
 exec asterisk -f
