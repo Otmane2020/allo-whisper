@@ -50,6 +50,7 @@ export function startHealthServer({
   getStatus,
   onOriginate,
   onPrepareOperatorAudio,
+  onPrepareOperatorAudioForUser,
   onGetOperatorConfig,
   getDiagnostics,
   secret,
@@ -71,6 +72,22 @@ export function startHealthServer({
     if (req.url === "/operator-config" && req.method === "POST" && onGetOperatorConfig) {
       try {
         const result = await onGetOperatorConfig(req);
+        json(res, 200, { ok: true, ...result });
+      } catch (err) {
+        json(res, 401, {
+          ok: false,
+          message: err instanceof Error ? err.message : "Accès opérateur refusé",
+        });
+      }
+      return;
+    }
+    if (
+      req.url === "/operator-prepare-audio" &&
+      req.method === "POST" &&
+      onPrepareOperatorAudioForUser
+    ) {
+      try {
+        const result = await onPrepareOperatorAudioForUser(req);
         json(res, 200, { ok: true, ...result });
       } catch (err) {
         json(res, 401, {
