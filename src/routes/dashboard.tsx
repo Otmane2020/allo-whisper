@@ -161,6 +161,35 @@ function DashboardLayout() {
 
         <main className="pb-24 lg:pb-0">
           <LineActivationBanner />
+          {!pathname.startsWith("/dashboard/centre-appels") ? (
+            <div className="border-b border-slate-200 bg-background px-4 py-3 sm:px-6 lg:px-8">
+              <div className="mx-auto flex max-w-6xl flex-col gap-3 rounded-2xl border border-slate-200 bg-slate-950 px-4 py-3 text-white shadow-sm sm:flex-row sm:items-center sm:justify-between sm:px-5">
+                <div className="flex min-w-0 items-center gap-3">
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/10">
+                    <Headset className="h-5 w-5" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="font-display text-sm font-bold sm:text-base">
+                      Centre d’appels
+                    </p>
+                    <p className="truncate text-xs text-white/65 sm:text-sm">
+                      Votre poste opérateur : appels entrants, sortants, contacts et suivi en direct.
+                    </p>
+                  </div>
+                </div>
+                <Button
+                  asChild
+                  size="sm"
+                  className="h-10 shrink-0 rounded-xl bg-white px-4 font-semibold text-slate-950 hover:bg-white/90"
+                >
+                  <Link to="/dashboard/centre-appels">
+                    <Headset className="mr-2 h-4 w-4" />
+                    Ouvrir le centre d’appels
+                  </Link>
+                </Button>
+              </div>
+            </div>
+          ) : null}
           <Outlet />
         </main>
       </div>
