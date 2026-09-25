@@ -31,6 +31,7 @@ const state = {
   lastCall: null,
   lastOriginate: null,
   carrierRoutingSync: null,
+  prospectOutcomes: new Map(),
   hangupCauses: new Map(),
   serviceStatus: {},
 };
@@ -524,21 +525,58 @@ const monitorProspect = async (req, body = {}) => {
     return { monitoring: false, status: "waiting", message: "Aucun appel IA en cours." };
   }
 
+  if (!session && !liveInbound) {
+    const outcome = state.prospectOutcomes.get(prospectId);
+    if (outcome && Date.now() - Number(outcome.at || 0) < 5 * 60 * 1000) {
+      return {
+        monitoring: false,
+        status: outcome.type === "voicemail" ? "voicemail" : "ended",
+        voicemail_message_left: Boolean(outcome.messageLeft),
+        message:
+          outcome.type === "voicemail"
+            ? outcome.messageLeft
+              ? "Messagerie détectée · message laissé par Olivia."
+              : "Messagerie détectée."
+            : "Appel terminé.",
+      };
+    }
+  }
+
   if (!session?.bridgeId || !session.channelId) {
     return {
       monitoring: false,
       status: "waiting",
-      message: "L’IA appelle le prospect. L’écoute démarrera dès qu’il décroche.",
+      message: "Olivia compose le numéro. L’écoute démarrera uniquement après une vraie réponse.",
+    };
+  }
+
+  const remoteChannel = await ari.getChannel(session.channelId);
+  const remoteAnswered = remoteChannel?.state === "Up";
+  if (!remoteAnswered) {
+    return {
+      monitoring: false,
+      status: "dialing",
+      message: "Le téléphone du prospect sonne…",
     };
   }
 
   if (session.monitorBridgeId) {
+    const voicemail = Boolean(session.answeringMachineDetected);
     return {
       monitoring: true,
-      status: session.monitorChannelId ? "connected" : "ringing",
-      message: session.monitorChannelId
-        ? "Écoute en direct connectée."
-        : "Connexion de l’écoute en cours…",
+      status: voicemail
+        ? "voicemail"
+        : session.monitorChannelId
+          ? "connected"
+          : "ringing",
+      voicemail_message_left: Boolean(session.voicemailMessageLeft),
+      message: voicemail
+        ? session.voicemailMessageLeft
+          ? "Messagerie détectée · message laissé par Olivia."
+          : "Messagerie détectée · Olivia laisse le message."
+        : session.monitorChannelId
+          ? "Écoute en direct connectée."
+          : "Connexion de l’écoute en cours…",
     };
   }
 
