@@ -38,14 +38,10 @@ export function buildSpeakConfig({
   }
 
   const model = SPEAK_VOICES[voiceGender] ?? SPEAK_VOICES.femme;
-  // French Aura currently stays at native speed. Sending a custom speed can
-  // be accepted at SettingsApplied yet fail when the first French audio is
-  // synthesized, which makes prospect calls end immediately.
+  // Voice Agent supports session-level Aura speed. We use it directly instead
+  // of resampling G.711 locally, so the voice keeps its natural pitch.
   const deepgramProvider = { type: "deepgram", version: "v1", model };
-  const baseLanguage = String(languageCode || "").toLowerCase().split("-")[0];
-  if (baseLanguage === "en" || baseLanguage === "es") {
-    const nativeSpeed = clampDeepgramSpeed(speed);
-    if (nativeSpeed !== null) deepgramProvider.speed = nativeSpeed;
-  }
+  const nativeSpeed = clampDeepgramSpeed(speed);
+  if (nativeSpeed !== null) deepgramProvider.speed = nativeSpeed;
   return { provider: deepgramProvider };
 }
