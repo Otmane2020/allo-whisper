@@ -314,17 +314,38 @@ export function TelephonySettings({
     },
     greeting: {
       title: "Accueil",
-      subtitle: "Message d’accueil, voix, démarrage et fond musical.",
+      subtitle: "La première impression de votre standard.",
     },
     hold: {
       title: "Attente",
-      subtitle: "Mixage, message d’attente, musique, volume et répétition.",
+      subtitle: "Ce que le client entend pendant une mise en attente.",
     },
     voicemail: {
       title: "Messagerie vocale",
-      subtitle: "Annonce avant enregistrement et durée maximale des messages.",
+      subtitle: "Enregistre un message privé quand personne ne répond.",
     },
   }[audioSection];
+
+  const sectionControl =
+    audioSection === "greeting"
+      ? {
+          enabled: config.greetingEnabled,
+          label: "Accueil",
+          onChange: (value: boolean) => patch("greetingEnabled", value),
+        }
+      : audioSection === "hold"
+        ? {
+            enabled: config.holdEnabled,
+            label: "Attente",
+            onChange: (value: boolean) => patch("holdEnabled", value),
+          }
+        : audioSection === "voicemail"
+          ? {
+              enabled: config.voicemailEnabled,
+              label: "Messagerie vocale",
+              onChange: (value: boolean) => patch("voicemailEnabled", value),
+            }
+          : null;
 
   if (!loaded) {
     return (
@@ -371,6 +392,8 @@ export function TelephonySettings({
                 body: "Message d’accueil, voix, vitesse, démarrage et fond musical.",
                 icon: Mic2,
                 tone: "border-sky-100 bg-gradient-to-br from-sky-50 to-white text-sky-700",
+                enabled: config.greetingEnabled,
+                onEnabledChange: (value: boolean) => patch("greetingEnabled", value),
               },
               {
                 section: "hold" as const,
@@ -378,6 +401,8 @@ export function TelephonySettings({
                 body: "Message, mixage, bibliothèque musicale, volume et boucle.",
                 icon: Layers3,
                 tone: "border-amber-100 bg-gradient-to-br from-amber-50 to-white text-amber-700",
+                enabled: config.holdEnabled,
+                onEnabledChange: (value: boolean) => patch("holdEnabled", value),
               },
               {
                 section: "voicemail" as const,
@@ -385,31 +410,98 @@ export function TelephonySettings({
                 body: "Annonce et durée maximale quand personne ne répond.",
                 icon: Inbox,
                 tone: "border-rose-100 bg-gradient-to-br from-rose-50 to-white text-rose-700",
+                enabled: config.voicemailEnabled,
+                onEnabledChange: (value: boolean) => patch("voicemailEnabled", value),
               },
             ].map((item) => {
               const Icon = item.icon;
               return (
-                <button
+                <div
                   key={item.section}
-                  type="button"
-                  onClick={() => onAudioSectionChange?.(item.section)}
-                  className={`group rounded-3xl border p-5 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md ${item.tone}`}
+                  className={`rounded-3xl border p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md ${item.tone}`}
                 >
-                  <span className="grid h-11 w-11 place-items-center rounded-2xl bg-white shadow-sm">
-                    <Icon className="h-5 w-5" />
-                  </span>
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="grid h-11 w-11 place-items-center rounded-2xl bg-white shadow-sm">
+                      <Icon className="h-5 w-5" />
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <span className="text-[11px] font-semibold text-slate-600">
+                        {item.enabled ? "Activé" : "Désactivé"}
+                      </span>
+                      <Switch
+                        checked={item.enabled}
+                        onCheckedChange={item.onEnabledChange}
+                        aria-label={`${item.enabled ? "Désactiver" : "Activer"} ${item.title}`}
+                      />
+                    </div>
+                  </div>
                   <p className="mt-4 font-display text-base font-bold text-slate-950">{item.title}</p>
                   <p className="mt-1 text-xs leading-5 text-slate-500">{item.body}</p>
-                  <p className="mt-4 text-xs font-semibold">Ouvrir →</p>
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => onAudioSectionChange?.(item.section)}
+                    className="mt-4 text-xs font-semibold underline-offset-4 hover:underline"
+                  >
+                    Ouvrir →
+                  </button>
+                </div>
               );
             })}
+          </div>
+        ) : null}
+
+        {audioSection !== "all" && audioSection !== "studio" && sectionControl ? (
+          <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex min-w-0 items-center gap-3">
+              <div className="min-w-0">
+                <p className="font-display text-base font-bold text-slate-950">{audioMeta.title}</p>
+                <p className="mt-0.5 text-xs text-slate-500">{audioMeta.subtitle}</p>
+              </div>
+              <div className="ml-2 flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5">
+                <span className={`h-2 w-2 rounded-full ${sectionControl.enabled ? "bg-emerald-500" : "bg-slate-300"}`} />
+                <span className="text-[11px] font-semibold text-slate-600">
+                  {sectionControl.enabled ? "Activé" : "Désactivé"}
+                </span>
+                <Switch
+                  checked={sectionControl.enabled}
+                  onCheckedChange={sectionControl.onChange}
+                  aria-label={`${sectionControl.enabled ? "Désactiver" : "Activer"} ${sectionControl.label}`}
+                />
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {audioSection === "greeting" || audioSection === "hold" ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={!sectionControl.enabled}
+                  onClick={() => void previewCompleteMix(audioSection)}
+                  className="h-9 rounded-xl border-slate-200 bg-white text-slate-700"
+                >
+                  {listening === `${audioSection}-mix` ? (
+                    <Pause className="mr-1.5 h-3.5 w-3.5" />
+                  ) : (
+                    <Headphones className="mr-1.5 h-3.5 w-3.5" />
+                  )}
+                  {listening === `${audioSection}-mix` ? "Arrêter" : "Aperçu"}
+                </Button>
+              ) : null}
+              <Button type="button" variant="outline" size="sm" onClick={() => void onReset()} className="h-9 rounded-xl border-slate-200 bg-white text-slate-700">
+                <RotateCcw className="mr-1.5 h-3.5 w-3.5" /> Réinitialiser
+              </Button>
+              <Button type="button" size="sm" disabled={saving} onClick={() => void onSave()} className="h-9 rounded-xl bg-slate-950 px-4 text-white hover:bg-slate-800">
+                {saving ? <Clock3 className="mr-1.5 h-3.5 w-3.5 animate-pulse" /> : <Save className="mr-1.5 h-3.5 w-3.5" />}
+                {saving ? "Enregistrement…" : "Enregistrer"}
+              </Button>
+            </div>
           </div>
         ) : null}
 
         <div className={audioSection === "all" ? "grid gap-3 xl:grid-cols-2" : "grid gap-3"}>
           {audioSection === "all" || audioSection === "greeting" ? (
           <section className="overflow-hidden rounded-3xl border border-sky-100 bg-white shadow-sm">
+            {audioSection === "all" ? (
             <div className="flex items-center justify-between gap-3 border-b border-sky-100 bg-gradient-to-r from-sky-50 via-white to-cyan-50 px-4 py-3">
               <div className="flex items-center gap-3">
                 <span className="grid h-9 w-9 place-items-center rounded-xl bg-sky-100 text-sky-700">
@@ -432,6 +524,7 @@ export function TelephonySettings({
                 {listening === "greeting-mix" ? "Arrêter" : "Aperçu"}
               </Button>
             </div>
+            ) : null}
 
             <div className={`space-y-4 p-4 ${config.greetingEnabled ? "" : "pointer-events-none opacity-40"}`}>
               <MessageField
@@ -553,6 +646,7 @@ export function TelephonySettings({
 
           {audioSection === "all" || audioSection === "hold" ? (
           <section className="overflow-hidden rounded-3xl border border-amber-100 bg-white shadow-sm">
+            {audioSection === "all" ? (
             <div className="flex items-center justify-between gap-3 border-b border-amber-100 bg-gradient-to-r from-amber-50 via-white to-orange-50 px-4 py-3">
               <div className="flex items-center gap-3">
                 <span className="grid h-9 w-9 place-items-center rounded-xl bg-amber-100 text-amber-700">
@@ -575,7 +669,7 @@ export function TelephonySettings({
                 {listening === "hold-mix" ? "Arrêter" : "Aperçu"}
               </Button>
             </div>
-
+            ) : null}
             <div className={`space-y-4 p-4 ${config.holdEnabled ? "" : "pointer-events-none opacity-40"}`}>
               <div>
                 <div className="mb-2 flex items-center gap-2">
@@ -745,6 +839,7 @@ export function TelephonySettings({
 
         {audioSection === "all" || audioSection === "voicemail" ? (
         <section className="overflow-hidden rounded-3xl border border-rose-100 bg-white shadow-sm">
+          {audioSection === "all" ? (
           <div className="flex items-center justify-between gap-3 border-b border-rose-100 bg-gradient-to-r from-rose-50 via-white to-pink-50 px-4 py-3">
             <div className="flex items-center gap-3">
               <span className="grid h-9 w-9 place-items-center rounded-xl bg-rose-100 text-rose-700"><Inbox className="h-4.5 w-4.5" /></span>
@@ -752,8 +847,8 @@ export function TelephonySettings({
             </div>
             <Switch checked={config.voicemailEnabled} onCheckedChange={(v) => patch("voicemailEnabled", v)} aria-label="Activer la messagerie vocale" />
           </div>
-          {config.voicemailEnabled ? (
-            <div className="grid gap-4 p-4 md:grid-cols-[minmax(0,1fr)_180px]">
+          ) : null}
+          <div className={`grid gap-4 p-4 md:grid-cols-[minmax(0,1fr)_180px] ${config.voicemailEnabled ? "" : "pointer-events-none opacity-40"}`}>
               <MessageField label="Annonce avant l’enregistrement" id="tel-voicemail-compact" value={config.voicemailMessage} listening={listening === "voicemail"} onChange={(v) => patch("voicemailMessage", v)} onListen={() => void listen("voicemail", config.voicemailMessage)} />
               <div className="self-end rounded-2xl border border-slate-200 bg-slate-50 p-3">
                 <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Durée maximale</p>
@@ -763,26 +858,14 @@ export function TelephonySettings({
                 </Select>
               </div>
             </div>
-          ) : null}
         </section>
         ) : null}
 
         {audioSection !== "studio" ? (
-        <div className="sticky bottom-2 flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white/95 px-3 py-2.5 shadow-lg backdrop-blur">
-          <div className="flex items-center gap-2 text-xs text-slate-500">
+          <div className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-white/80 px-3 py-2 text-xs text-slate-500">
             <CheckCircle2 className="h-4 w-4 text-emerald-500" />
-            Les réglages sont appliqués aux prochains appels après enregistrement.
+            Les changements prennent effet sur les prochains appels après « Enregistrer ».
           </div>
-          <div className="flex items-center gap-2">
-          <Button type="button" variant="outline" size="sm" onClick={() => void onReset()} className="h-9 rounded-xl border-slate-200 bg-white text-slate-700">
-            <RotateCcw className="mr-1.5 h-3.5 w-3.5" /> Réinitialiser
-          </Button>
-          <Button type="button" disabled={saving} onClick={() => void onSave()} className="h-9 rounded-xl bg-slate-950 px-4 text-white hover:bg-slate-800">
-            <Save className="mr-1.5 h-3.5 w-3.5" />
-            {saving ? "Enregistrement…" : "Enregistrer"}
-          </Button>
-          </div>
-        </div>
         ) : null}
       </div>
     );
