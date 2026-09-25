@@ -228,6 +228,17 @@ export const Route = createFileRoute("/api/telephony/config/$businessId")({
           holdMusicUrl = `${origin}/audio/hold/${data.hold_music_library_id}.wav`;
         }
 
+        const { data: pronunciationFixes, error: pronunciationError } = await supabaseAdmin
+          .from("tts_fixes")
+          .select("voice,find,replace,status")
+          .in("voice", ["aura-2-agathe-fr", "aura-2-hector-fr"])
+          .in("status", ["auto", "validated"])
+          .order("created_at", { ascending: false })
+          .limit(160);
+        if (pronunciationError) {
+          console.error("[telephony-config] lexique prononciation indisponible", pronunciationError.message);
+        }
+
         const greetingOn = data.greeting_enabled !== false;
         const holdOn = data.hold_enabled !== false;
         return Response.json({
@@ -255,6 +266,7 @@ export const Route = createFileRoute("/api/telephony/config/$businessId")({
               integrations,
             },
             business_context: businessContext,
+            pronunciation_fixes: pronunciationFixes ?? [],
             greeting_enabled: greetingOn,
             hold_enabled: holdOn,
             greeting_message: greetingOn ? data.greeting_message : "",
