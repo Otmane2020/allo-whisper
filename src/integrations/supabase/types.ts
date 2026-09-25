@@ -881,9 +881,14 @@ export type Database = {
           existing_number: string | null
           fallback_number: string | null
           greeting_message: string
+          greeting_music_library_id: string
+          greeting_music_type: string
+          greeting_music_volume: number
           hold_message: string
           hold_music_library_id: string
+          hold_mix_mode: string
           hold_music_loop: boolean
+          hold_message_repeat_seconds: number
           hold_music_path: string | null
           hold_music_type: string
           hold_music_volume: number
@@ -910,9 +915,14 @@ export type Database = {
           existing_number?: string | null
           fallback_number?: string | null
           greeting_message?: string
+          greeting_music_library_id?: string
+          greeting_music_type?: string
+          greeting_music_volume?: number
           hold_message?: string
           hold_music_library_id?: string
+          hold_mix_mode?: string
           hold_music_loop?: boolean
+          hold_message_repeat_seconds?: number
           hold_music_path?: string | null
           hold_music_type?: string
           hold_music_volume?: number
@@ -939,9 +949,14 @@ export type Database = {
           existing_number?: string | null
           fallback_number?: string | null
           greeting_message?: string
+          greeting_music_library_id?: string
+          greeting_music_type?: string
+          greeting_music_volume?: number
           hold_message?: string
           hold_music_library_id?: string
+          hold_mix_mode?: string
           hold_music_loop?: boolean
+          hold_message_repeat_seconds?: number
           hold_music_path?: string | null
           hold_music_type?: string
           hold_music_volume?: number
