@@ -1,0 +1,14 @@
+{
+  "name": "alloclient-tts-pronunciation",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test-pronunciation": "node --env-file=.env src/run.js",
+    "selftest": "node src/selftest.js"
+  },
+  "engines": { "node": ">=20.6" },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.45.0"
+  }
+}
