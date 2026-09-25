@@ -55,7 +55,11 @@ import {
 } from "@/lib/call-center.functions";
 import { listLiveCalls } from "@/lib/calls.functions";
 import { getGatewayStatus } from "@/lib/gateway.functions";
-import { getLineActivationState } from "@/lib/telephony.functions";
+import {
+  getLineActivationState,
+  getTelephonyConfig,
+  saveTelephonyConfig,
+} from "@/lib/telephony.functions";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/dashboard/centre-appels")({
@@ -190,6 +194,8 @@ function CallCenterPage() {
   const fetchCalls = useServerFn(listLiveCalls);
   const fetchStatus = useServerFn(getGatewayStatus);
   const fetchLineActivation = useServerFn(getLineActivationState);
+  const fetchTelephonyConfig = useServerFn(getTelephonyConfig);
+  const saveTelephony = useServerFn(saveTelephonyConfig);
   const fetchContacts = useServerFn(listCallCenterContacts);
   const fetchSipConfig = useServerFn(getOperatorSipConfig);
   const saveContact = useServerFn(saveCallCenterContact);
@@ -227,6 +233,7 @@ function CallCenterPage() {
   const [savingContact, setSavingContact] = useState(false);
   const [importingContacts, setImportingContacts] = useState(false);
   const [showAudioStudio, setShowAudioStudio] = useState(false);
+  const [savingVoice, setSavingVoice] = useState(false);
 
   const testStreamRef = useRef<MediaStream | null>(null);
   const remoteAudioRef = useRef<HTMLAudioElement | null>(null);
@@ -274,6 +281,12 @@ function CallCenterPage() {
     queryKey: ["operator-sip-config"],
     queryFn: () => fetchSipConfig({ data: undefined }),
     refetchInterval: 20_000,
+  });
+
+  const telephonyConfig = useQuery({
+    queryKey: ["telephony-config", "call-center"],
+    queryFn: () => fetchTelephonyConfig({ data: undefined }),
+    refetchInterval: 60_000,
   });
 
   const rows = calls.data?.ok ? calls.data.calls : [];
@@ -803,6 +816,35 @@ function CallCenterPage() {
     }
   };
 
+  const currentVoiceGender =
+    telephonyConfig.data?.ok ? telephonyConfig.data.config.voiceGender : "femme";
+
+  const updateVoiceGender = async (voiceGender: "femme" | "homme") => {
+    if (savingVoice || currentVoiceGender === voiceGender) return;
+    if (!telephonyConfig.data?.ok) {
+      toast.error("La configuration téléphonique n'est pas disponible.");
+      return;
+    }
+
+    setSavingVoice(true);
+    try {
+      const result = await saveTelephony({
+        data: {
+          ...telephonyConfig.data.config,
+          voiceGender,
+        },
+      });
+      if (!result.ok) {
+        toast.error(result.message || "Impossible de modifier la voix.");
+        return;
+      }
+      await telephonyConfig.refetch();
+      toast.success(voiceGender === "femme" ? "Olivia est activée." : "Voix masculine activée.");
+    } finally {
+      setSavingVoice(false);
+    }
+  };
+
   const isInCall = callState === "incoming" || callState === "ringing" || callState === "connected";
 
   return (
@@ -1230,6 +1272,94 @@ function CallCenterPage() {
                       {microphoneReady ? "Désactiver" : "Tester le micro"}
                     </Button>
                   </div>
+                </div>
+              </div>
+
+              <div className="mt-4 w-full max-w-3xl rounded-[28px] border border-border bg-card p-4 shadow-[0_18px_50px_rgba(20,32,27,0.07)] md:p-5">
+                <div className="mb-4 flex items-center justify-between gap-3">
+                  <div>
+                    <p className="font-display text-sm font-semibold text-foreground">
+                      Choix de la voix de l’agent
+                    </p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      Le portrait et la voix utilisés par AlloClient restent synchronisés.
+                    </p>
+                  </div>
+                  {savingVoice ? (
+                    <RefreshCw className="h-4 w-4 animate-spin text-muted-foreground" />
+                  ) : null}
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <button
+                    type="button"
+                    aria-pressed={currentVoiceGender === "femme"}
+                    disabled={savingVoice || telephonyConfig.isLoading}
+                    onClick={() => void updateVoiceGender("femme")}
+                    className={cn(
+                      "flex items-center gap-4 rounded-2xl border p-3 text-left transition disabled:cursor-not-allowed disabled:opacity-60",
+                      currentVoiceGender === "femme"
+                        ? "border-accent bg-accent/20 shadow-sm"
+                        : "border-border bg-background hover:bg-secondary/70",
+                    )}
+                  >
+                    <img
+                      src="/agents/olivia.jpg"
+                      alt="Olivia"
+                      className="h-16 w-16 shrink-0 rounded-full object-cover ring-4 ring-background"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className="font-display text-base font-semibold text-foreground">Olivia</p>
+                      <p className="text-xs text-muted-foreground">Voix féminine française</p>
+                    </div>
+                    <span
+                      className={cn(
+                        "grid h-5 w-5 shrink-0 place-items-center rounded-full border",
+                        currentVoiceGender === "femme"
+                          ? "border-accent bg-accent"
+                          : "border-border bg-card",
+                      )}
+                    >
+                      {currentVoiceGender === "femme" ? (
+                        <span className="h-2 w-2 rounded-full bg-ink" />
+                      ) : null}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    aria-pressed={currentVoiceGender === "homme"}
+                    disabled={savingVoice || telephonyConfig.isLoading}
+                    onClick={() => void updateVoiceGender("homme")}
+                    className={cn(
+                      "flex items-center gap-4 rounded-2xl border p-3 text-left transition disabled:cursor-not-allowed disabled:opacity-60",
+                      currentVoiceGender === "homme"
+                        ? "border-accent bg-accent/20 shadow-sm"
+                        : "border-border bg-background hover:bg-secondary/70",
+                    )}
+                  >
+                    <img
+                      src="/agents/lucas.jpg"
+                      alt="Antoine"
+                      className="h-16 w-16 shrink-0 rounded-full object-cover ring-4 ring-background"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className="font-display text-base font-semibold text-foreground">Antoine</p>
+                      <p className="text-xs text-muted-foreground">Voix masculine française</p>
+                    </div>
+                    <span
+                      className={cn(
+                        "grid h-5 w-5 shrink-0 place-items-center rounded-full border",
+                        currentVoiceGender === "homme"
+                          ? "border-accent bg-accent"
+                          : "border-border bg-card",
+                      )}
+                    >
+                      {currentVoiceGender === "homme" ? (
+                        <span className="h-2 w-2 rounded-full bg-ink" />
+                      ) : null}
+                    </span>
+                  </button>
                 </div>
               </div>
             </section>
