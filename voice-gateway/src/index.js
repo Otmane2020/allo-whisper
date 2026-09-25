@@ -507,16 +507,22 @@ const prepareOperatorAudioForUser = async (req) => {
 const monitorProspect = async (req, body = {}) => {
   await authenticateOperatorRequest(req);
   const prospectId = String(body.prospectId ?? "").trim();
-  if (!/^[0-9a-fA-F-]{36}$/.test(prospectId)) {
+  // Sans prospect : écoute de l'appel entrant en cours traité par l'IA standard.
+  const liveInbound = !prospectId;
+  if (!liveInbound && !/^[0-9a-fA-F-]{36}$/.test(prospectId)) {
     throw new Error("Prospect invalide");
   }
 
-  const session = [...sessions.values()].find(
-    (candidate) =>
-      !candidate.finished &&
-      candidate.prospectId === prospectId &&
-      candidate.callPurpose === "cold_prospecting",
+  const session = [...sessions.values()].find((candidate) =>
+    liveInbound
+      ? !candidate.finished && candidate.callPurpose !== "cold_prospecting"
+      : !candidate.finished &&
+        candidate.prospectId === prospectId &&
+        candidate.callPurpose === "cold_prospecting",
   );
+  if (liveInbound && !session) {
+    return { monitoring: false, status: "waiting", message: "Aucun appel IA en cours." };
+  }
 
   if (!session?.bridgeId || !session.channelId) {
     return {
