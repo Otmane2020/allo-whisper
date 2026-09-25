@@ -21,28 +21,29 @@ export const Route = createFileRoute("/mentions-legales")({
 
 function LegalPage() {
   return (
-    <LegalLayout title="Mentions légales" updated="16 septembre 2026">
+    <LegalLayout title="Mentions légales" updated="25 septembre 2026">
       <h2>Éditeur du service</h2>
       <p>
-        AlloClient est un service de service client téléphonique assisté par intelligence artificielle destiné aux
-        boutiques en ligne. Les coordonnées complètes de l'éditeur (raison sociale, forme juridique, capital, SIREN,
-        adresse du siège, numéro de TVA) doivent être renseignées par l'exploitant du service avant sa mise en
-        production commerciale.
+        Le service AlloClient est édité par <strong>CallCenterAI Ltd</strong>.
+        <br />
+        Adresse : Suite 4, Piccadilly House, Manchester, M1 1AB, United Kingdom.
+        <br />
+        E-mail : <a href="mailto:contact@alloclient.fr">contact@alloclient.fr</a>
       </p>
 
       <h2>Directeur de la publication</h2>
-      <p>Le représentant légal de la société éditrice.</p>
+      <p>Le représentant légal de CallCenterAI Ltd.</p>
 
       <h2>Contact</h2>
       <p>
-        Toute demande relative au service peut être adressée par e-mail à l'adresse de contact indiquée dans votre
-        espace client, rubrique Configuration.
+        Toute demande relative au service AlloClient peut être adressée par e-mail à{" "}
+        <a href="mailto:contact@alloclient.fr">contact@alloclient.fr</a>.
       </p>
 
       <h2>Hébergement</h2>
       <p>
-        Les noms, adresses et régions des prestataires d'hébergement doivent être renseignés par l'exploitant avant
-        l'ouverture commerciale du service.
+        Les informations relatives aux prestataires d'hébergement et aux régions de traitement utilisées par le service
+        sont communiquées conformément aux obligations applicables.
       </p>
 
       <h2>Propriété intellectuelle</h2>
