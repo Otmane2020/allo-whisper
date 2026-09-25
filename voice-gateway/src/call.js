@@ -259,8 +259,28 @@ export class CallSession {
         }
       }
 
+      if (!commercial && this.config.billing?.active === false) {
+        info("Appel refusé : abonnement inactif", {
+          call: callId,
+          business_id: this.businessId,
+        });
+        await this.postEvent({
+          event: "call_started",
+          call_id: callId,
+          business_id: this.businessId ?? undefined,
+          from: this.caller,
+          to: this.calledNumber,
+          direction: this.callbackJobId ? "outbound" : "inbound",
+        });
+        await this.end("abonnement_inactif");
+        return;
+      }
+
       const outboundCustomerCall = !commercial && Boolean(this.callbackJobId);
-      if (outboundCustomerCall && this.config.billing?.blocked === true) {
+      const outboundMobileCustomerCall =
+        outboundCustomerCall &&
+        /^\+33[67]\d{8}$/.test(normalizePhone(this.contactNumber ?? ""));
+      if (outboundMobileCustomerCall && this.config.billing?.blocked === true) {
         info("Appel mobile sortant refusé : crédit épuisé", {
           call: callId,
           business_id: this.businessId,
@@ -272,7 +292,7 @@ export class CallSession {
           call_id: callId,
           business_id: this.businessId ?? undefined,
           from: this.caller,
-          to: this.calledNumber,
+          to: this.contactNumber || this.calledNumber,
           direction: "outbound",
         });
         await this.end("plafond_mobile_atteint");
@@ -440,7 +460,7 @@ export class CallSession {
       // un appel ne doit jamais monopoliser la ligne unique au-delà d'une
       // durée raisonnable. Sans ce filet, un appel resté "actif" bloque
       // indéfiniment tous les rappels suivants (file d'attente).
-      const quotaSeconds = outboundCustomerCall
+      const quotaSeconds = outboundMobileCustomerCall
         ? Number(this.config.billing?.max_call_seconds)
         : Number.NaN;
       const maxCallSeconds =
@@ -454,7 +474,7 @@ export class CallSession {
           max_seconds: maxCallSeconds,
         });
         void this.end(
-          outboundCustomerCall && maxCallSeconds < 6 * 60
+          outboundMobileCustomerCall && maxCallSeconds < 6 * 60
             ? "plafond_mobile_atteint"
             : "duree_maximale_atteinte",
         );
