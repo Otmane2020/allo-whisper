@@ -1,5 +1,4 @@
 import { execFile } from "node:child_process";
-import { mkdir } from "node:fs/promises";
 import { normalizePhone } from "./phone.js";
 import { isBusinessOpen } from "./hours.js";
 import { executeVoiceTool } from "./tools.js";
@@ -20,7 +19,7 @@ import { DeepgramAgentSession } from "./deepgram.js";
 import { error as logError, info, warn } from "./logger.js";
 
 const execFileAsync = promisify(execFile);
-const musicBedCache = new Map();
+let musicBedCache = null;
 
 // Configuration de secours si AlloClient est injoignable ou si le numéro OVH
 // n'est pas rattaché à une entreprise : l'appel est tout de même décroché.
@@ -335,7 +334,7 @@ export class CallSession {
       this.metrics.mark("answered");
       if (greetingMusicReady) {
         try {
-          await this.ari.startMoh(this.bridgeId, "alloclient-greeting");
+          await this.ari.startMoh(this.bridgeId, "alloclient-hold");
           this.greetingMohActive = true;
         } catch (err) {
           warn("Lecture du fond musical d'accueil impossible", { message: err.message });
@@ -574,16 +573,13 @@ export class CallSession {
 
   async prepareMusicBed(kind, music, defaultVolume) {
     if (!music || music.type === "none" || !music.url) return false;
-    const directory = `${this.cfg.soundsDir}/${kind}`;
-    await mkdir(directory, { recursive: true });
-    const source = `${directory}/source`;
-    const target = `${directory}/track.wav`;
+    const source = `${this.cfg.soundsDir}/hold-source`;
+    const target = `${this.cfg.soundsDir}/hold.wav`;
     // Asterisk attend ici un WAV mono 8 kHz. Le volume est appliqué au
     // fichier afin que le fond reste sous la voix sans traitement RTP coûteux.
     const volume = Math.max(0, Math.min(1, Number(music.volume ?? defaultVolume)));
-    const cacheKey = JSON.stringify([kind, music.url, volume, target]);
-    const cached = musicBedCache.get(kind);
-    if (cached?.key === cacheKey && Date.now() - cached.at < 3600000) return true;
+    const cacheKey = JSON.stringify([music.url, volume, target]);
+    if (musicBedCache?.key === cacheKey && Date.now() - musicBedCache.at < 3600000) return true;
     await downloadToFile(music.url, source);
     await execFileAsync(
       "ffmpeg",
@@ -608,7 +604,7 @@ export class CallSession {
     await amiCommand({ ...this.cfg.ami, command: "moh reload" }).catch((err) =>
       warn("Rechargement MusicOnHold impossible", { kind, message: err.message }),
     );
-    musicBedCache.set(kind, { key: cacheKey, at: Date.now() });
+    musicBedCache = { key: cacheKey, at: Date.now() };
     return true;
   }
 
@@ -689,7 +685,7 @@ export class CallSession {
         return;
       }
       const playback = await this.ari
-        .playOnBridge(this.bridgeId, "sound:alloclient/hold/track")
+        .playOnBridge(this.bridgeId, "sound:alloclient/hold")
         .catch(() => null);
       this.transferPlaybackId = playback?.id ?? null;
     };
