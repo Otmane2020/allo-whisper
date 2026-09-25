@@ -73,6 +73,11 @@ import {
   getSalesProspectForCall,
 } from "@/lib/prospects.functions";
 import { cn } from "@/lib/utils";
+import {
+  requestCallNotificationPermission,
+  showIncomingCallNotification,
+  startIncomingRing,
+} from "@/lib/incoming-ring";
 
 export const Route = createFileRoute("/dashboard/centre-appels")({
   validateSearch: (search: Record<string, unknown>): { prospect?: string; auto?: "1" } => {
@@ -478,6 +483,22 @@ function CallCenterPage() {
     },
     [recordCall],
   );
+
+  // Demande l'autorisation de notification dès que l'opérateur est disponible.
+  useEffect(() => {
+    if (operatorStatus === "available") requestCallNotificationPermission();
+  }, [operatorStatus]);
+
+  // Sonnerie + notification système tant que l'appel entrant n'est pas décroché.
+  useEffect(() => {
+    if (callState !== "incoming") return;
+    const stopRing = startIncomingRing();
+    const notification = showIncomingCallNotification(remotePhone, () => {});
+    return () => {
+      stopRing();
+      notification?.close();
+    };
+  }, [callState, remotePhone]);
 
   const attachSession = useCallback(
     (session: any, inbound: boolean) => {
