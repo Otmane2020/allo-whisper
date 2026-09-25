@@ -42,6 +42,30 @@ export interface BusinessUsage {
   } | null;
 }
 
+export function emptyBusinessUsage(now = new Date()): BusinessUsage {
+  const bounds = monthBounds(now);
+  return {
+    active: false,
+    plan: null,
+    includedMinutes: 0,
+    rechargeMinutes: 0,
+    availableMinutes: 0,
+    usedSeconds: 0,
+    usedMinutes: 0,
+    remainingSeconds: 0,
+    remainingMinutes: 0,
+    usagePercent: 0,
+    callCount: 0,
+    status: "inactive",
+    blocked: true,
+    maxCallSeconds: 0,
+    periodStart: bounds.periodStart,
+    periodEnd: bounds.periodEnd,
+    rechargeStorageReady: false,
+    rechargePack: null,
+  };
+}
+
 function monthBounds(now = new Date()) {
   const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
   const end = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
