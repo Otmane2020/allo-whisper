@@ -90,30 +90,30 @@ done
 C="sudo docker exec $AST"
 $C asterisk -rx 'module show like res_http_websocket' | grep -q res_http_websocket || fail "res_http_websocket absent"
 
-if ! $C asterisk -rx 'module show like res_pjsip_transport_websocket' | grep -q res_pjsip_transport_websocket; then
-  MODULE_PATH="$($C sh -lc "find /usr/lib -type f -name res_pjsip_transport_websocket.so -print -quit")"
-  [ -n "$MODULE_PATH" ] || fail "fichier res_pjsip_transport_websocket.so absent de l'image"
-  LOAD_RESULT="$($C asterisk -rx 'module load res_pjsip_transport_websocket.so' 2>&1 || true)"
-  echo "$LOAD_RESULT"
-  $C asterisk -rx 'module show like res_pjsip_transport_websocket' | grep -q res_pjsip_transport_websocket || {
-    sudo docker logs --tail=80 "$AST" 2>&1 || true
-    fail "res_pjsip_transport_websocket présent mais impossible à charger"
-  }
-  $C asterisk -rx 'pjsip reload' >/dev/null 2>&1 || true
-fi
+# Selon le packaging Ubuntu, le support PJSIP WebSocket peut ne pas apparaître
+# comme un module chargeable séparément alors que le transport WSS est bien
+# disponible. La preuve fonctionnelle est donc l'objet PJSIP transport-wss.
+$C asterisk -rx 'pjsip reload' >/dev/null 2>&1 || true
+TRANSPORTS="$($C asterisk -rx 'pjsip show transports')"
+grep -Eq 'Transport:[[:space:]]+transport-wss[[:space:]]+wss' <<<"$TRANSPORTS" || {
+  echo "$TRANSPORTS"
+  sudo docker logs --tail=100 "$AST" 2>&1 || true
+  fail "transport PJSIP WSS absent"
+}
 HTTP_STATUS="$($C asterisk -rx 'http show status')"
 grep -q 8089 <<<"$HTTP_STATUS" || { echo "$HTTP_STATUS"; fail "HTTPS 8089 absent"; }
 grep -q '/ws' <<<"$HTTP_STATUS" || { echo "$HTTP_STATUS"; fail "WebSocket /ws absent"; }
 $C asterisk -rx 'pjsip reload' >/dev/null 2>&1 || true
-if ! $C asterisk -rx 'pjsip show endpoint operator' | grep -qi operator; then
+ENDPOINTS="$($C asterisk -rx 'pjsip show endpoints')"
+grep -Eq 'Endpoint:[[:space:]]+operator([[:space:]]|$)' <<<"$ENDPOINTS" || {
   echo "=== PJSIP ENDPOINTS ==="
-  $C asterisk -rx 'pjsip show endpoints' || true
+  echo "$ENDPOINTS"
   echo "=== PJSIP TRANSPORTS ==="
-  $C asterisk -rx 'pjsip show transports' || true
+  echo "$TRANSPORTS"
   echo "=== ASTERISK LOGS ==="
   sudo docker logs --tail=120 "$AST" 2>&1 || true
   fail "endpoint operator absent"
-fi
+}
 
 REG_OK=0
 REG=""
