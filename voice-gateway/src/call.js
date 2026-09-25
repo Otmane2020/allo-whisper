@@ -269,6 +269,15 @@ export class CallSession {
         this.state.businessId = this.businessId;
         try {
           this.config = await fetchTelephonyConfig(this.cfg, this.businessId);
+          if (this.callPurpose === "standard") {
+            const configuredRate = Math.max(
+              1,
+              Math.min(1.3, Number(this.config.speech_rate) || 1.15),
+            );
+            this.coldPlaybackSpeed = configuredRate;
+            this.coldTempoState =
+              configuredRate > 1 ? createMulawTempoState(configuredRate) : null;
+          }
         } catch (err) {
           warn("Configuration AlloClient indisponible", {
             message: err.message,
