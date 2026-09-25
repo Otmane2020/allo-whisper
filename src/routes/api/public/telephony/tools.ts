@@ -310,7 +310,7 @@ async function executeTool(db: any, input: any, args: any) {
   if (input.tool === "get_sales_calendar_availability") {
     const requested = parseSlot(args.preferred_date) ?? new Date();
     const { data, error } = await db.from("public_demo_meetings")
-      .select("preferred_date,status")
+      .select("scheduled_at,preferred_date,status")
       .in("status", ["requested", "confirmed"])
       .order("created_at", { ascending: true })
       .limit(500);
@@ -344,7 +344,7 @@ async function executeTool(db: any, input: any, args: any) {
       };
     }
     const { data: conflicts, error: conflictError } = await db.from("public_demo_meetings")
-      .select("preferred_date,status")
+      .select("scheduled_at,preferred_date,status")
       .in("status", ["requested", "confirmed"])
       .order("created_at", { ascending: true })
       .limit(500);
@@ -364,32 +364,71 @@ async function executeTool(db: any, input: any, args: any) {
           : "Ce créneau vient d'être pris. Consultez de nouveau les disponibilités.",
       };
     }
-    const { data, error } = await db.from("public_demo_meetings").insert({
+    const row = {
       name: args.name || "Prospect Allô Client",
-      email: args.email || "",
+      email: args.email,
       phone: args.phone,
       activity: args.activity || "",
       preferred_date: scheduled.toISOString(),
+      scheduled_at: scheduled.toISOString(),
       call_id: input.call_id,
       source: input.call_purpose,
       prospect_id: input.prospect_id ?? null,
       need: args.need || "Démonstration Allô Client",
       note: [args.note, "Expert démo : Ben"].filter(Boolean).join(" · "),
       status: "confirmed",
-    }).select("id,status,preferred_date").single();
+    };
+
+    let data: any;
+    let error: any;
+    ({ data, error } = await db
+      .from("public_demo_meetings")
+      .insert(row)
+      .select("id,status,preferred_date,scheduled_at")
+      .single());
+
+    // Compatibilité temporaire avec une base qui n'aurait pas encore reçu scheduled_at.
+    if (error && /scheduled_at/i.test(String(error.message ?? ""))) {
+      const { scheduled_at: _scheduledAt, ...legacyRow } = row;
+      ({ data, error } = await db
+        .from("public_demo_meetings")
+        .insert(legacyRow)
+        .select("id,status,preferred_date")
+        .single());
+    }
     if (error) throw error;
-    // scheduled_at a été ajouté après la table initiale. Mise à jour best-effort :
-    // si une base ancienne ne possède pas encore la colonne, preferred_date
-    // reste la source de vérité et la réservation reste valide.
-    if (data?.id) {
-      await db.from("public_demo_meetings")
-        .update({ scheduled_at: scheduled.toISOString() })
-        .eq("id", data.id)
-        .then(() => null, () => null);
-    }
+
     if (input.prospect_id) {
-      await db.from("sales_prospects").update({ status: "demo_planifiee", funnel: "demo_planifiee" }).eq("id", input.prospect_id);
+      await db
+        .from("sales_prospects")
+        .update({ status: "demo_planifiee", funnel: "demo_planifiee" })
+        .eq("id", input.prospect_id);
     }
+
+    const when = new Intl.DateTimeFormat("fr-FR", {
+      timeZone: BEN_DEMO_TIMEZONE,
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    }).format(scheduled);
+
+    const { sendEmail, emailTemplates } = await import("@/lib/email.server");
+    const mail = emailTemplates.salesDemoConfirmed(
+      args.name || "client",
+      when,
+      BEN_DEMO_EXPERT,
+    );
+    const emailResult = await sendEmail({
+      to: args.email,
+      subject: mail.subject,
+      html: mail.html,
+      label: "sales-demo-confirmed",
+      idempotencyKey: `sales-demo-${data.id}`,
+    });
+
     return {
       success: true,
       request: data,
@@ -398,7 +437,12 @@ async function executeTool(db: any, input: any, args: any) {
       duration_minutes: BEN_DEMO_SLOT_MINUTES,
       guaranteed: true,
       scheduled_at: scheduled.toISOString(),
-      message: "Rendez-vous confirmé avec Ben, expert Allô Client.",
+      email: args.email,
+      email_sent: emailResult.ok,
+      email_error: emailResult.ok ? null : emailResult.error,
+      message: emailResult.ok
+        ? "Rendez-vous confirmé avec Ben et e-mail de confirmation envoyé."
+        : "Rendez-vous confirmé avec Ben, mais l'e-mail de confirmation n'a pas pu être envoyé.",
     };
   }
 
