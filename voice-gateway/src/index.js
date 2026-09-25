@@ -8,7 +8,7 @@ import {
 } from "./alloclient.js";
 import { buildAgentSettings } from "./agent-settings.js";
 import { AriClient, dialTargets } from "./ari.js";
-import { isOvhRegistered } from "./ami.js";
+import { amiCommand, isOvhRegistered } from "./ami.js";
 import { resolveBusinessId } from "./business.js";
 import { CallSession, prepareTelephonyMusicBed } from "./call.js";
 import { buildInboundAppArgs, parseInboundAppArgs } from "./call-context.js";
@@ -30,6 +30,7 @@ const state = {
   businessId: null,
   lastCall: null,
   lastOriginate: null,
+  carrierRoutingSync: null,
   hangupCauses: new Map(),
   serviceStatus: {},
 };
@@ -191,6 +192,55 @@ const checkRegistration = async () => {
 };
 void checkRegistration();
 setInterval(() => void checkRegistration(), 30000);
+
+let carrierSyncInFlight = null;
+const syncCarrierRouting = async () => {
+  if (carrierSyncInFlight) return carrierSyncInFlight;
+  carrierSyncInFlight = (async () => {
+    await checkRegistration();
+    if (!state.ovhRegistered) {
+      throw new Error("La ligne OVH n'est pas enregistrée : synchronisation du routage impossible");
+    }
+
+    // OVH doit rester un transport SIP neutre. Les renvois opérateur, le mode
+    // absent et le DND peuvent court-circuiter Asterisk et envoyer directement
+    // l'appel vers le répondeur OVH. Le contexte Asterisk applique les codes
+    // officiels OVH (#002, #24#, #26#) depuis la ligne elle-même.
+    const output = await amiCommand({
+      ...cfg.ami,
+      command:
+        "channel originate Local/enforce@alloclient-carrier-sync application Wait 45",
+      timeoutMs: 5000,
+    });
+    if (/failed|error|no such|not found/i.test(String(output ?? ""))) {
+      throw new Error(`Asterisk a refusé la synchronisation OVH : ${output}`);
+    }
+
+    const at = new Date().toISOString();
+    state.carrierRoutingSync = { status: "requested", at };
+    info("Routage OVH remis sous contrôle AlloClient", { at });
+    return {
+      carrier: "ovh",
+      routing_owner: "alloclient",
+      carrier_forwarding: "disabled",
+      carrier_voicemail: "disabled",
+      requested_at: at,
+    };
+  })().finally(() => {
+    carrierSyncInFlight = null;
+  });
+  return carrierSyncInFlight;
+};
+
+setTimeout(
+  () =>
+    void syncCarrierRouting().catch((err) =>
+      warn("Synchro routage OVH au démarrage impossible", {
+        message: err?.message || "erreur inconnue",
+      }),
+    ),
+  3000,
+);
 
 // Signal de vie vers AlloClient (page « Passerelle vocale » du tableau de bord).
 const heartbeat = async () => {
@@ -525,6 +575,7 @@ startHealthServer({
   onPrepareOperatorAudioForUser: prepareOperatorAudioForUser,
   onGetOperatorConfig: getOperatorConfig,
   onMonitorProspect: monitorProspect,
+  onSyncCarrierRouting: syncCarrierRouting,
   getStatus: () => ({
     status: ari.connected && state.ovhRegistered ? "ok" : "degraded",
     asterisk: ari.connected ? "connected" : "disconnected",
@@ -549,6 +600,7 @@ startHealthServer({
     active_calls: state.activeCalls,
     last_call: state.lastCall,
     last_originate: state.lastOriginate,
+    carrier_routing_sync: state.carrierRoutingSync,
     build_commit: cfg.buildCommit,
     tts_speed: cfg.ttsSpeed ?? 1,
   }),
