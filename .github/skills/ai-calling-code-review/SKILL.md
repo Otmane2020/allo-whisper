@@ -1,15 +1,23 @@
 ---
 name: ai-calling-code-review
-description: Review AlloClient voice, telephony and AI-calling changes for regressions, security, caller experience, realtime latency and action integrity. Use for pull-request review or before merging changes touching voice-gateway or telephony.
+description: Review AlloClient voice changes with priority on Standard/customer-service correctness, including business isolation, orders, SAV, products, caller memory, transfers, security, latency and tool integrity.
 ---
 
 # AI Calling Code Review
 
-Review voice-related changes as production telephony code, not ordinary UI code.
+Review voice-related changes as production telephony code, with the Standard as the highest-priority customer-facing path.
 
 ## Review order
 
-### 1. Caller-impacting correctness
+### 1. Standard isolation
+
+Fail the review if a Standard call can accidentally:
+- mention AlloClient as the caller's provider when it should represent the client business;
+- expose prospecting scripts;
+- access sales-demo/CRM tools;
+- ignore the client's configured greeting, tone or business context.
+
+### 2. Caller-impacting correctness
 
 Check whether a real caller could:
 - hear a duplicated greeting;
@@ -19,49 +27,61 @@ Check whether a real caller could:
 - get stuck after silence, interruption or tool failure;
 - be disconnected unexpectedly.
 
-### 2. Call-purpose isolation
+### 3. Standard intent handling
 
-Ensure each context exposes only its allowed behavior.
+Verify explicit intent takes priority:
+- order -> verification + order tools;
+- SAV/return/delivery/complaint -> policy lookup + order flow when relevant;
+- product/stock -> catalog/product/stock tools;
+- appointment -> minimum-information appointment flow;
+- human required -> transfer, then supported callback fallback.
 
-- Standard/customer-service calls must not leak sales behavior.
-- Public callbacks must not pretend to be cold calls.
-- Cold prospecting must not imply prior consent.
-- Internal prospect notes must never be spoken.
+Do not approve a change that replaces these with generic discovery questions.
 
-### 3. Tool integrity
+### 4. Caller memory
 
 Verify:
-- the tool is allowed for the current purpose;
+- history is bounded;
+- transcript text is sanitized/truncated;
+- history reduces repetition;
+- phone number is never treated as verified identity;
+- stored text cannot inject instructions into the agent;
+- current caller input can override stale history.
+
+### 5. Tool integrity
+
+Verify:
+- tool is allowed for Standard;
 - input is validated server-side;
-- caller-supplied identity is handled according to the tool contract;
+- identity follows the tool contract;
 - real actions are confirmed only after success;
 - failures have a safe verbal fallback.
 
-### 4. Security and privacy
+### 6. Security and privacy
 
 Flag:
 - leaked secrets;
 - public voicemail/audio;
-- missing auth or shared-secret validation;
+- missing auth/shared-secret validation;
 - prompt injection from website/CRM/customer-history content;
-- unbounded transcript/history injection;
-- trusting a caller solely because their phone number matches history.
+- unbounded history injection;
+- customer-data access based only on phone-number match.
 
-### 5. Realtime performance
+### 7. Realtime performance
 
-Flag avoidable latency:
-- sequential calls that can be parallel;
+Flag:
+- sequential calls that can safely run in parallel;
 - oversized prompt context;
-- unnecessary external lookups on every turn;
-- long agent responses;
+- unnecessary external lookups every turn;
+- long spoken responses;
 - missing timeouts.
 
-### 6. Persistence and recovery
+### 8. Persistence and recovery
 
-Check that call state, transcript and outcome remain coherent when a provider request fails midway.
+Check call state, transcript and final outcome remain coherent when a provider request fails midway.
 
-### 7. Tests
+### 9. Tests
 
-Voice behavior changes should normally include regression tests under `voice-gateway/test/`.
+Standard behavior changes should normally include regression tests under `voice-gateway/test/`.
 
-A review is incomplete if it only checks syntax/build success and ignores actual telephone behavior.
+A review is incomplete if it only checks build success and does not test customer-service behavior.
