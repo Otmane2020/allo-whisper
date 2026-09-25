@@ -890,6 +890,23 @@ function CallCenterPage() {
     [requestLiveMonitor],
   );
 
+  const listenLiveInbound = useCallback(async () => {
+    setMonitorStatus("launching");
+    const result = await requestLiveMonitor({ data: {} }).catch(() => null);
+    if (!result?.ok) {
+      setMonitorStatus("error");
+      toast.error(result?.message || "Écoute en direct indisponible.");
+      return;
+    }
+    if (!result.monitoring) {
+      setMonitorStatus("idle");
+      toast.info(result.message || "Aucun appel IA en cours.");
+      return;
+    }
+    setMonitorStatus(result.status === "connected" ? "connected" : "ringing");
+    toast.success("Écoute de l'appel IA en cours de connexion…");
+  }, [requestLiveMonitor]);
+
   const startProspectCall = useCallback(async () => {
     const result = prospectForCall.data;
     if (!result?.ok) {
@@ -1530,7 +1547,7 @@ function CallCenterPage() {
             <div className="flex items-center justify-between"><h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">File d’attente</h2><span className="flex items-center gap-1 text-[11px] text-muted-foreground"><span className="h-2 w-2 rounded-full bg-accent" /> {activeCalls.length}</span></div>
             <div className="mt-3 space-y-2">
               {activeCalls.length === 0 ? <p className="rounded-md bg-muted px-3 py-4 text-center text-xs text-muted-foreground">Aucun appel en attente</p> : activeCalls.slice(0, 4).map((call) => (
-                <div key={call.callSid} className="grid grid-cols-[32px_minmax(0,1fr)_auto] items-center gap-2 rounded-md bg-accent/10 p-2"><span className="grid h-8 w-8 place-items-center rounded-full bg-card"><PhoneIncoming className="h-4 w-4" /></span><div className="min-w-0"><p className="truncate text-xs font-semibold">{displayPhone(call.from)}</p><p className="truncate text-[10px] text-muted-foreground">{call.summary || "Appel entrant"}</p></div><span className="font-mono text-[10px] text-accent-foreground">{formatDuration(call.durationSeconds)}</span></div>
+                <div key={call.callSid} className="grid grid-cols-[32px_minmax(0,1fr)_auto] items-center gap-2 rounded-md bg-accent/10 p-2"><span className="grid h-8 w-8 place-items-center rounded-full bg-card"><PhoneIncoming className="h-4 w-4" /></span><div className="min-w-0"><p className="truncate text-xs font-semibold">{displayPhone(call.from)}</p><p className="truncate text-[10px] text-muted-foreground">{call.summary || "Appel entrant · IA"}</p></div><Button size="sm" variant="outline" className="h-7 px-2 text-[11px]" disabled={!voipRegistered || isInCall} onClick={() => void listenLiveInbound()}>Écouter</Button></div>
               ))}
             </div>
           </section>

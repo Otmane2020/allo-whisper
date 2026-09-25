@@ -436,7 +436,7 @@ export const getOperatorSipConfig = createServerFn({ method: "POST" })
 
 export const requestProspectLiveMonitor = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data) => z.object({ prospectId: z.string().uuid() }).parse(data))
+  .inputValidator((data) => z.object({ prospectId: z.string().uuid().optional() }).parse(data ?? {}))
   .handler(async ({ data }) => {
     const gatewayUrl = (
       process.env["VOICE_GATEWAY_URL"] || "http://51.178.17.236:3000"
@@ -462,7 +462,7 @@ export const requestProspectLiveMonitor = createServerFn({ method: "POST" })
           "x-supabase-key": publishableKey,
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ prospectId: data.prospectId }),
+        body: JSON.stringify({ prospectId: data.prospectId ?? "" }),
         signal: AbortSignal.timeout(8000),
         redirect: "error",
       });
