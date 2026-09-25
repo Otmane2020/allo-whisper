@@ -34,7 +34,7 @@ test("Cold est piloté par l'intention et non par un questionnaire", () => {
   const settings = buildAgentSettings(config, "cold_prospecting");
   assert.equal(
     settings.agent.greeting,
-    "Bonjour, je suis bien au standard de la boutique ?",
+    "Bonjour, Olivia de chez Allô Clian.  j'ai regardé rapidement votre activité avant de vous appeler. Je préfère être transparente, c'est un appel de prospection. Je peux vous prendre vingt secondes et vous me dites simplement si ça vaut le coup d'en parler ?",
   );
   assert.doesNotMatch(settings.agent.greeting, /Comment allez-vous/);
   assert.match(settings.agent.think.prompt, /Avoir une vraie conversation, pas réciter un script ni remplir un questionnaire/);
@@ -85,7 +85,11 @@ test("Cold exploite la fiche prospect sans réciter les notes internes", () => {
     },
     "cold_prospecting",
   );
-  assert.match(settings.agent.greeting, /bien avec Sophie/);
+  assert.match(settings.agent.greeting, /Bonjour Sophie, Olivia de chez Allô Clian/);
+  assert.match(settings.agent.greeting, /Sweet Deco/);
+  assert.match(settings.agent.greeting, /activité de vente en ligne/);
+  assert.match(settings.agent.greeting, /appel de prospection/);
+  assert.match(settings.agent.greeting, /vingt secondes/);
   assert.match(settings.agent.think.prompt, /Grossiste en décoration pour professionnels/);
   assert.doesNotMatch(settings.agent.greeting, /Comment allez-vous/);
   assert.match(settings.agent.think.prompt, /Grossiste en décoration pour professionnels/);
@@ -357,7 +361,7 @@ test("Landing ne promet jamais un rappel simple non supporté", () => {
 test("Cold reste fluide et s'arrête immédiatement après un refus", () => {
   const settings = buildAgentSettings(config, "cold_prospecting");
   assert.match(settings.agent.think.prompt, /Une prise de parole = une phrase courte/);
-  assert.match(settings.agent.think.prompt, /je vous prends vingt secondes/i);
+  assert.match(settings.agent.think.prompt, /Je peux vous prendre vingt secondes/i);
   assert.match(settings.agent.think.prompt, /Est-ce que c'est quelque chose qui pourrait vous intéresser/i);
   assert.match(settings.agent.think.prompt, /Après chaque question, ARRÊTE DE PARLER/i);
   assert.match(settings.agent.think.prompt, /attends la réponse complète/i);
