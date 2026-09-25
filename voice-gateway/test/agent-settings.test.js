@@ -34,7 +34,7 @@ test("Cold est piloté par l'intention et non par un questionnaire", () => {
   const settings = buildAgentSettings(config, "cold_prospecting");
   assert.equal(
     settings.agent.greeting,
-    "Bonjour, Olivia de chez Allô Clian. Je cherche la personne qui s'occupe des appels clients, c'est bien vous ?",
+    "Bonjour, je suis bien au standard de la boutique ?",
   );
   assert.doesNotMatch(settings.agent.greeting, /Comment allez-vous/);
   assert.match(settings.agent.think.prompt, /Avoir une vraie conversation, pas réciter un script ni remplir un questionnaire/);
