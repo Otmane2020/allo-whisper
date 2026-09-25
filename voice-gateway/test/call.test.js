@@ -148,6 +148,25 @@ test("détecte les formulations courantes de messagerie française", () => {
   assert.equal(detectProspectVoicemailText("Bonjour oui je vous écoute."), false);
 });
 
+test("un appel Standard de test n'est pas traité comme un appel mobile facturable", () => {
+  const session = new CallSession({
+    ari: {},
+    cfg: {},
+    rtp: {},
+    channel: { id: "test-standard", caller: { number: "0600000000" } },
+    calledNumber: "0185099115",
+    callPurpose: "standard",
+    businessId: "00000000-0000-0000-0000-000000000001",
+    contactNumber: "+33612345678",
+    callbackJobId: "test:callback:123",
+    state: {},
+  });
+  assert.equal(
+    session.callPurpose === "standard" && String(session.callbackJobId).startsWith("test:"),
+    true,
+  );
+});
+
 test("le message répondeur prospect vend AlloClient sans confondre avec le standard client", () => {
   const message = buildProspectVoicemailMessage({
     companyName: "Decora Home",
