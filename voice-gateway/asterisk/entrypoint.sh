@@ -38,5 +38,5 @@ fi
 chmod 644 /etc/asterisk/keys/alloclient-webrtc-fullchain.pem
 chmod 600 /etc/asterisk/keys/alloclient-webrtc-privkey.pem
 
-mkdir -p /var/lib/asterisk/sounds/alloclient
+mkdir -p /var/lib/asterisk/sounds/alloclient/hold /var/lib/asterisk/sounds/alloclient/greeting
 exec asterisk -f
