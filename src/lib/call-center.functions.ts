@@ -394,6 +394,54 @@ export const getOperatorSipConfig = createServerFn({ method: "POST" })
     }
   });
 
+export const prepareOperatorHoldAudio = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const gatewayUrl = process.env["VOICE_GATEWAY_URL"]?.replace(/\/+$/, "");
+    const secret = process.env["VOICE_GATEWAY_SECRET"];
+    if (!gatewayUrl || !secret) {
+      return { ok: false as const, prepared: false, message: "Passerelle audio non configurée." };
+    }
+
+    try {
+      const response = await fetch(`${gatewayUrl}/prepare-operator-audio`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${secret}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ businessId: context.userId }),
+        signal: AbortSignal.timeout(15000),
+        redirect: "error",
+      });
+      const payload = (await response.json().catch(() => ({}))) as {
+        ok?: boolean;
+        prepared?: boolean;
+        hold_music_type?: string;
+        message?: string;
+      };
+      if (!response.ok || payload.ok === false) {
+        return {
+          ok: false as const,
+          prepared: false,
+          message: payload.message || "Musique d'attente indisponible sur le poste opérateur.",
+        };
+      }
+      return {
+        ok: true as const,
+        prepared: Boolean(payload.prepared),
+        holdMusicType: payload.hold_music_type ?? "none",
+        message: "",
+      };
+    } catch {
+      return {
+        ok: false as const,
+        prepared: false,
+        message: "Synchronisation de la musique d'attente impossible.",
+      };
+    }
+  });
+
 const operatorCallEvent = z.object({
   callSid: z.string().regex(/^operator:[0-9a-f-]{36}$/i),
   direction: z.enum(["inbound_operator", "outbound_operator"]),
