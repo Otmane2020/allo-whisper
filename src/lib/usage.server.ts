@@ -1,16 +1,21 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 
+/**
+ * Le quota AlloClient concerne uniquement les appels sortants vers mobiles FR.
+ * Les appels entrants ne sont jamais décomptés de ce quota et les appels vers
+ * fixes français restent hors compteur mobile.
+ */
 export const PLAN_USAGE_LIMITS = {
   essentiel: 30,
-  boutique: 180,
-  volume: 450,
+  boutique: 120,
+  volume: 300,
 } as const;
 
 export const PLAN_RECHARGE_PACKS = {
-  essentiel: { id: "pack30", minutes: 30, priceCents: 599 },
-  boutique: { id: "pack100", minutes: 100, priceCents: 1499 },
-  volume: { id: "pack300", minutes: 300, priceCents: 3999 },
+  essentiel: { id: "pack30", minutes: 30, priceCents: 899 },
+  boutique: { id: "pack100", minutes: 100, priceCents: 2499 },
+  volume: { id: "pack300", minutes: 300, priceCents: 6499 },
 } as const;
 
 const ACTIVE_STATUSES = new Set(["active", "trialing", "past_due"]);
@@ -35,6 +40,7 @@ export interface BusinessUsage {
   periodStart: string;
   periodEnd: string;
   rechargeStorageReady: boolean;
+  unlimitedIncoming: boolean;
   rechargePack: {
     id: "pack30" | "pack100" | "pack300";
     minutes: number;
@@ -62,6 +68,7 @@ export function emptyBusinessUsage(now = new Date()): BusinessUsage {
     periodStart: bounds.periodStart,
     periodEnd: bounds.periodEnd,
     rechargeStorageReady: false,
+    unlimitedIncoming: true,
     rechargePack: null,
   };
 }
@@ -91,6 +98,31 @@ function rechargePackForPlan(plan: string | null | undefined) {
   return PLAN_RECHARGE_PACKS[plan as keyof typeof PLAN_RECHARGE_PACKS];
 }
 
+function normalizeFrenchNumber(value: string | null | undefined): string {
+  let digits = String(value ?? "").replace(/\D/g, "");
+  if (digits.startsWith("0033")) digits = digits.slice(4);
+  else if (digits.startsWith("33")) digits = digits.slice(2);
+  if (digits.length === 9) digits = "0" + digits;
+  return digits;
+}
+
+export function isFrenchMobileNumber(value: string | null | undefined): boolean {
+  return /^0[67]\d{8}$/.test(normalizeFrenchNumber(value));
+}
+
+function isBillableMobileCall(call: {
+  direction?: string | null;
+  to_number?: string | null;
+  duration_seconds?: number | null;
+}): boolean {
+  const direction = String(call.direction ?? "");
+  const billableDirection =
+    direction === "outbound" ||
+    direction === "outbound_operator" ||
+    direction === "outbound_prospecting";
+  return billableDirection && isFrenchMobileNumber(call.to_number);
+}
+
 export async function loadBusinessUsageWithClient(
   supabase: SupabaseClient<Database>,
   businessId: string,
@@ -109,12 +141,12 @@ export async function loadBusinessUsageWithClient(
   }
 
   const active = ACTIVE_STATUSES.has(subscription?.status ?? "");
-  const plan = active ? subscription?.plan ?? null : subscription?.plan ?? null;
+  const plan = subscription?.plan ?? null;
   const includedMinutes = active ? planLimit(plan) : 0;
 
   const { data: calls, error: callsError } = await supabase
     .from("calls")
-    .select("duration_seconds")
+    .select("duration_seconds,direction,to_number")
     .eq("business_id", businessId)
     .gte("started_at", bounds.start.toISOString())
     .lt("started_at", bounds.end.toISOString());
@@ -144,11 +176,13 @@ export async function loadBusinessUsageWithClient(
     );
   }
 
-  const usedSeconds = (calls ?? []).reduce(
+  const mobileCalls = (calls ?? []).filter(isBillableMobileCall);
+  const usedSeconds = mobileCalls.reduce(
     (total, call) => total + Math.max(0, call.duration_seconds ?? 0),
     0,
   );
-  const callCount = (calls ?? []).filter((call) => (call.duration_seconds ?? 0) > 0).length;
+  const callCount = mobileCalls.filter((call) => (call.duration_seconds ?? 0) > 0).length;
+
   const availableMinutes = includedMinutes + rechargeMinutes;
   const availableSeconds = availableMinutes * 60;
   const remainingSeconds = Math.max(0, availableSeconds - usedSeconds);
@@ -167,37 +201,8 @@ export async function loadBusinessUsageWithClient(
           : "ok";
   }
 
-  // Le compte propriétaire de la plateforme (superadmin) n'est jamais bloqué
-  // par le quota : il sert aux tests réels de la ligne et du standard IA.
-  const { data: ownerProfile } = await supabase
-    .from("profiles")
-    .select("is_superadmin")
-    .eq("id", businessId)
-    .maybeSingle();
-  const isOwner = ownerProfile?.is_superadmin === true;
-  if (isOwner) {
-    return {
-      active: true,
-      plan: plan ?? "owner",
-      includedMinutes: 100000,
-      rechargeMinutes,
-      availableMinutes: 100000,
-      usedSeconds,
-      usedMinutes,
-      remainingSeconds: 6_000_000,
-      remainingMinutes: 100000,
-      usagePercent: 0,
-      callCount,
-      status: "ok",
-      blocked: false,
-      maxCallSeconds: 360,
-      periodStart: bounds.periodStart,
-      periodEnd: bounds.periodEnd,
-      rechargeStorageReady,
-      rechargePack: null,
-    };
-  }
-
+  // "blocked" signifie uniquement : pas de nouveau départ vers un mobile.
+  // Il ne doit jamais bloquer la réception d'un appel entrant.
   const blocked = !active || availableSeconds <= 0 || usedSeconds >= availableSeconds;
   const rechargePack = active ? rechargePackForPlan(plan) : null;
 
@@ -215,14 +220,14 @@ export async function loadBusinessUsageWithClient(
     callCount,
     status,
     blocked,
-    maxCallSeconds: blocked ? 0 : Math.max(1, Math.min(360, remainingSeconds)),
+    maxCallSeconds: blocked ? 0 : Math.max(1, Math.min(6 * 60, remainingSeconds)),
     periodStart: bounds.periodStart,
     periodEnd: bounds.periodEnd,
     rechargeStorageReady,
+    unlimitedIncoming: true,
     rechargePack,
   };
 }
-
 
 export async function loadBusinessUsage(
   businessId: string,
