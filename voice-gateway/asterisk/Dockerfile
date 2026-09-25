@@ -1,7 +1,7 @@
 FROM ubuntu:24.04
 
 RUN apt-get update \
- && apt-get install -y --no-install-recommends asterisk gettext-base curl \
+ && apt-get install -y --no-install-recommends asterisk gettext-base curl openssl \
  && rm -rf /var/lib/apt/lists/*
 
 # Les configurations contenant des secrets sont des gabarits : entrypoint.sh
