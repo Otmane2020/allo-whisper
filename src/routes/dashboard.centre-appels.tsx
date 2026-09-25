@@ -998,7 +998,19 @@ function CallCenterPage() {
               />
             </section>
 
-            {voipError || sipConfig.data?.message ? (
+            {!lineActivation.isLoading && !lineActivation.data?.lineReady ? (
+              <div className="mt-4 flex flex-col gap-3 rounded-2xl border border-amber-300/15 bg-amber-300/[0.06] px-4 py-3 text-sm text-amber-100 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <p className="font-semibold">Le serveur WebRTC est prêt, mais ce compte n'a pas encore de ligne attribuée.</p>
+                  <p className="mt-1 text-xs text-amber-100/70">
+                    Une ligne doit être rattachée au compte avant de fournir les identifiants SIP du poste navigateur.
+                  </p>
+                </div>
+                <Button asChild variant="outline" className="shrink-0 border-amber-200/20 bg-amber-200/5 text-amber-50 hover:bg-amber-200/10">
+                  <Link to="/dashboard/telephone">Configurer la ligne</Link>
+                </Button>
+              </div>
+            ) : voipError || sipConfig.data?.message ? (
               <div className="mt-4 rounded-2xl border border-amber-300/15 bg-amber-300/[0.06] px-4 py-3 text-sm text-amber-100">
                 {voipError || sipConfig.data?.message}
               </div>
