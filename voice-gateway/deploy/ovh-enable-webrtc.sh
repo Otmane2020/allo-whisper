@@ -107,7 +107,7 @@ for _ in $(seq 1 30); do
 done
 [ "$REG_OK" = "1" ] || { echo "$REG"; fail "trunk OVH non enregistré"; }
 
-VERIFY="$(echo | openssl s_client -connect "$PUBLIC_IP:8089" -verify_ip "$PUBLIC_IP" -CAfile "$CERT_DIR/fullchain.pem" 2>&1 || true)"
+VERIFY="$(echo | sudo openssl s_client -connect "$PUBLIC_IP:8089" -verify_ip "$PUBLIC_IP" -CAfile "$CERT_DIR/fullchain.pem" 2>&1 || true)"
 grep -q 'Verify return code: 0 (ok)' <<<"$VERIFY" || { echo "$VERIFY" | tail -n 20; fail "certificat WSS invalide"; }
 
 WSS_URL="wss://$PUBLIC_IP:8089/ws"
