@@ -208,6 +208,10 @@ function CallCenterPage() {
     queryFn: () => fetchCalls({ data: undefined }),
     refetchInterval: callState === "idle" ? 5_000 : 2_000,
   });
+  const callsRefetchRef = useRef(calls.refetch);
+  useEffect(() => {
+    callsRefetchRef.current = calls.refetch;
+  }, [calls.refetch]);
 
   const contacts = useQuery({
     queryKey: ["call-center-contacts"],
@@ -332,9 +336,9 @@ function CallCenterPage() {
       window.setTimeout(() => {
         setCallState((value) => (value === "failed" ? "idle" : value));
       }, 2500);
-      void calls.refetch();
+      void callsRefetchRef.current();
     },
-    [calls, recordCall],
+    [recordCall],
   );
 
   const attachSession = useCallback(
@@ -423,16 +427,20 @@ function CallCenterPage() {
     [finalizeSession, recordCall],
   );
 
+  const sipReady = Boolean(sipConfig.data?.ok && sipConfig.data?.ready);
+  const sipWssUrl = sipConfig.data?.wssUrl ?? "";
+  const sipDomain = sipConfig.data?.sipDomain ?? "";
+  const sipUsername = sipConfig.data?.username ?? "";
+  const sipPassword = sipConfig.data?.password ?? "";
+
   useEffect(() => {
-    const config = sipConfig.data;
     if (
       operatorStatus !== "available" ||
-      !config?.ok ||
-      !config.ready ||
-      !config.wssUrl ||
-      !config.sipDomain ||
-      !config.username ||
-      !config.password
+      !sipReady ||
+      !sipWssUrl ||
+      !sipDomain ||
+      !sipUsername ||
+      !sipPassword
     ) {
       if (!sessionRef.current) {
         try {
@@ -445,22 +453,35 @@ function CallCenterPage() {
     }
 
     let cancelled = false;
+    let registrationTimer: number | null = null;
     setVoipError("");
+
+    const clearRegistrationTimer = () => {
+      if (registrationTimer !== null) window.clearTimeout(registrationTimer);
+      registrationTimer = null;
+    };
 
     void loadJsSip()
       .then(({ UA, WebSocketInterface }) => {
         if (cancelled) return;
-        const socket = new WebSocketInterface(config.wssUrl);
+        const socket = new WebSocketInterface(sipWssUrl);
         const ua = new UA({
           sockets: [socket],
-          uri: `sip:${config.username}@${config.sipDomain}`,
-          password: config.password,
+          uri: `sip:${sipUsername}@${sipDomain}`,
+          password: sipPassword,
           register: true,
           session_timers: false,
           register_expires: 120,
+          connection_recovery_min_interval: 2,
+          connection_recovery_max_interval: 15,
+        });
+
+        ua.on("connected", () => {
+          if (!cancelled) setVoipError("");
         });
         ua.on("registered", () => {
           if (!cancelled) {
+            clearRegistrationTimer();
             setVoipRegistered(true);
             setVoipError("");
           }
@@ -470,28 +491,48 @@ function CallCenterPage() {
         });
         ua.on("registrationFailed", (event: any) => {
           if (!cancelled) {
+            clearRegistrationTimer();
             setVoipRegistered(false);
-            setVoipError(String(event?.cause ?? "Enregistrement SIP refusé"));
+            setVoipError(
+              `Enregistrement SIP refusé : ${String(event?.cause ?? "cause inconnue")}`,
+            );
           }
         });
         ua.on("disconnected", () => {
-          if (!cancelled) setVoipRegistered(false);
+          if (!cancelled) {
+            setVoipRegistered(false);
+            setVoipError("WebRTC déconnecté. Reconnexion automatique…");
+          }
         });
         ua.on("newRTCSession", (event: any) => {
           attachSession(event.session, event.originator === "remote");
         });
-        ua.start();
+
         uaRef.current = ua;
+        ua.start();
+        registrationTimer = window.setTimeout(() => {
+          if (!cancelled && !ua.isRegistered?.()) {
+            setVoipRegistered(false);
+            setVoipError(
+              "Le serveur WebRTC est joignable, mais le poste SIP ne s'est pas enregistré.",
+            );
+          }
+        }, 10_000);
       })
       .catch((error) => {
         if (!cancelled) {
           setVoipRegistered(false);
-          setVoipError(error instanceof Error ? error.message : "WebRTC indisponible");
+          setVoipError(
+            error instanceof Error
+              ? `Chargement du poste téléphonique impossible : ${error.message}`
+              : "WebRTC indisponible",
+          );
         }
       });
 
     return () => {
       cancelled = true;
+      clearRegistrationTimer();
       if (!sessionRef.current) {
         try {
           uaRef.current?.stop?.();
@@ -500,7 +541,15 @@ function CallCenterPage() {
         setVoipRegistered(false);
       }
     };
-  }, [attachSession, operatorStatus, sipConfig.data]);
+  }, [
+    attachSession,
+    operatorStatus,
+    sipDomain,
+    sipPassword,
+    sipReady,
+    sipUsername,
+    sipWssUrl,
+  ]);
 
   useEffect(() => {
     if (!sipConfig.data?.ready || holdAudioSyncedRef.current) return;
