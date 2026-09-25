@@ -366,6 +366,9 @@ test("Cold reste fluide et s'arrête immédiatement après un refus", () => {
   assert.match(settings.agent.greeting, /Je peux vous prendre vingt secondes/i);
   assert.match(settings.agent.think.prompt, /permission courte/i);
   assert.match(settings.agent.think.prompt, /gestion actuelle/i);
+  assert.match(settings.agent.think.prompt, /Après « oui », ne présente pas encore Allô Clian/i);
+  assert.match(settings.agent.think.prompt, /Pose UNE question courte sur la gestion actuelle/i);
+  assert.match(settings.agent.think.prompt, /Après sa réponse seulement/i);
   assert.match(settings.agent.think.prompt, /Après chaque question, ARRÊTE DE PARLER/i);
   assert.match(settings.agent.think.prompt, /attends la réponse complète/i);
   assert.match(settings.agent.think.prompt, /SKILL — PROSPECTION ADAPTATIVE/i);
