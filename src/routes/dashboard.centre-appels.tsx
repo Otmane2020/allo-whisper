@@ -748,6 +748,10 @@ function CallCenterPage() {
 
   useEffect(
     () => () => {
+      if (monitorPollTimerRef.current !== null) {
+        window.clearTimeout(monitorPollTimerRef.current);
+        monitorPollTimerRef.current = null;
+      }
       testStreamRef.current?.getTracks().forEach((track) => track.stop());
       try {
         sessionRef.current?.terminate?.();
@@ -792,66 +796,111 @@ function CallCenterPage() {
     }
   };
 
-  const startProspectCall = useCallback(() => {
+  const scheduleProspectMonitorPoll = useCallback(
+    (targetProspectId: string) => {
+      if (monitorPollTimerRef.current !== null) {
+        window.clearTimeout(monitorPollTimerRef.current);
+        monitorPollTimerRef.current = null;
+      }
+      monitorPollAttemptRef.current = 0;
+
+      const tick = async () => {
+        if (activeProspectRef.current?.id !== targetProspectId) return;
+        monitorPollAttemptRef.current += 1;
+
+        const result = await requestLiveMonitor({
+          data: { prospectId: targetProspectId },
+        }).catch(() => null);
+
+        if (!result) {
+          setMonitorStatus("error");
+          toast.error("Impossible de joindre la passerelle d'écoute.");
+          return;
+        }
+
+        if (!result.ok) {
+          setMonitorStatus("error");
+          toast.error(result.message || "Écoute en direct indisponible.");
+          return;
+        }
+
+        if (result.status === "connected") {
+          setMonitorStatus("connected");
+          return;
+        }
+
+        if (result.monitoring || result.status === "ringing") {
+          setMonitorStatus("ringing");
+        } else {
+          setMonitorStatus("waiting");
+        }
+
+        if (monitorPollAttemptRef.current >= 45) {
+          setMonitorStatus("error");
+          toast.error(
+            "Le prospect n'a pas décroché ou l'écoute n'a pas pu être connectée.",
+          );
+          return;
+        }
+
+        monitorPollTimerRef.current = window.setTimeout(() => {
+          void tick();
+        }, 2000);
+      };
+
+      void tick();
+    },
+    [requestLiveMonitor],
+  );
+
+  const startProspectCall = useCallback(async () => {
     const result = prospectForCall.data;
     if (!result?.ok) {
       if (result?.message) toast.error(result.message);
       return false;
     }
-    if (!voipRegistered || !uaRef.current || !sipConfig.data?.ready || !sipConfig.data.sipDomain) {
+    if (!voipRegistered || !uaRef.current) {
+      setMonitorStatus("waiting");
       return false;
     }
     if (sessionRef.current || callState !== "idle") return false;
 
     const phone = result.prospect.phone;
-    const dial = toSipDialString(phone);
-    if (!dial) {
+    if (!normalizePhone(phone)) {
       toast.error("Numéro du prospect invalide.");
       return false;
     }
 
     setActiveView("phone");
     setDialNumber(phone);
+    setMonitorStatus("launching");
     activeProspectRef.current = {
       id: result.prospect.id,
       companyName: result.prospect.companyName,
       contactName: result.prospect.contactName,
+      phone,
     };
 
-    void recordProspectCall({
-      data: {
-        id: result.prospect.id,
-        event: "ringing",
-        durationSeconds: 0,
-      },
+    const launched = await launchAiProspectCall({
+      data: { id: result.prospect.id },
     }).catch(() => null);
 
-    try {
-      uaRef.current.call(`sip:${dial}@${sipConfig.data.sipDomain}`, {
-        mediaConstraints: { audio: true, video: false },
-        pcConfig: {
-          iceServers: [{ urls: "stun:stun.l.google.com:19302" }],
-        },
-        rtcOfferConstraints: { offerToReceiveAudio: true, offerToReceiveVideo: false },
-      });
-      return true;
-    } catch (error) {
+    if (!launched?.ok) {
       activeProspectRef.current = null;
-      void recordProspectCall({
-        data: {
-          id: result.prospect.id,
-          event: "failed",
-          durationSeconds: 0,
-        },
-      }).catch(() => null);
-      toast.error(error instanceof Error ? error.message : "Impossible de lancer l'appel prospect.");
+      setMonitorStatus("error");
+      toast.error(launched?.message || "Impossible de lancer l'appel IA.");
       return false;
     }
+
+    setMonitorStatus("waiting");
+    toast.success("Olivia appelle le prospect. Écoute automatique dès le décroché.");
+    scheduleProspectMonitorPoll(result.prospect.id);
+    return true;
   }, [
     callState,
+    launchAiProspectCall,
     prospectForCall.data,
-    recordProspectCall,
-    sipConfig.data,
+    scheduleProspectMonitorPoll,
     voipRegistered,
   ]);
 
@@ -875,8 +924,9 @@ function CallCenterPage() {
     }
 
     autoProspectStartedRef.current = prospectId;
-    const started = startProspectCall();
-    if (!started) autoProspectStartedRef.current = null;
+    void startProspectCall().then((started) => {
+      if (!started) autoProspectStartedRef.current = null;
+    });
   }, [
     autoProspectCall,
     callState,
