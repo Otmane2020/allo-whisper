@@ -437,7 +437,7 @@ test("Cold choisit une seule prochaine étape au lieu de réciter trois closings
   assert.match(settings.agent.think.prompt, /email_sent=true/);
   assert.match(settings.agent.think.prompt, /Besoin simple/);
   assert.match(settings.agent.think.prompt, /Besoin plus complexe/);
-  assert.match(settings.agent.think.prompt, /Ne propose jamais trois options à la fois/);
+  assert.match(settings.agent.think.prompt, /Ne remplis jamais le silence avec une deuxième question ou une autre proposition/);
   assert.doesNotMatch(settings.agent.think.prompt, /CLOSING 1/);
   assert.doesNotMatch(settings.agent.think.prompt, /CLOSING 2/);
   assert.doesNotMatch(settings.agent.think.prompt, /CLOSING 3/);
