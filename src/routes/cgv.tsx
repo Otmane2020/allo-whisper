@@ -5,13 +5,13 @@ import { LegalLayout } from "@/components/legal-layout";
 export const Route = createFileRoute("/cgv")({
   head: () => ({
     meta: [
-      { title: "Conditions générales — AlloClient" },
+      { title: "Conditions générales de vente — AlloClient" },
       {
         name: "description",
         content:
-          "Conditions d'utilisation et de vente d'AlloClient : installation, abonnement, minutes incluses, résiliation et engagements de service.",
+          "Conditions générales de vente d'AlloClient : installation, abonnement, minutes incluses, résiliation et engagements de service.",
       },
-      { property: "og:title", content: "Conditions générales — AlloClient" },
+      { property: "og:title", content: "Conditions générales de vente — AlloClient" },
       { property: "og:description", content: "Installation, abonnement, minutes et résiliation du service AlloClient." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -22,11 +22,20 @@ export const Route = createFileRoute("/cgv")({
 
 function TermsPage() {
   return (
-    <LegalLayout title="Conditions générales" updated="16 septembre 2026">
+    <LegalLayout title="Conditions générales de vente" updated="25 septembre 2026">
       <h2>Objet</h2>
       <p>
         Les présentes conditions encadrent l'accès au service AlloClient : un agent téléphonique assisté par
         intelligence artificielle connecté à la boutique en ligne du client (Shopify, WooCommerce ou PrestaShop).
+      </p>
+
+      <h2>Éditeur et cocontractant</h2>
+      <p>
+        Le service AlloClient est édité et commercialisé par <strong>CallCenterAI Ltd</strong>.
+        <br />
+        Adresse : Suite 4, Piccadilly House, Manchester, M1 1AB, United Kingdom.
+        <br />
+        E-mail : <a href="mailto:contact@alloclient.fr">contact@alloclient.fr</a>
       </p>
 
       <h2>Installation et abonnement</h2>
@@ -57,9 +66,9 @@ function TermsPage() {
 
       <h2>Responsabilité</h2>
       <p>
-        AlloClient ne peut être tenu responsable des informations erronées provenant de la boutique ni des conséquences
-        commerciales d'un appel. Les cas sensibles peuvent être transférés à l'interlocuteur humain configuré par le
-        client lorsque ce transfert est disponible.
+        CallCenterAI Ltd ne peut être tenue responsable des informations erronées provenant de la boutique ni des
+        conséquences commerciales d'un appel. Les cas sensibles peuvent être transférés à l'interlocuteur humain
+        configuré par le client lorsque ce transfert est disponible.
       </p>
 
       <h2>Droit applicable</h2>
