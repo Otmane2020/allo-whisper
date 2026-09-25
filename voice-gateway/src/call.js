@@ -90,6 +90,7 @@ const FALLBACK_CONFIG = {
   hold_mix_mode: "message_over_music",
   hold_message_repeat_seconds: 0,
   hold_music: { type: "none", url: null, volume: 0.35, loop: true },
+  after_hours_music: { type: "none", url: null, volume: 0.18 },
   transfer_number: null,
   answer_mode: "always",
   overflow_seconds: 20,
@@ -307,6 +308,10 @@ export class CallSession {
             this.config.agent_settings?.afterHoursMessage ||
             this.config.after_hours_message ||
             this.config.greeting_message,
+          greeting_music:
+            this.config.after_hours_music?.type !== "none"
+              ? this.config.after_hours_music
+              : { type: "none", url: null, volume: 0.18 },
         };
       }
       void this.postEvent({
@@ -716,6 +721,9 @@ export class CallSession {
     const allowed = [
       this.config.transfer_number,
       ...(this.config.agent_settings?.transfers ?? []).map((x) => x.number),
+      ...(this.config.agent_settings?.intents ?? [])
+        .filter((x) => x?.enabled && x?.transferNumber)
+        .map((x) => x.transferNumber),
     ]
       .map((x) => normalizePhone(x ?? ""))
       .filter(Boolean);

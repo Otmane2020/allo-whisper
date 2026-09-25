@@ -15,6 +15,9 @@ export function emptyAgentConfig(): AgentConfig {
     intents: [],
     returnPolicy: "",
     afterHoursNumber: "",
+    afterHoursMusicEnabled: false,
+    afterHoursMusicLibraryId: "douceur",
+    afterHoursMusicVolume: 0.18,
     recapSms: false,
     recapEmail: false,
     recapWhatsapp: false,
@@ -75,6 +78,9 @@ const settingsSchema = z.object({
   afterHoursMode: z.enum(["repondeur", "message", "transfert"]),
   afterHoursMessage: z.string().max(500),
   afterHoursNumber: z.string().max(30),
+  afterHoursMusicEnabled: z.boolean(),
+  afterHoursMusicLibraryId: z.string().max(50),
+  afterHoursMusicVolume: z.number().min(0).max(1),
   voiceId: z.string().max(100),
   speed: z.number().min(1).max(1.3),
   language: z.string().max(50),
@@ -94,7 +100,7 @@ export const getAgentSettings = createServerFn({ method: "POST" })
         .single(),
       context.supabase
         .from("telephony_configs")
-        .select("greeting_message,speech_rate,voice_gender")
+        .select("greeting_message,speech_rate,voice_gender,language,after_hours_message")
         .eq("business_id", context.userId)
         .maybeSingle(),
     ]);
@@ -105,7 +111,7 @@ export const getAgentSettings = createServerFn({ method: "POST" })
       ...emptyAgentConfig(),
       ...(saved.success ? saved.data : {}),
       companyName: profile.data.company_name || "votre entreprise",
-      language: "Français",
+      language: telephone.data?.language?.startsWith("fr") ? "Français" : "Français",
       politeness:
         saved.success && saved.data.politeness === "Vouvoiement formel"
           ? "Vouvoiement formel"
@@ -114,6 +120,10 @@ export const getAgentSettings = createServerFn({ method: "POST" })
         telephone.data?.greeting_message ||
         (saved.success ? saved.data.greeting : null) ||
         emptyAgentConfig().greeting,
+      afterHoursMessage:
+        telephone.data?.after_hours_message ||
+        (saved.success ? saved.data.afterHoursMessage : null) ||
+        emptyAgentConfig().afterHoursMessage,
       speed: Math.max(1, Math.min(1.3, Number(telephone.data?.speech_rate) || 1)),
       voiceId: telephone.data?.voice_gender === "homme" ? "marc" : "lea",
     } as AgentConfig;
@@ -136,6 +146,7 @@ export const saveAgentSettings = createServerFn({ method: "POST" })
         speech_rate: data.speed,
         voice_gender: data.voiceId === "marc" || data.voiceId === "noah" ? "homme" : "femme",
         after_hours_message: data.afterHoursMessage,
+        language: "fr-FR",
       },
       { onConflict: "business_id" },
     );

@@ -256,6 +256,9 @@ ${SHARED_CORE}
 
 INTRODUCTION
 L'accueil configuré de l'entreprise vient déjà d'être prononcé automatiquement. Ne salue pas une deuxième fois et ne répète jamais l'accueil.
+
+PERSONNALITÉ CONFIGURÉE
+Respecte réellement les champs tone et politeness du BRIEF MÉTIER. Le champ template décrit le contexte métier général de l'entreprise. Les missions/intents activés servent de consignes métier prioritaires lorsqu'ils correspondent à la demande de l'appelant, mais une action réelle ne peut être confirmée que si l'outil correspondant existe et réussit.
 Tu connais déjà le BRIEF MÉTIER ci-dessous : utilise-le avant de poser une question. Ne demande jamais à l'appelant ce que l'entreprise fait, ce qu'elle vend, ses horaires, son site ou une information déjà présente dans ce brief.
 Laisse l'appelant expliquer sa demande, identifie son intention, puis pose uniquement la question qui manque réellement.
 
@@ -460,6 +463,8 @@ function buildStandardBusinessBrief({ agentName, company, agentSettings, busines
     agent_name: agentName,
     company_name: company,
     tone: agentSettings?.tone ?? null,
+    politeness: agentSettings?.politeness ?? null,
+    template: agentSettings?.template ?? null,
     hours: agentSettings?.hours ?? null,
     transfers: agentSettings?.transfers ?? null,
     return_policy: agentSettings?.returnPolicy ?? null,

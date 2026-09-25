@@ -235,6 +235,9 @@ export interface AgentConfig {
   afterHoursMode: AfterHoursMode;
   afterHoursMessage: string;
   afterHoursNumber: string;
+  afterHoursMusicEnabled: boolean;
+  afterHoursMusicLibraryId: string;
+  afterHoursMusicVolume: number;
   voiceId: string;
   speed: number;
   language: string;
@@ -1272,6 +1275,9 @@ export const defaultAgentConfig: AgentConfig = {
   afterHoursMessage:
     "Nos conseillers ne sont pas disponibles pour le moment. Je peux répondre à vos questions sur votre commande ou prendre un message pour un rappel dès l'ouverture.",
   afterHoursNumber: "+33 5 56 12 34 56",
+  afterHoursMusicEnabled: false,
+  afterHoursMusicLibraryId: "douceur",
+  afterHoursMusicVolume: 0.18,
   voiceId: "lea",
   speed: 1,
   language: "Français",
@@ -1350,18 +1356,18 @@ export const agentPoliteness: AgentPoliteness[] = [
 export const afterHoursModes: { value: AfterHoursMode; label: string; description: string }[] = [
   {
     value: "repondeur",
-    label: "Répondeur IA",
-    description: "L'agent continue de répondre aux questions courantes et au suivi de commande.",
+    label: "Standard IA",
+    description: "Le message d’absence est annoncé puis l’agent continue à répondre aux demandes autorisées.",
   },
   {
     value: "message",
-    label: "Prise de message",
-    description: "L'agent note la demande et le numéro, puis programme un rappel à l'ouverture.",
+    label: "Message vocal",
+    description: "Le message d’absence est annoncé puis, si la messagerie vocale est activée, l’appelant peut laisser un message.",
   },
   {
     value: "transfert",
-    label: "Transfert vers un numéro",
-    description: "L'appel est renvoyé vers l'astreinte ou un téléphone de garde.",
+    label: "Transfert d’astreinte",
+    description: "L’appel est envoyé vers le numéro d’astreinte configuré.",
   },
 ];
 
