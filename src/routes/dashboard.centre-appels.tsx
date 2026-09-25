@@ -581,16 +581,36 @@ function CallCenterPage() {
         }).catch(() => null);
       }
 
+      const playRemoteTrack = (event: RTCTrackEvent) => {
+        const audio = remoteAudioRef.current;
+        if (!audio || event.track.kind !== "audio") return;
+        const stream = event.streams?.[0] ?? new MediaStream([event.track]);
+        audio.srcObject = stream;
+        audio.muted = false;
+        audio.volume = 1;
+        void audio.play().catch(() => {
+          setMonitorMessage(
+            "Le navigateur a bloqué l'audio. Cliquez dans la page puis relancez l'écoute.",
+          );
+          if (isMonitor) {
+            toast.error("Audio d'écoute bloqué par le navigateur.");
+          }
+        });
+      };
+
       const attachRemoteTrack = () => {
         const connection = session.connection;
         if (!connection || connection.__alloclientTrackAttached) return;
         connection.__alloclientTrackAttached = true;
-        connection.addEventListener("track", (event: RTCTrackEvent) => {
-          const stream = event.streams?.[0];
-          if (!stream || !remoteAudioRef.current) return;
-          remoteAudioRef.current.srcObject = stream;
-          void remoteAudioRef.current.play().catch(() => null);
-        });
+        connection.addEventListener("track", playRemoteTrack);
+
+        // Certains couples Asterisk/navigateur exposent déjà le receiver avant
+        // l'événement track ou fournissent un event sans streams[].
+        for (const receiver of connection.getReceivers?.() ?? []) {
+          const track = receiver.track;
+          if (!track || track.kind !== "audio") continue;
+          playRemoteTrack({ track, streams: [] } as unknown as RTCTrackEvent);
+        }
       };
 
       attachRemoteTrack();
@@ -1245,7 +1265,7 @@ function CallCenterPage() {
 
   return (
     <div className="fixed inset-0 z-[80] flex min-h-dvh flex-col overflow-hidden bg-muted text-foreground">
-      <audio ref={remoteAudioRef} autoPlay className="hidden" />
+      <audio ref={remoteAudioRef} autoPlay playsInline preload="auto" className="hidden" />
       <h1 className="sr-only">Centre d’appels AlloClient</h1>
 
       <header className="flex h-16 shrink-0 items-center border-b border-border bg-background px-4 lg:px-6">
