@@ -129,6 +129,9 @@ test("Standard utilise l'identité client et uniquement les outils métier", () 
   assert.match(settings.agent.think.prompt, /Ne redemande pas son numéro par défaut/);
   assert.match(settings.agent.think.prompt, /missing_phone=true/);
   assert.match(settings.agent.think.prompt, /Ne suppose jamais que l'entreprise possède une boutique/);
+  assert.match(settings.agent.think.prompt, /RYTHME VOCAL — MÊME NATUREL QU'OLIVIA/i);
+  assert.match(settings.agent.think.prompt, /Une seule question par tour/i);
+  assert.match(settings.agent.think.prompt, /ensuite SILENCE et écoute/i);
   assert.match(settings.agent.think.prompt, /Si l'appelant parle réellement d'une commande/);
   assert.match(settings.agent.think.prompt, /DEMANDE de rendez-vous/);
   assert.match(settings.agent.think.prompt, /Votre demande de rendez-vous est bien enregistrée/);
@@ -150,6 +153,11 @@ test("Standard respecte la désactivation complète du message d'accueil", () =>
     "standard",
   );
   assert.equal("greeting" in settings.agent, false);
+});
+
+test("Standard applique la vitesse vocale configurée tout en gardant Agathe pour une voix femme", () => {
+  const settings = buildAgentSettings({ ...config, speech_rate: 1.2, voice_gender: "femme" }, "standard");
+  assert.equal(settings.agent.speak.provider.model, "aura-2-agathe-fr");
 });
 
 test("Standard applique le ton, le vouvoiement, le contexte métier et les missions activées", () => {
