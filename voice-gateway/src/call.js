@@ -7,6 +7,7 @@ import { createMulawTempoState, flushMulawTempo, tempoMulaw } from "./mulaw-spee
 import { promisify } from "node:util";
 
 import { buildAgentSettings } from "./agent-settings.js";
+import { amiCommand } from "./ami.js";
 import { CallMetrics, persistMetrics } from "./call-metrics.js";
 import {
   downloadToFile,
@@ -601,6 +602,11 @@ export class CallSession {
         target,
       ],
       { timeout: 30000 },
+    );
+    // res_musiconhold mémorise la liste des fichiers : recharger la classe
+    // garantit que le nouveau morceau est visible dès ce même appel.
+    await amiCommand({ ...this.cfg.ami, command: "moh reload" }).catch((err) =>
+      warn("Rechargement MusicOnHold impossible", { kind, message: err.message }),
     );
     musicBedCache.set(kind, { key: cacheKey, at: Date.now() });
     return true;
