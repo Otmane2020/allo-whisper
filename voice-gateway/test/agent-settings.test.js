@@ -17,7 +17,7 @@ const names = (settings) => settings.agent.think.functions.map((item) => item.na
 
 test("Landing rappelle uniquement les prospects qui ont demandé à être rappelés", () => {
   const settings = buildAgentSettings(config, "public_prospecting");
-  assert.match(settings.agent.greeting, /^Bonjour, c'est Olivia d'Allô Client/);
+  assert.match(settings.agent.greeting, /^Bonjour, c'est Olivia d'Allô Clian/);
   assert.match(settings.agent.greeting, /demandé à être rappelé/);
   assert.match(settings.agent.think.prompt, /Ce n'est pas un cold call/);
   assert.match(settings.agent.think.prompt, /courte démo personnalisée avec l'équipe/i);
@@ -304,6 +304,8 @@ test("Landing ne promet jamais un rappel simple non supporté", () => {
   assert.equal(names(settings).includes("schedule_sales_callback"), false);
   assert.match(settings.agent.think.prompt, /get_sales_calendar_availability/);
   assert.match(settings.agent.think.prompt, /request_sales_demo/);
+  assert.match(settings.agent.think.prompt, /toute question termine immédiatement ton tour/i);
+  assert.match(settings.agent.think.prompt, /Allô Clian/);
 });
 
 test("Cold reste fluide et s'arrête immédiatement après un refus", () => {
@@ -330,7 +332,7 @@ test("Standard reste générique et ne suppose jamais une boutique e-commerce", 
 
 test("Landing collecte prénom et activité en un seul tour oral pour éviter les latences inutiles", () => {
   const settings = buildAgentSettings(config, "public_prospecting");
-  assert.equal(settings.agent.greeting, "Bonjour, c'est Olivia d'Allô Client. Vous aviez demandé à être rappelé concernant notre standard téléphonique. Je vous appelle au bon moment ?");
+  assert.equal(settings.agent.greeting, "Bonjour, c'est Olivia d'Allô Clian. Vous aviez demandé à être rappelé concernant notre standard téléphonique. Je vous appelle au bon moment ?");
   assert.match(settings.agent.think.prompt, /je peux avoir votre prénom et savoir en deux mots votre activité/);
   assert.match(settings.agent.think.prompt, /S'il ne donne qu'une des deux informations, demande uniquement celle qui manque/);
   assert.match(settings.agent.think.prompt, /Qu'est-ce qui vous a amené sur Allô Client aujourd'hui/);
