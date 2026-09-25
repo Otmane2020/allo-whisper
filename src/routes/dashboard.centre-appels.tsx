@@ -835,7 +835,7 @@ function CallCenterPage() {
           setMonitorStatus("waiting");
         }
 
-        if (monitorPollAttemptRef.current >= 45) {
+        if (monitorPollAttemptRef.current >= 60) {
           setMonitorStatus("error");
           toast.error(
             "Le prospect n'a pas décroché ou l'écoute n'a pas pu être connectée.",
@@ -845,7 +845,7 @@ function CallCenterPage() {
 
         monitorPollTimerRef.current = window.setTimeout(() => {
           void tick();
-        }, 2000);
+        }, 1000);
       };
 
       void tick();
@@ -1104,6 +1104,7 @@ function CallCenterPage() {
   };
 
   const isInCall = callState === "incoming" || callState === "ringing" || callState === "connected";
+  const isLiveMonitor = monitorStatus === "connected" && callState === "connected";
 
   const activeCalls = rows.filter((call) => call.status !== "termine" && call.status !== "echec");
   const recentCalls = rows.filter((call) => call.status === "termine" || call.status === "echec").slice(0, 5);
@@ -1306,20 +1307,35 @@ function CallCenterPage() {
                     </p>
                   </div>
                   <div className="flex items-center gap-2">
-                    {callState === "connected" && activeProspectRef.current?.id === prospectId ? (
+                    {monitorStatus === "connected" ? (
                       <Badge className="bg-accent text-ink hover:bg-accent">
                         <Headphones className="mr-1.5 h-3.5 w-3.5" />
-                        Conversation en direct
+                        Écoute IA en direct
+                      </Badge>
+                    ) : monitorStatus === "launching" ? (
+                      <Badge variant="outline" className="bg-background">
+                        <RefreshCw className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                        Lancement de l’appel IA…
+                      </Badge>
+                    ) : monitorStatus === "waiting" ? (
+                      <Badge variant="outline" className="bg-background">
+                        <PhoneCall className="mr-1.5 h-3.5 w-3.5" />
+                        Olivia appelle · attente du décroché
+                      </Badge>
+                    ) : monitorStatus === "ringing" ? (
+                      <Badge variant="outline" className="bg-background">
+                        <Headphones className="mr-1.5 h-3.5 w-3.5" />
+                        Connexion de l’écoute…
                       </Badge>
                     ) : (
                       <Button
                         size="sm"
-                        onClick={() => startProspectCall()}
+                        onClick={() => void startProspectCall()}
                         disabled={!voipRegistered || callState !== "idle"}
                         className="bg-accent text-ink hover:bg-accent/80"
                       >
                         <PhoneCall className="mr-2 h-4 w-4" />
-                        {voipRegistered ? "Appeler maintenant" : "Connexion du poste…"}
+                        {voipRegistered ? "Lancer Olivia + écouter" : "Connexion du poste…"}
                       </Button>
                     )}
                   </div>
@@ -1364,7 +1380,7 @@ function CallCenterPage() {
           <section className="overflow-hidden rounded-lg border border-border bg-card shadow-sm">
             <div className="flex h-10 items-center gap-2 bg-accent/15 px-4 text-sm font-semibold">
               <span className={cn("h-2.5 w-2.5 rounded-full", isInCall ? "live-dot bg-accent" : "bg-muted-foreground/40")} />
-              <span>{isInCall ? "Appel en cours" : "Poste prêt"}</span>
+              <span>{isLiveMonitor ? "Écoute IA en direct" : isInCall ? "Appel en cours" : "Poste prêt"}</span>
               <span className="ml-auto font-mono">{isInCall ? formatDuration(callSeconds) : "00:00:00"}</span>
             </div>
             <div className="p-4 md:p-5">
@@ -1381,6 +1397,7 @@ function CallCenterPage() {
                   onHoldToggle={toggleHold}
                   onDtmf={sendDtmf}
                   onTransfer={transferCall}
+                  monitorOnly={isLiveMonitor}
                 />
               ) : (
                 <div className="grid gap-5 xl:grid-cols-[minmax(290px,.85fr)_minmax(300px,1.15fr)]">
@@ -1424,7 +1441,7 @@ function CallCenterPage() {
                 </div>
               )}
 
-              {isInCall ? (
+              {isInCall && !isLiveMonitor ? (
                 <textarea
                   value={callNotes}
                   onChange={(event) => { const value = event.target.value.slice(0, 1000); setCallNotes(value); callNotesRef.current = value; }}
