@@ -65,7 +65,7 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Standard téléphonique IA AlloClient dès 9,99 €/mois : 30 minutes incluses, sans engagement, installation actuellement offerte, transfert humain et intégrations métier.",
+          "Standard téléphonique IA AlloClient dès 9,99 €/mois : 30 minutes d'appels IA en réception incluses, sans engagement, avec packs d'appels mobiles sortants en option.",
       },
       {
         property: "og:title",
@@ -74,7 +74,7 @@ export const Route = createFileRoute("/")({
       {
         property: "og:description",
         content:
-          "Testez AlloClient gratuitement puis démarrez à 9,99 €/mois. Trois forfaits de 30 à 450 minutes pour adapter le budget au volume d’appels.",
+          "Testez AlloClient gratuitement puis démarrez à 9,99 €/mois. Trois forfaits pour la réception IA, avec packs prépayés d'appels vers mobiles en option.",
       },
       { name: "keywords", content: "standard téléphonique IA pas cher, agent vocal IA, standard IA 9,99 euros, accueil téléphonique IA, assistant téléphonique IA" },
       { property: "og:type", content: "website" },
@@ -276,7 +276,7 @@ function LandingPage() {
               </p>
 
               <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold text-ink sm:text-base">
-                <span>✓ Dès 9,99 €/mois · 30 min incluses · sans engagement</span>
+                <span>✓ Dès 9,99 €/mois · 30 min de réception IA incluses · sans engagement</span>
                 <span>✓ Installation actuellement offerte</span>
                 <span>✓ Transfert à l'humain si nécessaire</span>
               </div>
