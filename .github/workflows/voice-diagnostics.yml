@@ -1,5 +1,7 @@
 name: Voice diagnostics
 
+# Diagnostic trigger: browser SIP registration check
+
 on:
   workflow_dispatch:
   push:
