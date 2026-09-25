@@ -302,6 +302,121 @@ export const importProspectsCsv = createServerFn({ method: "POST" })
   });
 
 const callInput = z.object({ id: z.string().uuid() });
+
+export const getSalesProspectForCall = createServerFn({ method: "POST" })
+  .middleware([requireSuperAdmin])
+  .inputValidator((data) => callInput.parse(data))
+  .handler(async ({ data }) => {
+    const { data: prospect, error } = await supabaseAdmin
+      .from("sales_prospects")
+      .select(
+        "id,company_name,contact_name,phone,activity,city,zone,website,status,do_not_contact,context,notes,call_count,last_call_at,funnel_stage",
+      )
+      .eq("id", data.id)
+      .single();
+
+    if (error || !prospect) {
+      return { ok: false as const, message: "Prospect introuvable." };
+    }
+    if (!prospect.phone) {
+      return { ok: false as const, message: "Ce prospect n'a pas de numéro de téléphone." };
+    }
+    if (prospect.do_not_contact || prospect.status === "do_not_call") {
+      return {
+        ok: false as const,
+        message: "Ce prospect ne doit plus être contacté.",
+        blocked: true as const,
+      };
+    }
+
+    const digits = String(prospect.phone).replace(/\D/g, "");
+    const phone = digits.startsWith("33")
+      ? `+${digits}`
+      : digits.startsWith("0")
+        ? `+33${digits.slice(1)}`
+        : String(prospect.phone).trim().startsWith("+")
+          ? String(prospect.phone).trim()
+          : `+${digits}`;
+
+    if (!/^\+\d{8,15}$/.test(phone)) {
+      return { ok: false as const, message: "Numéro du prospect invalide." };
+    }
+
+    return {
+      ok: true as const,
+      prospect: {
+        id: prospect.id,
+        companyName: prospect.company_name,
+        contactName: prospect.contact_name || "",
+        phone,
+        activity: prospect.activity || "",
+        city: prospect.city || "",
+        zone: prospect.zone || "",
+        website: prospect.website || "",
+        context: prospect.context || prospect.notes || "",
+        funnelStage: prospect.funnel_stage || "a_appeler",
+        callCount: prospect.call_count || 0,
+        lastCallAt: prospect.last_call_at || null,
+      },
+    };
+  });
+
+export const recordSalesProspectOperatorCall = createServerFn({ method: "POST" })
+  .middleware([requireSuperAdmin])
+  .inputValidator(
+    (data) =>
+      z
+        .object({
+          id: z.string().uuid(),
+          event: z.enum(["ringing", "answered", "ended", "failed"]),
+          durationSeconds: z.number().int().min(0).max(24 * 60 * 60).optional().default(0),
+        })
+        .parse(data),
+  )
+  .handler(async ({ data }) => {
+    const { data: prospect, error: readError } = await supabaseAdmin
+      .from("sales_prospects")
+      .select("id,call_count,status,do_not_contact")
+      .eq("id", data.id)
+      .single();
+
+    if (readError || !prospect) {
+      return { ok: false as const, message: "Prospect introuvable." };
+    }
+    if (prospect.do_not_contact || prospect.status === "do_not_call") {
+      return { ok: false as const, message: "Ce prospect ne doit plus être contacté." };
+    }
+
+    const now = new Date().toISOString();
+    const patch: Record<string, unknown> = {
+      updated_at: now,
+      last_call_at: now,
+    };
+
+    if (data.event === "ringing") {
+      patch["status"] = "called";
+      patch["call_count"] = (prospect.call_count || 0) + 1;
+      patch["last_action"] = "Appel lancé depuis le Call Center";
+    } else if (data.event === "answered") {
+      patch["status"] = "called";
+      patch["funnel_stage"] = "contacte";
+      patch["last_action"] = "Prospect joint depuis le Call Center";
+    } else if (data.event === "ended") {
+      patch["last_action"] = `Appel Call Center terminé · ${data.durationSeconds}s`;
+    } else {
+      patch["last_action"] = "Appel Call Center non connecté";
+    }
+
+    const { error } = await supabaseAdmin
+      .from("sales_prospects")
+      .update(patch as never)
+      .eq("id", data.id);
+
+    return error
+      ? { ok: false as const, message: error.message }
+      : { ok: true as const, message: "" };
+  });
+
 export const callSalesProspect = createServerFn({ method: "POST" })
   .middleware([requireSuperAdmin])
   .inputValidator((data) => callInput.parse(data))
