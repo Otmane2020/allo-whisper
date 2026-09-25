@@ -11,6 +11,7 @@ import {
   Plug,
   TicketCheck,
   LifeBuoy,
+  Headset,
 } from "lucide-react";
 import { useEffect } from "react";
 
@@ -31,6 +32,7 @@ export const Route = createFileRoute("/dashboard")({
 const mainNav = [
   { to: "/dashboard", label: "Accueil", icon: LayoutDashboard, exact: true },
   { to: "/dashboard/appels", label: "Appels", icon: PhoneCall, exact: false },
+  { to: "/dashboard/centre-appels", label: "Centre d’appels", shortLabel: "Centre", icon: Headset, exact: false },
   { to: "/dashboard/commandes", label: "Commandes", icon: Boxes, exact: false },
   {
     to: "/dashboard/tickets",
