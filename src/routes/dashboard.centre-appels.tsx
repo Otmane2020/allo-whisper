@@ -865,6 +865,7 @@ function CallCenterPage() {
   return (
     <div className="fixed inset-0 z-[80] flex min-h-dvh flex-col overflow-hidden bg-muted text-foreground">
       <audio ref={remoteAudioRef} autoPlay className="hidden" />
+      <h1 className="sr-only">Centre d’appels AlloClient</h1>
 
       <header className="flex h-16 shrink-0 items-center border-b border-border bg-background px-4 lg:px-6">
         <Link to="/dashboard" className="flex shrink-0 items-center gap-2.5" aria-label="Retour au tableau de bord">

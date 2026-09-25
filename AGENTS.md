@@ -8,3 +8,5 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+- Keep the call-center UI operator-first and dense; telephony/session logic remains isolated from presentation changes to protect live calls.
