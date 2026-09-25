@@ -46,8 +46,20 @@ jobs:
             sudo tail -n 1 /sounds/diagnostics/calls.jsonl 2>/dev/null || true
             echo "=== VOICE ENGINE EVENTS ==="
             sudo docker logs --since 20m voice-gateway-gateway-1 2>&1 |
-              grep -E "Session Deepgram prête|Erreur moteur vocal|Erreur Deepgram|WebSocket Deepgram fermé|Session Deepgram fermée|Appel terminé|Mesures appel|Avertissement Deepgram" |
+              grep -E "Session Deepgram prête|Erreur moteur vocal|Erreur Deepgram|WebSocket Deepgram fermé|Session Deepgram fermée|Appel terminé|Mesures appel|Avertissement Deepgram|Appel sortant|refusé par la ligne" |
               tail -n 100 || true
+            echo "=== PJSIP REGISTRATIONS ==="
+            sudo docker exec voice-gateway-asterisk-1 asterisk -rx "pjsip show registrations" || true
+            echo "=== PJSIP CONTACTS ==="
+            sudo docker exec voice-gateway-asterisk-1 asterisk -rx "pjsip show contacts" || true
+            echo "=== OPERATOR ENDPOINT ==="
+            sudo docker exec voice-gateway-asterisk-1 asterisk -rx "pjsip show endpoint operator" || true
+            echo "=== OPERATOR DIALPLAN ==="
+            sudo docker exec voice-gateway-asterisk-1 asterisk -rx "dialplan show alloclient-operator" || true
+            echo "=== ASTERISK RECENT EVENTS ==="
+            sudo docker logs --since 30m voice-gateway-asterisk-1 2>&1 |
+              grep -Ei "operator|ovh|forbidden|busy|congestion|unavailable|failed|rejected|hangup|dial" |
+              tail -n 160 || true
           '
 
       - name: Cleanup
