@@ -358,31 +358,6 @@ export function TelephonySettings({
   if (audioOnly) {
     return (
       <div className="space-y-3 text-slate-950">
-        {audioSection === "all" || audioSection === "studio" ? (
-        <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex min-w-0 items-center gap-3">
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-violet-100 to-fuchsia-100 text-violet-700">
-              <Sparkles className="h-5 w-5" />
-            </span>
-            <div className="min-w-0">
-              <p className="font-display text-sm font-semibold text-slate-950">{audioMeta.title}</p>
-              <p className="truncate text-xs text-slate-500">
-                {audioMeta.subtitle}
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <Button type="button" variant="outline" size="sm" onClick={() => void onReset()} className="h-9 rounded-xl border-slate-200 bg-white text-slate-700">
-              <RotateCcw className="mr-1.5 h-3.5 w-3.5" /> Réinitialiser
-            </Button>
-            <Button type="button" size="sm" disabled={saving} onClick={() => void onSave()} className="h-9 rounded-xl bg-slate-950 px-4 text-white hover:bg-slate-800">
-              {saving ? <Clock3 className="mr-1.5 h-3.5 w-3.5 animate-pulse" /> : <Save className="mr-1.5 h-3.5 w-3.5" />}
-              {saving ? "Enregistrement…" : "Enregistrer"}
-            </Button>
-          </div>
-        </div>
-        ) : null}
-
         {audioSection === "studio" ? (
           <div className="grid gap-3 md:grid-cols-3">
             {[
