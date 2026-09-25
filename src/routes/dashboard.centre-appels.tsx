@@ -14,6 +14,7 @@ import {
   Headset,
   History,
   Mail,
+  Music,
   Mic,
   MicOff,
   Pause,
@@ -32,10 +33,12 @@ import {
   UserRound,
   UsersRound,
   Volume2,
+  X,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
+import { TelephonySettings } from "@/components/dashboard/telephony-settings";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -170,6 +173,7 @@ function CallCenterPage() {
   });
   const [savingContact, setSavingContact] = useState(false);
   const [importingContacts, setImportingContacts] = useState(false);
+  const [showAudioStudio, setShowAudioStudio] = useState(false);
 
   const testStreamRef = useRef<MediaStream | null>(null);
   const remoteAudioRef = useRef<HTMLAudioElement | null>(null);
@@ -758,15 +762,26 @@ function CallCenterPage() {
           </div>
         </div>
 
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={() => void sipConfig.refetch()}
-          className="rounded-xl text-slate-300 hover:bg-white/10 hover:text-white"
-          title="Actualiser la connexion"
-        >
-          <Settings2 className="h-4 w-4" />
-        </Button>
+        <div className="flex items-center gap-1">
+          <Button
+            variant="ghost"
+            onClick={() => setShowAudioStudio(true)}
+            className="hidden rounded-xl px-3 text-slate-300 hover:bg-white/10 hover:text-white sm:flex"
+            title="Message d'accueil, sonnerie et musique d'attente"
+          >
+            <Music className="mr-2 h-4 w-4" />
+            Accueil & attente
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => void sipConfig.refetch()}
+            className="rounded-xl text-slate-300 hover:bg-white/10 hover:text-white"
+            title="Actualiser la connexion"
+          >
+            <Settings2 className="h-4 w-4" />
+          </Button>
+        </div>
       </header>
 
       <div className="grid min-h-0 flex-1 grid-cols-1 xl:grid-cols-[340px_minmax(0,1fr)_360px]">
@@ -959,9 +974,13 @@ function CallCenterPage() {
                 value={
                   voipRegistered
                     ? "SIP enregistré"
-                    : sipConfig.data?.ready
-                      ? "Connexion WebRTC…"
-                      : "WebRTC non prêt"
+                    : lineActivation.isLoading || sipConfig.isLoading
+                      ? "Vérification…"
+                      : !lineActivation.data?.lineReady
+                        ? "Ligne non attribuée"
+                        : sipConfig.data?.ready
+                          ? "Connexion WebRTC…"
+                          : "WebRTC à vérifier"
                 }
                 ok={voipRegistered}
               />
@@ -1199,6 +1218,30 @@ function CallCenterPage() {
           </div>
         </aside>
       </div>
+
+      {showAudioStudio ? (
+        <div className="fixed inset-0 z-[100] overflow-y-auto bg-slate-950/90 p-3 backdrop-blur-md md:p-6">
+          <div className="mx-auto min-h-full max-w-6xl rounded-[28px] border border-white/10 bg-background p-4 text-foreground shadow-2xl md:p-6">
+            <div className="sticky top-0 z-10 mb-5 flex items-center justify-between gap-4 rounded-2xl border bg-background/95 p-3 backdrop-blur">
+              <div className="flex items-center gap-3">
+                <span className="grid h-10 w-10 place-items-center rounded-xl bg-primary/10 text-primary">
+                  <Music className="h-5 w-5" />
+                </span>
+                <div>
+                  <p className="font-display font-semibold">Accueil & attente</p>
+                  <p className="text-xs text-muted-foreground">
+                    Message d'accueil, fond musical, musique d'attente et mixage du standard.
+                  </p>
+                </div>
+              </div>
+              <Button variant="ghost" size="icon" onClick={() => setShowAudioStudio(false)} aria-label="Fermer">
+                <X className="h-5 w-5" />
+              </Button>
+            </div>
+            <TelephonySettings />
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
