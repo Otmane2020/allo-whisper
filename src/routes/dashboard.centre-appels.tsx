@@ -19,6 +19,7 @@ import {
   Pause,
   Phone,
   PhoneCall,
+  PhoneForwarded,
   PhoneIncoming,
   PhoneOff,
   Play,
@@ -151,6 +152,7 @@ function CallCenterPage() {
   const [callSeconds, setCallSeconds] = useState(0);
   const [muted, setMuted] = useState(false);
   const [onHold, setOnHold] = useState(false);
+  const [callNotes, setCallNotes] = useState("");
   const [voipRegistered, setVoipRegistered] = useState(false);
   const [voipError, setVoipError] = useState("");
   const [microphoneReady, setMicrophoneReady] = useState(false);
@@ -173,6 +175,7 @@ function CallCenterPage() {
   const remoteAudioRef = useRef<HTMLAudioElement | null>(null);
   const uaRef = useRef<any>(null);
   const sessionRef = useRef<any>(null);
+  const callNotesRef = useRef("");
   const sessionMetaRef = useRef<{
     callSid: string;
     direction: "inbound_operator" | "outbound_operator";
@@ -304,9 +307,10 @@ function CallCenterPage() {
           event,
           durationSeconds,
           summary:
-            event === "ended"
+            callNotesRef.current.trim() ||
+            (event === "ended"
               ? "Appel opérateur navigateur terminé"
-              : `Appel opérateur non connecté${cause ? ` · ${cause}` : ""}`,
+              : `Appel opérateur non connecté${cause ? ` · ${cause}` : ""}`),
         },
       }).catch(() => null);
       sessionRef.current = null;
@@ -315,6 +319,8 @@ function CallCenterPage() {
       setRemotePhone("");
       setMuted(false);
       setOnHold(false);
+      setCallNotes("");
+      callNotesRef.current = "";
       setCallSeconds(0);
       window.setTimeout(() => {
         setCallState((value) => (value === "failed" ? "idle" : value));
@@ -352,6 +358,8 @@ function CallCenterPage() {
       };
       setRemotePhone(normalizedRemote);
       setCallState(inbound ? "incoming" : "ringing");
+      setCallNotes("");
+      callNotesRef.current = "";
       setCallSeconds(0);
 
       void recordCall({
@@ -578,6 +586,26 @@ function CallCenterPage() {
       setOnHold(!onHold);
     } catch {
       toast.error("Mise en attente impossible.");
+    }
+  };
+
+  const transferCall = (target: string) => {
+    const session = sessionRef.current;
+    const config = sipConfig.data;
+    const dial = toSipDialString(target);
+    if (!session || callState !== "connected") {
+      toast.error("Aucun appel connecté à transférer.");
+      return;
+    }
+    if (!dial || !config?.ready || !config.sipDomain) {
+      toast.error("Numéro de transfert invalide.");
+      return;
+    }
+    try {
+      session.refer?.(`sip:${dial}@${config.sipDomain}`);
+      toast.success("Transfert demandé.");
+    } catch {
+      toast.error("Le transfert n'a pas pu être lancé.");
     }
   };
 
@@ -971,6 +999,7 @@ function CallCenterPage() {
                     onMute={toggleMute}
                     onHoldToggle={toggleHold}
                     onDtmf={sendDtmf}
+                    onTransfer={transferCall}
                   />
                 ) : (
                   <DialerPanel
@@ -982,6 +1011,27 @@ function CallCenterPage() {
                     onCall={startOutboundCall}
                   />
                 )}
+
+                {isInCall ? (
+                  <div className="mt-6 rounded-2xl border border-white/10 bg-slate-950/45 p-4 text-left">
+                    <div className="flex items-center justify-between gap-3">
+                      <p className="text-sm font-semibold">Notes de l’appel</p>
+                      <span className="text-[10px] uppercase tracking-wide text-slate-600">
+                        enregistrées dans l’historique
+                      </span>
+                    </div>
+                    <textarea
+                      value={callNotes}
+                      onChange={(event) => {
+                        const value = event.target.value.slice(0, 1000);
+                        setCallNotes(value);
+                        callNotesRef.current = value;
+                      }}
+                      placeholder="Demande du client, décision, action à suivre…"
+                      className="mt-3 min-h-24 w-full resize-none rounded-xl border border-white/10 bg-white/[0.035] p-3 text-sm text-slate-200 outline-none placeholder:text-slate-600 focus:border-emerald-400/30"
+                    />
+                  </div>
+                ) : null}
 
                 <div className="mt-7 rounded-2xl border border-white/10 bg-slate-950/50 p-4">
                   <div className="flex flex-col gap-4 md:flex-row md:items-center">
@@ -1254,6 +1304,7 @@ function ActiveCallPanel({
   onMute,
   onHoldToggle,
   onDtmf,
+  onTransfer,
 }: {
   callState: CallState;
   remotePhone: string;
@@ -1265,7 +1316,9 @@ function ActiveCallPanel({
   onMute: () => void;
   onHoldToggle: () => void;
   onDtmf: (digit: string) => void;
+  onTransfer: (target: string) => void;
 }) {
+  const [transferTarget, setTransferTarget] = useState("");
   return (
     <div className="text-center">
       <span
@@ -1328,7 +1381,8 @@ function ActiveCallPanel({
           </div>
 
           {callState === "connected" ? (
-            <div className="mx-auto mt-5 grid max-w-xs grid-cols-6 gap-1.5">
+            <>
+              <div className="mx-auto mt-5 grid max-w-xs grid-cols-6 gap-1.5">
               {["1", "2", "3", "4", "5", "6", "7", "8", "9", "*", "0", "#"].map((digit) => (
                 <button
                   key={digit}
@@ -1339,7 +1393,26 @@ function ActiveCallPanel({
                   {digit}
                 </button>
               ))}
-            </div>
+              </div>
+              <div className="mx-auto mt-4 flex max-w-sm gap-2">
+                <Input
+                  value={transferTarget}
+                  onChange={(event) => setTransferTarget(event.target.value)}
+                  placeholder="Numéro à transférer"
+                  className="h-10 border-white/10 bg-white/[0.04] text-sm"
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={!transferTarget.trim()}
+                  onClick={() => onTransfer(transferTarget)}
+                  className="h-10 shrink-0 rounded-xl border-white/10 bg-white/[0.04] text-slate-200 hover:bg-white/[0.09]"
+                >
+                  <PhoneForwarded className="mr-1.5 h-4 w-4" />
+                  Transférer
+                </Button>
+              </div>
+            </>
           ) : null}
 
           <Button
