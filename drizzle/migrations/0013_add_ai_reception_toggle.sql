@@ -1,0 +1,1 @@
+ALTER TABLE public.telephony_configs ADD COLUMN IF NOT EXISTS ai_enabled boolean NOT NULL DEFAULT true;

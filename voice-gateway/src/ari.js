@@ -116,6 +116,12 @@ export class AriClient {
     return this.request("DELETE", `/bridges/${bridgeId}/moh`).catch(() => null);
   }
 
+  // Variable globale du dialplan (ex. AI_ENABLED lue par alloclient-in).
+  setGlobalVar(variable, value) {
+    const qs = new URLSearchParams({ variable, value: String(value) });
+    return this.request("POST", `/asterisk/variable?${qs}`);
+  }
+
   playOnChannel(channelId, media) {
     return this.request("POST", `/channels/${channelId}/play`, { media });
   }

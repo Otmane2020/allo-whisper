@@ -946,6 +946,7 @@ export type Database = {
       telephony_configs: {
         Row: {
           after_hours_message: string
+          ai_enabled: boolean
           answer_mode: string
           business_id: string
           connection_mode: string | null
@@ -982,6 +983,7 @@ export type Database = {
         }
         Insert: {
           after_hours_message?: string
+          ai_enabled?: boolean
           answer_mode?: string
           business_id: string
           connection_mode?: string | null
@@ -1018,6 +1020,7 @@ export type Database = {
         }
         Update: {
           after_hours_message?: string
+          ai_enabled?: boolean
           answer_mode?: string
           business_id?: string
           connection_mode?: string | null
