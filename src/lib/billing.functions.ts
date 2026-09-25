@@ -87,8 +87,16 @@ export const getSubscriptionStatus = createServerFn({ method: "GET" })
 export const getUsageStatus = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const { loadBusinessUsageWithClient } = await import("@/lib/usage.server");
-    return loadBusinessUsageWithClient(context.supabase, context.userId);
+    const { emptyBusinessUsage, loadBusinessUsageWithClient } = await import("@/lib/usage.server");
+    try {
+      return await loadBusinessUsageWithClient(context.supabase, context.userId);
+    } catch (error) {
+      // Usage is informative UI state. A missing Lovable Cloud admin secret,
+      // a transient database issue, or an unapplied optional migration must
+      // never crash the whole authenticated dashboard.
+      console.error("[billing] getUsageStatus fallback", (error as Error)?.message ?? error);
+      return emptyBusinessUsage();
+    }
   });
 
 /* ------------------------------------------------------------------ */
