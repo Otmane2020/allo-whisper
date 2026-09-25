@@ -53,7 +53,7 @@ for f in agent-settings call config tool-definitions mulaw-speed; do
   $C node --check "/app/src/$f.js" || fail "syntaxe invalide /app/src/$f.js"
 done
 check() { $C grep -q "$1" "/app/src/$2" || fail "absent du conteneur: '$1' dans $2"; echo "OK  $2: $1"; }
-check "Je cherche la personne qui s'occupe des appels clients" agent-settings.js
+check "Je préfère être transparente" agent-settings.js
 check "je peux avoir votre prénom et savoir en deux mots votre activité" agent-settings.js
 check "Évite l'interrogatoire" agent-settings.js
 check "Ne pose pas une question à chaque tour" agent-settings.js
