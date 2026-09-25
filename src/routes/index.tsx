@@ -24,6 +24,7 @@ import { LogoMark } from "@/components/logo-mark";
 import { AudioSamples } from "@/components/landing/audio-samples";
 import { RoiCalculator } from "@/components/landing/roi-calculator";
 import { Pricing } from "@/components/landing/pricing";
+import { ProductShowcase } from "@/components/landing/product-showcase";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -61,22 +62,22 @@ function formatFrPhone(e164: string) {
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Standard téléphonique IA dès 9,99 €/mois | AlloClient" },
+      { title: "Standard téléphonique IA dès 19,99 €/mois | AlloClient" },
       {
         name: "description",
         content:
-          "Standard téléphonique IA AlloClient dès 9,99 €/mois : 30 minutes d'appels IA en réception incluses, sans engagement, avec packs d'appels mobiles sortants en option.",
+          "Standard téléphonique IA AlloClient dès 19,99 €/mois : réception d'appels sans quota, 30 minutes vers mobiles incluses, transfert humain et recharge automatique optionnelle.",
       },
       {
         property: "og:title",
-        content: "Standard téléphonique IA dès 9,99 €/mois | AlloClient",
+        content: "Standard téléphonique IA dès 19,99 €/mois | AlloClient",
       },
       {
         property: "og:description",
         content:
-          "Testez AlloClient gratuitement puis démarrez à 9,99 €/mois. Trois forfaits pour la réception IA, avec packs prépayés d'appels vers mobiles en option.",
+          "Testez AlloClient gratuitement puis démarrez à 19,99 €/mois. Réception sans quota d'appels entrants, minutes mobiles incluses et recharge automatique optionnelle.",
       },
-      { name: "keywords", content: "standard téléphonique IA pas cher, agent vocal IA, standard IA 9,99 euros, accueil téléphonique IA, assistant téléphonique IA" },
+      { name: "keywords", content: "standard téléphonique IA, agent vocal IA, réception téléphonique 24/7, accueil téléphonique IA, centre d'appels IA" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -276,9 +277,9 @@ function LandingPage() {
               </p>
 
               <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold text-ink sm:text-base">
-                <span>✓ Dès 9,99 €/mois · 30 min de réception IA incluses · sans engagement</span>
-                <span>✓ Installation actuellement offerte</span>
-                <span>✓ Transfert à l'humain si nécessaire</span>
+                <span>✓ Réception IA sans quota d'appels entrants</span>
+                <span>✓ Dès 19,99 €/mois · 30 min vers mobiles incluses</span>
+                <span>✓ Recharge automatique optionnelle · sans engagement</span>
               </div>
 
               <p className="max-w-[620px] text-sm leading-relaxed text-[#56635C] sm:text-base">
@@ -685,7 +686,7 @@ function LandingPage() {
               <div>
                 <p className="font-display text-2xl font-bold">Un appel manqué peut être une opportunité perdue.</p>
                 <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-foreground/65">
-                  AlloClient commence à 9,99 € par mois avec 30 minutes incluses. Passez au Pro à 29,99 € (180 min) ou au Volume à 59,99 € (450 min) quand vos appels augmentent, sans engagement.
+                  AlloClient commence à 19,99 € par mois avec réception sans quota d'appels entrants et 30 minutes vers mobiles incluses. Le Pro passe à 39,99 € avec 120 minutes, et le Volume à 69,99 € avec 300 minutes.
                 </p>
               </div>
               <Button asChild size="lg" className="mt-5 shrink-0 bg-accent text-ink hover:bg-accent/90 sm:mt-0">
@@ -697,6 +698,8 @@ function LandingPage() {
             </p>
           </div>
         </section>
+
+        <ProductShowcase />
 
         <section className="bg-card py-14 sm:py-20 lg:py-24">
           <div className="mx-auto flex max-w-[1440px] flex-col gap-12 px-6 sm:px-10 lg:px-20">
