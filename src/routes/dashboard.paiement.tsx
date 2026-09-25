@@ -13,13 +13,7 @@ import {
   createCheckoutSession,
   verifyCheckoutSession,
 } from "@/lib/billing.functions";
-import {
-  formatEuro,
-  INSTALLATION_OFFER_ACTIVE,
-  mobileCallPacks,
-  plans,
-  type MobileCallPackId,
-} from "@/lib/demo-data";
+import { formatEuro, INSTALLATION_OFFER_ACTIVE, plans } from "@/lib/demo-data";
 import { saveOnboardingProgress } from "@/lib/onboarding.functions";
 
 type PlanId = "essentiel" | "boutique" | "volume";
@@ -31,7 +25,7 @@ export const Route = createFileRoute("/dashboard/paiement")({
   ): {
     plan?: PlanId;
     billing?: BillingInterval;
-    mobilePack?: MobileCallPackId;
+    autoRecharge?: "1" | "0";
     session_id?: string;
   } => ({
     ...(["essentiel", "boutique", "volume"].includes(String(search["plan"]))
@@ -40,10 +34,8 @@ export const Route = createFileRoute("/dashboard/paiement")({
     ...(["monthly", "yearly"].includes(String(search["billing"]))
       ? { billing: search["billing"] as BillingInterval }
       : {}),
-    ...(["reception", "mobile30", "mobile60", "mobile120", "mobile240", "mobile600"].includes(
-      String(search["mobilePack"]),
-    )
-      ? { mobilePack: search["mobilePack"] as MobileCallPackId }
+    ...(String(search["autoRecharge"]) === "0" || String(search["autoRecharge"]) === "1"
+      ? { autoRecharge: search["autoRecharge"] as "1" | "0" }
       : {}),
     ...(typeof search["session_id"] === "string"
       ? { session_id: search["session_id"] }
@@ -70,7 +62,7 @@ function PaymentPage() {
   const {
     plan = "boutique",
     billing = "monthly",
-    mobilePack = "reception",
+    autoRecharge = "1",
     session_id: returnedSessionId,
   } = Route.useSearch();
   const navigate = Route.useNavigate();
@@ -87,9 +79,8 @@ function PaymentPage() {
   const verifiedRef = useRef<string | null>(null);
 
   const selectedPlan = plans.find((item) => item.id === plan) ?? plans[1]!;
-  const selectedMobilePack =
-    mobileCallPacks.find((item) => item.id === mobilePack) ?? mobileCallPacks[0]!;
-  const checkoutKey = `${plan}:${billing}:${mobilePack}`;
+  const autoRechargeEnabled = autoRecharge !== "0";
+  const checkoutKey = `${plan}:${billing}:${autoRecharge}`;
   const stripePromise = useMemo<Promise<Stripe | null> | null>(
     () => (publishableKey ? loadStripe(publishableKey) : null),
     [publishableKey],
@@ -165,7 +156,9 @@ function PaymentPage() {
           return;
         }
 
-        const result = await checkout({ data: { plan, billing, mobilePack } });
+        const result = await checkout({
+          data: { plan, billing, autoRecharge: autoRechargeEnabled },
+        });
         if (!result.ok || !result.clientSecret || !result.publishableKey) {
           setError(result.message || "Le paiement sécurisé n'a pas pu être préparé.");
           return;
@@ -176,7 +169,15 @@ function PaymentPage() {
         setError("Le paiement sécurisé n'a pas pu être préparé.");
       }
     })();
-  }, [returnedSessionId, checkout, persistProgress, plan, billing, mobilePack, checkoutKey]);
+  }, [
+    returnedSessionId,
+    checkout,
+    persistProgress,
+    plan,
+    billing,
+    autoRechargeEnabled,
+    checkoutKey,
+  ]);
 
   const onComplete = async () => {
     const sessionId = sessionIdFromClientSecret(clientSecret);
@@ -236,16 +237,12 @@ function PaymentPage() {
 
           <div className="mt-4 rounded-2xl border border-primary/20 bg-primary/5 p-4">
             <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              Appels sortants vers mobiles
+              Téléphonie incluse
             </p>
-            <div className="mt-2 flex items-center justify-between gap-3">
-              <span className="font-semibold">{selectedMobilePack.label}</span>
-              <span className="font-semibold">
-                {selectedMobilePack.price === 0 ? "0 €" : formatEuro(selectedMobilePack.price)}
-              </span>
-            </div>
+            <p className="mt-2 font-semibold">{selectedPlan.reception}</p>
+            <p className="mt-1 text-sm">{selectedPlan.outgoing}</p>
             <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-              {selectedMobilePack.description}
+              {selectedPlan.recharge}
             </p>
           </div>
 
@@ -275,35 +272,35 @@ function PaymentPage() {
           </div>
 
           <div className="mb-5 rounded-2xl border bg-background p-4">
-            <label htmlFor="mobile-pack" className="text-sm font-semibold">
-              Appels sortants vers mobiles
+            <label className="flex cursor-pointer items-start gap-3">
+              <input
+                type="checkbox"
+                checked={autoRechargeEnabled}
+                onChange={(event) => {
+                  void navigate({
+                    to: "/dashboard/paiement",
+                    search: {
+                      plan,
+                      billing,
+                      autoRecharge: event.target.checked ? "1" : "0",
+                    },
+                    replace: true,
+                  });
+                }}
+                className="mt-1 h-4 w-4 rounded border-border accent-[var(--primary)]"
+              />
+              <span>
+                <span className="block text-sm font-semibold">
+                  Recharger automatiquement les minutes mobiles
+                </span>
+                <span className="mt-1 block text-xs leading-relaxed text-muted-foreground">
+                  Quand le solde devient faible, AlloClient ajoute automatiquement le pack prévu
+                  par votre forfait ({selectedPlan.rechargeMinutes} min pour{" "}
+                  {formatEuro(selectedPlan.rechargePrice)}). Vous pourrez désactiver cette option
+                  depuis Abonnement.
+                </span>
+              </span>
             </label>
-            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-              Votre abonnement couvre la réception IA. Ajoutez un pack prépayé uniquement si vous
-              souhaitez rappeler des clients ou appeler des mobiles français.
-            </p>
-            <select
-              id="mobile-pack"
-              value={mobilePack}
-              onChange={(event) => {
-                const nextPack = event.target.value as MobileCallPackId;
-                void navigate({
-                  to: "/dashboard/paiement",
-                  search: { plan, billing, mobilePack: nextPack },
-                  replace: true,
-                });
-              }}
-              className="mt-3 h-11 w-full rounded-xl border bg-card px-3 text-sm font-medium outline-none ring-offset-background focus:ring-2 focus:ring-primary"
-            >
-              {mobileCallPacks.map((pack) => (
-                <option key={pack.id} value={pack.id}>
-                  {pack.label} · {pack.price === 0 ? "0 €" : formatEuro(pack.price)}
-                </option>
-              ))}
-            </select>
-            <p className="mt-2 text-xs text-muted-foreground">
-              Pack ponctuel ajouté au paiement initial · sans engagement supplémentaire.
-            </p>
           </div>
 
           {error ? (
@@ -313,7 +310,7 @@ function PaymentPage() {
               <Button asChild variant="outline" className="mt-4">
                 <Link
                   to="/dashboard/paiement"
-                  search={{ plan, billing, mobilePack }}
+                  search={{ plan, billing, autoRecharge }}
                 >
                   Réessayer
                 </Link>
