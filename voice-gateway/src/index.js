@@ -76,9 +76,50 @@ const ari = new AriClient(cfg.ari);
 const sessions = new Map();
 const prospectBriefs = new Map();
 
+const cleanupMonitor = async (session) => {
+  if (!session) return;
+  const monitorChannelId = session.monitorChannelId;
+  const pendingMonitorLegId = session.pendingMonitorLegId;
+  const monitorSnoopChannelId = session.monitorSnoopChannelId;
+  const monitorBridgeId = session.monitorBridgeId;
+  session.monitorChannelId = null;
+  session.pendingMonitorLegId = null;
+  session.monitorSnoopChannelId = null;
+  session.monitorBridgeId = null;
+  if (monitorChannelId) await ari.hangup(monitorChannelId).catch(() => null);
+  if (pendingMonitorLegId && pendingMonitorLegId !== monitorChannelId)
+    await ari.hangup(pendingMonitorLegId).catch(() => null);
+  if (monitorSnoopChannelId) await ari.hangup(monitorSnoopChannelId).catch(() => null);
+  if (monitorBridgeId) await ari.destroyBridge(monitorBridgeId).catch(() => null);
+};
+
 ari.on("StasisStart", (msg) => {
   const { scenario, calledNumber, callPurpose, businessId, prospectId, contactNumber, callbackJobId } =
     parseInboundAppArgs(msg.args);
+  if (scenario === "monitor") {
+    const monitorBridgeId = msg.args?.[1];
+    const monitorProspectId = msg.args?.[2];
+    const session = [...sessions.values()].find(
+      (candidate) =>
+        !candidate.finished &&
+        candidate.monitorBridgeId === monitorBridgeId &&
+        (!monitorProspectId || candidate.prospectId === monitorProspectId),
+    );
+    if (!session || !monitorBridgeId) {
+      void ari.hangup(msg.channel.id);
+      return;
+    }
+    session.pendingMonitorLegId = null;
+    session.monitorChannelId = msg.channel.id;
+    void ari.addToBridge(monitorBridgeId, msg.channel.id).then(() => {
+      info("Écoute live Call Center connectée", {
+        prospect_id: session.prospectId,
+        call: session.channelId,
+      });
+    });
+    return;
+  }
+  if (scenario === "monitor-snoop") return;
   if (scenario === "inbound") {
     if (state.activeCalls >= 1) {
       warn("Appel simultané refusé (passerelle mono-appel)", { from: msg.channel?.caller?.number });
@@ -119,7 +160,7 @@ ari.on("StasisEnd", (msg) => {
   const session = sessions.get(msg.channel.id);
   if (session) {
     sessions.delete(msg.channel.id);
-    void session.end("raccroché");
+    void session.end("raccroché").finally(() => cleanupMonitor(session));
   }
 });
 ari.on("ChannelDestroyed", (msg) => {
@@ -128,10 +169,18 @@ ari.on("ChannelDestroyed", (msg) => {
     if (state.hangupCauses.size > 50) state.hangupCauses.clear();
     state.hangupCauses.set(msg.channel.id, msg.cause_txt ?? `cause ${msg.cause ?? "inconnue"}`);
   }
-  for (const session of sessions.values())
+  for (const session of sessions.values()) {
+    if (
+      session.monitorChannelId === msg.channel.id ||
+      session.pendingMonitorLegId === msg.channel.id
+    ) {
+      void cleanupMonitor(session);
+      continue;
+    }
     void session
       .onHumanUnavailable(msg.channel.id)
       .catch(() => warn("Nettoyage du transfert échoué"));
+  }
 });
 
 ari.connect();
@@ -382,6 +431,68 @@ const prepareOperatorAudioForUser = async (req) => {
   return prepareOperatorAudio({ businessId: user.id });
 };
 
+const monitorProspect = async (req, body = {}) => {
+  await authenticateOperatorRequest(req);
+  const prospectId = String(body.prospectId ?? "").trim();
+  if (!/^[0-9a-fA-F-]{36}$/.test(prospectId)) {
+    throw new Error("Prospect invalide");
+  }
+
+  const session = [...sessions.values()].find(
+    (candidate) =>
+      !candidate.finished &&
+      candidate.prospectId === prospectId &&
+      candidate.callPurpose === "cold_prospecting",
+  );
+
+  if (!session?.bridgeId || !session.channelId) {
+    return {
+      monitoring: false,
+      status: "waiting",
+      message: "L’IA appelle le prospect. L’écoute démarrera dès qu’il décroche.",
+    };
+  }
+
+  if (session.monitorBridgeId) {
+    return {
+      monitoring: true,
+      status: session.monitorChannelId ? "connected" : "ringing",
+      message: session.monitorChannelId
+        ? "Écoute en direct connectée."
+        : "Connexion de l’écoute en cours…",
+    };
+  }
+
+  const monitorBridge = await ari.createBridge();
+  session.monitorBridgeId = monitorBridge.id;
+  try {
+    const snoop = await ari.snoopChannel(
+      session.channelId,
+      `monitor-snoop,${monitorBridge.id},${prospectId}`,
+    );
+    session.monitorSnoopChannelId = snoop.id;
+    await ari.addToBridge(monitorBridge.id, snoop.id);
+
+    const monitorLeg = await ari.originateOperatorMonitor(
+      `monitor,${monitorBridge.id},${prospectId},${session.channelId}`,
+    );
+    session.pendingMonitorLegId = monitorLeg.id;
+    info("Écoute live demandée", {
+      prospect_id: prospectId,
+      call: session.channelId,
+      monitor_bridge: monitorBridge.id,
+    });
+    return {
+      monitoring: true,
+      status: "ringing",
+      message: "Connexion de l’écoute en direct…",
+    };
+  } catch (error) {
+    await cleanupMonitor(session);
+    throw error;
+  }
+};
+
 startHealthServer({
   getDiagnostics: () => state.lastCallMetrics ?? null,
   port: cfg.healthPort,
@@ -390,6 +501,7 @@ startHealthServer({
   onPrepareOperatorAudio: prepareOperatorAudio,
   onPrepareOperatorAudioForUser: prepareOperatorAudioForUser,
   onGetOperatorConfig: getOperatorConfig,
+  onMonitorProspect: monitorProspect,
   getStatus: () => ({
     status: ari.connected && state.ovhRegistered ? "ok" : "degraded",
     asterisk: ari.connected ? "connected" : "disconnected",
