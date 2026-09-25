@@ -88,8 +88,8 @@ done
 [ "$AST_STATE" = "healthy" ] || fail "Asterisk non healthy après activation WebRTC"
 
 C="sudo docker exec $AST"
-$C asterisk -rx 'module show like res_http_websocket' | grep -q res_http_websocket || fail "res_http_websocket absent"
-
+# Ne dépend pas du nom interne des modules Ubuntu : on valide les objets et
+# endpoints réellement exposés par Asterisk.
 # Selon le packaging Ubuntu, le support PJSIP WebSocket peut ne pas apparaître
 # comme un module chargeable séparément alors que le transport WSS est bien
 # disponible. La preuve fonctionnelle est donc l'objet PJSIP transport-wss.
