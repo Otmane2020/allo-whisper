@@ -813,8 +813,8 @@ function CallCenterPage() {
                     ? value === "available"
                       ? "bg-accent text-ink"
                       : value === "busy"
-                        ? "bg-rose-400 text-slate-950"
-                        : "bg-amber-300 text-slate-950"
+                        ? "bg-rose-400 text-ink"
+                        : "bg-amber-300 text-ink"
                     : "text-muted-foreground hover:bg-muted hover:text-foreground",
                 )}
               >
@@ -1363,11 +1363,11 @@ function DialerPanel({
 
   return (
     <div className="mx-auto max-w-md text-center">
-      <span className="mx-auto grid h-20 w-20 place-items-center rounded-full bg-emerald-400/15 ring-8 ring-emerald-400/[0.04]">
-        <Phone className="h-8 w-8 text-emerald-300" />
+      <span className="mx-auto grid h-20 w-20 place-items-center rounded-full bg-accent/35 ring-8 ring-accent/15">
+        <Phone className="h-8 w-8 text-ink" />
       </span>
       <h2 className="mt-5 font-display text-2xl font-bold">Composer un appel</h2>
-      <p className="mt-2 text-sm text-slate-500">
+      <p className="mt-2 text-sm text-muted-foreground">
         {voipRegistered
           ? "Le correspondant sera appelé depuis votre ligne AlloClient."
           : "Passez en Disponible et attendez la connexion du poste VoIP."}
@@ -1381,13 +1381,13 @@ function DialerPanel({
             if (event.key === "Enter") onCall();
           }}
           placeholder="06 12 34 56 78"
-          className="h-14 border-white/10 bg-slate-950/60 pr-12 text-center text-xl font-semibold tracking-wide text-white"
+          className="h-14 border-input bg-card pr-12 text-center text-xl font-semibold tracking-wide text-foreground shadow-sm"
         />
         {number ? (
           <button
             type="button"
             onClick={() => setNumber(number.slice(0, -1))}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white"
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
             aria-label="Effacer"
           >
             <Delete className="h-5 w-5" />
@@ -1401,10 +1401,10 @@ function DialerPanel({
             key={digit}
             type="button"
             onClick={() => onDigit(digit)}
-            className="flex h-14 flex-col items-center justify-center rounded-2xl border border-white/10 bg-white/[0.04] text-lg font-semibold transition hover:bg-white/[0.09]"
+            className="flex h-14 flex-col items-center justify-center rounded-2xl border border-border bg-muted text-lg font-semibold transition hover:bg-secondary"
           >
             {digit}
-            {letters ? <span className="text-[8px] tracking-[0.16em] text-slate-600">{letters}</span> : null}
+            {letters ? <span className="text-[8px] tracking-[0.16em] text-muted-foreground">{letters}</span> : null}
           </button>
         ))}
       </div>
@@ -1412,7 +1412,7 @@ function DialerPanel({
       <Button
         onClick={onCall}
         disabled={!voipRegistered || !number.trim() || callState !== "idle"}
-        className="mt-6 h-14 min-w-52 rounded-2xl bg-emerald-400 text-base font-bold text-slate-950 hover:bg-emerald-300"
+        className="mt-6 h-14 min-w-52 rounded-2xl bg-accent text-base font-bold text-ink hover:bg-accent/80"
       >
         <PhoneCall className="mr-2 h-5 w-5" />
         Appeler
@@ -1453,13 +1453,13 @@ function ActiveCallPanel({
         className={cn(
           "mx-auto grid h-24 w-24 place-items-center rounded-full ring-8",
           callState === "connected"
-            ? "bg-emerald-400/15 text-emerald-300 ring-emerald-400/[0.04]"
-            : "bg-sky-400/15 text-sky-300 ring-sky-400/[0.04]",
+            ? "bg-accent/35 text-ink ring-accent/15"
+            : "bg-amber-100 text-amber-700 ring-amber-100",
         )}
       >
         <UserRound className="h-10 w-10" />
       </span>
-      <Badge className="mt-5 rounded-full bg-white/10 text-slate-200 hover:bg-white/10">
+      <Badge className="mt-5 rounded-full border border-border bg-secondary text-foreground hover:bg-secondary">
         {callState === "incoming"
           ? "APPEL ENTRANT"
           : callState === "ringing"
@@ -1469,7 +1469,7 @@ function ActiveCallPanel({
       <h2 className="mt-4 font-display text-3xl font-bold tracking-tight">
         {displayPhone(remotePhone)}
       </h2>
-      <p className="mt-2 text-sm text-slate-500">
+      <p className="mt-2 text-sm text-muted-foreground">
         {callState === "connected" ? formatDuration(callSeconds) : "Connexion en cours"}
       </p>
 
@@ -1477,7 +1477,7 @@ function ActiveCallPanel({
         <div className="mt-8 flex justify-center gap-3">
           <Button
             onClick={onAnswer}
-            className="h-14 rounded-2xl bg-emerald-400 px-8 font-bold text-slate-950 hover:bg-emerald-300"
+            className="h-14 rounded-2xl bg-accent px-8 font-bold text-ink hover:bg-accent/80"
           >
             <Phone className="mr-2 h-5 w-5" />
             Décrocher
@@ -1516,7 +1516,7 @@ function ActiveCallPanel({
                   key={digit}
                   type="button"
                   onClick={() => onDtmf(digit)}
-                  className="h-9 rounded-lg border border-white/10 bg-white/[0.04] text-xs font-semibold hover:bg-white/[0.09]"
+                  className="h-9 rounded-lg border border-border bg-muted text-xs font-semibold hover:bg-secondary"
                 >
                   {digit}
                 </button>
@@ -1527,14 +1527,14 @@ function ActiveCallPanel({
                   value={transferTarget}
                   onChange={(event) => setTransferTarget(event.target.value)}
                   placeholder="Numéro à transférer"
-                  className="h-10 border-white/10 bg-white/[0.04] text-sm"
+                  className="h-10 border-border bg-muted text-sm"
                 />
                 <Button
                   type="button"
                   variant="outline"
                   disabled={!transferTarget.trim()}
                   onClick={() => onTransfer(transferTarget)}
-                  className="h-10 shrink-0 rounded-xl border-white/10 bg-white/[0.04] text-slate-200 hover:bg-white/[0.09]"
+                  className="h-10 shrink-0 rounded-xl border-border bg-muted text-foreground hover:bg-secondary"
                 >
                   <PhoneForwarded className="mr-1.5 h-4 w-4" />
                   Transférer
@@ -1573,7 +1573,7 @@ function ContactForm({
     <div>
       <div className="flex items-center justify-between">
         <p className="font-semibold">Nouveau contact</p>
-        <button type="button" onClick={onCancel} className="text-xs text-slate-500 hover:text-white">
+        <button type="button" onClick={onCancel} className="text-xs text-muted-foreground hover:text-foreground">
           Annuler
         </button>
       </div>
@@ -1582,37 +1582,37 @@ function ContactForm({
           value={value.name}
           onChange={(event) => onChange({ ...value, name: event.target.value })}
           placeholder="Nom *"
-          className="border-white/10 bg-white/5"
+          className="border-border bg-muted"
         />
         <Input
           value={value.company}
           onChange={(event) => onChange({ ...value, company: event.target.value })}
           placeholder="Entreprise"
-          className="border-white/10 bg-white/5"
+          className="border-border bg-muted"
         />
         <Input
           value={value.phone}
           onChange={(event) => onChange({ ...value, phone: event.target.value })}
           placeholder="Téléphone *"
-          className="border-white/10 bg-white/5"
+          className="border-border bg-muted"
         />
         <Input
           value={value.email}
           onChange={(event) => onChange({ ...value, email: event.target.value })}
           placeholder="E-mail"
-          className="border-white/10 bg-white/5"
+          className="border-border bg-muted"
         />
         <textarea
           value={value.notes}
           onChange={(event) => onChange({ ...value, notes: event.target.value })}
           placeholder="Notes"
-          className="min-h-28 w-full resize-none rounded-xl border border-white/10 bg-white/5 p-3 text-sm outline-none placeholder:text-slate-600"
+          className="min-h-28 w-full resize-none rounded-xl border border-border bg-muted p-3 text-sm outline-none placeholder:text-muted-foreground"
         />
       </div>
       <Button
         onClick={onSave}
         disabled={saving}
-        className="mt-4 w-full rounded-xl bg-emerald-400 text-slate-950 hover:bg-emerald-300"
+        className="mt-4 w-full rounded-xl bg-accent font-semibold text-ink hover:bg-accent/80"
       >
         {saving ? <RefreshCw className="mr-2 h-4 w-4 animate-spin" /> : <Plus className="mr-2 h-4 w-4" />}
         Enregistrer
@@ -1633,17 +1633,17 @@ function StatusCard({
   ok: boolean;
 }) {
   return (
-    <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.035] p-3.5">
+    <div className="flex items-center gap-3 rounded-2xl border border-border bg-muted p-3.5">
       <span
         className={cn(
           "grid h-10 w-10 shrink-0 place-items-center rounded-xl",
-          ok ? "bg-accent/35 text-ink" : "bg-white/5 text-slate-500",
+          ok ? "bg-accent/35 text-ink" : "bg-muted text-muted-foreground",
         )}
       >
         <Icon className="h-4 w-4" />
       </span>
       <div className="min-w-0">
-        <p className="text-[11px] text-slate-500">{label}</p>
+        <p className="text-[11px] text-muted-foreground">{label}</p>
         <p className="truncate text-sm font-semibold">{value}</p>
       </div>
     </div>
@@ -1666,10 +1666,10 @@ function CallAction({
       type="button"
       onClick={onClick}
       className={cn(
-        "flex min-w-0 flex-col items-center gap-2 rounded-2xl border px-2 py-3 text-xs transition",
+        "flex min-w-0 flex-col items-center gap-2 rounded-2xl border px-2 py-3 text-xs font-medium transition",
         active
-          ? "border-emerald-400/30 bg-emerald-400/10 text-emerald-200"
-          : "border-white/10 bg-white/[0.035] text-slate-300 hover:bg-white/[0.07]",
+          ? "border-accent bg-accent/25 text-ink"
+          : "border-border bg-card text-foreground hover:bg-secondary",
       )}
     >
       <Icon className="h-5 w-5" />
@@ -1688,13 +1688,13 @@ function DetailRow({
   value: string;
 }) {
   return (
-    <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-3">
-      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-white/5 text-slate-400">
+    <div className="flex items-center gap-3 rounded-xl border border-border bg-background p-3">
+      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-secondary text-muted-foreground">
         <Icon className="h-4 w-4" />
       </span>
       <div className="min-w-0">
         <p className="text-[10px] uppercase tracking-wide text-muted-foreground">{label}</p>
-        <p className="truncate text-sm font-medium text-slate-200">{value}</p>
+        <p className="truncate text-sm font-medium text-foreground">{value}</p>
       </div>
     </div>
   );
@@ -1710,10 +1710,10 @@ function EmptyState({
   body: string;
 }) {
   return (
-    <div className="rounded-2xl border border-dashed border-white/10 p-5 text-center">
-      <Icon className="mx-auto h-5 w-5 text-slate-600" />
-      <p className="mt-2 text-sm font-semibold text-slate-400">{title}</p>
-      <p className="mt-1 text-xs leading-5 text-slate-600">{body}</p>
+    <div className="rounded-2xl border border-dashed border-border bg-muted/50 p-5 text-center">
+      <Icon className="mx-auto h-5 w-5 text-muted-foreground" />
+      <p className="mt-2 text-sm font-semibold text-muted-foreground">{title}</p>
+      <p className="mt-1 text-xs leading-5 text-muted-foreground">{body}</p>
     </div>
   );
 }
