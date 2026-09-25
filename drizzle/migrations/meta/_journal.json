@@ -106,6 +106,13 @@
       "when": 1790358097360,
       "tag": "0014_add_greeting_hold_toggles",
       "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1790370000000,
+      "tag": "0015_add_tts_pronunciation_learning",
+      "breakpoints": true
     }
   ]
 }
