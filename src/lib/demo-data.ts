@@ -122,27 +122,15 @@ export interface PricingPlan {
   monthly: number;
   yearly: number;
   tagline: string;
-  minutes: string;
-  extraMinute: string;
+  reception: string;
+  outgoing: string;
+  recharge: string;
+  outboundMinutes: number;
+  rechargeMinutes: number;
+  rechargePrice: number;
   features: string[];
   highlighted: boolean;
   note?: string;
-}
-
-export type MobileCallPackId =
-  | "reception"
-  | "mobile30"
-  | "mobile60"
-  | "mobile120"
-  | "mobile240"
-  | "mobile600";
-
-export interface MobileCallPack {
-  id: MobileCallPackId;
-  label: string;
-  minutes: number;
-  price: number;
-  description: string;
 }
 
 export interface Capability {
@@ -1074,36 +1062,44 @@ export const plans: PricingPlan[] = [
     id: "essentiel",
     name: "Essentiel",
     setup: 49,
-    monthly: 9.99,
-    yearly: 99.9,
-    tagline: "Pour les petites entreprises qui veulent surtout ne plus rater leurs appels entrants.",
-    minutes: "30 min d'appels IA en réception incluses",
-    extraMinute: "Appels sortants vers mobiles en option · packs prépayés dès 4,99 €.",
+    monthly: 19.99,
+    yearly: 199.9,
+    tagline: "Pour les indépendants et petites entreprises qui veulent un standard toujours disponible.",
+    reception: "Réception IA illimitée",
+    outgoing: "30 min d'appels sortants vers mobiles incluses",
+    recharge: "Puis +30 min : 8,99 € avec recharge automatique optionnelle.",
+    outboundMinutes: 30,
+    rechargeMinutes: 30,
+    rechargePrice: 8.99,
     features: [
-      "Réception des appels par votre agent IA",
+      "Réception des appels 24 h/24 selon vos horaires",
+      "Appels vers fixes en France inclus selon la ligne",
       "1 appel simultané",
-      "Réponses à partir des données autorisées",
-      "Demande de rappel et transfert humain",
-      "Journal d'appels et transcriptions",
+      "Transfert humain et demandes de rappel",
+      "Historique, transcriptions et résumés",
     ],
     highlighted: false,
-    note: "Réception essentielle",
+    note: "Pour démarrer",
   },
   {
     id: "boutique",
     name: "Pro",
     setup: 99,
-    monthly: 29.99,
-    yearly: 299.9,
-    tagline: "Pour les entreprises qui reçoivent des appels chaque semaine et automatisent davantage.",
-    minutes: "180 min d'appels IA en réception incluses",
-    extraMinute: "Appels sortants vers mobiles en option · choisissez votre pack au paiement.",
+    monthly: 39.99,
+    yearly: 399.9,
+    tagline: "Pour les entreprises qui reçoivent des appels chaque semaine et rappellent leurs clients.",
+    reception: "Réception IA illimitée",
+    outgoing: "120 min d'appels sortants vers mobiles incluses",
+    recharge: "Puis +100 min : 24,99 € avec recharge automatique optionnelle.",
+    outboundMinutes: 120,
+    rechargeMinutes: 100,
+    rechargePrice: 24.99,
     features: [
       "Tout l'Essentiel",
       "2 appels simultanés",
-      "Configuration avancée de l'agent et base de connaissances",
+      "Prise de rendez-vous et confirmations",
       "Intégrations et automatisations avancées",
-      "Transfert humain avec contexte et règles d'escalade",
+      "Transfert avec contexte et règles d'escalade",
       "Suivi de qualité et diagnostics d'appel",
     ],
     highlighted: true,
@@ -1112,65 +1108,25 @@ export const plans: PricingPlan[] = [
   {
     id: "volume",
     name: "Volume",
-    setup: 99,
-    monthly: 59.99,
-    yearly: 599.9,
-    tagline: "Pour les équipes avec un volume d'appels entrants régulier ou plusieurs numéros.",
-    minutes: "450 min d'appels IA en réception incluses",
-    extraMinute: "Packs mobiles jusqu'à 10 h · volume supérieur sur demande.",
+    setup: 149,
+    monthly: 69.99,
+    yearly: 699.9,
+    tagline: "Pour les équipes avec un volume régulier, plusieurs numéros ou de la prospection.",
+    reception: "Réception IA illimitée",
+    outgoing: "300 min d'appels sortants vers mobiles incluses",
+    recharge: "Puis +300 min : 64,99 € avec recharge automatique optionnelle.",
+    outboundMinutes: 300,
+    rechargeMinutes: 300,
+    rechargePrice: 64.99,
     features: [
       "Tout le forfait Pro",
       "Plusieurs équipes et plusieurs numéros",
-      "Connexion à votre helpdesk",
-      "Webhooks et accès API",
+      "Centre d'appels et prospection",
+      "Connexion helpdesk, webhooks et API",
       "Accompagnement dédié et revues mensuelles",
     ],
     highlighted: false,
-  },
-];
-
-export const mobileCallPacks: MobileCallPack[] = [
-  {
-    id: "reception",
-    label: "Réception seulement",
-    minutes: 0,
-    price: 0,
-    description: "Aucun appel sortant vers mobile prépayé.",
-  },
-  {
-    id: "mobile30",
-    label: "30 min vers mobiles",
-    minutes: 30,
-    price: 4.99,
-    description: "Pour quelques rappels clients dans le mois.",
-  },
-  {
-    id: "mobile60",
-    label: "1 h vers mobiles",
-    minutes: 60,
-    price: 9.49,
-    description: "Pour des rappels réguliers.",
-  },
-  {
-    id: "mobile120",
-    label: "2 h vers mobiles",
-    minutes: 120,
-    price: 17.99,
-    description: "Pour une activité sortante modérée.",
-  },
-  {
-    id: "mobile240",
-    label: "4 h vers mobiles",
-    minutes: 240,
-    price: 34.99,
-    description: "Pour une équipe qui rappelle souvent ses clients.",
-  },
-  {
-    id: "mobile600",
-    label: "10 h vers mobiles",
-    minutes: 600,
-    price: 79.99,
-    description: "Pour un volume sortant important.",
+    note: "Pour les équipes",
   },
 ];
 
