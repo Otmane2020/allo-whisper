@@ -134,6 +134,18 @@ test("Standard utilise l'identité client et uniquement les outils métier", () 
   assert.doesNotMatch(settings.agent.think.prompt, /Tu es Olivia/);
 });
 
+test("Standard respecte la désactivation complète du message d'accueil", () => {
+  const settings = buildAgentSettings(
+    {
+      ...config,
+      greeting_enabled: false,
+      greeting_message: "",
+    },
+    "standard",
+  );
+  assert.equal("greeting" in settings.agent, false);
+});
+
 test("Standard traite le SAV avant les questions générales", () => {
   const settings = buildAgentSettings(config, "standard");
   assert.match(settings.agent.think.prompt, /SAV, LIVRAISON, RETOUR ET RÉCLAMATION/);

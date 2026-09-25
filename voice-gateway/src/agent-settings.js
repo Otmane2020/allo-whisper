@@ -361,7 +361,7 @@ export function buildAgentSettings(config = {}, requestedPurpose = "standard", r
       output: { encoding: "mulaw", sample_rate: 8000, container: "none" },
     },
     agent: {
-      greeting: context.greeting,
+      ...(context.greeting ? { greeting: context.greeting } : {}),
       // Flux v2 est conçu pour les agents vocaux : détection sémantique de
       // fin de tour et EagerEndOfTurn réduisent la latence sans VAD externe.
       listen: {
@@ -434,8 +434,10 @@ function buildContext({ purpose, config, company, agentName }) {
       };
     default: {
       const greeting =
-        String(config.greeting_message ?? "").trim() ||
-        `Bonjour, ${agentName} à l'appareil chez ${company}. Dites-moi, qu'est-ce que je peux faire pour vous ?`;
+        config.greeting_enabled === false
+          ? ""
+          : String(config.greeting_message ?? "").trim() ||
+            `Bonjour, ${agentName} à l'appareil chez ${company}. Dites-moi, qu'est-ce que je peux faire pour vous ?`;
       const companyContext = buildStandardBusinessBrief({
         agentName,
         company,
