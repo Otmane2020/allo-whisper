@@ -286,7 +286,8 @@ export const createUsageRechargeCheckoutSession = createServerFn({ method: "POST
 
       // Vérifie que la migration Supabase des recharges est bien appliquée
       // avant d'accepter un paiement que nous ne pourrions pas créditer.
-      const { error: storageError } = await context.supabase
+      const db = context.supabase as any;
+      const { error: storageError } = await db
         .from("usage_recharges")
         .select("id")
         .limit(1);

@@ -71,6 +71,13 @@ export const Route = createFileRoute("/dashboard/centre-appels")({
         content:
           "Softphone opérateur AlloClient : appels WebRTC, annuaire, historique et clients e-commerce.",
       },
+      { property: "og:title", content: "Centre d’appels — AlloClient" },
+      {
+        property: "og:description",
+        content: "Poste opérateur AlloClient pour gérer les appels, contacts et transferts.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
       { name: "robots", content: "noindex, nofollow" },
     ],
   }),
@@ -491,11 +498,12 @@ function CallCenterPage() {
     [finalizeSession, recordCall],
   );
 
-  const sipReady = Boolean(sipConfig.data?.ok && sipConfig.data?.ready);
-  const sipWssUrl = sipConfig.data?.wssUrl ?? "";
-  const sipDomain = sipConfig.data?.sipDomain ?? "";
-  const sipUsername = sipConfig.data?.username ?? "";
-  const sipPassword = sipConfig.data?.password ?? "";
+  const readySipConfig = sipConfig.data?.ok && sipConfig.data.ready ? sipConfig.data : null;
+  const sipReady = Boolean(readySipConfig);
+  const sipWssUrl = readySipConfig?.wssUrl ?? "";
+  const sipDomain = readySipConfig?.sipDomain ?? "";
+  const sipUsername = readySipConfig?.username ?? "";
+  const sipPassword = readySipConfig?.password ?? "";
 
   useEffect(() => {
     if (
@@ -847,349 +855,126 @@ function CallCenterPage() {
 
   const isInCall = callState === "incoming" || callState === "ringing" || callState === "connected";
 
+  const activeCalls = rows.filter((call) => call.status !== "termine" && call.status !== "echec");
+  const recentCalls = rows.filter((call) => call.status === "termine" || call.status === "echec").slice(0, 5);
+  const answeredCalls = rows.filter((call) => (call.durationSeconds ?? 0) > 0);
+  const averageDuration = answeredCalls.length
+    ? Math.round(answeredCalls.reduce((total, call) => total + (call.durationSeconds ?? 0), 0) / answeredCalls.length)
+    : 0;
+
   return (
-    <div className="fixed inset-0 z-[80] flex min-h-dvh flex-col overflow-hidden bg-background text-foreground">
+    <div className="fixed inset-0 z-[80] flex min-h-dvh flex-col overflow-hidden bg-muted text-foreground">
       <audio ref={remoteAudioRef} autoPlay className="hidden" />
+      <h1 className="sr-only">Centre d’appels AlloClient</h1>
 
-      <header className="flex h-[72px] shrink-0 items-center gap-3 border-b border-border bg-background/95 px-4 shadow-[0_8px_30px_rgba(20,32,27,0.04)] backdrop-blur md:px-6">
-        <Link
-          to="/dashboard"
-          className="grid h-9 w-9 place-items-center rounded-xl border border-border bg-card text-muted-foreground transition hover:bg-secondary hover:text-foreground"
-          aria-label="Retour au tableau de bord"
-        >
-          <ArrowLeft className="h-4 w-4" />
+      <header className="flex h-16 shrink-0 items-center border-b border-border bg-background px-4 lg:px-6">
+        <Link to="/dashboard" className="flex shrink-0 items-center gap-2.5" aria-label="Retour au tableau de bord">
+          <LogoMark className="h-9 w-9" />
+          <span className="font-display text-lg font-bold">AlloClient</span>
         </Link>
-
-        <div className="flex min-w-0 items-center gap-3">
-          <LogoMark className="h-10 w-10 shrink-0" />
-          <div className="min-w-0">
-            <h1 className="truncate font-display text-base font-semibold md:text-lg">
-              Centre d’appels
-            </h1>
-            <p className="truncate text-[11px] text-muted-foreground md:text-xs">
-              Poste opérateur AlloClient · {lineNumber}
-            </p>
-          </div>
+        <div className="mx-5 hidden h-7 w-px bg-border lg:block" />
+        <div className="hidden min-w-0 lg:block">
+          <p className="text-sm font-semibold">Centre d’appels</p>
+          <p className="truncate text-[11px] text-muted-foreground">{lineNumber}</p>
         </div>
-
-        <div className="ml-auto hidden items-center gap-2 md:flex">
-          <Badge
-            className={cn(
-              "rounded-full border px-3 py-1 font-medium",
-              voipRegistered
-                ? "border-accent/60 bg-accent/30 text-foreground"
-                : gatewayReady
-                  ? "border-amber-300 bg-amber-50 text-amber-800"
-                  : "border-rose-200 bg-rose-50 text-rose-700",
-            )}
-          >
-            <CircleDot className="mr-1.5 h-3 w-3" />
-            {voipRegistered
-              ? "Poste VoIP connecté"
-              : gatewayReady
-                ? "Téléphonie OK · WebRTC en connexion"
-                : "Passerelle à vérifier"}
-          </Badge>
-
-          <div className="flex rounded-xl border border-border bg-card p-1 shadow-sm">
-            {([
-              ["available", "Disponible"],
-              ["busy", "Occupé"],
-              ["away", "Absent"],
-            ] as const).map(([value, label]) => (
-              <button
-                key={value}
-                type="button"
-                disabled={isInCall}
-                onClick={() => setOperatorStatus(value)}
-                className={cn(
-                  "rounded-lg px-3 py-1.5 text-xs font-medium transition disabled:opacity-40",
-                  operatorStatus === value
-                    ? value === "available"
-                      ? "bg-accent text-ink"
-                      : value === "busy"
-                        ? "bg-rose-400 text-ink"
-                        : "bg-amber-300 text-ink"
-                    : "text-muted-foreground hover:bg-muted hover:text-foreground",
-                )}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="flex items-center gap-1">
-          <Button
-            variant="ghost"
-            onClick={() => setShowAudioStudio(true)}
-            className="hidden rounded-xl px-3 text-foreground hover:bg-secondary sm:flex"
-            title="Message d'accueil, sonnerie et musique d'attente"
-          >
-            <Music className="mr-2 h-4 w-4" />
-            Accueil & attente
+        <div className="ml-auto flex items-center gap-2">
+          <span className={cn("hidden items-center gap-2 text-xs font-medium sm:flex", voipRegistered ? "text-foreground" : "text-muted-foreground")}>
+            <span className={cn("h-2 w-2 rounded-full", voipRegistered ? "bg-accent" : gatewayReady ? "bg-chart-4" : "bg-destructive")} />
+            {voipRegistered ? "Poste connecté" : gatewayReady ? "Connexion du poste…" : "Téléphonie à vérifier"}
+          </span>
+          <Button variant="ghost" size="icon" onClick={() => void sipConfig.refetch()} title="Actualiser la connexion" className="h-9 w-9">
+            <RefreshCw className="h-4 w-4" />
           </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => void sipConfig.refetch()}
-            className="rounded-xl text-foreground hover:bg-secondary"
-            title="Actualiser la connexion"
-          >
-            <Settings2 className="h-4 w-4" />
+          <Button variant="outline" size="sm" onClick={() => setShowAudioStudio(true)} className="hidden h-9 sm:flex">
+            <Music className="mr-2 h-4 w-4" /> Accueil & attente
           </Button>
         </div>
       </header>
 
-      <div className="grid min-h-0 flex-1 grid-cols-1 xl:grid-cols-[340px_minmax(0,1fr)_360px]">
-        <aside className="hidden min-h-0 flex-col border-r border-border bg-card xl:flex">
-          <div className="border-b border-border p-4">
-            <div className="grid grid-cols-2 rounded-xl border border-border bg-muted p-1">
-              <button
-                type="button"
-                onClick={() => setLeftView("contacts")}
-                className={cn(
-                  "flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold",
-                  leftView === "contacts" ? "bg-accent text-ink shadow-sm" : "text-muted-foreground",
-                )}
-              >
-                <BookUser className="h-3.5 w-3.5" />
-                Annuaire
-              </button>
-              <button
-                type="button"
-                onClick={() => setLeftView("history")}
-                className={cn(
-                  "flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold",
-                  leftView === "history" ? "bg-accent text-ink shadow-sm" : "text-muted-foreground",
-                )}
-              >
-                <History className="h-3.5 w-3.5" />
-                Historique
-              </button>
-            </div>
-
-            <div className="relative mt-3">
-              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder="Nom, société, téléphone…"
-                className="h-10 border-border bg-background pl-9 text-foreground placeholder:text-muted-foreground"
-              />
-            </div>
-
-            {leftView === "contacts" ? (
-              <div className="mt-3 grid grid-cols-2 gap-2">
-                <Button
-                  size="sm"
-                  onClick={() => setShowContactForm(true)}
-                  className="rounded-xl bg-accent font-semibold text-ink hover:bg-accent/80"
-                >
-                  <Plus className="mr-1.5 h-3.5 w-3.5" />
-                  Ajouter
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={importingContacts}
-                  onClick={() => void runImport()}
-                  className="rounded-xl border-border bg-background text-foreground hover:bg-secondary"
-                >
-                  {importingContacts ? (
-                    <RefreshCw className="mr-1.5 h-3.5 w-3.5 animate-spin" />
-                  ) : (
-                    <Download className="mr-1.5 h-3.5 w-3.5" />
-                  )}
-                  E-commerce
-                </Button>
+      <div className="grid min-h-0 flex-1 lg:grid-cols-[220px_minmax(500px,1fr)_310px] xl:grid-cols-[240px_minmax(560px,1fr)_340px]">
+        <aside className="hidden min-h-0 flex-col border-r border-border bg-background p-3 lg:flex">
+          <div className="rounded-lg border border-border bg-card p-3">
+            <div className="flex items-center gap-3">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-accent/20 font-display text-sm font-bold">OP</span>
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold">Poste opérateur</p>
+                <p className="text-xs text-muted-foreground">Agent connecté</p>
               </div>
-            ) : null}
+            </div>
+            <label className="mt-3 block">
+              <span className="sr-only">Statut opérateur</span>
+              <select
+                value={operatorStatus}
+                disabled={isInCall}
+                onChange={(event) => setOperatorStatus(event.target.value as OperatorStatus)}
+                className="h-10 w-full rounded-md border border-border bg-muted px-3 text-sm font-semibold outline-none disabled:opacity-50"
+              >
+                <option value="available">● Disponible</option>
+                <option value="busy">● Occupé</option>
+                <option value="away">● Absent</option>
+              </select>
+            </label>
           </div>
 
-          <div className="min-h-0 flex-1 overflow-y-auto p-3">
-            {leftView === "contacts" ? (
-              <div className="space-y-2">
-                {contacts.data?.message ? (
-                  <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
-                    {contacts.data.message}
-                  </div>
-                ) : null}
-                {filteredContacts.length === 0 ? (
-                  <EmptyState
-                    icon={ContactRound}
-                    title="Annuaire vide"
-                    body="Ajoutez un contact ou importez les clients de votre boutique."
-                  />
-                ) : (
-                  filteredContacts.map((contact) => (
-                    <article
-                      key={contact.id}
-                      onClick={() => setSelectedContact(contact)}
-                      className={cn(
-                        "cursor-pointer rounded-2xl border p-3 transition",
-                        selectedContact?.id === contact.id
-                          ? "border-accent bg-accent/20 shadow-sm"
-                          : "border-border bg-background hover:bg-secondary/70",
-                      )}
-                    >
-                      <div className="flex items-center gap-3">
-                        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-muted text-foreground">
-                          <UserRound className="h-4 w-4" />
-                        </span>
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-semibold">{contact.name}</p>
-                          <p className="truncate text-xs text-muted-foreground">
-                            {contact.company || displayPhone(contact.phone)}
-                          </p>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={(event) => {
-                            event.stopPropagation();
-                            callContact(contact);
-                          }}
-                          disabled={!voipRegistered || isInCall}
-                          className="grid h-9 w-9 place-items-center rounded-xl bg-accent text-ink transition hover:bg-accent/80 disabled:opacity-30"
-                          title="Appeler"
-                        >
-                          <Phone className="h-4 w-4" />
-                        </button>
-                      </div>
-                      <div className="mt-2 flex items-center justify-between text-[10px] text-muted-foreground">
-                        <span>{displayPhone(contact.phone)}</span>
-                        <span>{sourceLabel(contact.source)}</span>
-                      </div>
-                    </article>
-                  ))
-                )}
-              </div>
-            ) : (
-              <div className="space-y-2">
-                {filteredHistory.length === 0 ? (
-                  <EmptyState icon={History} title="Aucun appel" body="Les appels apparaîtront ici." />
-                ) : (
-                  filteredHistory.map((call) => {
-                    const isLive = call.status !== "termine" && call.status !== "echec";
-                    return (
-                      <article
-                        key={call.callSid}
-                        className="rounded-2xl border border-border bg-background p-3 shadow-[0_8px_24px_rgba(20,32,27,0.03)]"
-                      >
-                        <div className="flex items-center gap-3">
-                          <span
-                            className={cn(
-                              "grid h-9 w-9 place-items-center rounded-xl",
-                              isLive
-                                ? "bg-accent/35 text-ink"
-                                : "bg-muted text-muted-foreground",
-                            )}
-                          >
-                            {call.direction.startsWith("outbound") ? (
-                              <PhoneCall className="h-4 w-4" />
-                            ) : (
-                              <PhoneIncoming className="h-4 w-4" />
-                            )}
-                          </span>
-                          <div className="min-w-0 flex-1">
-                            <p className="truncate text-sm font-semibold">
-                              {call.direction.startsWith("outbound")
-                                ? displayPhone(call.to)
-                                : displayPhone(call.from)}
-                            </p>
-                            <p className="truncate text-[11px] text-muted-foreground">
-                              {call.summary || call.status}
-                            </p>
-                          </div>
-                        </div>
-                        <div className="mt-2 flex items-center gap-2 text-[10px] text-muted-foreground">
-                          <Clock3 className="h-3 w-3" />
-                          {new Date(call.startedAt).toLocaleString("fr-FR", {
-                            day: "2-digit",
-                            month: "2-digit",
-                            hour: "2-digit",
-                            minute: "2-digit",
-                          })}
-                          <span>·</span>
-                          {formatDuration(call.durationSeconds)}
-                        </div>
-                      </article>
-                    );
-                  })
-                )}
-              </div>
-            )}
+          <nav className="mt-3 space-y-1" aria-label="Vues du centre d’appels">
+            <Button variant="ghost" onClick={() => setLeftView("contacts")} className={cn("w-full justify-start", leftView === "contacts" && "bg-accent/20 text-accent-foreground")}>
+              <BookUser className="mr-2 h-4 w-4" /> Annuaire
+            </Button>
+            <Button variant="ghost" onClick={() => setLeftView("history")} className={cn("w-full justify-start", leftView === "history" && "bg-accent/20 text-accent-foreground")}>
+              <History className="mr-2 h-4 w-4" /> Historique
+            </Button>
+            <Button variant="ghost" onClick={() => setShowAudioStudio(true)} className="w-full justify-start">
+              <Volume2 className="mr-2 h-4 w-4" /> Messages audio
+            </Button>
+            <Button asChild variant="ghost" className="w-full justify-start">
+              <Link to="/dashboard/telephone"><Settings2 className="mr-2 h-4 w-4" /> Paramètres</Link>
+            </Button>
+          </nav>
+
+          <div className="mt-auto rounded-lg border border-border bg-card p-3">
+            <p className="text-xs font-semibold">Activité récente</p>
+            <dl className="mt-3 space-y-3">
+              <div className="flex items-center justify-between"><dt className="text-xs text-muted-foreground">Appels</dt><dd className="font-mono text-sm font-semibold">{rows.length}</dd></div>
+              <div className="flex items-center justify-between"><dt className="text-xs text-muted-foreground">Décrochés</dt><dd className="font-mono text-sm font-semibold">{answeredCalls.length}</dd></div>
+              <div className="flex items-center justify-between"><dt className="text-xs text-muted-foreground">Temps moyen</dt><dd className="font-mono text-sm font-semibold">{formatDuration(averageDuration)}</dd></div>
+              <div className="flex items-center justify-between"><dt className="text-xs text-muted-foreground">Contacts</dt><dd className="font-mono text-sm font-semibold">{contactRows.length}</dd></div>
+            </dl>
           </div>
         </aside>
 
-        <main className="min-h-0 overflow-y-auto bg-[radial-gradient(circle_at_top,rgba(210,255,63,0.17),transparent_34%),linear-gradient(to_bottom,#FAF8F2,#F3F1E8)]">
-          <div className="mx-auto flex min-h-full max-w-5xl flex-col px-4 py-5 md:px-8 md:py-8">
-            <section className="grid gap-3 md:grid-cols-3">
-              <StatusCard
-                icon={Headphones}
-                label="Poste navigateur"
-                value={
-                  voipRegistered
-                    ? "SIP enregistré"
-                    : lineActivation.isLoading || sipConfig.isLoading
-                      ? "Vérification…"
-                      : !lineActivation.data?.lineReady
-                        ? "Ligne non attribuée"
-                        : sipConfig.data?.ready
-                          ? "Connexion WebRTC…"
-                          : "WebRTC à vérifier"
-                }
-                ok={voipRegistered}
-              />
-              <StatusCard
-                icon={Radio}
-                label="Ligne téléphonique"
-                value={gatewayReady ? "OVH connectée" : "Connexion à vérifier"}
-                ok={gatewayReady}
-              />
-              <StatusCard
-                icon={UsersRound}
-                label="Annuaire"
-                value={`${contactRows.length} contact${contactRows.length > 1 ? "s" : ""}`}
-                ok={contactRows.length > 0}
-              />
-            </section>
+        <main className="min-h-0 overflow-y-auto p-3 md:p-4">
+          {!lineActivation.isLoading && !lineActivation.data?.lineReady ? (
+            <div className="mb-3 flex items-center justify-between gap-3 rounded-md border border-chart-4/30 bg-chart-4/10 px-4 py-3 text-sm">
+              <span>Une ligne doit être attribuée avant de connecter le poste.</span>
+              <Button asChild size="sm" variant="outline"><Link to="/dashboard/telephone">Configurer</Link></Button>
+            </div>
+          ) : voipError || sipConfig.data?.message ? (
+            <div className="mb-3 rounded-md border border-chart-4/30 bg-chart-4/10 px-4 py-3 text-sm">{voipError || sipConfig.data?.message}</div>
+          ) : null}
 
-            {!lineActivation.isLoading && !lineActivation.data?.lineReady ? (
-              <div className="mt-4 flex flex-col gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                  <p className="font-semibold">Le serveur WebRTC est prêt, mais ce compte n'a pas encore de ligne attribuée.</p>
-                  <p className="mt-1 text-xs text-amber-700">
-                    Une ligne doit être rattachée au compte avant de fournir les identifiants SIP du poste navigateur.
-                  </p>
-                </div>
-                <Button asChild variant="outline" className="shrink-0 border-amber-200 bg-white text-amber-900 hover:bg-amber-100">
-                  <Link to="/dashboard/telephone">Configurer la ligne</Link>
-                </Button>
-              </div>
-            ) : voipError || sipConfig.data?.message ? (
-              <div className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-                {voipError || sipConfig.data?.message}
-              </div>
-            ) : null}
-
-            <section className="flex flex-1 items-center justify-center py-6 md:py-8">
-              <div className="w-full max-w-3xl rounded-[32px] border border-border bg-card p-5 shadow-[0_26px_70px_rgba(20,32,27,0.10)] md:p-8">
-                {isInCall ? (
-                  <ActiveCallPanel
-                    callState={callState}
-                    remotePhone={remotePhone}
-                    callSeconds={callSeconds}
-                    muted={muted}
-                    onHold={onHold}
-                    onAnswer={answerIncoming}
-                    onHangup={hangup}
-                    onMute={toggleMute}
-                    onHoldToggle={toggleHold}
-                    onDtmf={sendDtmf}
-                    onTransfer={transferCall}
-                  />
-                ) : (
+          <section className="overflow-hidden rounded-lg border border-border bg-card shadow-sm">
+            <div className="flex h-10 items-center gap-2 bg-accent/15 px-4 text-sm font-semibold">
+              <span className={cn("h-2.5 w-2.5 rounded-full", isInCall ? "live-dot bg-accent" : "bg-muted-foreground/40")} />
+              <span>{isInCall ? "Appel en cours" : "Poste prêt"}</span>
+              <span className="ml-auto font-mono">{isInCall ? formatDuration(callSeconds) : "00:00:00"}</span>
+            </div>
+            <div className="p-4 md:p-5">
+              {isInCall ? (
+                <ActiveCallPanel
+                  callState={callState}
+                  remotePhone={remotePhone}
+                  callSeconds={callSeconds}
+                  muted={muted}
+                  onHold={onHold}
+                  onAnswer={answerIncoming}
+                  onHangup={hangup}
+                  onMute={toggleMute}
+                  onHoldToggle={toggleHold}
+                  onDtmf={sendDtmf}
+                  onTransfer={transferCall}
+                />
+              ) : (
+                <div className="grid gap-5 xl:grid-cols-[minmax(290px,.85fr)_minmax(300px,1.15fr)]">
                   <DialerPanel
                     number={dialNumber}
                     setNumber={setDialNumber}
@@ -1200,281 +985,105 @@ function CallCenterPage() {
                     onDigit={sendDtmf}
                     onCall={startOutboundCall}
                   />
-                )}
-
-                {isInCall ? (
-                  <div className="mt-6 rounded-2xl border border-border bg-muted p-4 text-left">
+                  <div className="min-w-0 border-t border-border pt-4 xl:border-l xl:border-t-0 xl:pl-5 xl:pt-0">
                     <div className="flex items-center justify-between gap-3">
-                      <p className="text-sm font-semibold">Notes de l’appel</p>
-                      <span className="text-[10px] uppercase tracking-wide text-muted-foreground">
-                        enregistrées dans l’historique
-                      </span>
-                    </div>
-                    <textarea
-                      value={callNotes}
-                      onChange={(event) => {
-                        const value = event.target.value.slice(0, 1000);
-                        setCallNotes(value);
-                        callNotesRef.current = value;
-                      }}
-                      placeholder="Demande du client, décision, action à suivre…"
-                      className="mt-3 min-h-24 w-full resize-none rounded-xl border border-input bg-card p-3 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-ink"
-                    />
-                  </div>
-                ) : null}
-
-                <div className="mt-7 rounded-2xl border border-border bg-muted p-4">
-                  <div className="flex flex-col gap-4 md:flex-row md:items-center">
-                    <div className="flex min-w-0 flex-1 items-center gap-3">
-                      <span
-                        className={cn(
-                          "grid h-10 w-10 shrink-0 place-items-center rounded-xl",
-                          microphoneReady
-                            ? "bg-accent/35 text-ink"
-                            : "bg-muted text-muted-foreground",
-                        )}
-                      >
-                        <Mic className="h-4 w-4" />
-                      </span>
-                      <div className="min-w-0">
-                        <p className="text-sm font-semibold">
-                          {microphoneReady ? "Microphone autorisé" : "Préparer le casque"}
-                        </p>
-                        <p className="truncate text-xs text-muted-foreground">
-                          {microphoneError ||
-                            (microphoneReady
-                              ? audioDevices.find((device) => device.deviceId === selectedDeviceId)
-                                  ?.label || "Périphérique audio prêt"
-                              : "Le navigateur demandera aussi l'autorisation au premier appel.")}
-                        </p>
+                      <h2 className="text-sm font-semibold">Annuaire</h2>
+                      <div className="flex gap-1">
+                        <Button variant="ghost" size="icon" onClick={() => void runImport()} disabled={importingContacts} title="Importer depuis la boutique" className="h-8 w-8">
+                          <Download className={cn("h-4 w-4", importingContacts && "animate-pulse")} />
+                        </Button>
+                        <Button variant="outline" size="sm" onClick={() => setShowContactForm(true)} className="h-8"><Plus className="mr-1 h-3.5 w-3.5" /> Ajouter</Button>
                       </div>
                     </div>
-
-                    {microphoneReady && audioDevices.length > 0 ? (
-                      <select
-                        value={selectedDeviceId}
-                        onChange={(event) => setSelectedDeviceId(event.target.value)}
-                        className="h-10 max-w-full rounded-xl border border-input bg-card px-3 text-xs text-foreground outline-none"
-                      >
-                        {audioDevices.map((device, index) => (
-                          <option key={device.deviceId} value={device.deviceId}>
-                            {device.label || `Microphone ${index + 1}`}
-                          </option>
-                        ))}
-                      </select>
-                    ) : null}
-
-                    <Button
-                      variant="outline"
-                      onClick={microphoneReady ? releaseMicrophone : () => void prepareMicrophone()}
-                      className="h-10 rounded-xl border-border bg-card text-foreground hover:bg-secondary"
-                    >
-                      {microphoneReady ? "Désactiver" : "Tester le micro"}
-                    </Button>
+                    <div className="relative mt-3">
+                      <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                      <Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Rechercher un contact…" className="h-9 pl-9" />
+                    </div>
+                    <div className="mt-3 max-h-[318px] space-y-1 overflow-y-auto pr-1">
+                      {filteredContacts.length === 0 ? <EmptyState icon={ContactRound} title="Annuaire vide" body="Ajoutez un contact ou importez votre boutique." /> : filteredContacts.map((contact) => (
+                        <div key={contact.id} className={cn("grid grid-cols-[36px_minmax(0,1fr)_auto] items-center gap-2 rounded-md px-2 py-2 transition", selectedContact?.id === contact.id ? "bg-accent/15" : "hover:bg-muted")}>
+                          <button type="button" onClick={() => setSelectedContact(contact)} className="grid h-9 w-9 place-items-center rounded-full bg-muted text-xs font-bold">{contact.name.slice(0, 2).toUpperCase()}</button>
+                          <button type="button" onClick={() => setSelectedContact(contact)} className="min-w-0 text-left">
+                            <p className="truncate text-sm font-semibold">{contact.name}</p>
+                            <p className="truncate text-[11px] text-muted-foreground">{contact.company || displayPhone(contact.phone)}</p>
+                          </button>
+                          <Button variant="ghost" size="icon" disabled={!voipRegistered || isInCall} onClick={() => callContact(contact)} title={`Appeler ${contact.name}`} className="h-8 w-8 text-accent-foreground"><Phone className="h-4 w-4" /></Button>
+                        </div>
+                      ))}
+                    </div>
                   </div>
                 </div>
-              </div>
+              )}
 
-              <div className="mt-4 w-full max-w-3xl rounded-[28px] border border-border bg-card p-4 shadow-[0_18px_50px_rgba(20,32,27,0.07)] md:p-5">
-                <div className="mb-4 flex items-center justify-between gap-3">
-                  <div>
-                    <p className="font-display text-sm font-semibold text-foreground">
-                      Choix de la voix de l’agent
-                    </p>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      Le portrait et la voix utilisés par AlloClient restent synchronisés.
-                    </p>
-                  </div>
-                  {savingVoice ? (
-                    <RefreshCw className="h-4 w-4 animate-spin text-muted-foreground" />
-                  ) : null}
-                </div>
+              {isInCall ? (
+                <textarea
+                  value={callNotes}
+                  onChange={(event) => { const value = event.target.value.slice(0, 1000); setCallNotes(value); callNotesRef.current = value; }}
+                  placeholder="Notes de l’appel…"
+                  className="mt-4 min-h-20 w-full resize-none rounded-md border border-input bg-muted p-3 text-sm outline-none placeholder:text-muted-foreground focus:border-ring"
+                />
+              ) : null}
+            </div>
+          </section>
 
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <button
-                    type="button"
-                    aria-pressed={currentVoiceGender === "femme"}
-                    disabled={savingVoice || telephonyConfig.isLoading}
-                    onClick={() => void updateVoiceGender("femme")}
-                    className={cn(
-                      "flex items-center gap-4 rounded-2xl border p-3 text-left transition disabled:cursor-not-allowed disabled:opacity-60",
-                      currentVoiceGender === "femme"
-                        ? "border-accent bg-accent/20 shadow-sm"
-                        : "border-border bg-background hover:bg-secondary/70",
-                    )}
-                  >
-                    <img
-                      src="/agents/olivia.jpg"
-                      alt="Olivia"
-                      className="h-16 w-16 shrink-0 rounded-full object-cover ring-4 ring-background"
-                    />
-                    <div className="min-w-0 flex-1">
-                      <p className="font-display text-base font-semibold text-foreground">Olivia</p>
-                      <p className="text-xs text-muted-foreground">Voix féminine française</p>
-                    </div>
-                    <span
-                      className={cn(
-                        "grid h-5 w-5 shrink-0 place-items-center rounded-full border",
-                        currentVoiceGender === "femme"
-                          ? "border-accent bg-accent"
-                          : "border-border bg-card",
-                      )}
-                    >
-                      {currentVoiceGender === "femme" ? (
-                        <span className="h-2 w-2 rounded-full bg-ink" />
-                      ) : null}
-                    </span>
+          <section className="mt-3 grid gap-3 md:grid-cols-2">
+            <div className="rounded-lg border border-border bg-card p-3 shadow-sm">
+              <div className="flex items-center justify-between"><h2 className="text-sm font-semibold">Choix de la voix de l’agent</h2>{savingVoice ? <RefreshCw className="h-4 w-4 animate-spin" /> : null}</div>
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                {([['femme', 'Olivia', '/agents/olivia.jpg', 'Voix féminine'], ['homme', 'Antoine', '/agents/lucas.jpg', 'Voix masculine']] as const).map(([gender, name, image, detail]) => (
+                  <button key={gender} type="button" onClick={() => void updateVoiceGender(gender)} disabled={savingVoice || telephonyConfig.isLoading} className={cn("flex min-w-0 items-center gap-2 rounded-md border p-2 text-left", currentVoiceGender === gender ? "border-accent bg-accent/10" : "border-border")}>
+                    <img src={image} alt={name} className="h-10 w-10 shrink-0 rounded-full object-cover" />
+                    <span className="min-w-0"><span className="block truncate text-sm font-semibold">{name}</span><span className="block truncate text-[10px] text-muted-foreground">{detail}</span></span>
+                    <span className={cn("ml-auto h-3 w-3 shrink-0 rounded-full border", currentVoiceGender === gender && "border-accent bg-accent")} />
                   </button>
-
-                  <button
-                    type="button"
-                    aria-pressed={currentVoiceGender === "homme"}
-                    disabled={savingVoice || telephonyConfig.isLoading}
-                    onClick={() => void updateVoiceGender("homme")}
-                    className={cn(
-                      "flex items-center gap-4 rounded-2xl border p-3 text-left transition disabled:cursor-not-allowed disabled:opacity-60",
-                      currentVoiceGender === "homme"
-                        ? "border-accent bg-accent/20 shadow-sm"
-                        : "border-border bg-background hover:bg-secondary/70",
-                    )}
-                  >
-                    <img
-                      src="/agents/lucas.jpg"
-                      alt="Antoine"
-                      className="h-16 w-16 shrink-0 rounded-full object-cover ring-4 ring-background"
-                    />
-                    <div className="min-w-0 flex-1">
-                      <p className="font-display text-base font-semibold text-foreground">Antoine</p>
-                      <p className="text-xs text-muted-foreground">Voix masculine française</p>
-                    </div>
-                    <span
-                      className={cn(
-                        "grid h-5 w-5 shrink-0 place-items-center rounded-full border",
-                        currentVoiceGender === "homme"
-                          ? "border-accent bg-accent"
-                          : "border-border bg-card",
-                      )}
-                    >
-                      {currentVoiceGender === "homme" ? (
-                        <span className="h-2 w-2 rounded-full bg-ink" />
-                      ) : null}
-                    </span>
-                  </button>
-                </div>
+                ))}
               </div>
-            </section>
-          </div>
+            </div>
+            <div className="rounded-lg border border-border bg-card p-3 shadow-sm">
+              <h2 className="text-sm font-semibold">Audio du poste</h2>
+              <div className="mt-3 flex items-center gap-3">
+                <span className={cn("grid h-10 w-10 place-items-center rounded-md", microphoneReady ? "bg-accent/20" : "bg-muted")}><Mic className="h-4 w-4" /></span>
+                <div className="min-w-0 flex-1"><p className="text-sm font-medium">{microphoneReady ? "Microphone autorisé" : "Microphone à préparer"}</p><p className="truncate text-[11px] text-muted-foreground">{microphoneError || "Casque et navigateur"}</p></div>
+                <Button variant="outline" size="sm" onClick={microphoneReady ? releaseMicrophone : () => void prepareMicrophone()}>{microphoneReady ? "Désactiver" : "Tester"}</Button>
+              </div>
+            </div>
+          </section>
         </main>
 
-        <aside className="hidden min-h-0 flex-col border-l border-border bg-card xl:flex">
-          <div className="border-b border-border p-5">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-              Fiche contact
-            </p>
-            {selectedContact ? (
-              <div className="mt-4 flex items-center gap-3">
-                <span className="grid h-11 w-11 place-items-center rounded-xl bg-accent/35 text-ink">
-                  <UserRound className="h-5 w-5" />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate font-semibold">{selectedContact.name}</p>
-                  <p className="truncate text-xs text-muted-foreground">
-                    {selectedContact.company || sourceLabel(selectedContact.source)}
-                  </p>
-                </div>
-              </div>
-            ) : (
-              <p className="mt-3 text-sm text-muted-foreground">
-                Sélectionnez un contact dans l’annuaire.
-              </p>
-            )}
-          </div>
+        <aside className="hidden min-h-0 overflow-y-auto border-l border-border bg-background p-3 lg:block">
+          {showContactForm ? (
+            <section className="rounded-lg border border-border bg-card p-4"><ContactForm value={contactForm} onChange={setContactForm} saving={savingContact} onSave={() => void submitContact()} onCancel={() => setShowContactForm(false)} /></section>
+          ) : selectedContact ? (
+            <section className="rounded-lg border border-border bg-card p-4">
+              <div className="flex items-center gap-3"><span className="grid h-10 w-10 place-items-center rounded-full bg-accent/20 text-sm font-bold">{selectedContact.name.slice(0,2).toUpperCase()}</span><div className="min-w-0"><h2 className="truncate text-sm font-semibold">{selectedContact.name}</h2><p className="truncate text-xs text-muted-foreground">{selectedContact.company || sourceLabel(selectedContact.source)}</p></div></div>
+              <div className="mt-4 space-y-2"><DetailRow icon={Phone} label="Téléphone" value={displayPhone(selectedContact.phone)} /><DetailRow icon={Mail} label="E-mail" value={selectedContact.email || "Non renseigné"} /></div>
+              <Button onClick={() => callContact(selectedContact)} disabled={!voipRegistered || isInCall} className="mt-3 w-full bg-accent text-accent-foreground hover:bg-accent/80"><Phone className="mr-2 h-4 w-4" /> Appeler</Button>
+              {!selectedContact.id.startsWith("history:") ? <Button variant="ghost" onClick={() => void removeContact(selectedContact)} className="mt-1 w-full text-destructive hover:bg-destructive/10 hover:text-destructive"><Trash2 className="mr-2 h-4 w-4" /> Supprimer</Button> : null}
+            </section>
+          ) : null}
 
-          <div className="min-h-0 flex-1 overflow-y-auto p-5">
-            {showContactForm ? (
-              <ContactForm
-                value={contactForm}
-                onChange={setContactForm}
-                saving={savingContact}
-                onSave={() => void submitContact()}
-                onCancel={() => setShowContactForm(false)}
-              />
-            ) : selectedContact ? (
-              <div>
-                <div className="space-y-3">
-                  <DetailRow icon={Phone} label="Téléphone" value={displayPhone(selectedContact.phone)} />
-                  <DetailRow
-                    icon={Mail}
-                    label="E-mail"
-                    value={selectedContact.email || "Non renseigné"}
-                  />
-                  <DetailRow
-                    icon={Building2}
-                    label="Société"
-                    value={selectedContact.company || "Non renseignée"}
-                  />
-                  <DetailRow
-                    icon={BookUser}
-                    label="Source"
-                    value={sourceLabel(selectedContact.source)}
-                  />
-                  {selectedContact.lastOrderRef ? (
-                    <DetailRow
-                      icon={History}
-                      label="Dernière commande"
-                      value={selectedContact.lastOrderRef}
-                    />
-                  ) : null}
-                </div>
+          <section className="mt-3 rounded-lg border border-border bg-card p-3 shadow-sm">
+            <div className="flex items-center justify-between"><h2 className="text-sm font-semibold">File d’attente</h2><span className="flex items-center gap-1 text-xs text-muted-foreground"><span className="h-2 w-2 rounded-full bg-accent" /> {activeCalls.length} en attente</span></div>
+            <div className="mt-3 space-y-2">
+              {activeCalls.length === 0 ? <p className="rounded-md bg-muted px-3 py-4 text-center text-xs text-muted-foreground">Aucun appel en attente</p> : activeCalls.slice(0, 4).map((call) => (
+                <div key={call.callSid} className="grid grid-cols-[32px_minmax(0,1fr)_auto] items-center gap-2 rounded-md bg-accent/10 p-2"><span className="grid h-8 w-8 place-items-center rounded-full bg-card"><PhoneIncoming className="h-4 w-4" /></span><div className="min-w-0"><p className="truncate text-xs font-semibold">{displayPhone(call.from)}</p><p className="truncate text-[10px] text-muted-foreground">{call.summary || "Appel entrant"}</p></div><span className="font-mono text-[10px] text-accent-foreground">{formatDuration(call.durationSeconds)}</span></div>
+              ))}
+            </div>
+          </section>
 
-                <Button
-                  onClick={() => callContact(selectedContact)}
-                  disabled={!voipRegistered || isInCall}
-                  className="mt-5 h-12 w-full rounded-2xl bg-accent font-bold text-ink hover:bg-accent/80"
-                >
-                  <Phone className="mr-2 h-4 w-4" />
-                  Appeler ce contact
-                </Button>
+          <section className="mt-3 rounded-lg border border-border bg-card p-3 shadow-sm">
+            <div className="flex items-center justify-between"><h2 className="text-sm font-semibold">Historique des appels</h2><Button asChild variant="link" size="sm" className="h-auto p-0 text-xs"><Link to="/dashboard/appels">Voir tout</Link></Button></div>
+            <div className="mt-2 divide-y divide-border">
+              {recentCalls.length === 0 ? <p className="py-4 text-center text-xs text-muted-foreground">Aucun appel récent</p> : recentCalls.map((call) => (
+                <div key={call.callSid} className="grid grid-cols-[30px_minmax(0,1fr)_auto] items-center gap-2 py-2"><span className="grid h-8 w-8 place-items-center rounded-full bg-muted"><PhoneCall className="h-3.5 w-3.5" /></span><div className="min-w-0"><p className="truncate text-xs font-semibold">{displayPhone(call.direction.startsWith("outbound") ? call.to : call.from)}</p><p className="truncate text-[10px] text-muted-foreground">{new Date(call.startedAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}</p></div><span className="font-mono text-[10px] text-muted-foreground">{formatDuration(call.durationSeconds)}</span></div>
+              ))}
+            </div>
+          </section>
 
-                {selectedContact.notes ? (
-                  <div className="mt-5 rounded-2xl border border-border bg-muted p-4">
-                    <p className="text-xs font-semibold text-muted-foreground">Notes</p>
-                    <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-foreground">
-                      {selectedContact.notes}
-                    </p>
-                  </div>
-                ) : null}
-
-                {!selectedContact.id.startsWith("history:") ? (
-                  <Button
-                    variant="ghost"
-                    onClick={() => void removeContact(selectedContact)}
-                    className="mt-4 w-full rounded-xl text-destructive hover:bg-destructive/10 hover:text-destructive"
-                  >
-                    <Trash2 className="mr-2 h-4 w-4" />
-                    Supprimer de l’annuaire
-                  </Button>
-                ) : null}
-              </div>
-            ) : (
-              <div className="space-y-4">
-                <div className="rounded-2xl border border-border bg-muted p-4">
-                  <p className="text-sm font-semibold">Annuaire centralisé</p>
-                  <p className="mt-2 text-xs leading-5 text-muted-foreground">
-                    Contacts manuels, clients Shopify/WooCommerce et numéros récents sont regroupés
-                    au même endroit.
-                  </p>
-                </div>
-                <Button
-                  onClick={() => setShowContactForm(true)}
-                  className="w-full rounded-xl bg-accent font-semibold text-ink hover:bg-accent/80"
-                >
-                  <Plus className="mr-2 h-4 w-4" />
-                  Nouveau contact
-                </Button>
-              </div>
-            )}
-          </div>
+          <section className="mt-3 rounded-lg border border-border bg-card p-3 shadow-sm">
+            <div className="flex items-center justify-between"><h2 className="text-sm font-semibold">Système téléphonique</h2><span className="text-[10px] font-medium text-accent-foreground">{gatewayReady ? "Opérationnel" : "À vérifier"}</span></div>
+            <div className="mt-3 grid grid-cols-2 gap-2"><StatusCard icon={Headphones} label="WebRTC" value={voipRegistered ? "Connecté" : "Connexion…"} ok={voipRegistered} /><StatusCard icon={Radio} label="Ligne" value={gatewayReady ? "Connectée" : "À vérifier"} ok={gatewayReady} /></div>
+          </section>
         </aside>
       </div>
 

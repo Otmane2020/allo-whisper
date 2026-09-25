@@ -178,9 +178,9 @@ function benDemoSlotParts(candidate: Date) {
       .map((part) => [part.type, part.value]),
   );
   return {
-    weekday: String(parts.weekday ?? ""),
-    hour: Number(parts.hour ?? -1),
-    minute: Number(parts.minute ?? -1),
+    weekday: String(parts["weekday"] ?? ""),
+    hour: Number(parts["hour"] ?? -1),
+    minute: Number(parts["minute"] ?? -1),
   };
 }
 

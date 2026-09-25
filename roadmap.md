@@ -27,3 +27,6 @@
 - [x] 18 tests node:test passent (phone, rtp, logger/redact, alloclient URLs, agent-settings)
 - [x] Logs passerelle filtrés : tout secret présent dans l'environnement est masqué
 - [ ] Déploiement sur VPS public + enregistrement OVH réel : aucun vrai appel n'a encore été validé
+
+## Interface centre d’appels
+- [x] Interface du centre d’appels alignée sur la référence fournie, sans modifier la logique téléphonique

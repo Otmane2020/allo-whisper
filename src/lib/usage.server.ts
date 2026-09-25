@@ -126,7 +126,8 @@ export async function loadBusinessUsageWithClient(
 
   let rechargeMinutes = 0;
   let rechargeStorageReady = true;
-  const { data: recharges, error: rechargeError } = await supabase
+  const rechargeDb = supabase as any;
+  const { data: recharges, error: rechargeError } = await rechargeDb
     .from("usage_recharges")
     .select("minutes")
     .eq("user_id", businessId)
@@ -137,7 +138,8 @@ export async function loadBusinessUsageWithClient(
     console.warn("[usage] recharge storage unavailable", rechargeError.code ?? rechargeError.message);
   } else {
     rechargeMinutes = (recharges ?? []).reduce(
-      (total, recharge) => total + Math.max(0, recharge.minutes ?? 0),
+      (total: number, recharge: { minutes?: number | null }) =>
+        total + Math.max(0, recharge.minutes ?? 0),
       0,
     );
   }

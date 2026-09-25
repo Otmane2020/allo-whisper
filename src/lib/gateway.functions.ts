@@ -286,7 +286,13 @@ export const requestPublicTestCall = createServerFn({ method: "POST" })
       status: PublicDemoCallStatus,
       result: T,
     ) => {
-      void logPublicDemoCall({ phone, ip, status, message: result.message, email });
+      void logPublicDemoCall({
+        phone,
+        ip,
+        status,
+        message: result.message,
+        ...(email ? { email } : {}),
+      });
       return result;
     };
 

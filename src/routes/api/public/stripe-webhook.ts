@@ -100,7 +100,8 @@ async function persistUsageRecharge(
 
   const pack = stripe.rechargePack(packId);
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { error } = await supabaseAdmin.from("usage_recharges").upsert(
+  const billingDb = supabaseAdmin as any;
+  const { error } = await billingDb.from("usage_recharges").upsert(
     {
       user_id: userId,
       stripe_session_id: session.id,

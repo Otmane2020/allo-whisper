@@ -14,6 +14,111 @@ export type Database = {
   }
   public: {
     Tables: {
+      billing_plan_limits: {
+        Row: {
+          active: boolean
+          created_at: string
+          included_minutes: number
+          included_seconds: number | null
+          monthly_price_cents: number
+          name: string
+          plan_id: string
+          updated_at: string
+          yearly_price_cents: number
+        }
+        Insert: {
+          active?: boolean
+          created_at?: string
+          included_minutes: number
+          included_seconds?: number | null
+          monthly_price_cents: number
+          name: string
+          plan_id: string
+          updated_at?: string
+          yearly_price_cents: number
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          included_minutes?: number
+          included_seconds?: number | null
+          monthly_price_cents?: number
+          name?: string
+          plan_id?: string
+          updated_at?: string
+          yearly_price_cents?: number
+        }
+        Relationships: []
+      }
+      billing_usage_alerts: {
+        Row: {
+          business_id: string
+          created_at: string
+          id: number
+          included_seconds: number
+          period_start: string
+          threshold_percent: number
+          used_seconds: number
+        }
+        Insert: {
+          business_id: string
+          created_at?: string
+          id?: number
+          included_seconds: number
+          period_start: string
+          threshold_percent: number
+          used_seconds: number
+        }
+        Update: {
+          business_id?: string
+          created_at?: string
+          id?: number
+          included_seconds?: number
+          period_start?: string
+          threshold_percent?: number
+          used_seconds?: number
+        }
+        Relationships: []
+      }
+      billing_usage_monthly: {
+        Row: {
+          business_id: string
+          call_count: number
+          first_call_at: string | null
+          included_seconds: number
+          last_call_at: string | null
+          period_end: string
+          period_start: string
+          plan_id: string
+          updated_at: string
+          used_seconds: number
+        }
+        Insert: {
+          business_id: string
+          call_count?: number
+          first_call_at?: string | null
+          included_seconds?: number
+          last_call_at?: string | null
+          period_end: string
+          period_start: string
+          plan_id?: string
+          updated_at?: string
+          used_seconds?: number
+        }
+        Update: {
+          business_id?: string
+          call_count?: number
+          first_call_at?: string | null
+          included_seconds?: number
+          last_call_at?: string | null
+          period_end?: string
+          period_start?: string
+          plan_id?: string
+          updated_at?: string
+          used_seconds?: number
+        }
+        Relationships: []
+      }
       call_messages: {
         Row: {
           call_sid: string
@@ -761,39 +866,6 @@ export type Database = {
         }
         Relationships: []
       }
-      usage_recharges: {
-        Row: {
-          amount_cents: number
-          id: string
-          minutes: number
-          pack_id: string
-          period_start: string
-          purchased_at: string
-          stripe_session_id: string
-          user_id: string
-        }
-        Insert: {
-          amount_cents: number
-          id?: string
-          minutes: number
-          pack_id: string
-          period_start: string
-          purchased_at?: string
-          stripe_session_id: string
-          user_id: string
-        }
-        Update: {
-          amount_cents?: number
-          id?: string
-          minutes?: number
-          pack_id?: string
-          period_start?: string
-          purchased_at?: string
-          stripe_session_id?: string
-          user_id?: string
-        }
-        Relationships: []
-      }
       support_messages: {
         Row: {
           body: string
@@ -885,10 +957,10 @@ export type Database = {
           greeting_music_type: string
           greeting_music_volume: number
           hold_message: string
-          hold_music_library_id: string
-          hold_mix_mode: string
-          hold_music_loop: boolean
           hold_message_repeat_seconds: number
+          hold_mix_mode: string
+          hold_music_library_id: string
+          hold_music_loop: boolean
           hold_music_path: string | null
           hold_music_type: string
           hold_music_volume: number
@@ -919,10 +991,10 @@ export type Database = {
           greeting_music_type?: string
           greeting_music_volume?: number
           hold_message?: string
-          hold_music_library_id?: string
-          hold_mix_mode?: string
-          hold_music_loop?: boolean
           hold_message_repeat_seconds?: number
+          hold_mix_mode?: string
+          hold_music_library_id?: string
+          hold_music_loop?: boolean
           hold_music_path?: string | null
           hold_music_type?: string
           hold_music_volume?: number
@@ -953,10 +1025,10 @@ export type Database = {
           greeting_music_type?: string
           greeting_music_volume?: number
           hold_message?: string
-          hold_music_library_id?: string
-          hold_mix_mode?: string
-          hold_music_loop?: boolean
           hold_message_repeat_seconds?: number
+          hold_mix_mode?: string
+          hold_music_library_id?: string
+          hold_music_loop?: boolean
           hold_music_path?: string | null
           hold_music_type?: string
           hold_music_volume?: number
@@ -1151,6 +1223,28 @@ export type Database = {
       }
     }
     Views: {
+      billing_usage_current: {
+        Row: {
+          billed_minutes: number | null
+          billing_interval: string | null
+          business_id: string | null
+          call_count: number | null
+          first_call_at: string | null
+          included_minutes: number | null
+          last_call_at: string | null
+          period_end: string | null
+          period_start: string | null
+          plan_id: string | null
+          plan_name: string | null
+          remaining_minutes: number | null
+          subscription_status: string | null
+          updated_at: string | null
+          usage_percent: number | null
+          usage_status: string | null
+          used_minutes: number | null
+        }
+        Relationships: []
+      }
       prospect_funnel_kpis: {
         Row: {
           clients: number | null
@@ -1214,6 +1308,10 @@ export type Database = {
           platform: Database["public"]["Enums"]["store_platform"]
           status: string
         }[]
+      }
+      refresh_billing_usage_month: {
+        Args: { p_business_id: string; p_period_start: string }
+        Returns: undefined
       }
       voice_import_resources: {
         Args: { p_orders: Json; p_products: Json }
