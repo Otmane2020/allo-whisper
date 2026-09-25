@@ -52,6 +52,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
   deleteCallCenterContact,
   getOperatorSipConfig,
   importCallCenterContactsFromStores,
@@ -64,7 +71,7 @@ import {
   getAiReception,
   setAiReception,
 } from "@/lib/call-center.functions";
-import { listLiveCalls } from "@/lib/calls.functions";
+import { listLiveCalls, type LiveCall } from "@/lib/calls.functions";
 import { getGatewayStatus } from "@/lib/gateway.functions";
 import {
   getLineActivationState,
@@ -1730,38 +1737,218 @@ function DirectoryWorkspace({
   );
 }
 
-function HistoryWorkspace({ calls }: { calls: any[] }) {
+function HistoryWorkspace({ calls }: { calls: LiveCall[] }) {
+  const [selectedCall, setSelectedCall] = useState<LiveCall | null>(null);
+
+  const selectedRemoteNumber = selectedCall
+    ? displayPhone(
+        selectedCall.direction?.startsWith("outbound") ? selectedCall.to : selectedCall.from,
+      )
+    : "—";
+  const selectedDirection = selectedCall?.direction?.startsWith("outbound")
+    ? "Appel sortant"
+    : "Appel entrant";
+
   return (
-    <section className="rounded-lg border border-border bg-card p-3 shadow-sm">
-      <div>
-        <h2 className="font-display text-base font-semibold">Historique</h2>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Appels entrants, sortants, durée et dernier statut.
-        </p>
-      </div>
-      <div className="mt-5 divide-y divide-border rounded-lg border border-border">
-        {calls.length === 0 ? (
-          <p className="p-8 text-center text-sm text-muted-foreground">Aucun appel enregistré.</p>
-        ) : calls.map((call) => (
-          <div key={call.callSid} className="grid grid-cols-[40px_minmax(0,1fr)_auto] items-center gap-3 px-3 py-3">
-            <span className="grid h-9 w-9 place-items-center rounded-full bg-muted">
-              <PhoneCall className="h-4 w-4" />
-            </span>
-            <div className="min-w-0">
-              <p className="truncate text-sm font-semibold">
-                {displayPhone(call.direction?.startsWith("outbound") ? call.to : call.from)}
-              </p>
-              <p className="truncate text-xs text-muted-foreground">
-                {new Date(call.startedAt).toLocaleString("fr-FR")} · {call.status}
-              </p>
+    <>
+      <section className="rounded-lg border border-border bg-card p-3 shadow-sm">
+        <div>
+          <h2 className="font-display text-base font-semibold">Historique</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Appels entrants, sortants, durée et dernier statut. Cliquez sur un appel pour ouvrir la
+            conversation.
+          </p>
+        </div>
+        <div className="mt-5 divide-y divide-border rounded-lg border border-border">
+          {calls.length === 0 ? (
+            <p className="p-8 text-center text-sm text-muted-foreground">Aucun appel enregistré.</p>
+          ) : calls.map((call) => (
+            <button
+              key={call.callSid}
+              type="button"
+              onClick={() => setSelectedCall(call)}
+              className="grid w-full grid-cols-[40px_minmax(0,1fr)_auto] items-center gap-3 px-3 py-3 text-left transition hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+              aria-label={`Ouvrir la conversation avec ${displayPhone(
+                call.direction?.startsWith("outbound") ? call.to : call.from,
+              )}`}
+            >
+              <span className="grid h-9 w-9 place-items-center rounded-full bg-muted">
+                <PhoneCall className="h-4 w-4" />
+              </span>
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold">
+                  {displayPhone(call.direction?.startsWith("outbound") ? call.to : call.from)}
+                </p>
+                <p className="truncate text-xs text-muted-foreground">
+                  {new Date(call.startedAt).toLocaleString("fr-FR")} · {call.status}
+                  {call.transcript.length > 0 ? ` · ${call.transcript.length} messages` : ""}
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="font-mono text-sm text-muted-foreground">
+                  {formatDuration(call.durationSeconds)}
+                </span>
+                <History className="h-3.5 w-3.5 text-muted-foreground" />
+              </div>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <Dialog
+        open={Boolean(selectedCall)}
+        onOpenChange={(open) => {
+          if (!open) setSelectedCall(null);
+        }}
+      >
+        <DialogContent className="max-h-[88dvh] w-[calc(100%-1.5rem)] max-w-3xl overflow-hidden p-0 sm:rounded-2xl">
+          {selectedCall ? (
+            <div className="flex max-h-[88dvh] min-h-0 flex-col">
+              <DialogHeader className="shrink-0 border-b border-border px-5 py-4 pr-12">
+                <DialogTitle className="flex flex-wrap items-center gap-2">
+                  <span>{selectedRemoteNumber}</span>
+                  <Badge variant={selectedCall.status === "termine" ? "neutral" : "outline"}>
+                    {selectedCall.status}
+                  </Badge>
+                </DialogTitle>
+                <DialogDescription>
+                  {selectedDirection} · {new Date(selectedCall.startedAt).toLocaleString("fr-FR")} ·{" "}
+                  {formatDuration(selectedCall.durationSeconds)}
+                </DialogDescription>
+              </DialogHeader>
+
+              <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
+                <div className="grid gap-2 sm:grid-cols-3">
+                  <div className="rounded-xl border border-border bg-muted/45 p-3">
+                    <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                      Sens
+                    </p>
+                    <p className="mt-1 text-sm font-semibold">{selectedDirection}</p>
+                  </div>
+                  <div className="rounded-xl border border-border bg-muted/45 p-3">
+                    <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                      Durée
+                    </p>
+                    <p className="mt-1 font-mono text-sm font-semibold">
+                      {formatDuration(selectedCall.durationSeconds)}
+                    </p>
+                  </div>
+                  <div className="rounded-xl border border-border bg-muted/45 p-3">
+                    <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                      Statut
+                    </p>
+                    <p className="mt-1 text-sm font-semibold">{selectedCall.status}</p>
+                  </div>
+                </div>
+
+                {selectedCall.summary ? (
+                  <section className="mt-4 rounded-xl border border-border bg-card p-4">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                      Résumé de l’appel
+                    </p>
+                    <p className="mt-2 whitespace-pre-wrap text-sm leading-6">
+                      {selectedCall.summary}
+                    </p>
+                  </section>
+                ) : null}
+
+                {selectedCall.voicemail ? (
+                  <section className="mt-4 rounded-xl border border-border bg-card p-4">
+                    <div className="flex items-center gap-2">
+                      <Inbox className="h-4 w-4 text-muted-foreground" />
+                      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                        Message vocal
+                      </p>
+                    </div>
+                    <audio
+                      controls
+                      preload="metadata"
+                      src={selectedCall.voicemail.url}
+                      className="mt-3 w-full"
+                    />
+                    <p className="mt-2 text-xs text-muted-foreground">
+                      Durée : {formatDuration(selectedCall.voicemail.durationSeconds)}
+                    </p>
+                  </section>
+                ) : null}
+
+                <section className="mt-4">
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <h3 className="font-display text-base font-semibold">Conversation</h3>
+                      <p className="text-xs text-muted-foreground">
+                        Historique complet des messages enregistrés pendant cet appel.
+                      </p>
+                    </div>
+                    {selectedCall.transcript.length > 0 ? (
+                      <Badge variant="outline">
+                        {selectedCall.transcript.length} message
+                        {selectedCall.transcript.length > 1 ? "s" : ""}
+                      </Badge>
+                    ) : null}
+                  </div>
+
+                  {selectedCall.transcript.length === 0 ? (
+                    <div className="mt-3 rounded-xl border border-dashed border-border bg-muted/35 px-4 py-8 text-center">
+                      <MessageSquareText className="mx-auto h-6 w-6 text-muted-foreground" />
+                      <p className="mt-2 text-sm font-medium">Aucune transcription disponible</p>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        Les appels opérateur très courts ou sans conversation IA peuvent ne pas avoir
+                        de transcription.
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="mt-3 space-y-3">
+                      {selectedCall.transcript.map((message, index) => {
+                        const assistant =
+                          message.role === "assistant" ||
+                          message.role === "agent" ||
+                          message.role === "ai";
+                        return (
+                          <div
+                            key={`${message.createdAt}-${index}`}
+                            className={cn(
+                              "flex",
+                              assistant ? "justify-start" : "justify-end",
+                            )}
+                          >
+                            <div
+                              className={cn(
+                                "max-w-[88%] rounded-2xl px-4 py-3 text-sm shadow-sm",
+                                assistant
+                                  ? "rounded-bl-md bg-muted text-foreground"
+                                  : "rounded-br-md bg-slate-950 text-white",
+                              )}
+                            >
+                              <div
+                                className={cn(
+                                  "mb-1 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-wide",
+                                  assistant ? "text-muted-foreground" : "text-white/60",
+                                )}
+                              >
+                                <span>{assistant ? "Agent IA" : "Client"}</span>
+                                <span>
+                                  {new Date(message.createdAt).toLocaleTimeString("fr-FR", {
+                                    hour: "2-digit",
+                                    minute: "2-digit",
+                                    second: "2-digit",
+                                  })}
+                                </span>
+                              </div>
+                              <p className="whitespace-pre-wrap leading-6">{message.content}</p>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </section>
+              </div>
             </div>
-            <span className="font-mono text-sm text-muted-foreground">
-              {formatDuration(call.durationSeconds)}
-            </span>
-          </div>
-        ))}
-      </div>
-    </section>
+          ) : null}
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
 
