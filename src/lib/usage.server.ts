@@ -167,6 +167,37 @@ export async function loadBusinessUsageWithClient(
           : "ok";
   }
 
+  // Le compte propriétaire de la plateforme (superadmin) n'est jamais bloqué
+  // par le quota : il sert aux tests réels de la ligne et du standard IA.
+  const { data: ownerProfile } = await supabase
+    .from("profiles")
+    .select("is_superadmin")
+    .eq("id", businessId)
+    .maybeSingle();
+  const isOwner = ownerProfile?.is_superadmin === true;
+  if (isOwner) {
+    return {
+      active: true,
+      plan: plan ?? "owner",
+      includedMinutes: 100000,
+      rechargeMinutes,
+      availableMinutes: 100000,
+      usedSeconds,
+      usedMinutes,
+      remainingSeconds: 6_000_000,
+      remainingMinutes: 100000,
+      usagePercent: 0,
+      callCount,
+      status: "ok",
+      blocked: false,
+      maxCallSeconds: 360,
+      periodStart: bounds.periodStart,
+      periodEnd: bounds.periodEnd,
+      rechargeStorageReady,
+      rechargePack: null,
+    };
+  }
+
   const blocked = !active || availableSeconds <= 0 || usedSeconds >= availableSeconds;
   const rechargePack = active ? rechargePackForPlan(plan) : null;
 
