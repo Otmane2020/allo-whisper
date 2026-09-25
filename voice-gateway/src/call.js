@@ -205,6 +205,8 @@ export class CallSession {
     // Cela évite qu'un bruit ou un "oui" très précoce coupe Olivia après "Bonjour".
     this.greetingPlaybackActive = true;
     this.greetingGuardTimer = null;
+    this.greetingKickTimer = null;
+    this.firstAgentAudioSeen = false;
     this.transferPlaybackId = null;
     this.holdingTransfer = false;
     this.pendingTransferLegId = null;
@@ -474,9 +476,10 @@ export class CallSession {
 
       // 5. Session Deepgram Voice Agent : le message d'accueil est prononcé
       //    automatiquement (agent.greeting), puis la conversation commence.
+      const agentSettings = buildAgentSettings(this.config, this.callPurpose, this.cfg);
       this.dg = new DeepgramAgentSession({
         apiKey: this.cfg.deepgramApiKey,
-        settings: buildAgentSettings(this.config, this.callPurpose, this.cfg),
+        settings: agentSettings,
       });
       this.wireDeepgram(callId);
       if (this.openNow === false && this.config.agent_settings?.afterHoursMode === "message") {
@@ -513,6 +516,22 @@ export class CallSession {
         }
       }
       this.rtp.resumeOutput();
+
+      // Secours anti-silence : Deepgram doit normalement prononcer agent.greeting
+      // automatiquement. Si la session est prête mais qu'aucun paquet vocal
+      // n'arrive après le décroché, on injecte explicitement le même accueil.
+      // Cela évite un appel connecté mais totalement silencieux.
+      clearTimeout(this.greetingKickTimer);
+      const configuredGreeting = String(agentSettings.agent?.greeting ?? "").trim();
+      if (configuredGreeting) {
+        this.greetingKickTimer = setTimeout(() => {
+          if (this.finished || this.firstAgentAudioSeen) return;
+          warn("Accueil Deepgram silencieux, injection de secours", { call: callId });
+          void this.dg?.injectAgentMessage(configuredGreeting);
+        }, 2500);
+        this.greetingKickTimer.unref?.();
+      }
+
       // Filet de sécurité : si AgentAudioDone n'arrive jamais, ne bloque pas
       // l'écoute du client indéfiniment.
       this.greetingGuardTimer = setTimeout(() => {
@@ -617,6 +636,9 @@ export class CallSession {
     };
     this.dg.on("audio", (audio) => {
       if (this.finished) return;
+      this.firstAgentAudioSeen = true;
+      clearTimeout(this.greetingKickTimer);
+      this.greetingKickTimer = null;
       this.metrics.mark("first_audio_received");
       clearResponseWatchdog();
       if (audio.length) {
@@ -1023,6 +1045,7 @@ export class CallSession {
     clearTimeout(this.transferTimer);
     clearTimeout(this.hangupTimer);
     clearTimeout(this.greetingGuardTimer);
+    clearTimeout(this.greetingKickTimer);
     clearTimeout(this.maxDurationTimer);
     clearTimeout(this.responseWatchdogTimer);
     clearTimeout(this.voicemailTimer);
