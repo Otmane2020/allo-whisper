@@ -6,14 +6,6 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 const planSchema = z.enum(["essentiel", "boutique", "volume"]);
 const billingSchema = z.enum(["monthly", "yearly"]);
 const rechargeSchema = z.enum(["pack30", "pack100", "pack300"]);
-const mobileCallPackSchema = z.enum([
-  "reception",
-  "mobile30",
-  "mobile60",
-  "mobile120",
-  "mobile240",
-  "mobile600",
-]);
 
 const PLAN_RECHARGE_PACK = {
   essentiel: "pack30",
@@ -39,6 +31,7 @@ export interface SubscriptionState {
   status: string | null;
   currentPeriodEnd: string | null;
   cancelAtPeriodEnd: boolean;
+  autoRechargeEnabled: boolean;
 }
 
 const EMPTY_STATE: SubscriptionState = {
@@ -49,6 +42,7 @@ const EMPTY_STATE: SubscriptionState = {
   status: null,
   currentPeriodEnd: null,
   cancelAtPeriodEnd: false,
+  autoRechargeEnabled: false,
 };
 
 const ACTIVE_STATUSES = new Set(["active", "trialing", "past_due"]);
@@ -64,7 +58,7 @@ export const getSubscriptionStatus = createServerFn({ method: "GET" })
     const { data, error } = await context.supabase
       .from("subscriptions")
       .select(
-        "plan,billing_interval,status,current_period_end,cancel_at_period_end,stripe_customer_id",
+        "plan,billing_interval,status,current_period_end,cancel_at_period_end,stripe_customer_id,stripe_subscription_id",
       )
       .eq("user_id", context.userId)
       .maybeSingle();
@@ -77,6 +71,17 @@ export const getSubscriptionStatus = createServerFn({ method: "GET" })
     const configured = isStripeConfigured();
     if (!data) return { ...EMPTY_STATE, configured };
 
+    let autoRechargeEnabled = false;
+    if (configured && data.stripe_subscription_id) {
+      try {
+        const stripe = await import("@/lib/stripe.server");
+        const subscription = await stripe.fetchSubscription(data.stripe_subscription_id);
+        autoRechargeEnabled = subscription.metadata?.["auto_recharge"] === "true";
+      } catch (error) {
+        console.warn("[billing] auto recharge status unavailable", (error as Error).message);
+      }
+    }
+
     return {
       configured,
       active: ACTIVE_STATUSES.has(data.status ?? ""),
@@ -85,6 +90,7 @@ export const getSubscriptionStatus = createServerFn({ method: "GET" })
       status: data.status,
       currentPeriodEnd: data.current_period_end,
       cancelAtPeriodEnd: Boolean(data.cancel_at_period_end),
+      autoRechargeEnabled,
     };
   });
 
@@ -146,7 +152,7 @@ export const createCheckoutSession = createServerFn({ method: "POST" })
       .object({
         plan: planSchema,
         billing: billingSchema,
-        mobilePack: mobileCallPackSchema.default("reception"),
+        autoRecharge: z.boolean().default(true),
       })
       .parse(input),
   )
@@ -177,15 +183,13 @@ export const createCheckoutSession = createServerFn({ method: "POST" })
         };
       }
 
-      const [priceId, setupPrice, mobilePackPrice] = await Promise.all([
+      const [priceId, setupPrice] = await Promise.all([
         stripe.subscriptionPriceId(data.plan, data.billing),
         stripe.setupPriceId(data.plan),
-        stripe.mobileCallPackPriceId(data.mobilePack),
       ]);
       const claims = context.claims as { email?: string };
       const customerId = await findOrCreateCustomer(context.userId, claims.email);
       const origin = appOrigin();
-      const mobilePack = stripe.mobileCallPack(data.mobilePack);
 
       const params: Record<string, string> = {
         mode: "subscription",
@@ -203,22 +207,16 @@ export const createCheckoutSession = createServerFn({ method: "POST" })
         "metadata[user_id]": context.userId,
         "metadata[plan]": data.plan,
         "metadata[billing]": data.billing,
-        "metadata[mobile_pack]": data.mobilePack,
-        "metadata[mobile_pack_minutes]": String(mobilePack.minutes),
+        "metadata[auto_recharge]": data.autoRecharge ? "true" : "false",
         "subscription_data[metadata][user_id]": context.userId,
         "subscription_data[metadata][plan]": data.plan,
         "subscription_data[metadata][billing]": data.billing,
+        "subscription_data[metadata][auto_recharge]": data.autoRecharge ? "true" : "false",
       };
 
-      let nextLineItem = 1;
       if (setupPrice) {
-        params[`line_items[${nextLineItem}][price]`] = setupPrice;
-        params[`line_items[${nextLineItem}][quantity]`] = "1";
-        nextLineItem += 1;
-      }
-      if (mobilePackPrice) {
-        params[`line_items[${nextLineItem}][price]`] = mobilePackPrice;
-        params[`line_items[${nextLineItem}][quantity]`] = "1";
+        params["line_items[1][price]"] = setupPrice;
+        params["line_items[1][quantity]"] = "1";
       }
 
       const session = await stripe.stripeRequest<
@@ -268,7 +266,58 @@ export const createCheckoutSession = createServerFn({ method: "POST" })
   });
 
 /* ------------------------------------------------------------------ */
-/* Recharge prépayée de minutes                                        */
+/* Recharge automatique mobile                                         */
+/* ------------------------------------------------------------------ */
+
+export const updateAutoRecharge = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ enabled: z.boolean() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const stripe = await import("@/lib/stripe.server");
+    if (!stripe.isStripeConfigured()) {
+      return { ok: false as const, enabled: false, message: NOT_CONFIGURED };
+    }
+
+    try {
+      const { data: row, error } = await context.supabase
+        .from("subscriptions")
+        .select("stripe_subscription_id,status")
+        .eq("user_id", context.userId)
+        .maybeSingle();
+      if (error || !row?.stripe_subscription_id || !ACTIVE_STATUSES.has(row.status ?? "")) {
+        return {
+          ok: false as const,
+          enabled: false,
+          message: "Aucun abonnement actif à modifier.",
+        };
+      }
+
+      await stripe.stripeRequest(`/subscriptions/${row.stripe_subscription_id}`, {
+        method: "POST",
+        params: {
+          "metadata[auto_recharge]": data.enabled ? "true" : "false",
+        },
+      });
+
+      return {
+        ok: true as const,
+        enabled: data.enabled,
+        message: data.enabled
+          ? "Recharge automatique activée."
+          : "Recharge automatique désactivée.",
+      };
+    } catch (error) {
+      console.error("[billing] auto recharge update", (error as Error).message);
+      return {
+        ok: false as const,
+        enabled: false,
+        message: GENERIC_ERROR,
+      };
+    }
+  });
+
+/* ------------------------------------------------------------------ */
+/* Recharge prépayée d'appels mobiles                                        */
 /* ------------------------------------------------------------------ */
 
 export const createUsageRechargeCheckoutSession = createServerFn({ method: "POST" })
@@ -295,7 +344,7 @@ export const createUsageRechargeCheckoutSession = createServerFn({ method: "POST
         return {
           ok: false as const,
           url: "",
-          message: "Un abonnement actif est nécessaire pour acheter des minutes supplémentaires.",
+          message: "Un abonnement actif est nécessaire pour acheter des minutes d'appels mobiles supplémentaires.",
         };
       }
 
@@ -305,7 +354,7 @@ export const createUsageRechargeCheckoutSession = createServerFn({ method: "POST
         return {
           ok: false as const,
           url: "",
-          message: "Cette recharge ne correspond pas à votre forfait actuel.",
+          message: "Cette recharge mobile ne correspond pas à votre forfait actuel.",
         };
       }
 
