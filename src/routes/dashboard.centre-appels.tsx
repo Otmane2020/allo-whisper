@@ -299,8 +299,10 @@ function CallCenterPage() {
   const [audioSection, setAudioSection] = useState<Exclude<TelephonyAudioSection, "all">>("studio");
   const [savingVoice, setSavingVoice] = useState(false);
   const [monitorStatus, setMonitorStatus] = useState<
-    "idle" | "launching" | "waiting" | "ringing" | "connected" | "ended" | "error"
+    "idle" | "launching" | "waiting" | "dialing" | "ringing" | "connected" | "voicemail" | "ended" | "error"
   >("idle");
+  const [monitorMessage, setMonitorMessage] = useState("");
+  const [voicemailMessageLeft, setVoicemailMessageLeft] = useState(false);
 
   const testStreamRef = useRef<MediaStream | null>(null);
   const remoteAudioRef = useRef<HTMLAudioElement | null>(null);
@@ -479,8 +481,9 @@ function CallCenterPage() {
       sessionRef.current = null;
       sessionMetaRef.current = null;
       if (isMonitor) {
-        setMonitorStatus(event === "failed" ? "error" : "ended");
-        activeProspectRef.current = null;
+        setMonitorStatus((current) =>
+          current === "voicemail" ? "voicemail" : event === "failed" ? "error" : "ended",
+        );
       }
       setCallState(isMonitor ? "idle" : event === "failed" ? "failed" : "idle");
       setRemotePhone("");
@@ -870,22 +873,37 @@ function CallCenterPage() {
           return;
         }
 
-        if (result.status === "connected") {
-          setMonitorStatus("connected");
-          return;
-        }
+        setMonitorMessage(result.message || "");
 
-        if (result.monitoring || result.status === "ringing") {
+        if (result.status === "voicemail") {
+          setMonitorStatus("voicemail");
+          setVoicemailMessageLeft(Boolean(result.voicemailMessageLeft));
+          if (result.voicemailMessageLeft) {
+            toast.info("Messagerie détectée · Olivia a laissé le message.");
+            void callsRefetchRef.current();
+            return;
+          }
+        } else if (result.status === "connected") {
+          setMonitorStatus("connected");
+        } else if (result.status === "dialing") {
+          setMonitorStatus("dialing");
+        } else if (result.status === "ringing" || result.monitoring) {
           setMonitorStatus("ringing");
+        } else if (result.status === "ended") {
+          setMonitorStatus("ended");
+          void callsRefetchRef.current();
+          return;
         } else {
           setMonitorStatus("waiting");
         }
 
-        if (monitorPollAttemptRef.current >= 60) {
-          setMonitorStatus("error");
-          toast.error(
-            "Le prospect n'a pas décroché ou l'écoute n'a pas pu être connectée.",
-          );
+        if (monitorPollAttemptRef.current >= 90) {
+          if (result.status !== "voicemail") {
+            setMonitorStatus("error");
+            toast.error(
+              "Le prospect n'a pas décroché ou l'écoute n'a pas pu être connectée.",
+            );
+          }
           return;
         }
 
@@ -937,6 +955,8 @@ function CallCenterPage() {
     setActiveView("phone");
     setDialNumber(phone);
     setMonitorStatus("launching");
+    setMonitorMessage("");
+    setVoicemailMessageLeft(false);
     activeProspectRef.current = {
       id: result.prospect.id,
       companyName: result.prospect.companyName,
@@ -1173,7 +1193,9 @@ function CallCenterPage() {
   };
 
   const isInCall = callState === "incoming" || callState === "ringing" || callState === "connected";
-  const isLiveMonitor = monitorStatus === "connected" && callState === "connected";
+  const isLiveMonitor =
+    ["connected", "voicemail"].includes(monitorStatus) && callState === "connected";
+  const isVoicemailMonitor = monitorStatus === "voicemail";
 
   const activeCalls = rows.filter(
     (call) =>
@@ -1390,7 +1412,12 @@ function CallCenterPage() {
                     </p>
                   </div>
                   <div className="flex items-center gap-2">
-                    {monitorStatus === "connected" ? (
+                    {monitorStatus === "voicemail" ? (
+                      <Badge className="border-amber-300 bg-amber-100 text-amber-900 hover:bg-amber-100">
+                        <MessageSquareText className="mr-1.5 h-3.5 w-3.5" />
+                        {voicemailMessageLeft ? "Messagerie · message laissé" : "Messagerie détectée"}
+                      </Badge>
+                    ) : monitorStatus === "connected" ? (
                       <Badge className="bg-accent text-ink hover:bg-accent">
                         <Headphones className="mr-1.5 h-3.5 w-3.5" />
                         Écoute IA en direct
@@ -1400,10 +1427,15 @@ function CallCenterPage() {
                         <RefreshCw className="mr-1.5 h-3.5 w-3.5 animate-spin" />
                         Lancement de l’appel IA…
                       </Badge>
+                    ) : monitorStatus === "dialing" ? (
+                      <Badge variant="outline" className="bg-background">
+                        <PhoneCall className="mr-1.5 h-3.5 w-3.5" />
+                        Téléphone du prospect en sonnerie…
+                      </Badge>
                     ) : monitorStatus === "waiting" ? (
                       <Badge variant="outline" className="bg-background">
                         <PhoneCall className="mr-1.5 h-3.5 w-3.5" />
-                        Olivia appelle · attente du décroché
+                        Olivia prépare l’appel…
                       </Badge>
                     ) : monitorStatus === "ringing" ? (
                       <Badge variant="outline" className="bg-background">
@@ -1463,7 +1495,17 @@ function CallCenterPage() {
           <section className="overflow-hidden rounded-lg border border-border bg-card shadow-sm">
             <div className="flex h-10 items-center gap-2 bg-accent/15 px-4 text-sm font-semibold">
               <span className={cn("h-2.5 w-2.5 rounded-full", isInCall ? "live-dot bg-accent" : "bg-muted-foreground/40")} />
-              <span>{isLiveMonitor ? "Écoute IA en direct" : isInCall ? "Appel en cours" : "Poste prêt"}</span>
+              <span>
+                {isVoicemailMonitor
+                  ? voicemailMessageLeft
+                    ? "Messagerie · message laissé"
+                    : "Messagerie détectée"
+                  : isLiveMonitor
+                    ? "Écoute IA en direct"
+                    : isInCall
+                      ? "Appel en cours"
+                      : "Poste prêt"}
+              </span>
               <span className="ml-auto font-mono">{isInCall ? formatDuration(callSeconds) : "00:00:00"}</span>
             </div>
             <div className="p-3">
@@ -1481,6 +1523,9 @@ function CallCenterPage() {
                   onDtmf={sendDtmf}
                   onTransfer={transferCall}
                   monitorOnly={isLiveMonitor}
+                  voicemailDetected={isVoicemailMonitor}
+                  voicemailMessageLeft={voicemailMessageLeft}
+                  monitorMessage={monitorMessage}
                 />
               ) : (
                 <div className="grid gap-3 xl:grid-cols-[minmax(270px,.85fr)_minmax(300px,1.15fr)]">
@@ -2112,6 +2157,9 @@ function ActiveCallPanel({
   onDtmf,
   onTransfer,
   monitorOnly = false,
+  voicemailDetected = false,
+  voicemailMessageLeft = false,
+  monitorMessage = "",
 }: {
   callState: CallState;
   remotePhone: string;
@@ -2125,6 +2173,9 @@ function ActiveCallPanel({
   onDtmf: (digit: string) => void;
   onTransfer: (target: string) => void;
   monitorOnly?: boolean;
+  voicemailDetected?: boolean;
+  voicemailMessageLeft?: boolean;
+  monitorMessage?: string;
 }) {
   const [transferTarget, setTransferTarget] = useState("");
   return (
@@ -2140,9 +2191,11 @@ function ActiveCallPanel({
         <UserRound className="h-10 w-10" />
       </span>
       <Badge className="mt-5 rounded-full border border-border bg-secondary text-foreground hover:bg-secondary">
-        {monitorOnly
-          ? "ÉCOUTE IA EN DIRECT"
-          : callState === "incoming"
+        {voicemailDetected
+          ? "MESSAGERIE DÉTECTÉE"
+          : monitorOnly
+            ? "ÉCOUTE IA EN DIRECT"
+            : callState === "incoming"
             ? "APPEL ENTRANT"
             : callState === "ringing"
               ? "SONNERIE…"
@@ -2157,15 +2210,40 @@ function ActiveCallPanel({
 
       {monitorOnly ? (
         <div className="mx-auto mt-7 max-w-md">
-          <div className="rounded-2xl border border-accent/40 bg-accent/10 p-4 text-left">
+          <div
+            className={cn(
+              "rounded-2xl border p-4 text-left",
+              voicemailDetected
+                ? "border-amber-300 bg-amber-50"
+                : "border-accent/40 bg-accent/10",
+            )}
+          >
             <div className="flex items-center gap-3">
-              <span className="grid h-10 w-10 place-items-center rounded-full bg-accent text-ink">
-                <Headphones className="h-5 w-5" />
+              <span
+                className={cn(
+                  "grid h-10 w-10 place-items-center rounded-full",
+                  voicemailDetected ? "bg-amber-200 text-amber-900" : "bg-accent text-ink",
+                )}
+              >
+                {voicemailDetected ? (
+                  <MessageSquareText className="h-5 w-5" />
+                ) : (
+                  <Headphones className="h-5 w-5" />
+                )}
               </span>
               <div>
-                <p className="text-sm font-semibold">Olivia gère la conversation</p>
+                <p className="text-sm font-semibold">
+                  {voicemailDetected
+                    ? voicemailMessageLeft
+                      ? "Message de prospection laissé"
+                      : "Olivia laisse un message"
+                    : "Olivia gère la conversation"}
+                </p>
                 <p className="mt-0.5 text-xs text-muted-foreground">
-                  Vous entendez Olivia et le prospect en temps réel. Votre voix n’est pas injectée dans l’appel.
+                  {voicemailDetected
+                    ? monitorMessage ||
+                      "La boîte vocale du prospect a été détectée. Olivia laisse un message commercial adapté puis termine l’appel."
+                    : "Vous entendez Olivia et le prospect en temps réel. Votre voix n’est pas injectée dans l’appel."}
                 </p>
               </div>
             </div>

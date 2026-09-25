@@ -469,7 +469,8 @@ export const requestProspectLiveMonitor = createServerFn({ method: "POST" })
       const payload = (await response.json().catch(() => ({}))) as {
         ok?: boolean;
         monitoring?: boolean;
-        status?: "waiting" | "ringing" | "connected";
+        status?: "waiting" | "dialing" | "ringing" | "connected" | "voicemail" | "ended";
+        voicemail_message_left?: boolean;
         message?: string;
       };
       if (!response.ok || payload.ok === false) {
@@ -484,6 +485,7 @@ export const requestProspectLiveMonitor = createServerFn({ method: "POST" })
         ok: true as const,
         monitoring: Boolean(payload.monitoring),
         status: payload.status ?? "waiting",
+        voicemailMessageLeft: Boolean(payload.voicemail_message_left),
         message: payload.message || "",
       };
     } catch (error) {

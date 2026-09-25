@@ -470,8 +470,9 @@ export const callSalesProspect = createServerFn({ method: "POST" })
         .update({
           status: "called",
           call_count: (prospect.call_count || 0) + 1,
-          last_call_at: new Date().toISOString(),
-          last_action: "Appel lancé depuis le superadmin",
+          // Ne pas écraser ici le dernier résultat : Olivia en a besoin comme
+          // mémoire au moment où la passerelle récupère le contexte prospect.
+          // last_call_at / last_action seront mis à jour à la vraie fin d'appel.
           updated_at: new Date().toISOString(),
         })
         .eq("id", prospect.id);
