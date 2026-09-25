@@ -77,6 +77,28 @@ type OperatorStatus = "available" | "busy" | "away";
 type CallState = "idle" | "incoming" | "ringing" | "connected" | "failed";
 type LeftView = "contacts" | "history";
 
+const CALLING_COUNTRIES = [
+  { code: "FR", flag: "🇫🇷", name: "France", callingCode: "+33", example: "06 12 34 56 78" },
+  { code: "BE", flag: "🇧🇪", name: "Belgique", callingCode: "+32", example: "0470 12 34 56" },
+  { code: "CH", flag: "🇨🇭", name: "Suisse", callingCode: "+41", example: "079 123 45 67" },
+  { code: "LU", flag: "🇱🇺", name: "Luxembourg", callingCode: "+352", example: "621 123 456" },
+  { code: "DE", flag: "🇩🇪", name: "Allemagne", callingCode: "+49", example: "0151 23456789" },
+  { code: "ES", flag: "🇪🇸", name: "Espagne", callingCode: "+34", example: "612 34 56 78" },
+  { code: "IT", flag: "🇮🇹", name: "Italie", callingCode: "+39", example: "312 345 6789" },
+  { code: "GB", flag: "🇬🇧", name: "Royaume-Uni", callingCode: "+44", example: "07123 456789" },
+  { code: "PT", flag: "🇵🇹", name: "Portugal", callingCode: "+351", example: "912 345 678" },
+  { code: "NL", flag: "🇳🇱", name: "Pays-Bas", callingCode: "+31", example: "06 12345678" },
+  { code: "IE", flag: "🇮🇪", name: "Irlande", callingCode: "+353", example: "085 123 4567" },
+  { code: "US", flag: "🇺🇸", name: "États-Unis / Canada", callingCode: "+1", example: "202 555 0123" },
+  { code: "MA", flag: "🇲🇦", name: "Maroc", callingCode: "+212", example: "06 12 34 56 78" },
+  { code: "DZ", flag: "🇩🇿", name: "Algérie", callingCode: "+213", example: "0550 12 34 56" },
+  { code: "TN", flag: "🇹🇳", name: "Tunisie", callingCode: "+216", example: "20 123 456" },
+] as const;
+
+type CallingCountry = (typeof CALLING_COUNTRIES)[number];
+type CallingCountryCode = CallingCountry["code"];
+
+
 type SipModule = {
   UA: new (config: Record<string, unknown>) => any;
   WebSocketInterface: new (url: string) => any;
@@ -94,24 +116,51 @@ async function loadJsSip(): Promise<SipModule> {
   return { UA, WebSocketInterface };
 }
 
-function normalizePhone(value: string) {
+function normalizePhone(value: string, callingCode = "+33") {
   const raw = value.trim();
   if (!raw) return "";
-  let digits = raw.replace(/\D/g, "");
-  if (digits.startsWith("0033")) digits = digits.slice(4);
-  else if (digits.startsWith("33") && digits.length >= 11) digits = digits.slice(2);
-  if (digits.startsWith("0") && digits.length === 10) return `+33${digits.slice(1)}`;
-  if (digits.length === 9) return `+33${digits}`;
-  if (raw.startsWith("+") && digits.length >= 10 && digits.length <= 14) return `+${digits}`;
-  if (digits.startsWith("00")) return `+${digits.slice(2)}`;
-  return digits.length >= 10 && digits.length <= 14 ? `+${digits}` : "";
+  const digits = raw.replace(/\D/g, "");
+  if (!digits) return "";
+
+  // Si l'opérateur colle déjà un numéro international, on respecte sa saisie.
+  if (raw.startsWith("+")) {
+    return digits.length >= 8 && digits.length <= 15 ? `+${digits}` : "";
+  }
+  if (digits.startsWith("00")) {
+    const internationalDigits = digits.slice(2);
+    return internationalDigits.length >= 8 && internationalDigits.length <= 15
+      ? `+${internationalDigits}`
+      : "";
+  }
+
+  const countryDigits = callingCode.replace(/\D/g, "");
+  if (!countryDigits) return "";
+
+  // Accepte aussi un numéro saisi sans "+" mais déjà préfixé par l'indicatif.
+  if (
+    digits.startsWith(countryDigits) &&
+    digits.length >= countryDigits.length + 7 &&
+    digits.length <= 15
+  ) {
+    return `+${digits}`;
+  }
+
+  // Pour les formats nationaux, on retire le 0 de préfixe local avant
+  // d'ajouter l'indicatif sélectionné (06... -> +336..., 0470... -> +32470...).
+  const nationalDigits = digits.startsWith("0") ? digits.slice(1) : digits;
+  const internationalDigits = `${countryDigits}${nationalDigits}`;
+  return internationalDigits.length >= 8 && internationalDigits.length <= 15
+    ? `+${internationalDigits}`
+    : "";
 }
 
-function toSipDialString(value: string) {
-  const phone = normalizePhone(value);
+function toSipDialString(value: string, callingCode = "+33") {
+  const phone = normalizePhone(value, callingCode);
   if (!phone) return "";
+  // OVH accepte les numéros français au format national et les autres au
+  // format international 00XX.
   if (phone.startsWith("+33")) return `0${phone.slice(3)}`;
-  return phone.startsWith("+") ? `00${phone.slice(1)}` : phone.replace(/\D/g, "");
+  return `00${phone.slice(1)}`;
 }
 
 function displayPhone(value: string) {
@@ -153,6 +202,7 @@ function CallCenterPage() {
   const [leftView, setLeftView] = useState<LeftView>("contacts");
   const [search, setSearch] = useState("");
   const [dialNumber, setDialNumber] = useState("");
+  const [callingCountryCode, setCallingCountryCode] = useState<CallingCountryCode>("FR");
   const [callState, setCallState] = useState<CallState>("idle");
   const [remotePhone, setRemotePhone] = useState("");
   const [callSeconds, setCallSeconds] = useState(0);
@@ -583,8 +633,11 @@ function CallCenterPage() {
   );
 
   const startOutboundCall = () => {
-    const phone = normalizePhone(dialNumber);
-    const dial = toSipDialString(dialNumber);
+    const callingCountry =
+      CALLING_COUNTRIES.find((country) => country.code === callingCountryCode) ??
+      CALLING_COUNTRIES[0];
+    const phone = normalizePhone(dialNumber, callingCountry.callingCode);
+    const dial = toSipDialString(dialNumber, callingCountry.callingCode);
     const config = sipConfig.data;
     if (!phone || !dial) {
       toast.error("Saisissez un numéro valide.");
@@ -1098,6 +1151,8 @@ function CallCenterPage() {
                   <DialerPanel
                     number={dialNumber}
                     setNumber={setDialNumber}
+                    callingCountryCode={callingCountryCode}
+                    setCallingCountryCode={setCallingCountryCode}
                     voipRegistered={voipRegistered}
                     callState={callState}
                     onDigit={sendDtmf}
@@ -1334,6 +1389,8 @@ function CallCenterPage() {
 function DialerPanel({
   number,
   setNumber,
+  callingCountryCode,
+  setCallingCountryCode,
   voipRegistered,
   callState,
   onDigit,
@@ -1341,11 +1398,17 @@ function DialerPanel({
 }: {
   number: string;
   setNumber: (value: string) => void;
+  callingCountryCode: CallingCountryCode;
+  setCallingCountryCode: (value: CallingCountryCode) => void;
   voipRegistered: boolean;
   callState: CallState;
   onDigit: (digit: string) => void;
   onCall: () => void;
 }) {
+  const callingCountry =
+    CALLING_COUNTRIES.find((country) => country.code === callingCountryCode) ??
+    CALLING_COUNTRIES[0];
+
   const digits = [
     ["1", ""],
     ["2", "ABC"],
@@ -1373,26 +1436,61 @@ function DialerPanel({
           : "Passez en Disponible et attendez la connexion du poste VoIP."}
       </p>
 
-      <div className="relative mt-6">
-        <Input
-          value={number}
-          onChange={(event) => setNumber(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === "Enter") onCall();
-          }}
-          placeholder="06 12 34 56 78"
-          className="h-14 border-input bg-card pr-12 text-center text-xl font-semibold tracking-wide text-foreground shadow-sm"
-        />
-        {number ? (
-          <button
-            type="button"
-            onClick={() => setNumber(number.slice(0, -1))}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-            aria-label="Effacer"
-          >
-            <Delete className="h-5 w-5" />
-          </button>
-        ) : null}
+      <div className="mt-6 rounded-2xl border border-border bg-card p-2 shadow-sm">
+        <div className="flex gap-2">
+          <label className="relative shrink-0">
+            <span className="sr-only">Pays et indicatif</span>
+            <select
+              value={callingCountryCode}
+              onChange={(event) =>
+                setCallingCountryCode(event.target.value as CallingCountryCode)
+              }
+              disabled={callState !== "idle"}
+              className="h-14 min-w-[132px] appearance-none rounded-xl border border-border bg-muted px-3 pr-8 text-sm font-semibold text-foreground outline-none transition hover:bg-secondary focus:border-ink disabled:cursor-not-allowed disabled:opacity-50"
+              aria-label="Pays et indicatif téléphonique"
+            >
+              {CALLING_COUNTRIES.map((country) => (
+                <option key={country.code} value={country.code}>
+                  {country.flag} {country.callingCode} · {country.name}
+                </option>
+              ))}
+            </select>
+            <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">
+              ▾
+            </span>
+          </label>
+
+          <div className="relative min-w-0 flex-1">
+            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm font-semibold text-muted-foreground">
+              {callingCountry.callingCode}
+            </span>
+            <Input
+              value={number}
+              onChange={(event) => setNumber(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") onCall();
+              }}
+              placeholder={callingCountry.example}
+              className="h-14 border-input bg-background pl-14 pr-11 text-center text-lg font-semibold tracking-wide text-foreground"
+            />
+            {number ? (
+              <button
+                type="button"
+                onClick={() => setNumber(number.slice(0, -1))}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                aria-label="Effacer"
+              >
+                <Delete className="h-5 w-5" />
+              </button>
+            ) : null}
+          </div>
+        </div>
+        <div className="mt-2 flex items-center justify-between gap-3 px-1 text-[11px] text-muted-foreground">
+          <span>{callingCountry.flag} {callingCountry.name}</span>
+          <span>
+            Format envoyé : {normalizePhone(number, callingCountry.callingCode) || "—"}
+          </span>
+        </div>
       </div>
 
       <div className="mx-auto mt-5 grid max-w-xs grid-cols-3 gap-2">
