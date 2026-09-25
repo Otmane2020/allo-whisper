@@ -83,3 +83,37 @@ export function showIncomingCallNotification(from: string, onClick: () => void) 
     return null;
   }
 }
+
+// Tonalité de retour d'appel (France : 440 Hz, 1,5 s / 3,5 s) jouée pendant
+// qu'un appel sortant sonne chez le correspondant.
+export function startRingback(): () => void {
+  let ctx: AudioContext | null = null;
+  try {
+    const Ctx = window.AudioContext || (window as any).webkitAudioContext;
+    ctx = new Ctx();
+  } catch {
+    return () => {};
+  }
+  const tone = () => {
+    if (!ctx) return;
+    void ctx.resume?.();
+    const now = ctx.currentTime;
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0, now);
+    gain.gain.linearRampToValueAtTime(0.12, now + 0.02);
+    gain.gain.setValueAtTime(0.12, now + 1.48);
+    gain.gain.linearRampToValueAtTime(0, now + 1.5);
+    gain.connect(ctx.destination);
+    const osc = ctx.createOscillator();
+    osc.frequency.value = 440;
+    osc.connect(gain);
+    osc.start(now);
+    osc.stop(now + 1.52);
+  };
+  tone();
+  const timer = window.setInterval(tone, 5000);
+  return () => {
+    window.clearInterval(timer);
+    try { void ctx?.close(); } catch {}
+  };
+}

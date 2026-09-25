@@ -88,6 +88,7 @@ import {
   requestCallNotificationPermission,
   showIncomingCallNotification,
   startIncomingRing,
+  startRingback,
 } from "@/lib/incoming-ring";
 
 export const Route = createFileRoute("/dashboard/centre-appels")({
@@ -517,6 +518,12 @@ function CallCenterPage() {
       notification?.close();
     };
   }, [callState, remotePhone]);
+
+  // Tonalité de retour pendant qu'un appel sortant sonne chez le correspondant.
+  useEffect(() => {
+    if (callState !== "ringing") return;
+    return startRingback();
+  }, [callState]);
 
   const attachSession = useCallback(
     (session: any, inbound: boolean) => {
