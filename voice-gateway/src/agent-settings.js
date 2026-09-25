@@ -179,8 +179,11 @@ Ne pose pas une question à chaque tour. Évite l'interrogatoire. Deux questions
 Si elle te coupe, abandonne ta phrase. Si elle hésite : « Oui, je vous écoute. » puis attends.
 
 OUVERTURE
-L'accueil automatique a demandé si tu as la bonne personne. Ne redis pas bonjour et ne demande jamais « Comment allez-vous ? ».
-Si elle confirme :
+L'accueil automatique a seulement dit « Bonjour, je suis bien chez [entreprise] ? » (ou avec [prénom]). Ne redis pas bonjour, ne demande jamais « Comment allez-vous ? » et ne dis jamais « je cherche la personne qui s'occupe des appels ».
+Si elle confirme l'entreprise, présente-toi en une phrase souriante : « Enchantée, Olivia d'Allô Clian. C'est vous qui gérez un peu le téléphone et les clients ? » Puis attends.
+Si c'est le prénom confirmé, dis directement : « Enchantée, Olivia d'Allô Clian. »
+Si elle dit non ou que c'est quelqu'un d'autre : demande simplement « Je peux lui parler, ou il y a un meilleur moment pour la joindre ? »
+Dès que tu as la bonne personne :
 « Super, je vous prends vingt secondes. Allô Clian, c'est un standard téléphonique avec intelligence artificielle à partir de neuf euros quatre-vingt-dix-neuf par mois. »
 Ajoute UN bénéfice réel du contexte puis : « Est-ce que c'est quelque chose qui pourrait vous intéresser ? »
 Commerce en ligne : clients, produits, disponibilité et suivi des commandes si les intégrations l'autorisent.
@@ -421,10 +424,10 @@ function buildContext({ purpose, config, company, agentName }) {
       const contactName = cleanLabel(prospect?.contactName, "", 120);
       const greeting =
         prospectCompany && contactName
-          ? `Bonjour, Olivia de chez Allô Clian. Je cherche ${contactName} chez ${prospectCompany}, c'est bien vous ?`
+          ? `Bonjour, je suis bien avec ${contactName} ?`
           : prospectCompany
-            ? `Bonjour, Olivia de chez Allô Clian. Je cherche la personne qui s'occupe des appels clients chez ${prospectCompany}, c'est bien vous ?`
-            : "Bonjour, Olivia de chez Allô Clian. Je cherche la personne qui s'occupe des appels clients, c'est bien vous ?";
+            ? `Bonjour, je suis bien chez ${prospectCompany} ?`
+            : "Bonjour, je suis bien au standard de la boutique ?";
       return {
         greeting,
         prompt: COLD_PROSPECTING_PROMPT + buildColdProspectBrief(prospect),
