@@ -90,6 +90,12 @@ export const Route = createFileRoute("/api/telephony/config/$businessId")({
             { status: 503 },
           );
         }
+        const agentSettings =
+          profile.agent_settings &&
+          typeof profile.agent_settings === "object" &&
+          !Array.isArray(profile.agent_settings)
+            ? (profile.agent_settings as Record<string, unknown>)
+            : {};
         const { data: stores, error: storesError } = await supabaseAdmin
           .from("stores")
           .select(
@@ -181,6 +187,21 @@ export const Route = createFileRoute("/api/telephony/config/$businessId")({
         };
 
         const origin = new URL(request.url).origin;
+        const rawAfterHoursMusicId = String(agentSettings["afterHoursMusicLibraryId"] ?? "douceur")
+          .trim()
+          .toLowerCase();
+        const afterHoursMusicLibraryId = /^[a-z0-9_-]{1,50}$/.test(rawAfterHoursMusicId)
+          ? rawAfterHoursMusicId
+          : "douceur";
+        const afterHoursMusicEnabled = agentSettings["afterHoursMusicEnabled"] === true;
+        const afterHoursMusicVolume = Math.max(
+          0,
+          Math.min(1, Number(agentSettings["afterHoursMusicVolume"]) || 0.18),
+        );
+        const afterHoursMusicUrl = afterHoursMusicEnabled
+          ? `${origin}/audio/hold/${afterHoursMusicLibraryId}.wav`
+          : null;
+
         const greetingMusicUrl =
           data.greeting_music_type === "library"
             ? `${origin}/audio/hold/${data.greeting_music_library_id}.wav`
@@ -223,11 +244,7 @@ export const Route = createFileRoute("/api/telephony/config/$businessId")({
               period_end: usage.periodEnd,
             },
             agent_settings: {
-              ...(profile.agent_settings &&
-              typeof profile.agent_settings === "object" &&
-              !Array.isArray(profile.agent_settings)
-                ? profile.agent_settings
-                : {}),
+              ...agentSettings,
               integrations,
             },
             business_context: businessContext,
@@ -258,6 +275,11 @@ export const Route = createFileRoute("/api/telephony/config/$businessId")({
             overflow_seconds: data.overflow_seconds,
             fallback_number: data.fallback_number,
             after_hours_message: data.after_hours_message,
+            after_hours_music: {
+              type: afterHoursMusicEnabled ? "library" : "none",
+              url: afterHoursMusicUrl,
+              volume: afterHoursMusicVolume,
+            },
             voicemail_enabled: data.voicemail_enabled,
             voicemail_max_seconds: data.voicemail_max_seconds,
             voicemail_message: data.voicemail_message,
