@@ -39,7 +39,9 @@ jobs:
           grep -q 'webrtc=yes' voice-gateway/asterisk/pjsip.conf
           grep -q 'tlsbindaddr=0.0.0.0:8089' voice-gateway/asterisk/http.conf
           grep -q '\[alloclient-operator\]' voice-gateway/asterisk/extensions.conf
+          cp voice-gateway/.env.example voice-gateway/.env
           docker compose -f voice-gateway/docker-compose.yml config --quiet
+          rm -f voice-gateway/.env
 
       - name: Prepare deploy archive
         run: |
