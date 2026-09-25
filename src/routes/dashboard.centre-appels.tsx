@@ -50,6 +50,7 @@ import { LogoMark } from "@/components/logo-mark";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
 import {
   deleteCallCenterContact,
   getOperatorSipConfig,
@@ -2285,25 +2286,13 @@ function AiReceptionToggle() {
       >
         Standard IA
       </span>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={enabled}
+      <Switch
+        checked={enabled}
         aria-label="Activer le standard IA"
         disabled={saving || !data}
-        onClick={toggle}
-        className={cn(
-          "relative h-5 w-9 shrink-0 rounded-full transition-colors disabled:opacity-50",
-          enabled ? "bg-primary" : "bg-border",
-        )}
-      >
-        <span
-          className={cn(
-            "absolute top-0.5 h-4 w-4 rounded-full bg-background transition-transform",
-            enabled ? "translate-x-4" : "translate-x-0.5",
-          )}
-        />
-      </button>
+        onCheckedChange={toggle}
+        className="focus-visible:ring-offset-1"
+      />
     </div>
   );
 }
