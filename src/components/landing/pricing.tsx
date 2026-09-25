@@ -1,230 +1,265 @@
 import { Link } from "@tanstack/react-router";
-import { Check } from "lucide-react";
+import { Check, Infinity, PhoneIncoming, PhoneOutgoing, Zap } from "lucide-react";
 import { useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { formatEuro, INSTALLATION_OFFER_ACTIVE, plans } from "@/lib/demo-data";
 import { cn } from "@/lib/utils";
-import {
-  formatEuro,
-  INSTALLATION_OFFER_ACTIVE,
-  mobileCallPacks,
-  plans,
-} from "@/lib/demo-data";
 
 export function Pricing() {
   const [yearly, setYearly] = useState(false);
 
   return (
-    <section id="tarifs" className="scroll-mt-24 bg-card py-24">
-      <div className="mx-auto flex max-w-[1440px] flex-col gap-12 px-6 sm:px-10 lg:px-20">
-        <div className="flex flex-col justify-between gap-8 lg:flex-row lg:items-end">
-          <div className="flex max-w-[780px] flex-col gap-4">
-            <span className="font-mono text-[13px] uppercase tracking-[0.14em] text-[#56635C]">
-              Tarifs
-            </span>
-            <h2 className="font-display text-4xl font-bold leading-[1.05] tracking-[-0.025em] sm:text-5xl">
-              Votre standard téléphonique IA dès{" "}
-              <span className="rounded-2xl bg-accent px-3 py-0.5">9,99 €/mois</span>
-            </h2>
-            <p className="text-lg leading-relaxed text-[#56635C]">
-              Les forfaits couvrent la réception de vos appels par l'IA. Les appels sortants vers
-              les mobiles sont ajoutés uniquement si vous en avez besoin, sous forme de packs
-              prépayés choisis au paiement. Les frais d'installation sont actuellement offerts.
-            </p>
-          </div>
-
-          <div className="inline-flex gap-1 self-start rounded-full bg-[#F1EEE3] p-1.5">
-            <button
-              type="button"
-              onClick={() => setYearly(false)}
-              className={cn(
-                "h-12 rounded-full px-6 text-base font-semibold transition-colors",
-                !yearly ? "bg-ink text-ink-foreground" : "text-ink hover:bg-ink/5",
-              )}
-            >
-              Mensuel
-            </button>
-            <button
-              type="button"
-              onClick={() => setYearly(true)}
-              className={cn(
-                "h-12 rounded-full px-6 text-base font-semibold transition-colors",
-                yearly ? "bg-ink text-ink-foreground" : "text-ink hover:bg-ink/5",
-              )}
-            >
-              Annuel −2 mois
-            </button>
-          </div>
+    <section id="tarifs" className="scroll-mt-24 bg-card py-16 sm:py-20 lg:py-24">
+      <div className="mx-auto flex max-w-[1440px] flex-col gap-10 px-4 sm:px-8 lg:px-20">
+        <div className="mx-auto max-w-3xl text-center">
+          <span className="font-mono text-[12px] uppercase tracking-[0.14em] text-[#56635C]">
+            Tarifs simples
+          </span>
+          <h2 className="mt-4 font-display text-4xl font-extrabold leading-[1.03] tracking-[-0.03em] sm:text-5xl">
+            La réception reste ouverte.{" "}
+            <span className="rounded-2xl bg-accent px-3 py-0.5">Vous payez surtout ce que vous appelez.</span>
+          </h2>
+          <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-[#56635C] sm:text-lg">
+            Chaque forfait inclut la réception IA et un volume d'appels sortants vers mobiles.
+            Quand ce volume est épuisé, vous pouvez recharger manuellement ou activer la recharge
+            automatique. Aucun pack à choisir au premier paiement.
+          </p>
         </div>
 
-        <div className="grid gap-6 lg:grid-cols-3">
-          {plans.map((plan) => (
-            <div
-              key={plan.id}
-              className={cn(
-                "flex flex-col gap-5 rounded-[28px] border p-9",
-                plan.highlighted
-                  ? "border-transparent bg-ink text-ink-foreground"
-                  : "border-border bg-background",
-              )}
-            >
-              <div className="flex h-8 items-center">
-                {plan.note ? <Badge variant="success">{plan.note}</Badge> : null}
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <h3 className="font-display text-2xl font-bold tracking-[-0.015em]">{plan.name}</h3>
+        <div className="mx-auto inline-flex rounded-full border border-border bg-background p-1.5">
+          <button
+            type="button"
+            onClick={() => setYearly(false)}
+            className={cn(
+              "h-11 rounded-full px-5 text-sm font-semibold transition",
+              !yearly ? "bg-ink text-ink-foreground" : "text-ink hover:bg-secondary",
+            )}
+          >
+            Mensuel
+          </button>
+          <button
+            type="button"
+            onClick={() => setYearly(true)}
+            className={cn(
+              "h-11 rounded-full px-5 text-sm font-semibold transition",
+              yearly ? "bg-ink text-ink-foreground" : "text-ink hover:bg-secondary",
+            )}
+          >
+            Annuel · 2 mois offerts
+          </button>
+        </div>
+
+        <div className="grid gap-5 lg:grid-cols-3">
+          {plans.map((plan) => {
+            const displayedPrice = yearly ? plan.yearly / 12 : plan.monthly;
+            return (
+              <article
+                key={plan.id}
+                className={cn(
+                  "relative flex flex-col overflow-hidden rounded-[30px] border p-6 shadow-sm sm:p-7",
+                  plan.highlighted
+                    ? "border-ink bg-ink text-ink-foreground shadow-[0_24px_70px_rgba(14,31,25,0.16)]"
+                    : "border-border bg-background",
+                )}
+              >
+                {plan.highlighted ? (
+                  <div className="absolute right-0 top-0 rounded-bl-2xl bg-accent px-4 py-2 text-xs font-extrabold uppercase tracking-[0.08em] text-ink">
+                    Recommandé
+                  </div>
+                ) : null}
+
+                <div className="min-h-7">
+                  {plan.note ? (
+                    <Badge variant={plan.highlighted ? "secondary" : "success"}>{plan.note}</Badge>
+                  ) : null}
+                </div>
+
+                <h3 className="mt-3 font-display text-2xl font-bold">{plan.name}</h3>
                 <p
                   className={cn(
-                    "text-base leading-snug",
-                    plan.highlighted ? "text-ink-foreground/70" : "text-[#56635C]",
+                    "mt-2 min-h-[66px] text-sm leading-relaxed",
+                    plan.highlighted ? "text-ink-foreground/68" : "text-[#56635C]",
                   )}
                 >
                   {plan.tagline}
                 </p>
-              </div>
 
-              <p className="flex items-baseline gap-2">
-                <span
+                <div className="mt-6 flex items-end gap-2">
+                  <span
+                    className={cn(
+                      "font-display text-5xl font-extrabold tracking-[-0.045em]",
+                      plan.highlighted && "text-accent",
+                    )}
+                  >
+                    {formatEuro(displayedPrice)}
+                  </span>
+                  <span
+                    className={cn(
+                      "pb-1.5 text-sm",
+                      plan.highlighted ? "text-ink-foreground/60" : "text-[#56635C]",
+                    )}
+                  >
+                    / mois
+                  </span>
+                </div>
+                <p
                   className={cn(
-                    "font-display text-[56px] font-extrabold leading-none tracking-[-0.04em] sm:text-[72px]",
-                    plan.highlighted && "text-accent",
+                    "mt-1 text-xs",
+                    plan.highlighted ? "text-ink-foreground/55" : "text-[#68716C]",
                   )}
                 >
-                  {formatEuro(yearly ? plan.yearly : plan.monthly)}
-                </span>
-                <span
-                  className={cn(
-                    "font-mono text-[15px]",
-                    plan.highlighted ? "text-ink-foreground/60" : "text-[#56635C]",
-                  )}
-                >
-                  /{yearly ? "an" : "mois"}
-                </span>
-              </p>
-              <div
-                className={cn(
-                  "flex flex-col gap-1 text-sm",
-                  plan.highlighted ? "text-ink-foreground/60" : "text-[#56635C]",
-                )}
-              >
-                <span>
                   {yearly
                     ? `${formatEuro(plan.yearly)} facturés une fois par an`
-                    : "Facturé chaque mois, sans engagement"}
-                </span>
-                <span
+                    : "Facturation mensuelle · sans engagement"}
+                </p>
+
+                <div
                   className={cn(
-                    "font-semibold",
-                    plan.highlighted ? "text-ink-foreground" : "text-foreground",
+                    "mt-6 grid gap-3 rounded-2xl border p-4",
+                    plan.highlighted
+                      ? "border-ink-foreground/15 bg-ink-foreground/[0.05]"
+                      : "border-border bg-card",
+                  )}
+                >
+                  <div className="flex items-start gap-3">
+                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-accent text-ink">
+                      <PhoneIncoming className="h-4 w-4" />
+                    </span>
+                    <div>
+                      <p className="font-semibold">{plan.reception}</p>
+                      <p
+                        className={cn(
+                          "mt-0.5 text-xs",
+                          plan.highlighted ? "text-ink-foreground/55" : "text-[#68716C]",
+                        )}
+                      >
+                        Appels entrants vers votre standard, 24 h/24 selon vos règles.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start gap-3">
+                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-accent text-ink">
+                      <PhoneOutgoing className="h-4 w-4" />
+                    </span>
+                    <div>
+                      <p className="font-semibold">{plan.outgoing}</p>
+                      <p
+                        className={cn(
+                          "mt-0.5 text-xs",
+                          plan.highlighted ? "text-ink-foreground/55" : "text-[#68716C]",
+                        )}
+                      >
+                        {plan.recharge}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <ul className="mt-6 flex flex-1 flex-col gap-3 text-sm leading-snug">
+                  {plan.features.map((feature) => (
+                    <li key={feature} className="flex gap-2.5">
+                      <Check
+                        className={cn(
+                          "mt-0.5 h-4 w-4 shrink-0",
+                          plan.highlighted ? "text-accent" : "text-primary",
+                        )}
+                      />
+                      <span>{feature}</span>
+                    </li>
+                  ))}
+                </ul>
+
+                <div
+                  className={cn(
+                    "mt-6 border-t pt-4 text-xs",
+                    plan.highlighted ? "border-ink-foreground/15" : "border-border",
                   )}
                 >
                   {INSTALLATION_OFFER_ACTIVE ? (
-                    <>
-                      <span className="mr-2 line-through opacity-55">
-                        + {formatEuro(plan.setup)} d'installation
+                    <span>
+                      <span className="mr-1 line-through opacity-55">
+                        Installation {formatEuro(plan.setup)}
                       </span>
-                      <span className={plan.highlighted ? "text-accent" : "text-primary"}>
-                        OFFERT
-                      </span>
-                    </>
+                      <strong className={plan.highlighted ? "text-accent" : "text-primary"}>
+                        offerte actuellement
+                      </strong>
+                    </span>
                   ) : (
-                    <>+ {formatEuro(plan.setup)} d'installation, une seule fois</>
+                    <span>Installation : {formatEuro(plan.setup)} une seule fois</span>
                   )}
-                </span>
-              </div>
-
-              <div
-                className={cn(
-                  "flex flex-col gap-0.5 border-y py-4",
-                  plan.highlighted ? "border-ink-foreground/15" : "border-border",
-                )}
-              >
-                <span className="text-lg font-semibold">{plan.minutes}</span>
-                <span
-                  className={cn(
-                    "text-[15px]",
-                    plan.highlighted ? "text-ink-foreground/60" : "text-[#56635C]",
-                  )}
-                >
-                  {plan.extraMinute}
-                </span>
-              </div>
-
-              <ul className="flex flex-1 flex-col gap-3 text-base leading-snug">
-                {plan.features.map((feature) => (
-                  <li key={feature} className="flex gap-2.5">
-                    <Check
-                      className={cn(
-                        "mt-0.5 h-5 w-5 shrink-0",
-                        plan.highlighted ? "text-accent" : "text-foreground",
-                      )}
-                    />
-                    <span>{feature}</span>
-                  </li>
-                ))}
-              </ul>
-
-              <Button
-                asChild
-                className={cn(
-                  "h-14 text-base",
-                  plan.highlighted && "bg-accent text-ink hover:bg-accent/90",
-                )}
-              >
-                <Link to="/auth" search={{ mode: "signup", next: "/onboarding" }}>
-                  Configurer mon agent
-                </Link>
-              </Button>
-            </div>
-          ))}
-        </div>
-
-        <div className="rounded-[28px] border border-border bg-background p-6 sm:p-8">
-          <div className="flex flex-col gap-2">
-            <span className="font-mono text-[12px] uppercase tracking-[0.12em] text-[#56635C]">
-              Appels sortants vers mobiles
-            </span>
-            <h3 className="font-display text-2xl font-bold">Ajoutez seulement le volume dont vous avez besoin</h3>
-            <p className="max-w-3xl text-sm leading-relaxed text-[#56635C] sm:text-base">
-              Par défaut, votre forfait est en <strong>réception seulement</strong>. Au paiement,
-              choisissez un pack mobile prépayé si votre agent doit rappeler des clients ou lancer
-              des appels sortants vers des numéros mobiles français.
-            </p>
-          </div>
-
-          <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {mobileCallPacks.map((pack) => (
-              <div
-                key={pack.id}
-                className={cn(
-                  "rounded-2xl border p-4",
-                  pack.id === "reception"
-                    ? "border-primary/30 bg-primary/5"
-                    : "border-border bg-card",
-                )}
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <p className="font-semibold">{pack.label}</p>
-                    <p className="mt-1 text-xs leading-relaxed text-[#56635C]">
-                      {pack.description}
-                    </p>
-                  </div>
-                  <span className="shrink-0 font-display text-lg font-bold">
-                    {pack.price === 0 ? "0 €" : formatEuro(pack.price)}
-                  </span>
                 </div>
-              </div>
-            ))}
-          </div>
 
-          <p className="mt-4 text-xs leading-relaxed text-[#56635C]">
-            Packs prépayés, sans engagement supplémentaire. Les appels vers les fixes restent gérés
-            selon la configuration téléphonique de votre ligne. Les appels mobiles sortants ne sont
-            pas compris dans les minutes IA de réception.
-          </p>
+                <Button
+                  asChild
+                  className={cn(
+                    "mt-5 h-12 text-sm font-bold",
+                    plan.highlighted && "bg-accent text-ink hover:bg-accent/90",
+                  )}
+                  variant={plan.highlighted ? "default" : "outline"}
+                >
+                  <Link
+                    to="/auth"
+                    search={{
+                      mode: "signup",
+                      next:
+                        "/onboarding?plan=" +
+                        plan.id +
+                        "&billing=" +
+                        (yearly ? "yearly" : "monthly"),
+                    }}
+                  >
+                    Choisir {plan.name}
+                  </Link>
+                </Button>
+              </article>
+            );
+          })}
         </div>
+
+        <div className="grid gap-3 rounded-[26px] border border-border bg-background p-5 sm:grid-cols-3 sm:p-6">
+          <div className="flex items-start gap-3">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-accent/70 text-ink">
+              <Infinity className="h-5 w-5" />
+            </span>
+            <div>
+              <p className="font-semibold">Réception sans quota d'appels</p>
+              <p className="mt-1 text-xs leading-relaxed text-[#56635C]">
+                Le quota mobile ne bloque jamais un appel entrant.
+              </p>
+            </div>
+          </div>
+          <div className="flex items-start gap-3">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-accent/70 text-ink">
+              <PhoneOutgoing className="h-5 w-5" />
+            </span>
+            <div>
+              <p className="font-semibold">Les fixes ne consomment pas le quota mobile</p>
+              <p className="mt-1 text-xs leading-relaxed text-[#56635C]">
+                Le compteur est réservé aux appels sortants vers mobiles français.
+              </p>
+            </div>
+          </div>
+          <div className="flex items-start gap-3">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-accent/70 text-ink">
+              <Zap className="h-5 w-5" />
+            </span>
+            <div>
+              <p className="font-semibold">Recharge automatique contrôlable</p>
+              <p className="mt-1 text-xs leading-relaxed text-[#56635C]">
+                Activez-la au paiement ou gérez-la ensuite depuis votre abonnement.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <p className="mx-auto max-w-4xl text-center text-xs leading-relaxed text-[#68716C]">
+          Les appels internationaux et numéros spéciaux peuvent être facturés différemment par
+          l'opérateur. La réception illimitée concerne le nombre d'appels entrants traités par le
+          standard AlloClient dans le cadre d'un usage professionnel normal.
+        </p>
       </div>
     </section>
   );
