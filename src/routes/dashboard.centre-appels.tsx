@@ -3,6 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import {
   ArrowLeft,
+  BarChart3,
   BookUser,
   Building2,
   CircleDot,
@@ -85,7 +86,7 @@ export const Route = createFileRoute("/dashboard/centre-appels")({
 
 type OperatorStatus = "available" | "busy" | "away";
 type CallState = "idle" | "incoming" | "ringing" | "connected" | "failed";
-type LeftView = "contacts" | "history";
+type WorkspaceView = "phone" | "contacts" | "history" | "stats";
 
 const CALLING_COUNTRIES = [
   { code: "FR", flag: "🇫🇷", name: "France", callingCode: "+33", example: "06 12 34 56 78" },
@@ -211,7 +212,7 @@ function CallCenterPage() {
   const prepareHoldAudio = useServerFn(prepareOperatorHoldAudio);
 
   const [operatorStatus, setOperatorStatus] = useState<OperatorStatus>("available");
-  const [leftView, setLeftView] = useState<LeftView>("contacts");
+  const [activeView, setActiveView] = useState<WorkspaceView>("phone");
   const [search, setSearch] = useState("");
   const [dialNumber, setDialNumber] = useState("");
   const [callingCountryCode, setCallingCountryCode] = useState<CallingCountryCode>("FR");
@@ -928,14 +929,40 @@ function CallCenterPage() {
           </div>
 
           <nav className="mt-3 space-y-1" aria-label="Vues du centre d’appels">
-            <Button variant="ghost" onClick={() => setLeftView("contacts")} className={cn("w-full justify-start", leftView === "contacts" && "bg-accent/20 text-accent-foreground")}>
+            <Button
+              variant="ghost"
+              onClick={() => { setShowAudioStudio(false); setActiveView("phone"); }}
+              className={cn("w-full justify-start", activeView === "phone" && !showAudioStudio && "bg-accent/20 text-accent-foreground")}
+            >
+              <Phone className="mr-2 h-4 w-4" /> Téléphone
+            </Button>
+            <Button
+              variant="ghost"
+              onClick={() => { setShowAudioStudio(false); setActiveView("contacts"); }}
+              className={cn("w-full justify-start", activeView === "contacts" && !showAudioStudio && "bg-accent/20 text-accent-foreground")}
+            >
               <BookUser className="mr-2 h-4 w-4" /> Annuaire
             </Button>
-            <Button variant="ghost" onClick={() => setLeftView("history")} className={cn("w-full justify-start", leftView === "history" && "bg-accent/20 text-accent-foreground")}>
+            <Button
+              variant="ghost"
+              onClick={() => { setShowAudioStudio(false); setActiveView("history"); }}
+              className={cn("w-full justify-start", activeView === "history" && !showAudioStudio && "bg-accent/20 text-accent-foreground")}
+            >
               <History className="mr-2 h-4 w-4" /> Historique
             </Button>
-            <Button variant="ghost" onClick={() => setShowAudioStudio(true)} className="w-full justify-start">
+            <Button
+              variant="ghost"
+              onClick={() => setShowAudioStudio(true)}
+              className={cn("w-full justify-start", showAudioStudio && "bg-accent/20 text-accent-foreground")}
+            >
               <Music className="mr-2 h-4 w-4" /> Accueil et attente
+            </Button>
+            <Button
+              variant="ghost"
+              onClick={() => { setShowAudioStudio(false); setActiveView("stats"); }}
+              className={cn("w-full justify-start", activeView === "stats" && !showAudioStudio && "bg-accent/20 text-accent-foreground")}
+            >
+              <BarChart3 className="mr-2 h-4 w-4" /> Statistiques
             </Button>
             <Button asChild variant="ghost" className="w-full justify-start">
               <Link to="/dashboard/telephone"><Settings2 className="mr-2 h-4 w-4" /> Paramètres</Link>
@@ -963,6 +990,35 @@ function CallCenterPage() {
             <div className="mb-3 rounded-md border border-chart-4/30 bg-chart-4/10 px-4 py-3 text-sm">{voipError || sipConfig.data?.message}</div>
           ) : null}
 
+          {activeView === "contacts" ? (
+            <DirectoryWorkspace
+              contacts={filteredContacts}
+              search={search}
+              setSearch={setSearch}
+              selectedContact={selectedContact}
+              setSelectedContact={setSelectedContact}
+              onCall={callContact}
+              onImport={() => void runImport()}
+              importing={importingContacts}
+              onAdd={() => setShowContactForm(true)}
+              voipRegistered={voipRegistered}
+              isInCall={isInCall}
+            />
+          ) : activeView === "history" ? (
+            <HistoryWorkspace calls={rows} />
+          ) : activeView === "stats" ? (
+            <StatsWorkspace
+              totalCalls={rows.length}
+              answeredCalls={answeredCalls.length}
+              activeCalls={activeCalls.length}
+              averageDuration={averageDuration}
+              contacts={contactRows.length}
+              gatewayReady={gatewayReady}
+              voipRegistered={voipRegistered}
+            />
+          ) : null}
+
+          <div className={activeView === "phone" ? "block" : "hidden"}>
           <section className="overflow-hidden rounded-lg border border-border bg-card shadow-sm">
             <div className="flex h-10 items-center gap-2 bg-accent/15 px-4 text-sm font-semibold">
               <span className={cn("h-2.5 w-2.5 rounded-full", isInCall ? "live-dot bg-accent" : "bg-muted-foreground/40")} />
@@ -1059,6 +1115,7 @@ function CallCenterPage() {
               </div>
             </div>
           </section>
+          </div>
         </main>
 
         <aside className="hidden min-h-0 overflow-y-auto border-l border-border bg-background p-3 lg:block">
@@ -1134,6 +1191,187 @@ function CallCenterPage() {
         </main>
       ) : null}
     </div>
+  );
+}
+
+function DirectoryWorkspace({
+  contacts,
+  search,
+  setSearch,
+  selectedContact,
+  setSelectedContact,
+  onCall,
+  onImport,
+  importing,
+  onAdd,
+  voipRegistered,
+  isInCall,
+}: {
+  contacts: CallCenterContact[];
+  search: string;
+  setSearch: (value: string) => void;
+  selectedContact: CallCenterContact | null;
+  setSelectedContact: (contact: CallCenterContact | null) => void;
+  onCall: (contact: CallCenterContact) => void;
+  onImport: () => void;
+  importing: boolean;
+  onAdd: () => void;
+  voipRegistered: boolean;
+  isInCall: boolean;
+}) {
+  return (
+    <section className="rounded-lg border border-border bg-card p-4 shadow-sm md:p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="font-display text-xl font-semibold">Annuaire</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Retrouvez vos contacts, clients et prospects puis appelez-les directement.
+          </p>
+        </div>
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={onImport} disabled={importing}>
+            <Download className={cn("mr-2 h-4 w-4", importing && "animate-pulse")} />
+            Importer
+          </Button>
+          <Button onClick={onAdd} className="bg-accent text-ink hover:bg-accent/80">
+            <Plus className="mr-2 h-4 w-4" />
+            Ajouter
+          </Button>
+        </div>
+      </div>
+
+      <div className="relative mt-5">
+        <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+        <Input
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+          placeholder="Rechercher un contact, une entreprise ou un numéro…"
+          className="h-11 pl-9"
+        />
+      </div>
+
+      <div className="mt-4 divide-y divide-border rounded-lg border border-border">
+        {contacts.length === 0 ? (
+          <div className="p-8">
+            <EmptyState icon={ContactRound} title="Annuaire vide" body="Ajoutez un contact ou importez votre boutique." />
+          </div>
+        ) : contacts.map((contact) => (
+          <div
+            key={contact.id}
+            className={cn(
+              "grid grid-cols-[44px_minmax(0,1fr)_auto] items-center gap-3 px-3 py-3 transition",
+              selectedContact?.id === contact.id ? "bg-accent/10" : "hover:bg-muted/60",
+            )}
+          >
+            <button
+              type="button"
+              onClick={() => setSelectedContact(contact)}
+              className="grid h-10 w-10 place-items-center rounded-full bg-muted text-xs font-bold"
+            >
+              {contact.name.slice(0, 2).toUpperCase()}
+            </button>
+            <button type="button" onClick={() => setSelectedContact(contact)} className="min-w-0 text-left">
+              <p className="truncate text-sm font-semibold">{contact.name}</p>
+              <p className="truncate text-xs text-muted-foreground">
+                {contact.company || displayPhone(contact.phone)}
+              </p>
+            </button>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={!voipRegistered || isInCall}
+              onClick={() => onCall(contact)}
+            >
+              <Phone className="mr-2 h-4 w-4" />
+              Appeler
+            </Button>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function HistoryWorkspace({ calls }: { calls: any[] }) {
+  return (
+    <section className="rounded-lg border border-border bg-card p-4 shadow-sm md:p-5">
+      <div>
+        <h2 className="font-display text-xl font-semibold">Historique des appels</h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Appels entrants, sortants, durée et dernier statut.
+        </p>
+      </div>
+      <div className="mt-5 divide-y divide-border rounded-lg border border-border">
+        {calls.length === 0 ? (
+          <p className="p-8 text-center text-sm text-muted-foreground">Aucun appel enregistré.</p>
+        ) : calls.map((call) => (
+          <div key={call.callSid} className="grid grid-cols-[40px_minmax(0,1fr)_auto] items-center gap-3 px-3 py-3">
+            <span className="grid h-9 w-9 place-items-center rounded-full bg-muted">
+              <PhoneCall className="h-4 w-4" />
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold">
+                {displayPhone(call.direction?.startsWith("outbound") ? call.to : call.from)}
+              </p>
+              <p className="truncate text-xs text-muted-foreground">
+                {new Date(call.startedAt).toLocaleString("fr-FR")} · {call.status}
+              </p>
+            </div>
+            <span className="font-mono text-sm text-muted-foreground">
+              {formatDuration(call.durationSeconds)}
+            </span>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function StatsWorkspace({
+  totalCalls,
+  answeredCalls,
+  activeCalls,
+  averageDuration,
+  contacts,
+  gatewayReady,
+  voipRegistered,
+}: {
+  totalCalls: number;
+  answeredCalls: number;
+  activeCalls: number;
+  averageDuration: number;
+  contacts: number;
+  gatewayReady: boolean;
+  voipRegistered: boolean;
+}) {
+  const answerRate = totalCalls > 0 ? Math.round((answeredCalls / totalCalls) * 100) : 0;
+  const cards = [
+    ["Appels", totalCalls, "Total enregistré"],
+    ["Décrochés", answeredCalls, `${answerRate}% de réponse`],
+    ["En attente", activeCalls, "Appels actifs"],
+    ["Temps moyen", formatDuration(averageDuration), "Par appel décroché"],
+    ["Contacts", contacts, "Dans l’annuaire"],
+    ["Téléphonie", gatewayReady && voipRegistered ? "OK" : "À vérifier", gatewayReady ? "Passerelle OVH connectée" : "Connexion à contrôler"],
+  ] as const;
+
+  return (
+    <section>
+      <div className="mb-4">
+        <h2 className="font-display text-xl font-semibold">Statistiques du centre d’appels</h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Vue rapide de l’activité opérateur et de l’état téléphonique.
+        </p>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        {cards.map(([label, value, detail]) => (
+          <div key={label} className="rounded-lg border border-border bg-card p-5 shadow-sm">
+            <p className="text-xs font-medium uppercase tracking-[0.12em] text-muted-foreground">{label}</p>
+            <p className="mt-3 font-display text-3xl font-bold">{value}</p>
+            <p className="mt-1 text-xs text-muted-foreground">{detail}</p>
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }
 
