@@ -1620,10 +1620,10 @@ function DirectoryWorkspace({
   isInCall: boolean;
 }) {
   return (
-    <section className="rounded-lg border border-border bg-card p-4 shadow-sm md:p-5">
+    <section className="rounded-lg border border-border bg-card p-3 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-display text-xl font-semibold">Annuaire</h2>
+          <h2 className="font-display text-base font-semibold">Annuaire</h2>
           <p className="mt-1 text-sm text-muted-foreground">
             Retrouvez vos contacts, clients et prospects puis appelez-les directement.
           </p>
@@ -1694,9 +1694,9 @@ function DirectoryWorkspace({
 
 function HistoryWorkspace({ calls }: { calls: any[] }) {
   return (
-    <section className="rounded-lg border border-border bg-card p-4 shadow-sm md:p-5">
+    <section className="rounded-lg border border-border bg-card p-3 shadow-sm">
       <div>
-        <h2 className="font-display text-xl font-semibold">Historique des appels</h2>
+        <h2 className="font-display text-base font-semibold">Historique</h2>
         <p className="mt-1 text-sm text-muted-foreground">
           Appels entrants, sortants, durée et dernier statut.
         </p>
@@ -1757,14 +1757,14 @@ function StatsWorkspace({
   return (
     <section>
       <div className="mb-4">
-        <h2 className="font-display text-xl font-semibold">Statistiques du centre d’appels</h2>
+        <h2 className="font-display text-base font-semibold">Statistiques</h2>
         <p className="mt-1 text-sm text-muted-foreground">
           Vue rapide de l’activité opérateur et de l’état téléphonique.
         </p>
       </div>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {cards.map(([label, value, detail]) => (
-          <div key={label} className="rounded-lg border border-border bg-card p-5 shadow-sm">
+          <div key={label} className="rounded-lg border border-border bg-card p-3 shadow-sm">
             <p className="text-xs font-medium uppercase tracking-[0.12em] text-muted-foreground">{label}</p>
             <p className="mt-3 font-display text-3xl font-bold">{value}</p>
             <p className="mt-1 text-xs text-muted-foreground">{detail}</p>
