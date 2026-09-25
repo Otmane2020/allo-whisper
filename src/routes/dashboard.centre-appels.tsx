@@ -60,9 +60,26 @@ import {
   getTelephonyConfig,
   saveTelephonyConfig,
 } from "@/lib/telephony.functions";
+import {
+  getSalesProspectForCall,
+  recordSalesProspectOperatorCall,
+} from "@/lib/prospects.functions";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/dashboard/centre-appels")({
+  validateSearch: (search: Record<string, unknown>): { prospect?: string; auto?: "1" } => {
+    const prospect =
+      typeof search["prospect"] === "string" &&
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+        search["prospect"],
+      )
+        ? search["prospect"]
+        : undefined;
+    return {
+      ...(prospect ? { prospect } : {}),
+      ...(search["auto"] === "1" ? { auto: "1" as const } : {}),
+    };
+  },
   head: () => ({
     meta: [
       { title: "Centre d’appels — AlloClient" },
@@ -198,6 +215,7 @@ function sourceLabel(source: string) {
 }
 
 function CallCenterPage() {
+  const { prospect: prospectId, auto: autoProspectCall } = Route.useSearch();
   const fetchCalls = useServerFn(listLiveCalls);
   const fetchStatus = useServerFn(getGatewayStatus);
   const fetchLineActivation = useServerFn(getLineActivationState);
@@ -210,6 +228,8 @@ function CallCenterPage() {
   const importContacts = useServerFn(importCallCenterContactsFromStores);
   const recordCall = useServerFn(recordOperatorCallEvent);
   const prepareHoldAudio = useServerFn(prepareOperatorHoldAudio);
+  const fetchProspectForCall = useServerFn(getSalesProspectForCall);
+  const recordProspectCall = useServerFn(recordSalesProspectOperatorCall);
 
   const [operatorStatus, setOperatorStatus] = useState<OperatorStatus>("available");
   const [activeView, setActiveView] = useState<WorkspaceView>("phone");
@@ -248,6 +268,12 @@ function CallCenterPage() {
   const sessionRef = useRef<any>(null);
   const callNotesRef = useRef("");
   const holdAudioSyncedRef = useRef(false);
+  const autoProspectStartedRef = useRef<string | null>(null);
+  const activeProspectRef = useRef<{
+    id: string;
+    companyName: string;
+    contactName: string;
+  } | null>(null);
   const sessionMetaRef = useRef<{
     callSid: string;
     direction: "inbound_operator" | "outbound_operator";
@@ -294,6 +320,13 @@ function CallCenterPage() {
     queryKey: ["telephony-config", "call-center"],
     queryFn: () => fetchTelephonyConfig({ data: undefined }),
     refetchInterval: 60_000,
+  });
+
+  const prospectForCall = useQuery({
+    queryKey: ["call-center-prospect", prospectId],
+    queryFn: () => fetchProspectForCall({ data: { id: prospectId! } }),
+    enabled: Boolean(prospectId),
+    staleTime: 30_000,
   });
 
   const rows = calls.data?.ok ? calls.data.calls : [];
@@ -395,6 +428,16 @@ function CallCenterPage() {
               : `Appel opérateur non connecté${cause ? ` · ${cause}` : ""}`),
         },
       }).catch(() => null);
+      if (activeProspectRef.current) {
+        await recordProspectCall({
+          data: {
+            id: activeProspectRef.current.id,
+            event,
+            durationSeconds,
+          },
+        }).catch(() => null);
+        activeProspectRef.current = null;
+      }
       sessionRef.current = null;
       sessionMetaRef.current = null;
       setCallState(event === "failed" ? "failed" : "idle");
@@ -409,7 +452,7 @@ function CallCenterPage() {
       }, 2500);
       void callsRefetchRef.current();
     },
-    [recordCall],
+    [recordCall, recordProspectCall],
   );
 
   const attachSession = useCallback(
@@ -483,6 +526,15 @@ function CallCenterPage() {
             durationSeconds: 0,
           },
         }).catch(() => null);
+        if (activeProspectRef.current) {
+          void recordProspectCall({
+            data: {
+              id: activeProspectRef.current.id,
+              event: "answered",
+              durationSeconds: 0,
+            },
+          }).catch(() => null);
+        }
       });
       session.on?.("confirmed", () => {
         const meta = sessionMetaRef.current;
@@ -685,6 +737,100 @@ function CallCenterPage() {
       toast.error(error instanceof Error ? error.message : "Impossible de lancer l'appel.");
     }
   };
+
+  const startProspectCall = useCallback(() => {
+    const result = prospectForCall.data;
+    if (!result?.ok) {
+      if (result?.message) toast.error(result.message);
+      return false;
+    }
+    if (!voipRegistered || !uaRef.current || !sipConfig.data?.ready || !sipConfig.data.sipDomain) {
+      return false;
+    }
+    if (sessionRef.current || callState !== "idle") return false;
+
+    const phone = result.prospect.phone;
+    const dial = toSipDialString(phone);
+    if (!dial) {
+      toast.error("Numéro du prospect invalide.");
+      return false;
+    }
+
+    setActiveView("phone");
+    setDialNumber(phone);
+    activeProspectRef.current = {
+      id: result.prospect.id,
+      companyName: result.prospect.companyName,
+      contactName: result.prospect.contactName,
+    };
+
+    void recordProspectCall({
+      data: {
+        id: result.prospect.id,
+        event: "ringing",
+        durationSeconds: 0,
+      },
+    }).catch(() => null);
+
+    try {
+      uaRef.current.call(`sip:${dial}@${sipConfig.data.sipDomain}`, {
+        mediaConstraints: { audio: true, video: false },
+        pcConfig: {
+          iceServers: [{ urls: "stun:stun.l.google.com:19302" }],
+        },
+        rtcOfferConstraints: { offerToReceiveAudio: true, offerToReceiveVideo: false },
+      });
+      return true;
+    } catch (error) {
+      activeProspectRef.current = null;
+      void recordProspectCall({
+        data: {
+          id: result.prospect.id,
+          event: "failed",
+          durationSeconds: 0,
+        },
+      }).catch(() => null);
+      toast.error(error instanceof Error ? error.message : "Impossible de lancer l'appel prospect.");
+      return false;
+    }
+  }, [
+    callState,
+    prospectForCall.data,
+    recordProspectCall,
+    sipConfig.data,
+    voipRegistered,
+  ]);
+
+  useEffect(() => {
+    const result = prospectForCall.data;
+    if (!prospectId || !result?.ok) return;
+    setActiveView("phone");
+    setDialNumber(result.prospect.phone);
+  }, [prospectForCall.data, prospectId]);
+
+  useEffect(() => {
+    if (
+      autoProspectCall !== "1" ||
+      !prospectId ||
+      autoProspectStartedRef.current === prospectId ||
+      !prospectForCall.data?.ok ||
+      !voipRegistered ||
+      callState !== "idle"
+    ) {
+      return;
+    }
+
+    autoProspectStartedRef.current = prospectId;
+    const started = startProspectCall();
+    if (!started) autoProspectStartedRef.current = null;
+  }, [
+    autoProspectCall,
+    callState,
+    prospectForCall.data,
+    prospectId,
+    startProspectCall,
+    voipRegistered,
+  ]);
 
   const answerIncoming = () => {
     const session = sessionRef.current;
@@ -988,6 +1134,61 @@ function CallCenterPage() {
             </div>
           ) : voipError || sipConfig.data?.message ? (
             <div className="mb-3 rounded-md border border-chart-4/30 bg-chart-4/10 px-4 py-3 text-sm">{voipError || sipConfig.data?.message}</div>
+          ) : null}
+
+          {prospectId ? (
+            <div className="mb-3 rounded-lg border border-accent/40 bg-accent/10 p-4 shadow-sm">
+              {prospectForCall.isLoading ? (
+                <div className="flex items-center gap-2 text-sm">
+                  <RefreshCw className="h-4 w-4 animate-spin" />
+                  Chargement du prospect…
+                </div>
+              ) : prospectForCall.data?.ok ? (
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+                  <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-accent font-display text-sm font-bold text-ink">
+                    {(prospectForCall.data.prospect.contactName || prospectForCall.data.prospect.companyName)
+                      .slice(0, 2)
+                      .toUpperCase()}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-semibold">
+                      Appel prospect · {prospectForCall.data.prospect.companyName}
+                    </p>
+                    <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                      {prospectForCall.data.prospect.contactName
+                        ? `${prospectForCall.data.prospect.contactName} · `
+                        : ""}
+                      {displayPhone(prospectForCall.data.prospect.phone)}
+                      {prospectForCall.data.prospect.activity
+                        ? ` · ${prospectForCall.data.prospect.activity}`
+                        : ""}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {callState === "connected" && activeProspectRef.current?.id === prospectId ? (
+                      <Badge className="bg-accent text-ink hover:bg-accent">
+                        <Headphones className="mr-1.5 h-3.5 w-3.5" />
+                        Conversation en direct
+                      </Badge>
+                    ) : (
+                      <Button
+                        size="sm"
+                        onClick={() => startProspectCall()}
+                        disabled={!voipRegistered || callState !== "idle"}
+                        className="bg-accent text-ink hover:bg-accent/80"
+                      >
+                        <PhoneCall className="mr-2 h-4 w-4" />
+                        {voipRegistered ? "Appeler maintenant" : "Connexion du poste…"}
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              ) : (
+                <p className="text-sm text-destructive">
+                  {prospectForCall.data?.message || "Prospect indisponible."}
+                </p>
+              )}
+            </div>
           ) : null}
 
           {activeView === "contacts" ? (
