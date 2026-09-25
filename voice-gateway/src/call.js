@@ -259,8 +259,9 @@ export class CallSession {
         }
       }
 
-      if (!commercial && this.config.billing?.blocked === true) {
-        info("Appel IA refusé : plafond de minutes atteint", {
+      const outboundCustomerCall = !commercial && Boolean(this.callbackJobId);
+      if (outboundCustomerCall && this.config.billing?.blocked === true) {
+        info("Appel mobile sortant refusé : crédit épuisé", {
           call: callId,
           business_id: this.businessId,
           used_minutes: this.config.billing.used_minutes,
@@ -272,9 +273,9 @@ export class CallSession {
           business_id: this.businessId ?? undefined,
           from: this.caller,
           to: this.calledNumber,
-          direction: this.callbackJobId ? "outbound" : "inbound",
+          direction: "outbound",
         });
-        await this.end("plafond_minutes_atteint");
+        await this.end("plafond_mobile_atteint");
         return;
       }
 
@@ -439,7 +440,9 @@ export class CallSession {
       // un appel ne doit jamais monopoliser la ligne unique au-delà d'une
       // durée raisonnable. Sans ce filet, un appel resté "actif" bloque
       // indéfiniment tous les rappels suivants (file d'attente).
-      const quotaSeconds = Number(this.config.billing?.max_call_seconds);
+      const quotaSeconds = outboundCustomerCall
+        ? Number(this.config.billing?.max_call_seconds)
+        : Number.NaN;
       const maxCallSeconds =
         Number.isFinite(quotaSeconds) && quotaSeconds > 0
           ? Math.max(1, Math.min(6 * 60, Math.floor(quotaSeconds)))
@@ -451,7 +454,9 @@ export class CallSession {
           max_seconds: maxCallSeconds,
         });
         void this.end(
-          maxCallSeconds < 6 * 60 ? "plafond_minutes_atteint" : "duree_maximale_atteinte",
+          outboundCustomerCall && maxCallSeconds < 6 * 60
+            ? "plafond_mobile_atteint"
+            : "duree_maximale_atteinte",
         );
       }, MAX_CALL_DURATION_MS);
       this.maxDurationTimer.unref?.();
