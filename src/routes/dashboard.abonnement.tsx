@@ -63,7 +63,7 @@ export const Route = createFileRoute("/dashboard/abonnement")({
 
 const STATUS_LABELS: Record<string, string> = {
   active: "Actif",
-  trialing: "Période d'essai",
+  trialing: "Actif",
   past_due: "Paiement en retard",
   canceled: "Résilié",
   unpaid: "Impayé",
@@ -224,7 +224,7 @@ function SubscriptionPage() {
           <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
             <div className="grid gap-1">
               <p className="font-semibold">
-                Forfait {subscription.plan ?? "—"}{" "}
+                Forfait {plans.find((plan) => plan.id === subscription.plan)?.name ?? subscription.plan ?? "—"}{" "}
                 <span className="text-sm font-normal text-muted-foreground">
                   ({subscription.billingInterval === "yearly" ? "annuel" : "mensuel"})
                 </span>
