@@ -51,13 +51,32 @@ export const Route = createFileRoute("/api/public/telephony/customer-context")({
             .limit(3),
         ]);
 
+        const callSids = (calls ?? []).map((row) => row.call_sid).filter(Boolean);
+        const { data: messages } = callSids.length
+          ? await supabaseAdmin
+              .from("call_messages")
+              .select("call_sid,role,content,created_at")
+              .in("call_sid", callSids)
+              .order("created_at", { ascending: false })
+              .limit(24)
+          : { data: [] };
+
         const recentCalls = (calls ?? [])
-          .filter((row) => row.summary)
+          .filter((row) => row.summary || (messages ?? []).some((message) => message.call_sid === row.call_sid))
           .map((row) => ({
             at: row.started_at,
             status: row.status,
             durationSeconds: row.duration_seconds,
             summary: compact(row.summary, 700),
+            messages: (messages ?? [])
+              .filter((message) => message.call_sid === row.call_sid)
+              .slice(0, 6)
+              .reverse()
+              .map((message) => ({
+                role: message.role === "assistant" ? "assistant" : "user",
+                content: compact(message.content, 280),
+              }))
+              .filter((message) => message.content),
           }));
 
         const recentCallbacks = (callbacks ?? []).map((row) => ({
