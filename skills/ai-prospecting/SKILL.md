@@ -20,10 +20,11 @@ Do not copy scripts verbatim. Reuse the architecture and evaluation principles.
 4. Choose one concise angle.
 5. Open with identity + company context + transparency + permission.
 6. Stop speaking and wait for explicit permission.
-7. After permission, connect one relevant business signal to one AlloClient benefit.
-8. Ask one open question about the current situation.
-9. Adapt objections and next step to the actual response.
-10. Log outcome and avoid repeating failed or already-used approaches when history is available.
+7. After permission, ask one short discovery question about the current situation. Do not pitch yet.
+8. Stop speaking and wait for the answer.
+9. Only then connect the prospect's answer to one relevant AlloClient benefit.
+10. Adapt objections and next step to the actual response.
+11. Log outcome and avoid repeating failed or already-used approaches when history is available.
 
 ## Opening policy
 
@@ -54,6 +55,18 @@ Use the strongest verified signal available:
 4. generic professional phone-reception angle
 
 Never imply that a signal proves a pain point.
+
+## Post-permission rule
+
+Permission to continue is not permission to pitch.
+
+The first turn after "yes" should normally be one concise discovery question. Value comes after the prospect has supplied useful context.
+
+Bad:
+`Yes → product explanation → question`
+
+Preferred:
+`Yes → one discovery question → silence → prospect answer → one tailored value sentence`
 
 ## Angle generation
 
