@@ -20,6 +20,7 @@ const toProspectContext = (row: any) => ({
   id: row.id,
   companyName: compactProspectText(row.company_name, 160),
   contactName: compactProspectText(row.contact_name, 120) || null,
+  email: compactProspectText(row.email, 200) || null,
   activity: compactProspectText(row.activity, 260) || null,
   city: compactProspectText(row.city, 120) || null,
   zone: compactProspectText(row.zone, 120) || null,
@@ -83,7 +84,7 @@ export const Route = createFileRoute("/api/public/telephony/callback-jobs")({
             const { data: prospect, error: prospectError } = await supabaseAdmin
               .from("sales_prospects")
               .select(
-                "id,company_name,contact_name,activity,city,zone,website,platform,e_shop,context,notes,funnel_stage,intent,phone_pitch,argument_1,argument_2,likely_objection,objection_response",
+                "id,company_name,contact_name,email,activity,city,zone,website,platform,e_shop,context,notes,funnel_stage,intent,phone_pitch,argument_1,argument_2,likely_objection,objection_response",
               )
               .eq("id", prospectId)
               .maybeSingle();
