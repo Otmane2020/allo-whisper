@@ -202,14 +202,7 @@ export function Pricing() {
                 >
                   <Link
                     to="/auth"
-                    search={{
-                      mode: "signup",
-                      next:
-                        "/onboarding?plan=" +
-                        plan.id +
-                        "&billing=" +
-                        (yearly ? "yearly" : "monthly"),
-                    }}
+                    search={{ mode: "signup", next: "/onboarding" }}
                   >
                     Choisir {plan.name}
                   </Link>

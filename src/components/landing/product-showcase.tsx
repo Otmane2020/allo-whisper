@@ -64,13 +64,13 @@ export function ProductShowcase() {
 
                   <div className="mt-6 grid grid-cols-3 gap-2">
                     {[
-                      ["Mute", MessageSquareText],
-                      ["Attente", Clock3],
-                      ["Transfert", UserRound],
-                    ].map(([label, Icon]) => (
-                      <div key={String(label)} className="rounded-2xl bg-secondary p-3">
+                      { label: "Mute", Icon: MessageSquareText },
+                      { label: "Attente", Icon: Clock3 },
+                      { label: "Transfert", Icon: UserRound },
+                    ].map(({ label, Icon }) => (
+                      <div key={label} className="rounded-2xl bg-secondary p-3">
                         <Icon className="mx-auto h-5 w-5" />
-                        <p className="mt-1 text-[10px] font-semibold">{String(label)}</p>
+                        <p className="mt-1 text-[10px] font-semibold">{label}</p>
                       </div>
                     ))}
                   </div>
