@@ -63,7 +63,7 @@ const schemas = {
   get_sales_calendar_availability: z.object({ preferred_date: z.string().datetime({ offset: true }).optional().default("") }),
   request_sales_demo: z.object({
     name: z.string().trim().min(1).max(100).optional().default("Prospect Allô Client"),
-    email: optionalText(200),
+    email: z.string().trim().email().max(200),
     phone: z.string().regex(/^\+\d{10,14}$/),
     activity: optionalText(200),
     preferred_date: z.string().datetime({ offset: true }),
