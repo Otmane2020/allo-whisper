@@ -350,7 +350,8 @@ test("Cold pousse l'inscription avant la démo et prononce les prix naturellemen
   assert.match(settings.agent.think.prompt, /Besoin simple/i);
   assert.match(settings.agent.think.prompt, /Besoin plus complexe ou hésitation/i);
   assert.match(settings.agent.think.prompt, /Allô Clian/);
-  assert.doesNotMatch(settings.agent.think.prompt, /\bAI\b|AYE AYE/);
+  assert.match(settings.agent.think.prompt, /Ne dis jamais « AI », « AYE AYE »/);
+  assert.match(settings.agent.think.prompt, /Ne prononce jamais l'abréviation « IA »/);
   assert.match(settings.agent.think.prompt, /neuf euros quatre-vingt-dix-neuf par mois/i);
   assert.match(settings.agent.think.prompt, /trente minutes/i);
   assert.match(settings.agent.think.prompt, /évite « pouvez-vous me donner »/i);
