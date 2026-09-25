@@ -315,6 +315,7 @@ const originate = async ({
   prospectContext,
   id,
   callbackJobId,
+  isTestCall,
 }) => {
   if (!ari.connected) throw new Error("Le service téléphonique est indisponible");
   if (state.activeCalls >= 1)
@@ -363,7 +364,9 @@ const originate = async ({
     businessId,
     prospectId,
     contactNumber: number,
-    callbackJobId: callbackJobId || id || null,
+    callbackJobId: isTestCall
+      ? `test:${callbackJobId || id || "standard"}`
+      : callbackJobId || id || null,
   });
 
   const attempts = [];
