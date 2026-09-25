@@ -135,8 +135,7 @@ function AgentPage() {
                 </SelectContent>
               </Select>
               <p className="mt-1.5 text-xs text-muted-foreground">
-                Le modèle pré-remplit le vocabulaire, les questions fréquentes et les règles de
-                transfert du métier.
+                Ce contexte métier est transmis au prompt réel du standard pour adapter son vocabulaire et ses réponses.
               </p>
             </Field>
             <Field
