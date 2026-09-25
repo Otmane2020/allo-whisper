@@ -310,7 +310,7 @@ async function executeTool(db: any, input: any, args: any) {
   if (input.tool === "get_sales_calendar_availability") {
     const requested = parseSlot(args.preferred_date) ?? new Date();
     const { data, error } = await db.from("public_demo_meetings")
-      .select("scheduled_at,preferred_date,status")
+      .select("preferred_date,status")
       .in("status", ["requested", "confirmed"])
       .order("created_at", { ascending: true })
       .limit(500);
@@ -344,7 +344,7 @@ async function executeTool(db: any, input: any, args: any) {
       };
     }
     const { data: conflicts, error: conflictError } = await db.from("public_demo_meetings")
-      .select("scheduled_at,preferred_date,status")
+      .select("preferred_date,status")
       .in("status", ["requested", "confirmed"])
       .order("created_at", { ascending: true })
       .limit(500);
