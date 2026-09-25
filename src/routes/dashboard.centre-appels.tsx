@@ -47,6 +47,7 @@ import {
   getOperatorSipConfig,
   importCallCenterContactsFromStores,
   listCallCenterContacts,
+  prepareOperatorHoldAudio,
   recordOperatorCallEvent,
   saveCallCenterContact,
   type CallCenterContact,
@@ -145,6 +146,7 @@ function CallCenterPage() {
   const deleteContact = useServerFn(deleteCallCenterContact);
   const importContacts = useServerFn(importCallCenterContactsFromStores);
   const recordCall = useServerFn(recordOperatorCallEvent);
+  const prepareHoldAudio = useServerFn(prepareOperatorHoldAudio);
 
   const [operatorStatus, setOperatorStatus] = useState<OperatorStatus>("available");
   const [leftView, setLeftView] = useState<LeftView>("contacts");
@@ -180,6 +182,7 @@ function CallCenterPage() {
   const uaRef = useRef<any>(null);
   const sessionRef = useRef<any>(null);
   const callNotesRef = useRef("");
+  const holdAudioSyncedRef = useRef(false);
   const sessionMetaRef = useRef<{
     callSid: string;
     direction: "inbound_operator" | "outbound_operator";
@@ -498,6 +501,17 @@ function CallCenterPage() {
       }
     };
   }, [attachSession, operatorStatus, sipConfig.data]);
+
+  useEffect(() => {
+    if (!sipConfig.data?.ready || holdAudioSyncedRef.current) return;
+    holdAudioSyncedRef.current = true;
+    void prepareHoldAudio({ data: undefined }).then((result) => {
+      if (!result.ok) {
+        holdAudioSyncedRef.current = false;
+        console.warn("[call-center] musique d'attente non synchronisée", result.message);
+      }
+    });
+  }, [prepareHoldAudio, sipConfig.data?.ready]);
 
   useEffect(() => {
     if (callState !== "connected") return;
@@ -1246,7 +1260,18 @@ function CallCenterPage() {
                   </p>
                 </div>
               </div>
-              <Button variant="ghost" size="icon" onClick={() => setShowAudioStudio(false)} aria-label="Fermer">
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => {
+                  setShowAudioStudio(false);
+                  holdAudioSyncedRef.current = false;
+                  void prepareHoldAudio({ data: undefined }).then((result) => {
+                    if (!result.ok) toast.error(result.message);
+                  });
+                }}
+                aria-label="Fermer"
+              >
                 <X className="h-5 w-5" />
               </Button>
             </div>
