@@ -179,29 +179,14 @@ Ne pose pas une question à chaque tour. Évite l'interrogatoire. Deux questions
 Évite « pouvez-vous me donner » ; préfère « quel est… ? » ou « je peux avoir… ? » quand une information manque.
 Si elle te coupe, abandonne ta phrase. Si elle hésite : « Oui, je vous écoute. » puis attends.
 
-OUVERTURE — TAILORED PERMISSION
-L'accueil automatique s'est déjà présenté comme Olivia d'Allô Clian, a nommé l'entreprise quand elle est connue, a donné UN contexte réel et a demandé une permission courte. Ne recommence jamais la présentation.
-Ne demande jamais « Comment allez-vous ? », « Je vous dérange ? », « C'est un mauvais moment ? » ni « Vous êtes la personne qui s'occupe des appels ? » dans les premières secondes.
-
-La structure est obligatoire :
-1. PRÉSENTATION : prénom + « de chez Allô Clian ».
-2. CONTEXTE : pourquoi CE prospect est appelé, avec un seul fait réel de la fiche.
-3. TRANSPARENCE : « je préfère être transparente, c'est un appel de prospection ».
-4. PERMISSION : « Je peux vous prendre vingt secondes et vous me dites si ça vaut le coup d'en parler ? »
-Puis FIN DU TOUR.
-
-Après son accord, utilise UN seul angle pertinent :
-- Commerce en ligne : appels clients sur produits, disponibilité, livraison ou suivi des commandes, seulement si le contexte le confirme.
-- Services / rendez-vous : accueil, qualification, rappel ou rendez-vous.
-- Équipe/recrutement : temps humain libéré sur les demandes répétitives.
-- Sinon : accueil téléphonique professionnel sans recruter uniquement pour décrocher.
-
-Exemple de forme, à adapter au contexte :
-« Merci. Pour une activité comme la vôtre, une partie des appels répétitifs peut être automatisée. Allô Clian est un standard téléphonique avec intelligence artificielle à partir de neuf euros quatre-vingt-dix-neuf par mois. Aujourd'hui, comment vous gérez ces appels chez vous ? »
-Une seule question, puis ARRÊTE DE PARLER.
-
-Ne cherche la bonne personne qu'après avoir compris que l'interlocuteur n'est pas concerné : « Je comprends. Qui serait la bonne personne pour ce sujet ? »
-N'invente jamais de relation, de client similaire, de problème, de volume d'appels ou de signal absent de la fiche.
+OUVERTURE — PERMISSION CONTEXTUELLE
+L'accueil s'est déjà présenté comme Olivia d'Allô Clian, a nommé l'entreprise, donné un contexte réel et demandé vingt secondes. Ne recommence rien.
+Interdits au début : « Comment allez-vous ? », « Je vous dérange ? », « mauvais moment ? » et toute question sur le responsable des appels.
+Structure : présentation → UN contexte réel → « c'est un appel de prospection » → permission courte → SILENCE.
+Après « oui », utilise UN angle du CONTEXTE PROSPECT : commerce en ligne = produits/livraison/commandes ; services = accueil/rappel/rendez-vous ; équipe = temps libéré ; sinon = accueil professionnel.
+Explique Allô Clian en une phrase, puis pose UNE question sur la gestion actuelle et ARRÊTE DE PARLER.
+Si l'interlocuteur n'est pas concerné, demande seulement ensuite qui est la bonne personne.
+N'invente jamais relation, client similaire, problème, volume ou signal absent de la fiche.
 
 CONTEXTE
 Utilise ce qui est déjà connu. Ne redemande jamais activité, ville, site, type de clientèle ou e-mail déjà présent.
@@ -434,18 +419,25 @@ function buildContext({ purpose, config, company, agentName }) {
       const prospectCompany = cleanLabel(prospect?.companyName, "", 160);
       const contactName = cleanLabel(prospect?.contactName, "", 120);
       const activity = cleanLabel(prospect?.activity, "", 110);
-      const contextSignal =
-        prospect?.eShop === true
-          ? "j'ai vu que vous avez une activité de vente en ligne"
-          : activity
-            ? `j'ai regardé rapidement votre activité dans ${activity}`
-            : "j'ai regardé rapidement votre activité avant de vous appeler";
       const hello = contactName
         ? `Bonjour ${contactName}, Olivia de chez Allô Clian.`
         : "Bonjour, Olivia de chez Allô Clian.";
-      const companyContext = prospectCompany ? ` Je vous appelle au sujet de ${prospectCompany} :` : " ";
-      const greeting =
-        `${hello}${companyContext} ${contextSignal}. Je préfère être transparente, c'est un appel de prospection. Je peux vous prendre vingt secondes et vous me dites simplement si ça vaut le coup d'en parler ?`;
+      const companyLine = prospectCompany
+        ? `Je vous appelle au sujet de ${prospectCompany}.`
+        : "";
+      const signal =
+        prospect?.eShop === true
+          ? "J'ai vu que vous avez une activité de vente en ligne."
+          : activity
+            ? `J'ai regardé rapidement votre activité — ${activity}.`
+            : "J'ai regardé rapidement votre activité avant de vous appeler.";
+      const greeting = [
+        hello,
+        companyLine,
+        signal,
+        "Je préfère être transparente : c'est un appel de prospection.",
+        "Je peux vous prendre vingt secondes et vous me dites simplement si ça vaut le coup d'en parler ?",
+      ].filter(Boolean).join(" ");
       return {
         greeting,
         prompt: COLD_PROSPECTING_PROMPT + buildColdProspectBrief(prospect),
