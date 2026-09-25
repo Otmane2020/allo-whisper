@@ -902,7 +902,7 @@ function CallCenterPage() {
         </div>
       </header>
 
-      <div className={cn("grid min-h-0 flex-1 lg:grid-cols-[220px_minmax(500px,1fr)_310px] xl:grid-cols-[240px_minmax(560px,1fr)_340px]", showAudioStudio && "hidden")}>
+      <div className="grid min-h-0 flex-1 lg:grid-cols-[220px_minmax(500px,1fr)_310px] xl:grid-cols-[240px_minmax(560px,1fr)_340px]">
         <aside className="hidden min-h-0 flex-col border-r border-border bg-background p-3 lg:flex">
           <div className="rounded-lg border border-border bg-card p-3">
             <div className="flex items-center gap-3">
@@ -1099,7 +1099,7 @@ function CallCenterPage() {
       </div>
 
       {showAudioStudio ? (
-        <main className="min-h-0 flex-1 overflow-y-auto bg-muted p-3 md:p-4">
+        <main className="fixed inset-x-0 bottom-0 top-16 z-30 overflow-y-auto bg-muted p-3 md:p-4 lg:left-[220px] xl:left-[240px]">
           <div className="mx-auto max-w-6xl text-foreground">
             <div className="sticky top-0 z-10 mb-3 flex items-center justify-between gap-4 border-b border-border bg-background/95 p-3 backdrop-blur">
               <div className="flex items-center gap-3">
