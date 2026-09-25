@@ -83,9 +83,16 @@ export const Route = createFileRoute("/dashboard/centre-appels")({
       )
         ? search["prospect"]
         : undefined;
+    const rawAuto = search["auto"];
+    const autoEnabled =
+      rawAuto === "1" ||
+      rawAuto === 1 ||
+      rawAuto === true ||
+      rawAuto === '"1"' ||
+      rawAuto === "true";
     return {
       ...(prospect ? { prospect } : {}),
-      ...(search["auto"] === "1" ? { auto: "1" as const } : {}),
+      ...(autoEnabled ? { auto: "1" as const } : {}),
     };
   },
   head: () => ({
