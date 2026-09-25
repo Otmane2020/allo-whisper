@@ -288,7 +288,9 @@ function CallCenterPage() {
     id: string;
     companyName: string;
     contactName: string;
+    phone: string;
   } | null>(null);
+  const monitorPollAttemptRef = useRef(0);
   const sessionMetaRef = useRef<{
     callSid: string;
     direction: "inbound_operator" | "outbound_operator" | "monitor_operator";
@@ -426,48 +428,50 @@ function CallCenterPage() {
       const meta = sessionMetaRef.current;
       if (!meta || meta.finalized) return;
       meta.finalized = true;
+      const isMonitor = meta.direction === "monitor_operator";
       const durationSeconds = meta.answeredAt
         ? Math.max(0, Math.round((Date.now() - meta.answeredAt) / 1000))
         : 0;
-      await recordCall({
-        data: {
-          callSid: meta.callSid,
-          direction: meta.direction,
-          remotePhone: meta.remotePhone,
-          event,
-          durationSeconds,
-          summary:
-            callNotesRef.current.trim() ||
-            (event === "ended"
-              ? "Appel opérateur navigateur terminé"
-              : `Appel opérateur non connecté${cause ? ` · ${cause}` : ""}`),
-        },
-      }).catch(() => null);
-      if (activeProspectRef.current) {
-        await recordProspectCall({
+
+      if (!isMonitor) {
+        await recordCall({
           data: {
-            id: activeProspectRef.current.id,
+            callSid: meta.callSid,
+            direction: meta.direction,
+            remotePhone: meta.remotePhone,
             event,
             durationSeconds,
+            summary:
+              callNotesRef.current.trim() ||
+              (event === "ended"
+                ? "Appel opérateur navigateur terminé"
+                : `Appel opérateur non connecté${cause ? ` · ${cause}` : ""}`),
           },
         }).catch(() => null);
-        activeProspectRef.current = null;
       }
+
       sessionRef.current = null;
       sessionMetaRef.current = null;
-      setCallState(event === "failed" ? "failed" : "idle");
+      monitorModeRef.current = false;
+      if (isMonitor) {
+        setMonitorStatus(event === "failed" ? "error" : "ended");
+        activeProspectRef.current = null;
+      }
+      setCallState(isMonitor ? "idle" : event === "failed" ? "failed" : "idle");
       setRemotePhone("");
       setMuted(false);
       setOnHold(false);
       setCallNotes("");
       callNotesRef.current = "";
       setCallSeconds(0);
-      window.setTimeout(() => {
-        setCallState((value) => (value === "failed" ? "idle" : value));
-      }, 2500);
+      if (!isMonitor) {
+        window.setTimeout(() => {
+          setCallState((value) => (value === "failed" ? "idle" : value));
+        }, 2500);
+      }
       void callsRefetchRef.current();
     },
-    [recordCall, recordProspectCall],
+    [recordCall],
   );
 
   const attachSession = useCallback(
@@ -484,11 +488,21 @@ function CallCenterPage() {
         session?.request?.from?.uri?.user ||
         session?.request?.ruri?.user ||
         "";
-      const normalizedRemote = normalizePhone(String(rawRemote)) || String(rawRemote);
+      const isMonitor =
+        inbound && String(rawRemote).trim().toLowerCase() === "monitor";
+      const normalizedRemote =
+        isMonitor && activeProspectRef.current?.phone
+          ? activeProspectRef.current.phone
+          : normalizePhone(String(rawRemote)) || String(rawRemote);
       const callSid = `operator:${crypto.randomUUID()}`;
-      const direction = inbound ? "inbound_operator" : "outbound_operator";
+      const direction = isMonitor
+        ? ("monitor_operator" as const)
+        : inbound
+          ? ("inbound_operator" as const)
+          : ("outbound_operator" as const);
 
       sessionRef.current = session;
+      monitorModeRef.current = isMonitor;
       sessionMetaRef.current = {
         callSid,
         direction,
@@ -497,21 +511,25 @@ function CallCenterPage() {
         finalized: false,
       };
       setRemotePhone(normalizedRemote);
-      setCallState(inbound ? "incoming" : "ringing");
+      setCallState(isMonitor ? "ringing" : inbound ? "incoming" : "ringing");
       setCallNotes("");
       callNotesRef.current = "";
       setCallSeconds(0);
 
-      void recordCall({
-        data: {
-          callSid,
-          direction,
-          remotePhone: normalizedRemote,
-          event: "ringing",
-          durationSeconds: 0,
-          summary: inbound ? "Appel entrant vers opérateur navigateur" : "Appel sortant opérateur navigateur",
-        },
-      }).catch(() => null);
+      if (!isMonitor) {
+        void recordCall({
+          data: {
+            callSid,
+            direction,
+            remotePhone: normalizedRemote,
+            event: "ringing",
+            durationSeconds: 0,
+            summary: inbound
+              ? "Appel entrant vers opérateur navigateur"
+              : "Appel sortant opérateur navigateur",
+          },
+        }).catch(() => null);
+      }
 
       const attachRemoteTrack = () => {
         const connection = session.connection;
@@ -532,19 +550,18 @@ function CallCenterPage() {
         if (!meta || meta.callSid !== callSid || meta.answeredAt) return;
         meta.answeredAt = Date.now();
         setCallState("connected");
-        void recordCall({
-          data: {
-            callSid,
-            direction,
-            remotePhone: normalizedRemote,
-            event: "answered",
-            durationSeconds: 0,
-          },
-        }).catch(() => null);
-        if (activeProspectRef.current) {
-          void recordProspectCall({
+        if (isMonitor) {
+          setMonitorStatus("connected");
+          try {
+            session.mute?.({ audio: true });
+          } catch {}
+          setMuted(true);
+        } else {
+          void recordCall({
             data: {
-              id: activeProspectRef.current.id,
+              callSid,
+              direction,
+              remotePhone: normalizedRemote,
               event: "answered",
               durationSeconds: 0,
             },
@@ -556,11 +573,33 @@ function CallCenterPage() {
         if (!meta || meta.callSid !== callSid) return;
         if (!meta.answeredAt) meta.answeredAt = Date.now();
         setCallState("connected");
+        if (isMonitor) {
+          setMonitorStatus("connected");
+          try {
+            session.mute?.({ audio: true });
+          } catch {}
+          setMuted(true);
+        }
       });
       session.on?.("ended", () => void finalizeSession("ended"));
       session.on?.("failed", (event: any) =>
         void finalizeSession("failed", String(event?.cause ?? "")),
       );
+
+      if (isMonitor) {
+        setMonitorStatus("ringing");
+        try {
+          session.answer({
+            mediaConstraints: { audio: true, video: false },
+            pcConfig: { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] },
+          });
+        } catch (error) {
+          void finalizeSession(
+            "failed",
+            error instanceof Error ? error.message : "décrochage écoute impossible",
+          );
+        }
+      }
     },
     [finalizeSession, recordCall],
   );
