@@ -26,6 +26,7 @@ import { Route as DashboardAbonnementRouteImport } from './routes/dashboard.abon
 import { Route as DashboardAgentRouteImport } from './routes/dashboard.agent'
 import { Route as DashboardAppelsRouteImport } from './routes/dashboard.appels'
 import { Route as DashboardAssistantRouteImport } from './routes/dashboard.assistant'
+import { Route as DashboardCentreAppelsRouteImport } from './routes/dashboard.centre-appels'
 import { Route as DashboardCommandesRouteImport } from './routes/dashboard.commandes'
 import { Route as DashboardHelpRouteImport } from './routes/dashboard.help'
 import { Route as DashboardIntegrationsRouteImport } from './routes/dashboard.integrations'
@@ -48,7 +49,9 @@ import { Route as ApiPublicTwilioVoiceRouteImport } from './routes/api/public/tw
 import { Route as ApiPublicVoiceEventsRouteImport } from './routes/api/public/voice-events'
 import { Route as SuperadminProspectsHistoryRouteImport } from './routes/superadmin.prospects.history'
 import { Route as ApiPublicTelephonyCallbackJobsRouteImport } from './routes/api/public/telephony/callback-jobs'
+import { Route as ApiPublicTelephonyCustomerContextRouteImport } from './routes/api/public/telephony/customer-context'
 import { Route as ApiPublicTelephonyLookupRouteImport } from './routes/api/public/telephony/lookup'
+import { Route as ApiPublicTelephonyProspectContextRouteImport } from './routes/api/public/telephony/prospect-context'
 import { Route as ApiPublicTelephonyToolsRouteImport } from './routes/api/public/telephony/tools'
 import { Route as ApiTelephonyConfigBusinessIdRouteImport } from './routes/api/telephony/config.$businessId'
 import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
@@ -136,6 +139,11 @@ const DashboardAppelsRoute = DashboardAppelsRouteImport.update({
 const DashboardAssistantRoute = DashboardAssistantRouteImport.update({
   id: '/assistant',
   path: '/assistant',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardCentreAppelsRoute = DashboardCentreAppelsRouteImport.update({
+  id: '/centre-appels',
+  path: '/centre-appels',
   getParentRoute: () => DashboardRoute,
 } as any)
 const DashboardCommandesRoute = DashboardCommandesRouteImport.update({
@@ -250,10 +258,22 @@ const ApiPublicTelephonyCallbackJobsRoute =
     path: '/api/public/telephony/callback-jobs',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicTelephonyCustomerContextRoute =
+  ApiPublicTelephonyCustomerContextRouteImport.update({
+    id: '/api/public/telephony/customer-context',
+    path: '/api/public/telephony/customer-context',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicTelephonyLookupRoute =
   ApiPublicTelephonyLookupRouteImport.update({
     id: '/api/public/telephony/lookup',
     path: '/api/public/telephony/lookup',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicTelephonyProspectContextRoute =
+  ApiPublicTelephonyProspectContextRouteImport.update({
+    id: '/api/public/telephony/prospect-context',
+    path: '/api/public/telephony/prospect-context',
     getParentRoute: () => rootRouteImport,
   } as any)
 const ApiPublicTelephonyToolsRoute = ApiPublicTelephonyToolsRouteImport.update({
@@ -290,6 +310,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/agent': typeof DashboardAgentRoute
   '/dashboard/appels': typeof DashboardAppelsRoute
   '/dashboard/assistant': typeof DashboardAssistantRoute
+  '/dashboard/centre-appels': typeof DashboardCentreAppelsRoute
   '/dashboard/commandes': typeof DashboardCommandesRoute
   '/dashboard/help': typeof DashboardHelpRoute
   '/dashboard/integrations': typeof DashboardIntegrationsRoute
@@ -314,7 +335,9 @@ export interface FileRoutesByFullPath {
   '/api/public/voice-events': typeof ApiPublicVoiceEventsRoute
   '/superadmin/prospects/history': typeof SuperadminProspectsHistoryRoute
   '/api/public/telephony/callback-jobs': typeof ApiPublicTelephonyCallbackJobsRoute
+  '/api/public/telephony/customer-context': typeof ApiPublicTelephonyCustomerContextRoute
   '/api/public/telephony/lookup': typeof ApiPublicTelephonyLookupRoute
+  '/api/public/telephony/prospect-context': typeof ApiPublicTelephonyProspectContextRoute
   '/api/public/telephony/tools': typeof ApiPublicTelephonyToolsRoute
   '/api/telephony/config/$businessId': typeof ApiTelephonyConfigBusinessIdRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
@@ -333,6 +356,7 @@ export interface FileRoutesByTo {
   '/dashboard/agent': typeof DashboardAgentRoute
   '/dashboard/appels': typeof DashboardAppelsRoute
   '/dashboard/assistant': typeof DashboardAssistantRoute
+  '/dashboard/centre-appels': typeof DashboardCentreAppelsRoute
   '/dashboard/commandes': typeof DashboardCommandesRoute
   '/dashboard/help': typeof DashboardHelpRoute
   '/dashboard/integrations': typeof DashboardIntegrationsRoute
@@ -357,7 +381,9 @@ export interface FileRoutesByTo {
   '/api/public/voice-events': typeof ApiPublicVoiceEventsRoute
   '/superadmin/prospects/history': typeof SuperadminProspectsHistoryRoute
   '/api/public/telephony/callback-jobs': typeof ApiPublicTelephonyCallbackJobsRoute
+  '/api/public/telephony/customer-context': typeof ApiPublicTelephonyCustomerContextRoute
   '/api/public/telephony/lookup': typeof ApiPublicTelephonyLookupRoute
+  '/api/public/telephony/prospect-context': typeof ApiPublicTelephonyProspectContextRoute
   '/api/public/telephony/tools': typeof ApiPublicTelephonyToolsRoute
   '/api/telephony/config/$businessId': typeof ApiTelephonyConfigBusinessIdRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
@@ -379,6 +405,7 @@ export interface FileRoutesById {
   '/dashboard/agent': typeof DashboardAgentRoute
   '/dashboard/appels': typeof DashboardAppelsRoute
   '/dashboard/assistant': typeof DashboardAssistantRoute
+  '/dashboard/centre-appels': typeof DashboardCentreAppelsRoute
   '/dashboard/commandes': typeof DashboardCommandesRoute
   '/dashboard/help': typeof DashboardHelpRoute
   '/dashboard/integrations': typeof DashboardIntegrationsRoute
@@ -403,7 +430,9 @@ export interface FileRoutesById {
   '/api/public/voice-events': typeof ApiPublicVoiceEventsRoute
   '/superadmin/prospects/history': typeof SuperadminProspectsHistoryRoute
   '/api/public/telephony/callback-jobs': typeof ApiPublicTelephonyCallbackJobsRoute
+  '/api/public/telephony/customer-context': typeof ApiPublicTelephonyCustomerContextRoute
   '/api/public/telephony/lookup': typeof ApiPublicTelephonyLookupRoute
+  '/api/public/telephony/prospect-context': typeof ApiPublicTelephonyProspectContextRoute
   '/api/public/telephony/tools': typeof ApiPublicTelephonyToolsRoute
   '/api/telephony/config/$businessId': typeof ApiTelephonyConfigBusinessIdRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
@@ -426,6 +455,7 @@ export interface FileRouteTypes {
     | '/dashboard/agent'
     | '/dashboard/appels'
     | '/dashboard/assistant'
+    | '/dashboard/centre-appels'
     | '/dashboard/commandes'
     | '/dashboard/help'
     | '/dashboard/integrations'
@@ -450,7 +480,9 @@ export interface FileRouteTypes {
     | '/api/public/voice-events'
     | '/superadmin/prospects/history'
     | '/api/public/telephony/callback-jobs'
+    | '/api/public/telephony/customer-context'
     | '/api/public/telephony/lookup'
+    | '/api/public/telephony/prospect-context'
     | '/api/public/telephony/tools'
     | '/api/telephony/config/$businessId'
     | '/lovable/email/transactional/preview'
@@ -469,6 +501,7 @@ export interface FileRouteTypes {
     | '/dashboard/agent'
     | '/dashboard/appels'
     | '/dashboard/assistant'
+    | '/dashboard/centre-appels'
     | '/dashboard/commandes'
     | '/dashboard/help'
     | '/dashboard/integrations'
@@ -493,7 +526,9 @@ export interface FileRouteTypes {
     | '/api/public/voice-events'
     | '/superadmin/prospects/history'
     | '/api/public/telephony/callback-jobs'
+    | '/api/public/telephony/customer-context'
     | '/api/public/telephony/lookup'
+    | '/api/public/telephony/prospect-context'
     | '/api/public/telephony/tools'
     | '/api/telephony/config/$businessId'
     | '/lovable/email/transactional/preview'
@@ -514,6 +549,7 @@ export interface FileRouteTypes {
     | '/dashboard/agent'
     | '/dashboard/appels'
     | '/dashboard/assistant'
+    | '/dashboard/centre-appels'
     | '/dashboard/commandes'
     | '/dashboard/help'
     | '/dashboard/integrations'
@@ -538,7 +574,9 @@ export interface FileRouteTypes {
     | '/api/public/voice-events'
     | '/superadmin/prospects/history'
     | '/api/public/telephony/callback-jobs'
+    | '/api/public/telephony/customer-context'
     | '/api/public/telephony/lookup'
+    | '/api/public/telephony/prospect-context'
     | '/api/public/telephony/tools'
     | '/api/telephony/config/$businessId'
     | '/lovable/email/transactional/preview'
@@ -563,7 +601,9 @@ export interface RootRouteChildren {
   ApiPublicTwilioVoiceRoute: typeof ApiPublicTwilioVoiceRoute
   ApiPublicVoiceEventsRoute: typeof ApiPublicVoiceEventsRoute
   ApiPublicTelephonyCallbackJobsRoute: typeof ApiPublicTelephonyCallbackJobsRoute
+  ApiPublicTelephonyCustomerContextRoute: typeof ApiPublicTelephonyCustomerContextRoute
   ApiPublicTelephonyLookupRoute: typeof ApiPublicTelephonyLookupRoute
+  ApiPublicTelephonyProspectContextRoute: typeof ApiPublicTelephonyProspectContextRoute
   ApiPublicTelephonyToolsRoute: typeof ApiPublicTelephonyToolsRoute
   ApiTelephonyConfigBusinessIdRoute: typeof ApiTelephonyConfigBusinessIdRoute
   LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
@@ -688,6 +728,13 @@ declare module '@tanstack/react-router' {
       path: '/assistant'
       fullPath: '/dashboard/assistant'
       preLoaderRoute: typeof DashboardAssistantRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/centre-appels': {
+      id: '/dashboard/centre-appels'
+      path: '/centre-appels'
+      fullPath: '/dashboard/centre-appels'
+      preLoaderRoute: typeof DashboardCentreAppelsRouteImport
       parentRoute: typeof DashboardRoute
     }
     '/dashboard/commandes': {
@@ -844,11 +891,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicTelephonyCallbackJobsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/telephony/customer-context': {
+      id: '/api/public/telephony/customer-context'
+      path: '/api/public/telephony/customer-context'
+      fullPath: '/api/public/telephony/customer-context'
+      preLoaderRoute: typeof ApiPublicTelephonyCustomerContextRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/telephony/lookup': {
       id: '/api/public/telephony/lookup'
       path: '/api/public/telephony/lookup'
       fullPath: '/api/public/telephony/lookup'
       preLoaderRoute: typeof ApiPublicTelephonyLookupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/telephony/prospect-context': {
+      id: '/api/public/telephony/prospect-context'
+      path: '/api/public/telephony/prospect-context'
+      fullPath: '/api/public/telephony/prospect-context'
+      preLoaderRoute: typeof ApiPublicTelephonyProspectContextRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/telephony/tools': {
@@ -890,6 +951,7 @@ interface DashboardRouteChildren {
   DashboardAgentRoute: typeof DashboardAgentRoute
   DashboardAppelsRoute: typeof DashboardAppelsRoute
   DashboardAssistantRoute: typeof DashboardAssistantRoute
+  DashboardCentreAppelsRoute: typeof DashboardCentreAppelsRoute
   DashboardCommandesRoute: typeof DashboardCommandesRoute
   DashboardHelpRoute: typeof DashboardHelpRoute
   DashboardIntegrationsRoute: typeof DashboardIntegrationsRoute
@@ -906,6 +968,7 @@ const DashboardRouteChildren: DashboardRouteChildren = {
   DashboardAgentRoute: DashboardAgentRoute,
   DashboardAppelsRoute: DashboardAppelsRoute,
   DashboardAssistantRoute: DashboardAssistantRoute,
+  DashboardCentreAppelsRoute: DashboardCentreAppelsRoute,
   DashboardCommandesRoute: DashboardCommandesRoute,
   DashboardHelpRoute: DashboardHelpRoute,
   DashboardIntegrationsRoute: DashboardIntegrationsRoute,
@@ -973,7 +1036,11 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicTwilioVoiceRoute: ApiPublicTwilioVoiceRoute,
   ApiPublicVoiceEventsRoute: ApiPublicVoiceEventsRoute,
   ApiPublicTelephonyCallbackJobsRoute: ApiPublicTelephonyCallbackJobsRoute,
+  ApiPublicTelephonyCustomerContextRoute:
+    ApiPublicTelephonyCustomerContextRoute,
   ApiPublicTelephonyLookupRoute: ApiPublicTelephonyLookupRoute,
+  ApiPublicTelephonyProspectContextRoute:
+    ApiPublicTelephonyProspectContextRoute,
   ApiPublicTelephonyToolsRoute: ApiPublicTelephonyToolsRoute,
   ApiTelephonyConfigBusinessIdRoute: ApiTelephonyConfigBusinessIdRoute,
   LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,
