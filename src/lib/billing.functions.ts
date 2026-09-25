@@ -6,6 +6,14 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 const planSchema = z.enum(["essentiel", "boutique", "volume"]);
 const billingSchema = z.enum(["monthly", "yearly"]);
 const rechargeSchema = z.enum(["pack30", "pack100", "pack300"]);
+const mobileCallPackSchema = z.enum([
+  "reception",
+  "mobile30",
+  "mobile60",
+  "mobile120",
+  "mobile240",
+  "mobile600",
+]);
 
 const PLAN_RECHARGE_PACK = {
   essentiel: "pack30",
@@ -134,7 +142,13 @@ async function findOrCreateCustomer(userId: string, email: string | undefined): 
 export const createCheckoutSession = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) =>
-    z.object({ plan: planSchema, billing: billingSchema }).parse(input),
+    z
+      .object({
+        plan: planSchema,
+        billing: billingSchema,
+        mobilePack: mobileCallPackSchema.default("reception"),
+      })
+      .parse(input),
   )
   .handler(async ({ data, context }) => {
     const stripe = await import("@/lib/stripe.server");
@@ -163,13 +177,15 @@ export const createCheckoutSession = createServerFn({ method: "POST" })
         };
       }
 
-      const [priceId, setupPrice] = await Promise.all([
+      const [priceId, setupPrice, mobilePackPrice] = await Promise.all([
         stripe.subscriptionPriceId(data.plan, data.billing),
         stripe.setupPriceId(data.plan),
+        stripe.mobileCallPackPriceId(data.mobilePack),
       ]);
       const claims = context.claims as { email?: string };
       const customerId = await findOrCreateCustomer(context.userId, claims.email);
       const origin = appOrigin();
+      const mobilePack = stripe.mobileCallPack(data.mobilePack);
 
       const params: Record<string, string> = {
         mode: "subscription",
@@ -187,13 +203,22 @@ export const createCheckoutSession = createServerFn({ method: "POST" })
         "metadata[user_id]": context.userId,
         "metadata[plan]": data.plan,
         "metadata[billing]": data.billing,
+        "metadata[mobile_pack]": data.mobilePack,
+        "metadata[mobile_pack_minutes]": String(mobilePack.minutes),
         "subscription_data[metadata][user_id]": context.userId,
         "subscription_data[metadata][plan]": data.plan,
         "subscription_data[metadata][billing]": data.billing,
       };
+
+      let nextLineItem = 1;
       if (setupPrice) {
-        params["line_items[1][price]"] = setupPrice;
-        params["line_items[1][quantity]"] = "1";
+        params[`line_items[${nextLineItem}][price]`] = setupPrice;
+        params[`line_items[${nextLineItem}][quantity]`] = "1";
+        nextLineItem += 1;
+      }
+      if (mobilePackPrice) {
+        params[`line_items[${nextLineItem}][price]`] = mobilePackPrice;
+        params[`line_items[${nextLineItem}][quantity]`] = "1";
       }
 
       const session = await stripe.stripeRequest<
