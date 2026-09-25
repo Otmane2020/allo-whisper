@@ -1,0 +1,91 @@
+name: Deploy call center WebRTC to OVH
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "voice-gateway/asterisk/**"
+      - "voice-gateway/docker-compose.yml"
+      - "voice-gateway/deploy/ovh-enable-webrtc.sh"
+      - ".github/workflows/deploy-call-center-webrtc-ovh.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: call-center-webrtc-ovh-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  OVH_HOST: 51.178.17.236
+  OVH_USER: ubuntu
+  APP_DIR: /root/voice-gateway
+  GATEWAY_CONTAINER: voice-gateway-gateway-1
+  ASTERISK_CONTAINER: voice-gateway-asterisk-1
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate WebRTC configuration
+        run: |
+          bash -n voice-gateway/asterisk/entrypoint.sh
+          bash -n voice-gateway/deploy/ovh-enable-webrtc.sh
+          grep -q 'protocol=wss' voice-gateway/asterisk/pjsip.conf
+          grep -q 'webrtc=yes' voice-gateway/asterisk/pjsip.conf
+          grep -q 'tlsbindaddr=0.0.0.0:8089' voice-gateway/asterisk/http.conf
+          grep -q '\[alloclient-operator\]' voice-gateway/asterisk/extensions.conf
+          docker compose -f voice-gateway/docker-compose.yml config --quiet
+
+      - name: Prepare deploy archive
+        run: |
+          tar -czf /tmp/alloclient-webrtc-deploy.tgz             -C voice-gateway asterisk docker-compose.yml
+
+      - name: Configure SSH
+        env:
+          OVH_SSH_KEY: ${{ secrets.OVH_SSH_KEY }}
+          OVH_SSH_PASSPHRASE: ${{ secrets.OVH_SSH_PASSPHRASE }}
+        run: |
+          if [ -z "$OVH_SSH_KEY" ]; then
+            echo "::error::Secret OVH_SSH_KEY absent."
+            exit 1
+          fi
+
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$OVH_SSH_KEY" | tr -d '\r' > ~/.ssh/id_ovh
+          chmod 600 ~/.ssh/id_ovh
+
+          if ! ssh-keygen -y -P "" -f ~/.ssh/id_ovh > ~/.ssh/id_ovh.pub 2>/dev/null; then
+            if [ -z "$OVH_SSH_PASSPHRASE" ]; then
+              echo "::error::OVH_SSH_PASSPHRASE requis pour la clé CI."
+              exit 1
+            fi
+            ssh-keygen -p -P "$OVH_SSH_PASSPHRASE" -N "" -f ~/.ssh/id_ovh >/dev/null 2>&1
+            ssh-keygen -y -P "" -f ~/.ssh/id_ovh > ~/.ssh/id_ovh.pub
+          fi
+
+          ssh-keyscan -T 15 -t ed25519,ecdsa,rsa "$OVH_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          cat > ~/.ssh/config <<EOF
+          Host ovh
+            HostName $OVH_HOST
+            User $OVH_USER
+            IdentityFile ~/.ssh/id_ovh
+            IdentitiesOnly yes
+            BatchMode yes
+            ConnectTimeout 20
+            ServerAliveInterval 15
+          EOF
+          ssh ovh 'echo "SSH OK: $(whoami)@$(hostname)"'
+
+      - name: Upload and activate WebRTC
+        run: |
+          scp /tmp/alloclient-webrtc-deploy.tgz             voice-gateway/deploy/ovh-enable-webrtc.sh             ovh:/tmp/
+          ssh ovh "APP_DIR='$APP_DIR'             GW='$GATEWAY_CONTAINER'             AST='$ASTERISK_CONTAINER'             PUBLIC_IP='$OVH_HOST'             ARCHIVE='/tmp/alloclient-webrtc-deploy.tgz'             bash /tmp/ovh-enable-webrtc.sh"
+
+      - name: Cleanup SSH key
+        if: always()
+        run: rm -f ~/.ssh/id_ovh ~/.ssh/id_ovh.pub
