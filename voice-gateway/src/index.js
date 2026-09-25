@@ -231,11 +231,10 @@ const syncAiReception = async () => {
   try {
     const config = await fetchTelephonyConfig(cfg, state.businessId);
     const enabled = config?.ai_enabled !== false;
-    if (state.aiEnabled !== enabled) {
-      await ari.setGlobalVar("AI_ENABLED", enabled ? "1" : "0");
-      state.aiEnabled = enabled;
-      info("Standard IA", { enabled });
-    }
+    // Toujours réécrit : un redémarrage d'Asterisk efface les variables globales.
+    await ari.setGlobalVar("AI_ENABLED", enabled ? "1" : "0");
+    if (state.aiEnabled !== enabled) info("Standard IA", { enabled });
+    state.aiEnabled = enabled;
   } catch (err) {
     warn("Synchro Standard IA impossible", { message: err?.message || "erreur inconnue" });
   }
