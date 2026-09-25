@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: call-center-webrtc-ovh-production
+  group: voice-gateway-ovh-production
   cancel-in-progress: false
 
 permissions:
