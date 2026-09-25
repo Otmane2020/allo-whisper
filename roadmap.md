@@ -30,3 +30,4 @@
 
 ## Interface centre d’appels
 - [x] Interface du centre d’appels alignée sur la référence fournie, sans modifier la logique téléphonique
+- [x] Aperçu vocal rétabli et messagerie vocale privée ajoutée aux réglages et au journal des appels
