@@ -360,7 +360,11 @@ export class CallSession {
         return;
       }
 
-      const outboundCustomerCall = !commercial && Boolean(this.callbackJobId);
+      const isStandardTestCall =
+        this.callPurpose === "standard" &&
+        String(this.callbackJobId ?? "").startsWith("test:");
+      const outboundCustomerCall =
+        !commercial && Boolean(this.callbackJobId) && !isStandardTestCall;
       const outboundMobileCustomerCall =
         outboundCustomerCall &&
         /^\+33[67]\d{8}$/.test(normalizePhone(this.contactNumber ?? ""));
