@@ -146,6 +146,40 @@ test("Standard respecte la désactivation complète du message d'accueil", () =>
   assert.equal("greeting" in settings.agent, false);
 });
 
+test("Standard applique le ton, le vouvoiement, le contexte métier et les missions activées", () => {
+  const settings = buildAgentSettings(
+    {
+      ...config,
+      agent_settings: {
+        agentName: "Sophie",
+        tone: "Rassurant",
+        politeness: "Vouvoiement formel",
+        template: "Électroménager",
+        knowledge: [{ question: "Garantie", answer: "Deux ans." }],
+        intents: [
+          {
+            id: "urgence",
+            kind: "urgence",
+            name: "Urgence SAV",
+            enabled: true,
+            keywords: ["urgent"],
+            reply: "Je vais vous aider immédiatement.",
+            action: "Transfert vers le SAV",
+            transferNumber: "+33123456789",
+          },
+        ],
+      },
+    },
+    "standard",
+  );
+
+  assert.match(settings.agent.think.prompt, /Rassurant/);
+  assert.match(settings.agent.think.prompt, /Vouvoiement formel/);
+  assert.match(settings.agent.think.prompt, /Électroménager/);
+  assert.match(settings.agent.think.prompt, /Urgence SAV/);
+  assert.match(settings.agent.think.prompt, /une action réelle ne peut être confirmée que si l'outil correspondant existe et réussit/i);
+});
+
 test("Standard traite le SAV avant les questions générales", () => {
   const settings = buildAgentSettings(config, "standard");
   assert.match(settings.agent.think.prompt, /SAV, LIVRAISON, RETOUR ET RÉCLAMATION/);
