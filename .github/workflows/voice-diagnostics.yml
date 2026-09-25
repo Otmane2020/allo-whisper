@@ -56,9 +56,13 @@ jobs:
             sudo docker exec voice-gateway-asterisk-1 asterisk -rx "pjsip show endpoint operator" || true
             echo "=== OPERATOR DIALPLAN ==="
             sudo docker exec voice-gateway-asterisk-1 asterisk -rx "dialplan show alloclient-operator" || true
+            echo "=== OPERATOR REGISTRATION / CALL HISTORY ==="
+            sudo docker logs --since 90m voice-gateway-asterisk-1 2>&1 |
+              grep -Ei "(operator|alloclient-operator|PJSIP/operator)" |
+              tail -n 200 || true
             echo "=== ASTERISK RECENT EVENTS ==="
             sudo docker logs --since 30m voice-gateway-asterisk-1 2>&1 |
-              grep -Ei "operator|ovh|forbidden|busy|congestion|unavailable|failed|rejected|hangup|dial" |
+              grep -Ei "ovh|forbidden|busy|congestion|unavailable|failed|rejected|hangup|dial" |
               tail -n 160 || true
           '
 
