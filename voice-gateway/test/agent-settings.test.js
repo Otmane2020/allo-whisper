@@ -92,6 +92,8 @@ test("Cold exploite la fiche prospect sans réciter les notes internes", () => {
   assert.match(settings.agent.greeting, /vingt secondes/);
   assert.match(settings.agent.think.prompt, /Grossiste en décoration pour professionnels/);
   assert.doesNotMatch(settings.agent.greeting, /Comment allez-vous/);
+  assert.doesNotMatch(settings.agent.greeting, /Je cherche la personne qui s'occupe des appels clients/i);
+  assert.doesNotMatch(settings.agent.greeting, /c'est bien vous \?/i);
   assert.match(settings.agent.think.prompt, /Grossiste en décoration pour professionnels/);
   assert.match(settings.agent.think.prompt, /Catalogue décoration, livraison et clientèle professionnelle/);
   assert.match(settings.agent.think.prompt, /PRÉSENTATION PRÉPARÉE/);
@@ -366,6 +368,11 @@ test("Cold reste fluide et s'arrête immédiatement après un refus", () => {
   assert.match(settings.agent.think.prompt, /gestion actuelle/i);
   assert.match(settings.agent.think.prompt, /Après chaque question, ARRÊTE DE PARLER/i);
   assert.match(settings.agent.think.prompt, /attends la réponse complète/i);
+  assert.match(settings.agent.think.prompt, /SKILL — PROSPECTION ADAPTATIVE/i);
+  assert.match(settings.agent.think.prompt, /Je cherche la personne qui s'occupe des appels clients/i);
+  assert.match(settings.agent.think.prompt, /Ne commence jamais par qualifier le poste de la personne/i);
+  assert.match(settings.agent.think.prompt, /construis mentalement 2 ou 3 angles possibles/i);
+  assert.match(settings.agent.think.prompt, /GARDE-FOUS AVANT CHAQUE TOUR/i);
   assert.match(settings.agent.think.prompt, /Si elle te coupe, abandonne ta phrase/);
   assert.match(settings.agent.think.prompt, /Après un refus clair, aucune nouvelle question/);
   assert.match(settings.agent.think.prompt, /donne seulement Allô Clian point fr puis termine/i);
