@@ -45,11 +45,27 @@ function safeDomain(value: string) {
   return value.trim().replace(/^https?:\/\//i, "").replace(/\/+$/, "");
 }
 
+const CALL_CENTER_OPERATOR_EMAIL = "benyahya.otmane@gmail.com";
+
 function operatorPassword(secret: string) {
   return createHash("sha256")
-    .update(`${secret}:operator-sip:v1`)
+    .update(`${secret}:operator-sip:v2:benyahya.otmane@gmail.com`)
     .digest("hex")
     .slice(0, 32);
+}
+
+function isAuthorizedOperator(context: { claims?: Record<string, unknown> }) {
+  const email = String(context.claims?.["email"] ?? "").trim().toLowerCase();
+  return email === CALL_CENTER_OPERATOR_EMAIL;
+}
+
+function operatorDenied() {
+  return {
+    ok: false as const,
+    ready: false as const,
+    authorized: false as const,
+    message: "Le poste opérateur est réservé au compte benyahya.otmane@gmail.com.",
+  };
 }
 
 function callContactFromRow(row: any, ownNumber: string | null): CallCenterContact | null {
@@ -326,6 +342,8 @@ export const importCallCenterContactsFromStores = createServerFn({ method: "POST
 export const getOperatorSipConfig = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
+    if (!isAuthorizedOperator(context as any)) return operatorDenied();
+
     const gatewayUrl = process.env["VOICE_GATEWAY_URL"]?.replace(/\/+$/, "");
     const secret = process.env["VOICE_GATEWAY_SECRET"];
     if (!gatewayUrl || !secret) {
@@ -377,6 +395,7 @@ export const getOperatorSipConfig = createServerFn({ method: "POST" })
       return {
         ok: true as const,
         ready: true as const,
+        authorized: true as const,
         lineNumber: ownNumber,
         wssUrl,
         sipDomain: host,
@@ -397,6 +416,14 @@ export const getOperatorSipConfig = createServerFn({ method: "POST" })
 export const prepareOperatorHoldAudio = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
+    if (!isAuthorizedOperator(context as any)) {
+      return {
+        ok: false as const,
+        prepared: false,
+        message: "Accès opérateur non autorisé.",
+      };
+    }
+
     const gatewayUrl = process.env["VOICE_GATEWAY_URL"]?.replace(/\/+$/, "");
     const secret = process.env["VOICE_GATEWAY_SECRET"];
     if (!gatewayUrl || !secret) {
@@ -455,6 +482,10 @@ export const recordOperatorCallEvent = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data) => operatorCallEvent.parse(data))
   .handler(async ({ data, context }) => {
+    if (!isAuthorizedOperator(context as any)) {
+      return { ok: false as const, message: "Accès opérateur non autorisé." };
+    }
+
     const admin = supabaseAdmin as any;
     const db = context.supabase as any;
     const { data: config } = await db
