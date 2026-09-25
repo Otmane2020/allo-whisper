@@ -285,91 +285,98 @@ function AgentPage() {
               })}
             </div>
 
-            <Field label="Message annoncé hors horaires" id="afterHoursMessage" className="mt-4">
-              <Textarea
-                id="afterHoursMessage"
-                rows={3}
-                value={config.afterHoursMessage}
-                onChange={(e) => update("afterHoursMessage", e.target.value)}
-              />
-            </Field>
-
             {config.afterHoursMode === "transfert" ? (
-              <Field label="Numéro d'astreinte" id="afterHoursNumber" className="mt-4">
-                <Input
-                  id="afterHoursNumber"
-                  value={config.afterHoursNumber}
-                  onChange={(e) => update("afterHoursNumber", e.target.value)}
-                />
-              </Field>
-            ) : null}
-
-            <div className="mt-5 rounded-2xl border bg-muted/30 p-4">
-              <div className="flex items-center justify-between gap-4">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <Music className="h-4 w-4 text-primary" />
-                    <p className="text-sm font-semibold">Musique pendant le message d’absence</p>
-                  </div>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    Facultatif. La musique reste en fond pendant l’annonce hors horaires.
-                  </p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-medium text-muted-foreground">
-                    {config.afterHoursMusicEnabled ? "Activée" : "Désactivée"}
-                  </span>
-                  <Switch
-                    checked={config.afterHoursMusicEnabled}
-                    onCheckedChange={(value) => update("afterHoursMusicEnabled", value)}
-                    aria-label="Activer la musique du message d'absence"
+              <div className="mt-4">
+                <Field label="Numéro d'astreinte" id="afterHoursNumber">
+                  <Input
+                    id="afterHoursNumber"
+                    value={config.afterHoursNumber}
+                    onChange={(e) => update("afterHoursNumber", e.target.value)}
                   />
-                </div>
+                </Field>
+                <p className="mt-2 text-xs text-muted-foreground">
+                  En mode transfert d’astreinte, l’appel est envoyé directement vers ce numéro : aucun message ni fond musical n’est joué avant le transfert.
+                </p>
               </div>
+            ) : (
+              <>
+                <Field label="Message d’absence" id="afterHoursMessage" className="mt-4">
+                  <Textarea
+                    id="afterHoursMessage"
+                    rows={3}
+                    value={config.afterHoursMessage}
+                    onChange={(e) => update("afterHoursMessage", e.target.value)}
+                  />
+                </Field>
 
-              {config.afterHoursMusicEnabled ? (
-                <div className="mt-4 grid gap-4 sm:grid-cols-[minmax(0,1fr)_220px]">
-                  <Field label="Musique" id="afterHoursMusic">
-                    <Select
-                      value={config.afterHoursMusicLibraryId}
-                      onValueChange={(value) => update("afterHoursMusicLibraryId", value)}
-                    >
-                      <SelectTrigger id="afterHoursMusic">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {holdMusicLibrary.map((track) => (
-                          <SelectItem key={track.id} value={track.id}>
-                            {track.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </Field>
-                  <div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm font-medium">Volume</span>
-                      <span className="text-xs font-semibold text-muted-foreground">
-                        {Math.round(config.afterHoursMusicVolume * 100)}%
-                      </span>
+                <div className="mt-5 rounded-2xl border bg-muted/30 p-4">
+                  <div className="flex items-center justify-between gap-4">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <Music className="h-4 w-4 text-primary" />
+                        <p className="text-sm font-semibold">Musique pendant le message d’absence</p>
+                      </div>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        Facultatif. La musique reste en fond uniquement pendant l’annonce hors horaires.
+                      </p>
                     </div>
-                    <div className="mt-3 flex items-center gap-2">
-                      <Volume2 className="h-4 w-4 text-muted-foreground" />
-                      <Slider
-                        value={[config.afterHoursMusicVolume]}
-                        min={0.05}
-                        max={0.45}
-                        step={0.01}
-                        onValueChange={([value]) =>
-                          update("afterHoursMusicVolume", value ?? 0.18)
-                        }
-                        aria-label="Volume de la musique hors horaires"
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-medium text-muted-foreground">
+                        {config.afterHoursMusicEnabled ? "Activée" : "Désactivée"}
+                      </span>
+                      <Switch
+                        checked={config.afterHoursMusicEnabled}
+                        onCheckedChange={(value) => update("afterHoursMusicEnabled", value)}
+                        aria-label="Activer la musique du message d'absence"
                       />
                     </div>
                   </div>
+
+                  {config.afterHoursMusicEnabled ? (
+                    <div className="mt-4 grid gap-4 sm:grid-cols-[minmax(0,1fr)_220px]">
+                      <Field label="Musique" id="afterHoursMusic">
+                        <Select
+                          value={config.afterHoursMusicLibraryId}
+                          onValueChange={(value) => update("afterHoursMusicLibraryId", value)}
+                        >
+                          <SelectTrigger id="afterHoursMusic">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {holdMusicLibrary.map((track) => (
+                              <SelectItem key={track.id} value={track.id}>
+                                {track.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </Field>
+                      <div>
+                        <div className="flex items-center justify-between">
+                          <span className="text-sm font-medium">Volume</span>
+                          <span className="text-xs font-semibold text-muted-foreground">
+                            {Math.round(config.afterHoursMusicVolume * 100)}%
+                          </span>
+                        </div>
+                        <div className="mt-3 flex items-center gap-2">
+                          <Volume2 className="h-4 w-4 text-muted-foreground" />
+                          <Slider
+                            value={[config.afterHoursMusicVolume]}
+                            min={0.05}
+                            max={0.45}
+                            step={0.01}
+                            onValueChange={([value]) =>
+                              update("afterHoursMusicVolume", value ?? 0.18)
+                            }
+                            aria-label="Volume de la musique hors horaires"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  ) : null}
                 </div>
-              ) : null}
-            </div>
+              </>
+            )}
           </div>
         </TabsContent>
 
