@@ -2,6 +2,7 @@ import { execFile } from "node:child_process";
 import { normalizePhone } from "./phone.js";
 import { isBusinessOpen } from "./hours.js";
 import { executeVoiceTool } from "./tools.js";
+import { createMulawTempoState, flushMulawTempo, tempoMulaw } from "./mulaw-speed.js";
 import { promisify } from "node:util";
 
 import { buildAgentSettings } from "./agent-settings.js";
@@ -82,6 +83,9 @@ export class CallSession {
       appointmentCreated: false,
       toolFailures: 0,
     };
+    this.coldPlaybackSpeed = this.callPurpose === "cold_prospecting" ? 1.2 : 1;
+    this.coldTempoState =
+      this.coldPlaybackSpeed > 1 ? createMulawTempoState(this.coldPlaybackSpeed) : null;
   }
 
   postEvent(payload) {
@@ -325,7 +329,14 @@ export class CallSession {
       }, 12000);
       this.greetingGuardTimer.unref?.();
       this.state.deepgramOk = true;
-      info("Appel en cours", { call: callId, from: this.caller, to: this.calledNumber });
+      info("Appel en cours", {
+        call: callId,
+        from: this.caller,
+        to: this.calledNumber,
+        call_purpose: this.callPurpose,
+        playback_speed: this.coldPlaybackSpeed,
+        prospect_company: this.prospectContext?.companyName ?? null,
+      });
       // Filet de sécurité : quelle que soit la cause (messagerie vocale
       // décrochée quasi instantanément, ligne occupée, bug de pont audio),
       // un appel ne doit jamais monopoliser la ligne unique au-delà d'une
@@ -411,7 +422,11 @@ export class CallSession {
       clearResponseWatchdog();
       if (audio.length) {
         this.agentSpeaking = true;
-        this.rtp.pushAudio(audio);
+        const playback =
+          this.coldTempoState
+            ? tempoMulaw(audio, this.coldPlaybackSpeed, this.coldTempoState)
+            : audio;
+        if (playback.length) this.rtp.pushAudio(playback);
       }
     });
     this.dg.on("latency", (report) => this.metrics.latency(report));
@@ -426,6 +441,8 @@ export class CallSession {
       if (this.agentSpeaking) {
         this.metrics.interruptions += 1;
         this.rtp.clearAudio();
+        if (this.coldTempoState)
+          this.coldTempoState = createMulawTempoState(this.coldPlaybackSpeed);
         this.agentSpeaking = false;
       }
       this.pendingHangup = false;
@@ -450,6 +467,10 @@ export class CallSession {
     });
     this.dg.on("audioDone", () => {
       clearResponseWatchdog();
+      if (this.coldTempoState) {
+        const tail = flushMulawTempo(this.coldTempoState);
+        if (tail.length) this.rtp.pushAudio(tail);
+      }
       this.rtp.flushAudio?.();
       const finishingGreeting = this.greetingPlaybackActive;
       void Promise.resolve(this.rtp.waitForDrain?.()).then(() => {
