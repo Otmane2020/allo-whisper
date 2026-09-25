@@ -43,3 +43,31 @@
 ## À propos de ces contenus
 
 Les guides donnent des réponses directes, expliquent les limites et les conditions d'usage, utilisent une structure H1/H2 claire, une FAQ visible et un maillage interne. Les pages évitent les chiffres de performance non vérifiés et renvoient vers un test du produit lorsque cela est pertinent.
+
+
+## Guides AEO par moteur et GEO
+
+- [AEO ChatGPT : comment rendre votre entreprise visible dans les réponses IA](/blog/aeo-chatgpt-entreprise-visible-reponses)
+- [ChatGPT, SEO et AEO : quelles différences pour votre visibilité ?](/blog/chatgpt-seo-aeo-differences)
+- [Optimiser un contenu pour ChatGPT : méthode AEO complète](/blog/optimiser-contenu-chatgpt-aeo)
+- [Comment augmenter les chances que ChatGPT cite votre marque](/blog/etre-cite-par-chatgpt-marque)
+- [AEO Perplexity : gagner en visibilité grâce aux sources et aux citations](/blog/aeo-perplexity-visibilite-sources)
+- [Comment devenir une source citée dans Perplexity](/blog/perplexity-citations-comment-etre-source)
+- [Perplexity SEO et AEO : comment adapter son contenu](/blog/perplexity-seo-aeo-contenu)
+- [Mesurer la visibilité de sa marque dans Perplexity](/blog/mesurer-visibilite-perplexity-marque)
+- [AEO Gemini : optimiser sa visibilité dans les réponses IA de Google](/blog/aeo-gemini-google-visibilite)
+- [Gemini, Google SEO et AEO : construire une stratégie commune](/blog/gemini-seo-aeo-google)
+- [Données structurées et Gemini : quel rôle dans une stratégie AEO ?](/blog/schema-donnees-structurees-gemini-aeo)
+- [Optimiser l'entité de marque pour Gemini](/blog/gemini-brand-entity-optimisation)
+- [AEO Grok : améliorer sa visibilité dans les réponses liées à X](/blog/aeo-grok-x-visibilite)
+- [Grok et X : quelle stratégie de contenu pour une marque ?](/blog/grok-x-contenu-marque-aeo)
+- [Grok, sources et citations : comment renforcer sa crédibilité](/blog/grok-citations-sources-aeo)
+- [Comment mesurer la visibilité de sa marque dans Grok](/blog/mesurer-visibilite-grok-marque)
+- [AEO DeepSeek : comment structurer des contenus compréhensibles par l'IA](/blog/aeo-deepseek-visibilite)
+- [DeepSeek et contenu technique : méthode AEO pour les sujets complexes](/blog/deepseek-contenu-technique-aeo)
+- [DeepSeek SEO et AEO : rendre une marque plus facile à comprendre](/blog/deepseek-seo-aeo-marque)
+- [Mesurer sa visibilité dans DeepSeek : méthode AEO multi-moteurs](/blog/mesurer-visibilite-deepseek-aeo)
+- [GEO : guide complet du Generative Engine Optimization](/blog/geo-generative-engine-optimization-guide)
+- [GEO : augmenter les citations et mentions de marque dans les IA](/blog/geo-citations-mentions-marque-ia)
+- [GEO, entités et données structurées : construire un graphe de connaissance clair](/blog/geo-entites-schema-connaissance)
+- [Comment mesurer le GEO : KPI de visibilité dans ChatGPT, Perplexity, Gemini, Grok et DeepSeek](/blog/mesurer-geo-visibilite-ia-kpi)

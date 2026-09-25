@@ -101,6 +101,16 @@ function BlogIndexPage() {
                 key={article.slug}
                 className="group flex h-full flex-col rounded-3xl border border-border bg-card p-6 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
               >
+                {article.heroImage ? (
+                  <a href={`/blog/${article.slug}`} className="-mx-6 -mt-6 mb-5 block overflow-hidden rounded-t-3xl border-b border-border">
+                    <img
+                      src={article.heroImage}
+                      alt={article.heroAlt ?? article.title}
+                      className="aspect-[16/8] w-full object-cover transition duration-300 group-hover:scale-[1.01]"
+                      loading="lazy"
+                    />
+                  </a>
+                ) : null}
                 <div className="flex items-center justify-between gap-3">
                   <Badge variant="secondary">{article.category}</Badge>
                   <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
