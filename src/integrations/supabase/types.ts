@@ -976,6 +976,8 @@ export type Database = {
           transfer_number: string | null
           updated_at: string
           voice_gender: string
+          voicemail_enabled: boolean
+          voicemail_max_seconds: number
           voicemail_message: string
         }
         Insert: {
@@ -1010,6 +1012,8 @@ export type Database = {
           transfer_number?: string | null
           updated_at?: string
           voice_gender?: string
+          voicemail_enabled?: boolean
+          voicemail_max_seconds?: number
           voicemail_message?: string
         }
         Update: {
@@ -1044,6 +1048,8 @@ export type Database = {
           transfer_number?: string | null
           updated_at?: string
           voice_gender?: string
+          voicemail_enabled?: boolean
+          voicemail_max_seconds?: number
           voicemail_message?: string
         }
         Relationships: []
@@ -1218,6 +1224,50 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "stores"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      voicemail_messages: {
+        Row: {
+          business_id: string
+          call_sid: string
+          caller_number: string | null
+          created_at: string
+          duration_seconds: number
+          id: string
+          listened_at: string | null
+          recording_path: string
+          transcript: string | null
+        }
+        Insert: {
+          business_id: string
+          call_sid: string
+          caller_number?: string | null
+          created_at?: string
+          duration_seconds?: number
+          id?: string
+          listened_at?: string | null
+          recording_path: string
+          transcript?: string | null
+        }
+        Update: {
+          business_id?: string
+          call_sid?: string
+          caller_number?: string | null
+          created_at?: string
+          duration_seconds?: number
+          id?: string
+          listened_at?: string | null
+          recording_path?: string
+          transcript?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "voicemail_messages_call_sid_fkey"
+            columns: ["call_sid"]
+            isOneToOne: true
+            referencedRelation: "calls"
+            referencedColumns: ["call_sid"]
           },
         ]
       }
