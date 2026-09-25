@@ -33,6 +33,10 @@ export function loadConfig(env = process.env) {
     ovhSipUsername: env.OVH_SIP_USERNAME,
     ovhPhoneNumber: env.OVH_PHONE_NUMBER || env.OVH_SIP_USERNAME,
     ovhSipServer: env.OVH_SIP_SERVER,
+    publicIp: env.PUBLIC_IP || null,
+    webrtcWssUrl:
+      env.WEBRTC_WSS_URL ||
+      (env.PUBLIC_IP ? `wss://${env.PUBLIC_IP}:8089/ws` : null),
     deepgramApiKey: env.DEEPGRAM_API_KEY,
     // The historical Lovable hostname redirects across origins. fetch drops
     // Authorization on that redirect, so gateway-only endpoints return 401.
