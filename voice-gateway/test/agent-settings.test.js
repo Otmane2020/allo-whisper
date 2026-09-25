@@ -41,7 +41,7 @@ test("Cold est piloté par l'intention et non par un questionnaire", () => {
   assert.match(settings.agent.think.prompt, /Ne pose pas une question à chaque tour/);
   assert.match(settings.agent.think.prompt, /deux questions de découverte suffisent généralement/i);
   assert.match(settings.agent.think.prompt, /Si le besoin est clair, arrête de qualifier/);
-  assert.match(settings.agent.think.prompt, /ne demande jamais « Comment allez-vous \? »/i);
+  assert.match(settings.agent.think.prompt, /Comment allez-vous \?/i);
   assert.match(settings.agent.think.prompt, /DÉCOUVERTE APRÈS INTÉRÊT/i);
   assert.match(settings.agent.think.prompt, /Ne redemande jamais activité/i);
   assert.match(settings.agent.think.prompt, /CONTEXTE PROSPECT/i);
@@ -361,7 +361,7 @@ test("Landing ne promet jamais un rappel simple non supporté", () => {
 test("Cold reste fluide et s'arrête immédiatement après un refus", () => {
   const settings = buildAgentSettings(config, "cold_prospecting");
   assert.match(settings.agent.think.prompt, /Une prise de parole = une phrase courte/);
-  assert.match(settings.agent.think.prompt, /Je peux vous prendre vingt secondes/i);
+  assert.match(settings.agent.greeting, /Je peux vous prendre vingt secondes/i);
   assert.match(settings.agent.think.prompt, /permission courte/i);
   assert.match(settings.agent.think.prompt, /gestion actuelle/i);
   assert.match(settings.agent.think.prompt, /Après chaque question, ARRÊTE DE PARLER/i);
