@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { CallSession, mulawWav } from "../src/call.js";
+import {
+  CallSession,
+  buildProspectVoicemailMessage,
+  detectProspectVoicemailText,
+  mulawWav,
+} from "../src/call.js";
 
 function makeSession({ config, bridgeId = "bridge-1" } = {}) {
   const calls = { hangup: [], transfers: [] };
@@ -126,4 +131,43 @@ test("mulawWav produit un WAV téléphonique G.711 valide", () => {
   assert.equal(wav.readUInt32LE(24), 8000);
   assert.equal(wav.readUInt32LE(40), 8000);
   assert.equal(wav.length, 8044);
+});
+
+
+test("détecte les formulations courantes de messagerie française", () => {
+  assert.equal(
+    detectProspectVoicemailText(
+      "Votre correspondant n'est pas disponible. Merci de laisser votre message après le signal sonore.",
+    ),
+    true,
+  );
+  assert.equal(
+    detectProspectVoicemailText("Vous êtes bien sur la messagerie de Decora Home."),
+    true,
+  );
+  assert.equal(detectProspectVoicemailText("Bonjour oui je vous écoute."), false);
+});
+
+test("le message répondeur prospect vend AlloClient sans confondre avec le standard client", () => {
+  const message = buildProspectVoicemailMessage({
+    companyName: "Decora Home",
+    activity: "Vente de meubles",
+    eShop: true,
+    lastAction: null,
+  });
+  assert.match(message, /Olivia d'Allô Clian/);
+  assert.match(message, /standard téléphonique avec intelligence artificielle/i);
+  assert.match(message, /neuf euros quatre-vingt-dix-neuf/i);
+  assert.match(message, /Allô Clian point fr/i);
+  assert.match(message, /rappeler à n'importe quel moment/i);
+});
+
+test("la mémoire évite de présenter une relance répondeur comme un premier contact", () => {
+  const message = buildProspectVoicemailMessage({
+    companyName: "Decora Home",
+    activity: "Vente de meubles",
+    lastAction: "Messagerie détectée · message laissé par Olivia",
+  });
+  assert.match(message, /déjà laissé un message/i);
+  assert.doesNotMatch(message, /neuf euros quatre-vingt-dix-neuf/i);
 });
