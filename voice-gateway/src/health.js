@@ -52,6 +52,7 @@ export function startHealthServer({
   onPrepareOperatorAudio,
   onPrepareOperatorAudioForUser,
   onGetOperatorConfig,
+  onMonitorProspect,
   getDiagnostics,
   secret,
 }) {
@@ -81,6 +82,26 @@ export function startHealthServer({
       }
       return;
     }
+    if (req.url === "/operator-monitor" && req.method === "POST" && onMonitorProspect) {
+      let body;
+      try {
+        body = await readBody(req);
+      } catch (err) {
+        json(res, 400, { ok: false, message: err.message });
+        return;
+      }
+      try {
+        const result = await onMonitorProspect(req, body);
+        json(res, 200, { ok: true, ...result });
+      } catch (err) {
+        json(res, 401, {
+          ok: false,
+          message: err instanceof Error ? err.message : "Écoute opérateur refusée",
+        });
+      }
+      return;
+    }
+
     if (
       req.url === "/operator-prepare-audio" &&
       req.method === "POST" &&
