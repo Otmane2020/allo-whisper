@@ -1479,16 +1479,16 @@ function CallCenterPage() {
       </div>
 
       {showAudioStudio ? (
-        <div className="fixed inset-0 z-[100] overflow-y-auto bg-ink/45 p-3 backdrop-blur-md md:p-6">
-          <div className="mx-auto min-h-full max-w-6xl rounded-[28px] border border-border bg-background p-4 text-foreground shadow-[0_30px_100px_rgba(20,32,27,0.22)] md:p-6">
-            <div className="sticky top-0 z-10 mb-5 flex items-center justify-between gap-4 rounded-2xl border bg-background/95 p-3 backdrop-blur">
+        <div className="fixed inset-0 z-[100] overflow-y-auto bg-slate-950/35 p-3 backdrop-blur-sm md:p-5">
+          <div className="mx-auto max-w-6xl rounded-[30px] border border-slate-200 bg-[#f7f9fc] p-3 text-slate-950 shadow-[0_30px_100px_rgba(15,23,42,0.22)] md:p-4">
+            <div className="sticky top-0 z-10 mb-3 flex items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white/95 p-3 shadow-sm backdrop-blur">
               <div className="flex items-center gap-3">
-                <span className="grid h-10 w-10 place-items-center rounded-xl bg-primary/10 text-primary">
+                <span className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-violet-100 to-fuchsia-100 text-violet-700">
                   <Music className="h-5 w-5" />
                 </span>
                 <div>
-                  <p className="font-display font-semibold">Accueil & attente</p>
-                  <p className="text-xs text-muted-foreground">
+                  <p className="font-display font-semibold text-slate-950">Accueil & attente</p>
+                  <p className="text-xs text-slate-500">
                     Message d'accueil, fond musical, musique d'attente et mixage du standard.
                   </p>
                 </div>
@@ -1508,7 +1508,7 @@ function CallCenterPage() {
                 <X className="h-5 w-5" />
               </Button>
             </div>
-            <TelephonySettings />
+            <TelephonySettings audioOnly />
           </div>
         </div>
       ) : null}
