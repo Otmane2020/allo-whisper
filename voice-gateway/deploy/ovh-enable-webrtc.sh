@@ -18,7 +18,7 @@ STAGE="/tmp/alloclient-webrtc-stage-$$"
 SUCCESS=0
 
 fail() { echo "::error::$*" >&2; exit 1; }
-cleanup() { rm -rf "$BACKUP" "$STAGE"; }
+cleanup() { sudo rm -rf "$BACKUP" 2>/dev/null || true; rm -rf "$STAGE"; }
 rollback() {
   if [ "$SUCCESS" = "1" ] || [ ! -d "$BACKUP" ]; then cleanup; return; fi
   echo "::warning::Restauration de la configuration téléphonie précédente."
@@ -89,7 +89,18 @@ done
 
 C="sudo docker exec $AST"
 $C asterisk -rx 'module show like res_http_websocket' | grep -q res_http_websocket || fail "res_http_websocket absent"
-$C asterisk -rx 'module show like res_pjsip_transport_websocket' | grep -q res_pjsip_transport_websocket || fail "res_pjsip_transport_websocket absent"
+
+if ! $C asterisk -rx 'module show like res_pjsip_transport_websocket' | grep -q res_pjsip_transport_websocket; then
+  MODULE_PATH="$($C sh -lc "find /usr/lib -type f -name res_pjsip_transport_websocket.so -print -quit")"
+  [ -n "$MODULE_PATH" ] || fail "fichier res_pjsip_transport_websocket.so absent de l'image"
+  LOAD_RESULT="$($C asterisk -rx 'module load res_pjsip_transport_websocket.so' 2>&1 || true)"
+  echo "$LOAD_RESULT"
+  $C asterisk -rx 'module show like res_pjsip_transport_websocket' | grep -q res_pjsip_transport_websocket || {
+    sudo docker logs --tail=80 "$AST" 2>&1 || true
+    fail "res_pjsip_transport_websocket présent mais impossible à charger"
+  }
+  $C asterisk -rx 'pjsip reload' >/dev/null 2>&1 || true
+fi
 HTTP_STATUS="$($C asterisk -rx 'http show status')"
 grep -q 8089 <<<"$HTTP_STATUS" || { echo "$HTTP_STATUS"; fail "HTTPS 8089 absent"; }
 grep -q '/ws' <<<"$HTTP_STATUS" || { echo "$HTTP_STATUS"; fail "WebSocket /ws absent"; }
