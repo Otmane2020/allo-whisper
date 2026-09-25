@@ -1047,7 +1047,11 @@ export class CallSession {
                         ? "Résultat : message vocal enregistré."
                         : `Résultat : appel terminé (${reason}).`,
           ].join(" ")
-        : `Appel ${reason === "fin_normale" ? "terminé normalement" : `terminé (${reason})`} — ${this.turns} messages conversationnels, ${durationSeconds} s.`;
+        : this.callPurpose === "cold_prospecting" && this.answeringMachineDetected
+          ? this.voicemailMessageLeft
+            ? `Messagerie prospect détectée · message de prospection laissé par Olivia · ${durationSeconds} s.`
+            : `Messagerie prospect détectée · message non confirmé · ${durationSeconds} s.`
+          : `Appel ${reason === "fin_normale" ? "terminé normalement" : `terminé (${reason})`} — ${this.turns} messages conversationnels, ${durationSeconds} s.`;
     await this.postEvent({
       event: "call_ended",
       call_id: this.channelId,
