@@ -55,7 +55,11 @@ import {
 } from "@/lib/call-center.functions";
 import { listLiveCalls } from "@/lib/calls.functions";
 import { getGatewayStatus } from "@/lib/gateway.functions";
-import { getLineActivationState } from "@/lib/telephony.functions";
+import {
+  getLineActivationState,
+  getTelephonyConfig,
+  saveTelephonyConfig,
+} from "@/lib/telephony.functions";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/dashboard/centre-appels")({
@@ -105,6 +109,18 @@ type SipModule = {
 };
 
 const JSSIP_MODULE_URL = "https://esm.sh/jssip@3.13.8?bundle";
+
+const OLIVIA_AVATAR =
+  "data:image/jpeg;base64," +
+  "__OLIVIA_0__" +
+  "__OLIVIA_1__" +
+  "__OLIVIA_2__";
+
+const MALE_AVATAR =
+  "data:image/jpeg;base64," +
+  "__MALE_0__" +
+  "__MALE_1__" +
+  "__MALE_2__";
 
 async function loadJsSip(): Promise<SipModule> {
   const moduleUrl = JSSIP_MODULE_URL;
@@ -190,6 +206,8 @@ function CallCenterPage() {
   const fetchCalls = useServerFn(listLiveCalls);
   const fetchStatus = useServerFn(getGatewayStatus);
   const fetchLineActivation = useServerFn(getLineActivationState);
+  const fetchTelephonyConfig = useServerFn(getTelephonyConfig);
+  const saveTelephony = useServerFn(saveTelephonyConfig);
   const fetchContacts = useServerFn(listCallCenterContacts);
   const fetchSipConfig = useServerFn(getOperatorSipConfig);
   const saveContact = useServerFn(saveCallCenterContact);
@@ -227,6 +245,7 @@ function CallCenterPage() {
   const [savingContact, setSavingContact] = useState(false);
   const [importingContacts, setImportingContacts] = useState(false);
   const [showAudioStudio, setShowAudioStudio] = useState(false);
+  const [savingVoice, setSavingVoice] = useState(false);
 
   const testStreamRef = useRef<MediaStream | null>(null);
   const remoteAudioRef = useRef<HTMLAudioElement | null>(null);
@@ -274,6 +293,12 @@ function CallCenterPage() {
     queryKey: ["operator-sip-config"],
     queryFn: () => fetchSipConfig({ data: undefined }),
     refetchInterval: 20_000,
+  });
+
+  const telephonyConfig = useQuery({
+    queryKey: ["telephony-config", "call-center"],
+    queryFn: () => fetchTelephonyConfig({ data: undefined }),
+    refetchInterval: 60_000,
   });
 
   const rows = calls.data?.ok ? calls.data.calls : [];
