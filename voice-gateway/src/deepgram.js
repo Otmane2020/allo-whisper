@@ -180,12 +180,31 @@ export class DeepgramAgentSession {
   }
 }
 
-export async function probeDeepgramVoiceAgent({ apiKey, settings }) {
+export async function probeDeepgramVoiceAgent({ apiKey, settings, verifySpeech = false }) {
   const probeSettings = structuredClone(settings);
   if (probeSettings.agent) delete probeSettings.agent.greeting;
   const session = new DeepgramAgentSession({ apiKey, settings: probeSettings });
   try {
     await session.connect();
+    if (verifySpeech) {
+      await new Promise((resolve, reject) => {
+        const timer = setTimeout(
+          () => reject(new Error("Deepgram : aucune synthèse vocale reçue pendant le probe")),
+          8000,
+        );
+        timer.unref?.();
+        session.on("audio", (audio) => {
+          if (!audio?.length) return;
+          clearTimeout(timer);
+          resolve();
+        });
+        session.on("error", (err) => {
+          clearTimeout(timer);
+          reject(err);
+        });
+        session.injectAgentMessage("Bonjour, test vocal.");
+      });
+    }
     return true;
   } finally {
     session.close();
