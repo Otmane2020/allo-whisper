@@ -1895,6 +1895,7 @@ function ActiveCallPanel({
   onHoldToggle,
   onDtmf,
   onTransfer,
+  monitorOnly = false,
 }: {
   callState: CallState;
   remotePhone: string;
@@ -1907,6 +1908,7 @@ function ActiveCallPanel({
   onHoldToggle: () => void;
   onDtmf: (digit: string) => void;
   onTransfer: (target: string) => void;
+  monitorOnly?: boolean;
 }) {
   const [transferTarget, setTransferTarget] = useState("");
   return (
@@ -1922,11 +1924,13 @@ function ActiveCallPanel({
         <UserRound className="h-10 w-10" />
       </span>
       <Badge className="mt-5 rounded-full border border-border bg-secondary text-foreground hover:bg-secondary">
-        {callState === "incoming"
-          ? "APPEL ENTRANT"
-          : callState === "ringing"
-            ? "SONNERIE…"
-            : "EN LIGNE"}
+        {monitorOnly
+          ? "ÉCOUTE IA EN DIRECT"
+          : callState === "incoming"
+            ? "APPEL ENTRANT"
+            : callState === "ringing"
+              ? "SONNERIE…"
+              : "EN LIGNE"}
       </Badge>
       <h2 className="mt-4 font-display text-3xl font-bold tracking-tight">
         {displayPhone(remotePhone)}
@@ -1935,7 +1939,34 @@ function ActiveCallPanel({
         {callState === "connected" ? formatDuration(callSeconds) : "Connexion en cours"}
       </p>
 
-      {callState === "incoming" ? (
+      {monitorOnly ? (
+        <div className="mx-auto mt-7 max-w-md">
+          <div className="rounded-2xl border border-accent/40 bg-accent/10 p-4 text-left">
+            <div className="flex items-center gap-3">
+              <span className="grid h-10 w-10 place-items-center rounded-full bg-accent text-ink">
+                <Headphones className="h-5 w-5" />
+              </span>
+              <div>
+                <p className="text-sm font-semibold">Olivia gère la conversation</p>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  Vous entendez Olivia et le prospect en temps réel. Votre voix n’est pas injectée dans l’appel.
+                </p>
+              </div>
+            </div>
+          </div>
+          <Button
+            onClick={onHangup}
+            variant="outline"
+            className="mt-5 h-11 rounded-xl"
+          >
+            <PhoneOff className="mr-2 h-4 w-4" />
+            Quitter l’écoute
+          </Button>
+          <p className="mt-2 text-xs text-muted-foreground">
+            L’appel IA continue même si vous quittez l’écoute.
+          </p>
+        </div>
+      ) : callState === "incoming" ? (
         <div className="mt-8 flex justify-center gap-3">
           <Button
             onClick={onAnswer}
