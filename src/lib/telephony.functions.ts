@@ -182,6 +182,29 @@ const configSchema = z.object({
   voicemailMessage: z.string().min(3).max(300),
 });
 
+function describeTelephonySaveError(error: { code?: string; message?: string; details?: string | null }) {
+  const raw = [error.code, error.message, error.details].filter(Boolean).join(" · ");
+  const lower = raw.toLowerCase();
+
+  if (
+    lower.includes("greeting_music_type") ||
+    lower.includes("greeting_music_library_id") ||
+    lower.includes("greeting_music_volume") ||
+    lower.includes("hold_mix_mode") ||
+    lower.includes("hold_message_repeat_seconds") ||
+    error.code === "PGRST204"
+  ) {
+    return "Migration audio manquante ou schéma non rechargé. Les colonnes du studio sonore ne sont pas encore visibles par l’API.";
+  }
+  if (error.code === "42501" || lower.includes("permission denied") || lower.includes("row-level security")) {
+    return "Enregistrement refusé par les permissions de la base. Vérifiez les droits/RLS de telephony_configs.";
+  }
+  if (error.code === "23514" || lower.includes("check constraint")) {
+    return "Une valeur du studio sonore ne respecte pas les contraintes de la base.";
+  }
+  return "Enregistrement impossible. Consultez le détail serveur pour identifier la cause.";
+}
+
 export const saveTelephonyConfig = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data) => configSchema.parse(data))
@@ -216,11 +239,66 @@ export const saveTelephonyConfig = createServerFn({ method: "POST" })
       },
       { onConflict: "business_id" },
     );
+
     if (error) {
-      console.error("[telephony] enregistrement config", error.message);
-      return { ok: false as const, message: "Enregistrement impossible." };
+      console.error("[telephony] enregistrement config", {
+        code: error.code,
+        message: error.message,
+        details: error.details,
+        hint: error.hint,
+      });
+      return { ok: false as const, message: describeTelephonySaveError(error) };
     }
-    return { ok: true as const, message: "" };
+
+    const { data: saved, error: verifyError } = await context.supabase
+      .from("telephony_configs")
+      .select(
+        "greeting_music_type,greeting_music_library_id,greeting_music_volume,hold_mix_mode,hold_message_repeat_seconds,hold_music_type,hold_music_library_id,hold_music_path,hold_music_volume,hold_music_loop",
+      )
+      .eq("business_id", context.userId)
+      .maybeSingle();
+
+    if (verifyError || !saved) {
+      console.error("[telephony] vérification config", {
+        code: verifyError?.code,
+        message: verifyError?.message,
+        details: verifyError?.details,
+      });
+      return {
+        ok: false as const,
+        message: verifyError
+          ? describeTelephonySaveError(verifyError)
+          : "Configuration écrite mais impossible à relire pour vérification.",
+      };
+    }
+
+    const sameNumber = (actual: unknown, expected: number) =>
+      Math.abs(Number(actual) - expected) < 0.0001;
+
+    const verified =
+      saved.greeting_music_type === data.greetingMusicType &&
+      saved.greeting_music_library_id === data.greetingMusicLibraryId &&
+      sameNumber(saved.greeting_music_volume, data.greetingMusicVolume) &&
+      saved.hold_mix_mode === data.holdMixMode &&
+      Number(saved.hold_message_repeat_seconds) === data.holdMessageRepeatSeconds &&
+      saved.hold_music_type === data.holdMusicType &&
+      saved.hold_music_library_id === data.holdMusicLibraryId &&
+      (saved.hold_music_path ?? null) ===
+        (data.holdMusicType === "custom" ? data.holdMusicPath : null) &&
+      sameNumber(saved.hold_music_volume, data.holdMusicVolume) &&
+      Boolean(saved.hold_music_loop) === data.holdMusicLoop;
+
+    if (!verified) {
+      console.error("[telephony] configuration relue différente de la sauvegarde demandée", {
+        business_id: context.userId,
+      });
+      return {
+        ok: false as const,
+        message: "La base a répondu sans erreur mais certains réglages audio n’ont pas été conservés.",
+      };
+    }
+
+    return { ok: true as const, message: "Configuration enregistrée et vérifiée." };
   });
 
 export const resetTelephonyConfig = createServerFn({ method: "POST" })
