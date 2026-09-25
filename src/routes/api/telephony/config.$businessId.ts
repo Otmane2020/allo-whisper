@@ -180,6 +180,12 @@ export const Route = createFileRoute("/api/telephony/config/$businessId")({
             })),
         };
 
+        const origin = new URL(request.url).origin;
+        const greetingMusicUrl =
+          data.greeting_music_type === "library"
+            ? `${origin}/audio/hold/${data.greeting_music_library_id}.wav`
+            : null;
+
         let holdMusicUrl: string | null = null;
         if (data.hold_music_type === "custom" && data.hold_music_path) {
           const { data: signed, error: signError } = await supabaseAdmin.storage
@@ -191,7 +197,6 @@ export const Route = createFileRoute("/api/telephony/config/$businessId")({
             holdMusicUrl = signed.signedUrl;
           }
         } else if (data.hold_music_type === "library") {
-          const origin = new URL(request.url).origin;
           holdMusicUrl = `${origin}/audio/hold/${data.hold_music_library_id}.wav`;
         }
 
@@ -224,11 +229,18 @@ export const Route = createFileRoute("/api/telephony/config/$businessId")({
             },
             business_context: businessContext,
             greeting_message: data.greeting_message,
+            greeting_music: {
+              type: data.greeting_music_type,
+              url: greetingMusicUrl,
+              volume: Number(data.greeting_music_volume),
+            },
             voice_gender: data.voice_gender,
             language: data.language,
             speech_rate: Number(data.speech_rate),
             response_delay_seconds: data.response_delay_seconds,
             hold_message: data.hold_message,
+            hold_mix_mode: data.hold_mix_mode,
+            hold_message_repeat_seconds: data.hold_message_repeat_seconds,
             hold_music: {
               type: data.hold_music_type,
               url: holdMusicUrl,
