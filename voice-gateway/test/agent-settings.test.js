@@ -218,6 +218,10 @@ test("Standard utilise l'historique client sans le confondre avec une identité 
           {
             at: "2026-09-23T10:00:00Z",
             summary: "Demande : suivi de commande. Résultat : rappel demandé.",
+            messages: [
+              { role: "user", content: "Je vous avais appelé pour ma commande 4582." },
+              { role: "assistant", content: "Oui, je vois qu'un rappel avait été demandé." },
+            ],
           },
         ],
         recentCallbacks: [{ at: "2026-09-23T10:03:00Z", reason: "Commande bloquée" }],
@@ -228,6 +232,8 @@ test("Standard utilise l'historique client sans le confondre avec une identité 
   );
   assert.match(settings.agent.think.prompt, /customer_history/);
   assert.match(settings.agent.think.prompt, /suivi de commande/);
+  assert.match(settings.agent.think.prompt, /commande 4582/);
+  assert.match(settings.agent.think.prompt, /rappel avait été demandé/);
   assert.match(settings.agent.think.prompt, /éviter de faire répéter/i);
   assert.match(settings.agent.think.prompt, /le numéro de téléphone ne prouve jamais l'identité/i);
 });
