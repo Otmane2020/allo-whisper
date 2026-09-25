@@ -6,7 +6,14 @@ export const SALES_BUSINESS_SENTINEL = "00000000-0000-0000-0000-000000000000";
 
 export async function executeVoiceTool(
   cfg,
-  { businessId, callId, prospectId = null, contactNumber = null, callPurpose = "standard" },
+  {
+    businessId,
+    callId,
+    prospectId = null,
+    contactNumber = null,
+    contactEmail = null,
+    callPurpose = "standard",
+  },
   name,
   args,
   signal,
@@ -27,6 +34,15 @@ export async function executeVoiceTool(
     if (purpose === "standard" && ["create_callback_request", "create_customer_appointment"].includes(name)) {
       toolArgs.phone = contactNumber;
     }
+  }
+
+  if (
+    ["public_prospecting", "cold_prospecting"].includes(purpose) &&
+    name === "request_sales_demo" &&
+    contactEmail &&
+    !toolArgs.email
+  ) {
+    toolArgs.email = contactEmail;
   }
 
   if (
