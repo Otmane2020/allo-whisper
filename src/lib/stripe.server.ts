@@ -163,6 +163,28 @@ export const RECHARGE_PACKS: Record<
   pack300: { name: "Recharge AlloClient +300 minutes", minutes: 300, amount: 3999 },
 };
 
+export const MOBILE_CALL_PACK_IDS = [
+  "reception",
+  "mobile30",
+  "mobile60",
+  "mobile120",
+  "mobile240",
+  "mobile600",
+] as const;
+export type MobileCallPackId = (typeof MOBILE_CALL_PACK_IDS)[number];
+
+export const MOBILE_CALL_PACKS: Record<
+  MobileCallPackId,
+  { name: string; minutes: number; amount: number }
+> = {
+  reception: { name: "Réception seulement", minutes: 0, amount: 0 },
+  mobile30: { name: "Pack appels mobiles — 30 minutes", minutes: 30, amount: 499 },
+  mobile60: { name: "Pack appels mobiles — 1 heure", minutes: 60, amount: 949 },
+  mobile120: { name: "Pack appels mobiles — 2 heures", minutes: 120, amount: 1799 },
+  mobile240: { name: "Pack appels mobiles — 4 heures", minutes: 240, amount: 3499 },
+  mobile600: { name: "Pack appels mobiles — 10 heures", minutes: 600, amount: 7999 },
+};
+
 const CATALOG: Record<
   PlanId,
   {
@@ -365,6 +387,67 @@ export async function rechargePriceId(packId: RechargePackId): Promise<string> {
 
 export function rechargePack(packId: RechargePackId) {
   return RECHARGE_PACKS[packId];
+}
+
+async function mobileCallPackProduct(packId: MobileCallPackId): Promise<string> {
+  const pack = MOBILE_CALL_PACKS[packId];
+  if (pack.amount <= 0) throw new Error("mobile_pack_has_no_price");
+
+  const products = await stripeRequest<StripeList<StripeProduct>>("/products", {
+    params: { active: true, limit: 100 },
+  });
+  const existing = products.data.find(
+    (product) =>
+      product.metadata?.["alloclient_kind"] === "mobile_call_pack" &&
+      product.metadata?.["alloclient_mobile_pack"] === packId &&
+      product.metadata?.["alloclient_catalog_version"] === "v1",
+  );
+  if (existing) return existing.id;
+
+  const product = await stripeRequest<StripeProduct>("/products", {
+    method: "POST",
+    idempotencyKey: `alloclient-mobile-pack-product-${packId}-v1`,
+    params: {
+      name: pack.name,
+      "metadata[alloclient_kind]": "mobile_call_pack",
+      "metadata[alloclient_mobile_pack]": packId,
+      "metadata[alloclient_catalog_version]": "v1",
+      "metadata[alloclient_minutes]": pack.minutes,
+      "metadata[managed_by]": "alloclient",
+    },
+  });
+  return product.id;
+}
+
+export async function mobileCallPackPriceId(packId: MobileCallPackId): Promise<string | null> {
+  const pack = MOBILE_CALL_PACKS[packId];
+  if (pack.amount <= 0) return null;
+
+  const lookupKey = `alloclient_mobile_${packId}_v1`;
+  const prices = await stripeRequest<StripeList<{ id: string }>>("/prices", {
+    params: { "lookup_keys[]": lookupKey, active: true, limit: 1 },
+  });
+  if (prices.data[0]) return prices.data[0].id;
+
+  const product = await mobileCallPackProduct(packId);
+  const price = await stripeRequest<{ id: string }>("/prices", {
+    method: "POST",
+    idempotencyKey: `alloclient-mobile-pack-price-${packId}-v1`,
+    params: {
+      product,
+      currency: "eur",
+      unit_amount: pack.amount,
+      lookup_key: lookupKey,
+      "metadata[alloclient_kind]": "mobile_call_pack",
+      "metadata[alloclient_mobile_pack]": packId,
+      "metadata[alloclient_minutes]": pack.minutes,
+    },
+  });
+  return price.id;
+}
+
+export function mobileCallPack(packId: MobileCallPackId) {
+  return MOBILE_CALL_PACKS[packId];
 }
 
 /** Retrouve le plan et le cycle à partir d'un price id Stripe. */
