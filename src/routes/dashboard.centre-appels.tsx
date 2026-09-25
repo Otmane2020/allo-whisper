@@ -57,6 +57,7 @@ import {
   listCallCenterContacts,
   prepareOperatorHoldAudio,
   recordOperatorCallEvent,
+  requestProspectLiveMonitor,
   saveCallCenterContact,
   type CallCenterContact,
 } from "@/lib/call-center.functions";
@@ -68,8 +69,8 @@ import {
   saveTelephonyConfig,
 } from "@/lib/telephony.functions";
 import {
+  callSalesProspect,
   getSalesProspectForCall,
-  recordSalesProspectOperatorCall,
 } from "@/lib/prospects.functions";
 import { cn } from "@/lib/utils";
 
@@ -236,7 +237,8 @@ function CallCenterPage() {
   const recordCall = useServerFn(recordOperatorCallEvent);
   const prepareHoldAudio = useServerFn(prepareOperatorHoldAudio);
   const fetchProspectForCall = useServerFn(getSalesProspectForCall);
-  const recordProspectCall = useServerFn(recordSalesProspectOperatorCall);
+  const launchAiProspectCall = useServerFn(callSalesProspect);
+  const requestLiveMonitor = useServerFn(requestProspectLiveMonitor);
 
   const [operatorStatus, setOperatorStatus] = useState<OperatorStatus>("available");
   const [activeView, setActiveView] = useState<WorkspaceView>("phone");
@@ -269,6 +271,9 @@ function CallCenterPage() {
   const [showAudioStudio, setShowAudioStudio] = useState(false);
   const [audioSection, setAudioSection] = useState<Exclude<TelephonyAudioSection, "all">>("studio");
   const [savingVoice, setSavingVoice] = useState(false);
+  const [monitorStatus, setMonitorStatus] = useState<
+    "idle" | "launching" | "waiting" | "ringing" | "connected" | "ended" | "error"
+  >("idle");
 
   const testStreamRef = useRef<MediaStream | null>(null);
   const remoteAudioRef = useRef<HTMLAudioElement | null>(null);
@@ -277,6 +282,8 @@ function CallCenterPage() {
   const callNotesRef = useRef("");
   const holdAudioSyncedRef = useRef(false);
   const autoProspectStartedRef = useRef<string | null>(null);
+  const monitorPollTimerRef = useRef<number | null>(null);
+  const monitorModeRef = useRef(false);
   const activeProspectRef = useRef<{
     id: string;
     companyName: string;
@@ -284,7 +291,7 @@ function CallCenterPage() {
   } | null>(null);
   const sessionMetaRef = useRef<{
     callSid: string;
-    direction: "inbound_operator" | "outbound_operator";
+    direction: "inbound_operator" | "outbound_operator" | "monitor_operator";
     remotePhone: string;
     answeredAt: number | null;
     finalized: boolean;
