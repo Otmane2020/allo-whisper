@@ -53,6 +53,7 @@ export function startHealthServer({
   onPrepareOperatorAudioForUser,
   onGetOperatorConfig,
   onMonitorProspect,
+  onSyncCarrierRouting,
   getDiagnostics,
   secret,
 }) {
@@ -68,6 +69,26 @@ export function startHealthServer({
     }
     if (req.url === "/health" && req.method === "GET") {
       json(res, 200, getStatus());
+      return;
+    }
+    if (
+      req.url === "/sync-carrier-routing" &&
+      req.method === "POST" &&
+      onSyncCarrierRouting
+    ) {
+      if (!authorized(req.headers.authorization, secret)) {
+        json(res, 401, { ok: false, message: "Secret invalide" });
+        return;
+      }
+      try {
+        const result = await onSyncCarrierRouting();
+        json(res, 200, { ok: true, ...result });
+      } catch (err) {
+        json(res, 502, {
+          ok: false,
+          message: err instanceof Error ? err.message : "Synchronisation OVH impossible",
+        });
+      }
       return;
     }
     if (req.url === "/operator-config" && req.method === "POST" && onGetOperatorConfig) {
