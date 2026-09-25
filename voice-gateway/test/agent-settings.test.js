@@ -34,7 +34,7 @@ test("Cold est piloté par l'intention et non par un questionnaire", () => {
   const settings = buildAgentSettings(config, "cold_prospecting");
   assert.equal(
     settings.agent.greeting,
-    "Bonjour, Olivia de chez Allô Client. Je cherche la personne qui s'occupe des appels clients, c'est bien vous ?",
+    "Bonjour, Olivia de chez Allô Clian. Je cherche la personne qui s'occupe des appels clients, c'est bien vous ?",
   );
   assert.doesNotMatch(settings.agent.greeting, /Comment allez-vous/);
   assert.match(settings.agent.think.prompt, /Avoir une vraie conversation, pas réciter un script ni remplir un questionnaire/);
@@ -89,7 +89,7 @@ test("Cold exploite la fiche prospect sans réciter les notes internes", () => {
   assert.doesNotMatch(settings.agent.greeting, /Comment allez-vous/);
   assert.match(settings.agent.think.prompt, /Grossiste en décoration pour professionnels/);
   assert.match(settings.agent.think.prompt, /Catalogue décoration, livraison et clientèle professionnelle/);
-  assert.match(settings.agent.think.prompt, /PITCH PRÉPARÉ/);
+  assert.match(settings.agent.think.prompt, /PRÉSENTATION PRÉPARÉE/);
   assert.match(settings.agent.think.prompt, /déléguer les demandes téléphoniques répétitives/);
   assert.match(settings.agent.think.prompt, /ARGUMENT 1/);
   assert.match(settings.agent.think.prompt, /OBJECTION PROBABLE/);
@@ -280,14 +280,14 @@ test("aucun prompt commercial ne prétend que le prospect a demandé l'appel à 
 });
 
 
-test("les scénarios commerciaux ne promettent jamais un e-mail sans outil", () => {
+test("les scénarios commerciaux n'annoncent un e-mail que pour une démo réellement réservée", () => {
   const landing = buildAgentSettings(config, "public_prospecting");
-  assert.match(landing.agent.think.prompt, /Aucun outil e-mail n'est disponible/);
-  assert.match(landing.agent.think.prompt, /ne prétends jamais envoyer un e-mail/i);
+  assert.match(landing.agent.think.prompt, /e-mail de confirmation d'une démo réussie|e-mail de confirmation d’une démo réussie/i);
+  assert.match(landing.agent.think.prompt, /email_sent=true/i);
 
   const cold = buildAgentSettings(config, "cold_prospecting");
-  assert.match(cold.agent.think.prompt, /Aucun outil e-mail n'est disponible/);
-  assert.match(cold.agent.think.prompt, /ne prétends jamais envoyer un e-mail/i);
+  assert.match(cold.agent.think.prompt, /Le seul e-mail que tu peux réellement envoyer/i);
+  assert.match(cold.agent.think.prompt, /email_sent=true/i);
 });
 
 test("aucune température fantôme n'est envoyée au moteur", () => {
@@ -313,7 +313,7 @@ test("Cold reste fluide et s'arrête immédiatement après un refus", () => {
   assert.match(settings.agent.think.prompt, /Jamais « Parfait\. » ou « D'accord\. » seuls/);
   assert.match(settings.agent.think.prompt, /Si elle te coupe, abandonne ta phrase/);
   assert.match(settings.agent.think.prompt, /Après un refus clair, aucune nouvelle question/);
-  assert.match(settings.agent.think.prompt, /Je comprends\. Retenez simplement Allô Client point fr/);
+  assert.match(settings.agent.think.prompt, /donne seulement Allô Clian point fr puis termine/i);
   assert.match(settings.agent.think.prompt, /seconde tentative/i);
 });
 
@@ -347,6 +347,8 @@ test("Cold pousse l'inscription avant la démo et prononce les prix naturellemen
   assert.match(settings.agent.think.prompt, /Tu appelles pour vendre Allô Client/i);
   assert.match(settings.agent.think.prompt, /Besoin simple/i);
   assert.match(settings.agent.think.prompt, /Besoin plus complexe ou hésitation/i);
+  assert.match(settings.agent.think.prompt, /Allô Clian/);
+  assert.doesNotMatch(settings.agent.think.prompt, /\bAI\b|AYE AYE/);
   assert.match(settings.agent.think.prompt, /neuf euros quatre-vingt-dix-neuf par mois/i);
   assert.match(settings.agent.think.prompt, /trente minutes incluses/i);
   assert.match(settings.agent.think.prompt, /évite « pouvez-vous me donner »/i);
@@ -425,6 +427,9 @@ test("les fonctions Deepgram restent compatibles avec Gemini", () => {
 test("Cold choisit une seule prochaine étape au lieu de réciter trois closings", () => {
   const settings = buildAgentSettings(config, "cold_prospecting");
   assert.match(settings.agent.think.prompt, /propose UNE étape adaptée/);
+  assert.match(settings.agent.think.prompt, /Quel jour vous conviendrait/);
+  assert.match(settings.agent.think.prompt, /Puis attends/);
+  assert.match(settings.agent.think.prompt, /email_sent=true/);
   assert.match(settings.agent.think.prompt, /Besoin simple/);
   assert.match(settings.agent.think.prompt, /Besoin plus complexe/);
   assert.match(settings.agent.think.prompt, /Ne propose jamais trois options à la fois/);
