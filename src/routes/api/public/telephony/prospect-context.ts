@@ -32,7 +32,7 @@ export const Route = createFileRoute("/api/public/telephony/prospect-context")({
         const { data, error } = await supabaseAdmin
           .from("sales_prospects")
           .select(
-            "id,company_name,contact_name,email,activity,city,zone,website,platform,e_shop,context,notes,funnel_stage,intent,phone_pitch,argument_1,argument_2,likely_objection,objection_response",
+            "id,company_name,contact_name,email,activity,city,zone,website,platform,e_shop,context,notes,funnel_stage,intent,phone_pitch,argument_1,argument_2,likely_objection,objection_response,status,call_count,last_call_at,last_action",
           )
           .eq("id", id)
           .maybeSingle();
@@ -65,6 +65,10 @@ export const Route = createFileRoute("/api/public/telephony/prospect-context")({
             argument2: compactText(data.argument_2, 600) || null,
             likelyObjection: compactText(data.likely_objection, 500) || null,
             objectionResponse: compactText(data.objection_response, 700) || null,
+            status: compactText(data.status, 80) || null,
+            callCount: Number(data.call_count || 0),
+            lastCallAt: data.last_call_at || null,
+            lastAction: compactText(data.last_action, 500) || null,
           },
         });
       },
