@@ -279,7 +279,7 @@ export const saveTelephonyConfig = createServerFn({ method: "POST" })
     const { data: saved, error: verifyError } = await context.supabase
       .from("telephony_configs")
       .select(
-        "greeting_music_type,greeting_music_library_id,greeting_music_volume,hold_mix_mode,hold_message_repeat_seconds,hold_music_type,hold_music_library_id,hold_music_path,hold_music_volume,hold_music_loop",
+        "greeting_enabled,hold_enabled,voicemail_enabled,greeting_music_type,greeting_music_library_id,greeting_music_volume,hold_mix_mode,hold_message_repeat_seconds,hold_music_type,hold_music_library_id,hold_music_path,hold_music_volume,hold_music_loop",
       )
       .eq("business_id", context.userId)
       .maybeSingle();
@@ -302,6 +302,9 @@ export const saveTelephonyConfig = createServerFn({ method: "POST" })
       Math.abs(Number(actual) - expected) < 0.0001;
 
     const verified =
+      Boolean(saved.greeting_enabled) === data.greetingEnabled &&
+      Boolean(saved.hold_enabled) === data.holdEnabled &&
+      Boolean(saved.voicemail_enabled) === data.voicemailEnabled &&
       saved.greeting_music_type === data.greetingMusicType &&
       saved.greeting_music_library_id === data.greetingMusicLibraryId &&
       sameNumber(saved.greeting_music_volume, data.greetingMusicVolume) &&
