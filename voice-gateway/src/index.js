@@ -2,13 +2,14 @@ import {
   claimCallbackJob,
   completeCallbackJob,
   fetchProspectContext,
+  fetchTelephonyConfig,
   postVoiceEvent,
 } from "./alloclient.js";
 import { buildAgentSettings } from "./agent-settings.js";
 import { AriClient, dialTargets } from "./ari.js";
 import { isOvhRegistered } from "./ami.js";
 import { resolveBusinessId } from "./business.js";
-import { CallSession } from "./call.js";
+import { CallSession, prepareTelephonyMusicBed } from "./call.js";
 import { buildInboundAppArgs, parseInboundAppArgs } from "./call-context.js";
 import { loadConfig } from "./config.js";
 import { probeDeepgramVoiceAgent } from "./deepgram.js";
@@ -311,11 +312,29 @@ const pollCallbackJobs = async () => {
 setInterval(() => void pollCallbackJobs(), 2000);
 setTimeout(() => void pollCallbackJobs(), 500);
 
+const prepareOperatorAudio = async ({ businessId }) => {
+  if (!/^[0-9a-fA-F-]{36}$/.test(String(businessId ?? ""))) {
+    throw new Error("Identifiant d'entreprise invalide");
+  }
+  const config = await fetchTelephonyConfig(cfg, businessId);
+  const prepared = await prepareTelephonyMusicBed({
+    cfg,
+    kind: "hold",
+    music: config.hold_music,
+    defaultVolume: 0.35,
+  });
+  return {
+    prepared,
+    hold_music_type: config.hold_music?.type ?? "none",
+  };
+};
+
 startHealthServer({
   getDiagnostics: () => state.lastCallMetrics ?? null,
   port: cfg.healthPort,
   secret: cfg.gatewaySecret,
   onOriginate: originate,
+  onPrepareOperatorAudio: prepareOperatorAudio,
   getStatus: () => ({
     status: ari.connected && state.ovhRegistered ? "ok" : "degraded",
     asterisk: ari.connected ? "connected" : "disconnected",
