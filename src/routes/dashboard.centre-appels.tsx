@@ -890,6 +890,23 @@ function CallCenterPage() {
     [requestLiveMonitor],
   );
 
+  const listenLiveInbound = useCallback(async () => {
+    setMonitorStatus("launching");
+    const result = await requestLiveMonitor({ data: {} }).catch(() => null);
+    if (!result?.ok) {
+      setMonitorStatus("error");
+      toast.error(result?.message || "Écoute en direct indisponible.");
+      return;
+    }
+    if (!result.monitoring) {
+      setMonitorStatus("idle");
+      toast.info(result.message || "Aucun appel IA en cours.");
+      return;
+    }
+    setMonitorStatus(result.status === "connected" ? "connected" : "ringing");
+    toast.success("Écoute de l'appel IA en cours de connexion…");
+  }, [requestLiveMonitor]);
+
   const startProspectCall = useCallback(async () => {
     const result = prospectForCall.data;
     if (!result?.ok) {
