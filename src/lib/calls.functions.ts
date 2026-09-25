@@ -11,6 +11,7 @@ export type LiveCall = {
   summary: string;
   startedAt: string;
   durationSeconds: number | null;
+  voicemail: { url: string; durationSeconds: number; listenedAt: string | null } | null;
   transcript: { role: string; content: string; createdAt: string }[];
 };
 
@@ -40,13 +41,27 @@ export const listLiveCalls = createServerFn({ method: "POST" })
     }
 
     const sids = (rows ?? []).map((row) => row.call_sid);
-    const { data: messages } = sids.length
-      ? await context.supabase
+    const [{ data: messages }, { data: voicemails }] = sids.length
+      ? await Promise.all([
+          context.supabase
           .from("call_messages")
           .select("call_sid, role, content, created_at")
           .in("call_sid", sids)
-          .order("created_at", { ascending: true })
-      : { data: [] };
+          .order("created_at", { ascending: true }),
+          context.supabase
+            .from("voicemail_messages")
+            .select("call_sid,recording_path,duration_seconds,listened_at")
+            .in("call_sid", sids),
+        ])
+      : [{ data: [] }, { data: [] }];
+
+    const voicemailUrls = new Map<string, string>();
+    await Promise.all((voicemails ?? []).map(async (message) => {
+      const { data } = await context.supabase.storage
+        .from("voicemail-recordings")
+        .createSignedUrl(message.recording_path, 900);
+      if (data?.signedUrl) voicemailUrls.set(message.call_sid, data.signedUrl);
+    }));
 
     const calls: LiveCall[] = (rows ?? []).map((row) => ({
       callSid: row.call_sid,
@@ -57,6 +72,11 @@ export const listLiveCalls = createServerFn({ method: "POST" })
       summary: row.summary ?? "",
       startedAt: row.started_at,
       durationSeconds: row.duration_seconds,
+      voicemail: (() => {
+        const message = (voicemails ?? []).find((item) => item.call_sid === row.call_sid);
+        const url = voicemailUrls.get(row.call_sid);
+        return message && url ? { url, durationSeconds: message.duration_seconds, listenedAt: message.listened_at } : null;
+      })(),
       transcript: (messages ?? [])
         .filter((message) => message.call_sid === row.call_sid)
         .map((message) => ({

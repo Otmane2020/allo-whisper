@@ -60,6 +60,14 @@ const eventSchema = z.discriminatedUnion("event", [
     confidence: z.number().min(0).max(1).optional(),
   }),
   z.object({
+    event: z.literal("voicemail"),
+    call_id: z.string().min(3).max(128),
+    business_id: z.string().uuid(),
+    caller_number: z.string().max(32).optional(),
+    duration_seconds: z.number().int().min(1).max(180),
+    audio_base64: z.string().min(40).max(5_000_000),
+  }),
+  z.object({
     event: z.literal("gateway_status"),
     business_id: z.string().uuid(),
     asterisk_ok: z.boolean(),
@@ -192,13 +200,35 @@ export const Route = createFileRoute("/api/public/voice-events")({
                 service_outcome: event.service_outcome ?? null,
               },
             });
-          } else {
+          } else if (event.event === "message") {
             const { error } = await supabaseAdmin.from("call_messages").insert({
               call_sid: event.call_id,
               role: event.role,
               content: event.content,
               confidence: event.confidence ?? null,
             });
+            if (error) throw error;
+          } else {
+            const audio = Buffer.from(event.audio_base64, "base64");
+            if (audio.length < 44 || audio.length > 3_000_000 || audio.subarray(0, 4).toString() !== "RIFF") {
+              return Response.json({ ok: false, error: "Enregistrement vocal invalide." }, { status: 400 });
+            }
+            const safeCallId = event.call_id.replace(/[^a-zA-Z0-9._-]/g, "-");
+            const recordingPath = `${event.business_id}/${safeCallId}.wav`;
+            const { error: uploadError } = await supabaseAdmin.storage
+              .from("voicemail-recordings")
+              .upload(recordingPath, audio, { contentType: "audio/wav", upsert: true });
+            if (uploadError) throw uploadError;
+            const { error } = await supabaseAdmin.from("voicemail_messages").upsert(
+              {
+                business_id: event.business_id,
+                call_sid: event.call_id,
+                caller_number: event.caller_number ?? null,
+                recording_path: recordingPath,
+                duration_seconds: event.duration_seconds,
+              },
+              { onConflict: "call_sid" },
+            );
             if (error) throw error;
           }
         } catch (error) {

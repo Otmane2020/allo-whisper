@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { CallSession } from "../src/call.js";
+import { CallSession, mulawWav } from "../src/call.js";
 
 function makeSession({ config, bridgeId = "bridge-1" } = {}) {
   const calls = { hangup: [], transfers: [] };
@@ -116,4 +116,14 @@ test("l'accueil initial est protégé puis le barge-in fonctionne normalement", 
   callbacks.speechStarted();
   assert.equal(session.metrics.interruptions, 1);
   assert.equal(clears, 1);
+});
+
+test("mulawWav produit un WAV téléphonique G.711 valide", () => {
+  const wav = mulawWav(Buffer.alloc(8000, 255));
+  assert.equal(wav.subarray(0, 4).toString(), "RIFF");
+  assert.equal(wav.subarray(8, 12).toString(), "WAVE");
+  assert.equal(wav.readUInt16LE(20), 7);
+  assert.equal(wav.readUInt32LE(24), 8000);
+  assert.equal(wav.readUInt32LE(40), 8000);
+  assert.equal(wav.length, 8044);
 });

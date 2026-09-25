@@ -22,6 +22,23 @@ import { error as logError, info, warn } from "./logger.js";
 const execFileAsync = promisify(execFile);
 let musicBedCache = null;
 
+export function mulawWav(payload) {
+  const header = Buffer.alloc(44);
+  header.write("RIFF", 0);
+  header.writeUInt32LE(36 + payload.length, 4);
+  header.write("WAVEfmt ", 8);
+  header.writeUInt32LE(16, 16);
+  header.writeUInt16LE(7, 20);
+  header.writeUInt16LE(1, 22);
+  header.writeUInt32LE(8000, 24);
+  header.writeUInt32LE(8000, 28);
+  header.writeUInt16LE(1, 32);
+  header.writeUInt16LE(8, 34);
+  header.write("data", 36);
+  header.writeUInt32LE(payload.length, 40);
+  return Buffer.concat([header, payload]);
+}
+
 export async function prepareTelephonyMusicBed({
   cfg,
   kind,
@@ -78,6 +95,9 @@ const FALLBACK_CONFIG = {
   overflow_seconds: 20,
   fallback_number: null,
   response_delay_seconds: 0,
+  voicemail_enabled: true,
+  voicemail_max_seconds: 120,
+  voicemail_message: "Laissez votre message après le signal sonore.",
 };
 
 /**
@@ -127,6 +147,11 @@ export class CallSession {
     this.hangupTimer = null;
     this.maxDurationTimer = null;
     this.responseWatchdogTimer = null;
+    this.voicemailPending = false;
+    this.voicemailRecording = false;
+    this.voicemailChunks = [];
+    this.voicemailStartedAt = null;
+    this.voicemailTimer = null;
     this.customerMessages = [];
     this.toolHistory = [];
     this.serviceOutcome = {
@@ -355,10 +380,16 @@ export class CallSession {
         settings: buildAgentSettings(this.config, this.callPurpose, this.cfg),
       });
       this.wireDeepgram(callId);
-      if (this.openNow === false && this.config.agent_settings?.afterHoursMode === "message")
-        this.pendingHangup = true;
+      if (this.openNow === false && this.config.agent_settings?.afterHoursMode === "message") {
+        if (this.config.voicemail_enabled !== false) this.voicemailPending = true;
+        else this.pendingHangup = true;
+      }
       this.rtp.onAudio = (pcm) => {
         if (this.holdingTransfer) return;
+        if (this.voicemailRecording) {
+          this.voicemailChunks.push(Buffer.from(pcm));
+          return;
+        }
         // Pendant l'accueil automatique, on n'envoie pas encore le micro à
         // Deepgram. Sinon UserStartedSpeaking peut interrompre côté serveur
         // avant même que toute la phrase d'accueil ait été synthétisée.
@@ -549,6 +580,7 @@ export class CallSession {
           }
         }
         if (this.pendingHangup && !this.finished) return this.end("fin_normale");
+        if (this.voicemailPending && !this.finished) this.startVoicemailRecording();
       });
     });
     this.dg.on("functionCall", (name, id, args) => {
@@ -769,9 +801,42 @@ export class CallSession {
     await this.ari.stopMoh?.(this.bridgeId);
     if (this.transferPlaybackId) await this.ari.stopPlayback(this.transferPlaybackId);
     this.holdingTransfer = false;
-    await this.dg?.injectAgentMessage(
-      "Aucun conseiller n'est disponible pour le moment. Quel est votre nom pour que je puisse enregistrer une demande de rappel ?",
-    );
+    if (this.config.voicemail_enabled !== false) {
+      this.voicemailPending = true;
+      await this.dg?.injectAgentMessage(this.config.voicemail_message || "Laissez votre message après le signal sonore.");
+    } else {
+      await this.dg?.injectAgentMessage("Aucun conseiller n'est disponible pour le moment. Souhaitez-vous être rappelé ?");
+    }
+  }
+
+  startVoicemailRecording() {
+    if (this.voicemailRecording || this.finished) return;
+    this.voicemailPending = false;
+    this.voicemailRecording = true;
+    this.voicemailStartedAt = Date.now();
+    this.voicemailChunks = [];
+    this.dg?.close();
+    this.dg = null;
+    const seconds = [30, 60, 120, 180].includes(Number(this.config.voicemail_max_seconds))
+      ? Number(this.config.voicemail_max_seconds)
+      : 120;
+    this.voicemailTimer = setTimeout(() => void this.end("message_vocal"), seconds * 1000);
+    this.voicemailTimer.unref?.();
+    info("Enregistrement messagerie démarré", { call: this.channelId, max_seconds: seconds });
+  }
+
+  async saveVoicemail() {
+    if (!this.voicemailStartedAt || !this.businessId || this.voicemailChunks.length === 0) return false;
+    const payload = Buffer.concat(this.voicemailChunks);
+    const durationSeconds = Math.max(1, Math.round(payload.length / 8000));
+    return this.postEvent({
+      event: "voicemail",
+      call_id: this.channelId,
+      business_id: this.businessId,
+      caller_number: this.caller,
+      duration_seconds: durationSeconds,
+      audio_base64: mulawWav(payload).toString("base64"),
+    });
   }
 
   async end(reason) {
@@ -784,6 +849,7 @@ export class CallSession {
     clearTimeout(this.greetingGuardTimer);
     clearTimeout(this.maxDurationTimer);
     clearTimeout(this.responseWatchdogTimer);
+    clearTimeout(this.voicemailTimer);
     this.clearHoldMessageRepeat();
     if (this.greetingMohActive && this.bridgeId) {
       this.greetingMohActive = false;
@@ -803,6 +869,10 @@ export class CallSession {
     if (this.bridgeId) await this.ari.destroyBridge(this.bridgeId);
     if (this.reserved) this.state.activeCalls = Math.max(0, this.state.activeCalls - 1);
     const durationSeconds = Math.round((Date.now() - this.startedAt) / 1000);
+    const voicemailSaved = await this.saveVoicemail().catch((err) => {
+      warn("Message vocal non enregistré", { call: this.channelId, message: err.message });
+      return false;
+    });
     this.state.lastCall = { id: this.channelId, at: new Date().toISOString() };
     const toolNames = [...new Set(this.toolHistory.filter((item) => item.success).map((item) => item.name))];
     const request = this.customerMessages[0] || null;
@@ -821,7 +891,9 @@ export class CallSession {
                     ? "Résultat : au moins une action métier a échoué."
                     : reason === "fin_normale"
                       ? "Résultat : appel terminé sans escalade."
-                      : `Résultat : appel terminé (${reason}).`,
+                      : voicemailSaved
+                        ? "Résultat : message vocal enregistré."
+                        : `Résultat : appel terminé (${reason}).`,
           ].join(" ")
         : `Appel ${reason === "fin_normale" ? "terminé normalement" : `terminé (${reason})`} — ${this.turns} messages conversationnels, ${durationSeconds} s.`;
     await this.postEvent({

@@ -1,6 +1,6 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { PhoneOutgoing, Search } from "lucide-react";
+import { Mic2, PhoneOutgoing, Search } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
@@ -155,6 +155,12 @@ function CallsPage() {
                 <p className="mt-1 text-sm text-muted-foreground">
                   {selected.from} · {formatDate(selected.startedAt)} · {formatDuration(selected.durationSeconds)}
                 </p>
+                {selected.voicemail ? (
+                  <div className="mt-4 rounded-xl border bg-secondary/30 p-3">
+                    <div className="mb-2 flex items-center gap-2 text-sm font-medium"><Mic2 className="h-4 w-4" /> Message vocal · {formatDuration(selected.voicemail.durationSeconds)}</div>
+                    <audio className="h-10 w-full" controls preload="none" src={selected.voicemail.url} />
+                  </div>
+                ) : null}
                 <div className="mt-4 max-h-[22rem] space-y-3 overflow-y-auto pr-1">
                   {selected.transcript.length === 0 ? (
                     <p className="text-sm text-muted-foreground">Transcription en cours…</p>

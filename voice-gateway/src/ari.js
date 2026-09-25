@@ -116,6 +116,10 @@ export class AriClient {
     return this.request("DELETE", `/bridges/${bridgeId}/moh`).catch(() => null);
   }
 
+  playOnChannel(channelId, media) {
+    return this.request("POST", `/channels/${channelId}/play`, { media });
+  }
+
   // Appel sortant vers le numéro humain via la ligne OVH. L'appel entre dans
   // Stasis avec les appArgs "transfer,<bridgeId>".
   originateTransfer(number, appArgs) {
