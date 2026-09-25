@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { Link, createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
@@ -411,7 +411,21 @@ function ProspectsPage() {
                     disabled={!p.phone || p.status === "do_not_call" || p.do_not_contact}
                     onClick={() => setCallTarget(p)}
                   >
-                    Appeler
+                    Appeler avec l’IA
+                  </Button>
+                  <Button
+                    asChild
+                    size="sm"
+                    variant="outline"
+                    disabled={!p.phone || p.status === "do_not_call" || p.do_not_contact}
+                  >
+                    <Link
+                      to="/dashboard/centre-appels"
+                      search={{ prospect: p.id, auto: "1" }}
+                    >
+                      <PhoneCall className="mr-2 h-4 w-4" />
+                      Appeler depuis Call Center
+                    </Link>
                   </Button>
                 </td>
               </tr>
