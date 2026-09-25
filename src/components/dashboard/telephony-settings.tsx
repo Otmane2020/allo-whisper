@@ -407,7 +407,7 @@ export function TelephonySettings({
               {
                 section: "voicemail" as const,
                 title: "Messagerie vocale",
-                body: "Annonce et durée maximale quand personne ne répond.",
+                body: "Messagerie AlloClient après non-réponse. Le répondeur OVH reste désactivé.",
                 icon: Inbox,
                 tone: "border-rose-100 bg-gradient-to-br from-rose-50 to-white text-rose-700",
                 enabled: config.voicemailEnabled,
@@ -1467,7 +1467,7 @@ export function TelephonySettings({
         />
         <div className="mt-4 grid gap-4 sm:grid-cols-[minmax(0,1fr)_180px]">
           <div className="flex items-center justify-between rounded-xl border bg-secondary/25 p-3">
-            <div><p className="text-sm font-medium">Activer la messagerie</p><p className="text-xs text-muted-foreground">Enregistre les appels sans réponse.</p></div>
+            <div><p className="text-sm font-medium">Activer la messagerie</p><p className="text-xs text-muted-foreground">Enregistre dans AlloClient après indisponibilité, jamais directement chez OVH.</p></div>
             <Switch checked={config.voicemailEnabled} onCheckedChange={(v) => patch("voicemailEnabled", v)} />
           </div>
           <Select value={String(config.voicemailMaxSeconds)} onValueChange={(v) => patch("voicemailMaxSeconds", Number(v) as TelephonyConfig["voicemailMaxSeconds"])}>
