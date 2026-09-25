@@ -175,6 +175,44 @@ export const Route = createFileRoute("/api/public/voice-events")({
               })
               .eq("call_sid", event.call_id);
             if (error) throw error;
+
+            const { data: completedCall } = await supabaseAdmin
+              .from("calls")
+              .select("business_id,direction,to_number")
+              .eq("call_sid", event.call_id)
+              .maybeSingle();
+
+            if (
+              completedCall?.business_id &&
+              ["outbound", "outbound_operator", "outbound_prospecting"].includes(
+                completedCall.direction ?? "",
+              )
+            ) {
+              try {
+                const { isFrenchMobileNumber } = await import("@/lib/usage.server");
+                if (isFrenchMobileNumber(completedCall.to_number)) {
+                  const { maybeAutoRechargeMobileMinutes } = await import("@/lib/stripe.server");
+                  const recharge = await maybeAutoRechargeMobileMinutes(
+                    completedCall.business_id,
+                  );
+                  if (recharge.charged) {
+                    console.log(
+                      "[voice-events] recharge mobile automatique",
+                      completedCall.business_id,
+                      recharge.minutes,
+                    );
+                  }
+                }
+              } catch (rechargeError) {
+                // La journalisation de l'appel doit rester valide même si Stripe
+                // refuse une recharge hors session.
+                console.warn(
+                  "[voice-events] recharge automatique indisponible",
+                  rechargeError instanceof Error ? rechargeError.message : rechargeError,
+                );
+              }
+            }
+
             if (event.callback_job_id) {
               const { error: callbackError } = await supabaseAdmin
                 .from("calls")
