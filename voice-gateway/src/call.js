@@ -198,6 +198,8 @@ export class CallSession {
     this.pendingHangupReason = "fin_normale";
     this.answeringMachineDetected = false;
     this.voicemailMessageLeft = false;
+    this.prospectVoicemailInjectedAt = null;
+    this.prospectVoicemailDelayTimer = null;
     this.agentSpeaking = false;
     // Le premier accueil doit être entendu entièrement avant d'ouvrir le barge-in.
     // Cela évite qu'un bruit ou un "oui" très précoce coupe Olivia après "Bonjour".
@@ -665,11 +667,16 @@ export class CallSession {
           clearResponseWatchdog();
           this.answeringMachineDetected = true;
           this.serviceOutcome.answeringMachine = true;
-          this.pendingHangup = true;
+          this.pendingHangup = false;
           this.pendingHangupReason = "repondeur_prospect";
           const voicemailMessage = buildProspectVoicemailMessage(
             this.prospectContext || this.config.prospect_context || {},
           );
+
+          // Une messagerie annonce généralement « après le bip ». On coupe
+          // toute réponse automatique déjà en file, on attend brièvement le
+          // signal puis Olivia laisse son message commercial complet.
+          this.rtp.pauseOutput?.();
           this.rtp.clearAudio();
           this.state.prospectOutcomes?.set?.(this.prospectId, {
             type: "voicemail",
@@ -680,13 +687,22 @@ export class CallSession {
             call: callId,
             prospect_id: this.prospectId,
           });
-          void this.dg?.injectAgentMessage(voicemailMessage);
-          clearTimeout(this.hangupTimer);
-          this.hangupTimer = setTimeout(
-            () => void this.end("repondeur_prospect"),
-            35000,
-          );
-          this.hangupTimer.unref?.();
+          clearTimeout(this.prospectVoicemailDelayTimer);
+          this.prospectVoicemailDelayTimer = setTimeout(() => {
+            if (this.finished) return;
+            this.rtp.clearAudio();
+            this.rtp.resumeOutput?.();
+            this.prospectVoicemailInjectedAt = Date.now();
+            this.pendingHangup = true;
+            void this.dg?.injectAgentMessage(voicemailMessage);
+            clearTimeout(this.hangupTimer);
+            this.hangupTimer = setTimeout(
+              () => void this.end("repondeur_prospect"),
+              32000,
+            );
+            this.hangupTimer.unref?.();
+          }, 1400);
+          this.prospectVoicemailDelayTimer.unref?.();
         }
       }
       void this.postEvent({
@@ -718,6 +734,14 @@ export class CallSession {
         }
         if (this.pendingHangup && !this.finished) {
           if (this.answeringMachineDetected) {
+            // Ignore un ancien AudioDone éventuellement produit juste avant
+            // l'injection du vrai message répondeur.
+            if (
+              !this.prospectVoicemailInjectedAt ||
+              Date.now() - this.prospectVoicemailInjectedAt < 500
+            ) {
+              return;
+            }
             this.voicemailMessageLeft = true;
             this.serviceOutcome.voicemailMessageLeft = true;
             this.state.prospectOutcomes?.set?.(this.prospectId, {
@@ -1002,6 +1026,7 @@ export class CallSession {
     clearTimeout(this.maxDurationTimer);
     clearTimeout(this.responseWatchdogTimer);
     clearTimeout(this.voicemailTimer);
+    clearTimeout(this.prospectVoicemailDelayTimer);
     this.clearHoldMessageRepeat();
     if (this.greetingMohActive && this.bridgeId) {
       this.greetingMohActive = false;
