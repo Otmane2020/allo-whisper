@@ -59,7 +59,7 @@ function AgentPage() {
     <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6">
       <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4">
         <div className="min-w-0">
-          <h1 className="truncate text-2xl font-bold sm:text-3xl">Personnaliser mon agent</h1>
+          <h1 className="truncate text-2xl font-bold sm:text-3xl">Mon agent</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             {config.agentName ? `${config.agentName} · ` : ""}{config.companyName}
           </p>
@@ -194,36 +194,6 @@ function AgentPage() {
               </Field>
             </div>
 
-            <div className="mt-5 space-y-3">
-              <p className="text-sm text-muted-foreground">
-                Les envois automatiques et dossiers SAV ci-dessous ne sont pas encore raccordés à un
-                service. Ils sont désactivés ; aucun envoi ni création n'est promis par l'agent.
-              </p>
-              <ToggleRow
-                label="Récapitulatif par SMS"
-                description="Le client reçoit le statut de sa commande et la suite donnée juste après l'appel."
-                checked={config.recapSms}
-                onChange={(v) => update("recapSms", v)}
-              />
-              <ToggleRow
-                label="Récapitulatif par e-mail"
-                description="Même résumé envoyé par e-mail, avec le lien de suivi transporteur."
-                checked={config.recapEmail}
-                onChange={(v) => update("recapEmail", v)}
-              />
-              <ToggleRow
-                label="Récapitulatif par WhatsApp"
-                description="Pour les clients qui préfèrent la messagerie instantanée."
-                checked={config.recapWhatsapp}
-                onChange={(v) => update("recapWhatsapp", v)}
-              />
-              <ToggleRow
-                label="Création automatique d'un dossier SAV"
-                description="Avarie, retour ou réclamation : l'agent ouvre le dossier pendant l'appel."
-                checked={config.autoTicket}
-                onChange={(v) => update("autoTicket", v)}
-              />
-            </div>
           </div>
         </TabsContent>
 
@@ -750,34 +720,6 @@ function Field({
         {label}
       </label>
       <div className="mt-1.5">{children}</div>
-    </div>
-  );
-}
-
-function ToggleRow({
-  label,
-  description,
-  checked,
-  onChange,
-}: {
-  label: string;
-  description: string;
-  checked: boolean;
-  onChange: (v: boolean) => void;
-}) {
-  return (
-    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 rounded-xl border p-4">
-      <div className="min-w-0">
-        <p className="text-sm font-medium">{label}</p>
-        <p className="mt-0.5 text-xs text-muted-foreground">{description}</p>
-      </div>
-      <Switch
-        disabled
-        checked={checked}
-        onCheckedChange={onChange}
-        aria-label={label}
-        className="shrink-0"
-      />
     </div>
   );
 }
