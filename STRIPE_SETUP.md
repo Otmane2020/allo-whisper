@@ -5,11 +5,11 @@
 Les produits et les prix sont créés automatiquement par AlloClient lors du premier paiement
 (**mode Test** d'abord). Les clés de recherche Stripe sont stables, ce qui évite les doublons.
 
-| Forfait   | Prix mensuel   | Prix annuel   | Minutes incluses | Installation |
-| --------- | -------------- | ------------- | ---------------- | ------------ |
-| Essentiel | 9,99 € / mois  | 99,90 € / an  | 30 min           | 49 € offerts |
-| Pro       | 29,99 € / mois | 299,90 € / an | 180 min          | 99 € offerts |
-| Volume    | 59,99 € / mois | 599,90 € / an | 450 min          | 99 € offerts |
+| Forfait   | Prix mensuel   | Prix annuel   | Minutes IA de réception | Installation |
+| --------- | -------------- | ------------- | ------------------------ | ------------ |
+| Essentiel | 9,99 € / mois  | 99,90 € / an  | 30 min                   | 49 € offerts |
+| Pro       | 29,99 € / mois | 299,90 € / an | 180 min                  | 99 € offerts |
+| Volume    | 59,99 € / mois | 599,90 € / an | 450 min                  | 99 € offerts |
 
 Chaque prix récurrent est en EUR. L'annuel correspond à **10 mois facturés pour 12 mois
 de service**. Les frais d'installation restent des prix **ponctuels**, mais sont actuellement
@@ -19,6 +19,22 @@ Les nouveaux abonnements utilisent les lookup keys Stripe `v2`. Les anciens abon
 leur ancien Price Stripe : aucun client existant n'est migré ou refacturé automatiquement.
 Les produits/prix gérés par AlloClient enregistrent aussi la métadonnée
 `alloclient_included_minutes`.
+
+Les appels sortants vers mobiles sont **séparés** des minutes IA incluses dans le forfait.
+Le checkout propose par défaut **Réception seulement (0 €)** puis les packs ponctuels suivants :
+
+| Pack mobile | Prix |
+| --- | ---: |
+| Réception seulement | 0 € |
+| 30 min vers mobiles | 4,99 € |
+| 1 h vers mobiles | 9,49 € |
+| 2 h vers mobiles | 17,99 € |
+| 4 h vers mobiles | 34,99 € |
+| 10 h vers mobiles | 79,99 € |
+
+Ces prix partent d'un coût opérateur observé autour de 0,081 €/minute et conservent une marge
+dégressive sur les plus gros volumes. Le pack mobile est ajouté comme **prix ponctuel** à la
+session Stripe d'abonnement ; il ne devient pas un abonnement séparé.
 
 Les dépassements sont gérés par **recharges prépayées**, jamais par consommation illimitée non
 facturée :
