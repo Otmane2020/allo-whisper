@@ -225,6 +225,23 @@ void checkDeepgram().then(() => heartbeat());
 setInterval(() => void heartbeat(), cfg.heartbeatSeconds * 1000);
 setInterval(() => void checkDeepgram(), 5 * 60 * 1000);
 
+// Réglage « Standard IA » : synchronisé toutes les 10 s vers le dialplan.
+const syncAiReception = async () => {
+  if (!ari.connected || !state.businessId) return;
+  try {
+    const config = await fetchTelephonyConfig(cfg, state.businessId);
+    const enabled = config?.ai_enabled !== false;
+    if (state.aiEnabled !== enabled) {
+      await ari.setGlobalVar("AI_ENABLED", enabled ? "1" : "0");
+      state.aiEnabled = enabled;
+      info("Standard IA", { enabled });
+    }
+  } catch (err) {
+    warn("Synchro Standard IA impossible", { message: err?.message || "erreur inconnue" });
+  }
+};
+setInterval(() => void syncAiReception(), 10000);
+
 // Appel sortant de test demandé depuis AlloClient : on compose le numéro du
 // client via la ligne OVH, puis l'appel suit le parcours entrant classique
 // (décroché, pont RTP, agent Deepgram).
