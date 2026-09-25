@@ -22,6 +22,47 @@ import { error as logError, info, warn } from "./logger.js";
 const execFileAsync = promisify(execFile);
 let musicBedCache = null;
 
+export async function prepareTelephonyMusicBed({
+  cfg,
+  kind,
+  music,
+  defaultVolume,
+}) {
+  if (!music || music.type === "none" || !music.url) return false;
+  const mediaKind = kind === "greeting" ? "greeting" : "hold";
+  const directory = `${cfg.soundsDir}/${mediaKind}`;
+  const source = `${cfg.soundsDir}/${mediaKind}-source`;
+  const target = `${directory}/track.wav`;
+  await mkdir(directory, { recursive: true });
+  const volume = Math.max(0, Math.min(1, Number(music.volume ?? defaultVolume)));
+  const cacheKey = JSON.stringify([music.url, volume, target]);
+  if (musicBedCache?.key === cacheKey && Date.now() - musicBedCache.at < 3600000) return true;
+  await downloadToFile(music.url, source);
+  await execFileAsync(
+    "ffmpeg",
+    [
+      "-y",
+      "-i",
+      source,
+      "-ac",
+      "1",
+      "-ar",
+      "8000",
+      "-af",
+      `volume=${volume}`,
+      "-f",
+      "wav",
+      target,
+    ],
+    { timeout: 30000 },
+  );
+  await amiCommand({ ...cfg.ami, command: "moh reload" }).catch((err) =>
+    warn("Rechargement MusicOnHold impossible", { kind: mediaKind, message: err.message }),
+  );
+  musicBedCache = { key: cacheKey, at: Date.now() };
+  return true;
+}
+
 // Configuration de secours si AlloClient est injoignable ou si le numéro OVH
 // n'est pas rattaché à une entreprise : l'appel est tout de même décroché.
 const FALLBACK_CONFIG = {
@@ -572,44 +613,13 @@ export class CallSession {
     }
   }
 
-  async prepareMusicBed(kind, music, defaultVolume) {
-    if (!music || music.type === "none" || !music.url) return false;
-    const mediaKind = kind === "greeting" ? "greeting" : "hold";
-    const directory = `${this.cfg.soundsDir}/${mediaKind}`;
-    const source = `${this.cfg.soundsDir}/${mediaKind}-source`;
-    const target = `${directory}/track.wav`;
-    await mkdir(directory, { recursive: true });
-    // Asterisk attend ici un WAV mono 8 kHz. Accueil et attente ont chacun
-    // leur dossier/classe MOH afin qu'une sélection ne puisse jamais écraser l'autre.
-    const volume = Math.max(0, Math.min(1, Number(music.volume ?? defaultVolume)));
-    const cacheKey = JSON.stringify([music.url, volume, target]);
-    if (musicBedCache?.key === cacheKey && Date.now() - musicBedCache.at < 3600000) return true;
-    await downloadToFile(music.url, source);
-    await execFileAsync(
-      "ffmpeg",
-      [
-        "-y",
-        "-i",
-        source,
-        "-ac",
-        "1",
-        "-ar",
-        "8000",
-        "-af",
-        `volume=${volume}`,
-        "-f",
-        "wav",
-        target,
-      ],
-      { timeout: 30000 },
-    );
-    // res_musiconhold mémorise la liste des fichiers : recharger la classe
-    // garantit que le nouveau morceau est visible dès ce même appel.
-    await amiCommand({ ...this.cfg.ami, command: "moh reload" }).catch((err) =>
-      warn("Rechargement MusicOnHold impossible", { kind, message: err.message }),
-    );
-    musicBedCache = { key: cacheKey, at: Date.now() };
-    return true;
+  prepareMusicBed(kind, music, defaultVolume) {
+    return prepareTelephonyMusicBed({
+      cfg: this.cfg,
+      kind,
+      music,
+      defaultVolume,
+    });
   }
 
   prepareGreetingMusic() {
