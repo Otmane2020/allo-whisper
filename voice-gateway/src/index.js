@@ -339,7 +339,7 @@ const operatorPassword = () =>
     .digest("hex")
     .slice(0, 32);
 
-const getOperatorConfig = async (req) => {
+const authenticateOperatorRequest = async (req) => {
   const authorization = req.headers.authorization;
   const publishableKey = req.headers["x-supabase-key"];
   if (
@@ -363,7 +363,11 @@ const getOperatorConfig = async (req) => {
   if (String(user.email ?? "").trim().toLowerCase() !== AUTHORIZED_OPERATOR_EMAIL) {
     throw new Error("Ce compte n'est pas autorisé à utiliser le poste opérateur");
   }
+  return user;
+};
 
+const getOperatorConfig = async (req) => {
+  await authenticateOperatorRequest(req);
   return {
     line_number: cfg.ovhPhoneNumber,
     webrtc_ready: Boolean(ari.connected && state.ovhRegistered && cfg.webrtcWssUrl),
@@ -373,12 +377,18 @@ const getOperatorConfig = async (req) => {
   };
 };
 
+const prepareOperatorAudioForUser = async (req) => {
+  const user = await authenticateOperatorRequest(req);
+  return prepareOperatorAudio({ businessId: user.id });
+};
+
 startHealthServer({
   getDiagnostics: () => state.lastCallMetrics ?? null,
   port: cfg.healthPort,
   secret: cfg.gatewaySecret,
   onOriginate: originate,
   onPrepareOperatorAudio: prepareOperatorAudio,
+  onPrepareOperatorAudioForUser: prepareOperatorAudioForUser,
   onGetOperatorConfig: getOperatorConfig,
   getStatus: () => ({
     status: ari.connected && state.ovhRegistered ? "ok" : "degraded",
