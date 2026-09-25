@@ -1,4 +1,5 @@
 import { execFile } from "node:child_process";
+import { mkdir } from "node:fs/promises";
 import { normalizePhone } from "./phone.js";
 import { isBusinessOpen } from "./hours.js";
 import { executeVoiceTool } from "./tools.js";
@@ -334,7 +335,7 @@ export class CallSession {
       this.metrics.mark("answered");
       if (greetingMusicReady) {
         try {
-          await this.ari.startMoh(this.bridgeId, "alloclient-hold");
+          await this.ari.startMoh(this.bridgeId, "alloclient-greeting");
           this.greetingMohActive = true;
         } catch (err) {
           warn("Lecture du fond musical d'accueil impossible", { message: err.message });
@@ -573,10 +574,13 @@ export class CallSession {
 
   async prepareMusicBed(kind, music, defaultVolume) {
     if (!music || music.type === "none" || !music.url) return false;
-    const source = `${this.cfg.soundsDir}/hold-source`;
-    const target = `${this.cfg.soundsDir}/hold.wav`;
-    // Asterisk attend ici un WAV mono 8 kHz. Le volume est appliqué au
-    // fichier afin que le fond reste sous la voix sans traitement RTP coûteux.
+    const mediaKind = kind === "greeting" ? "greeting" : "hold";
+    const directory = `${this.cfg.soundsDir}/${mediaKind}`;
+    const source = `${this.cfg.soundsDir}/${mediaKind}-source`;
+    const target = `${directory}/track.wav`;
+    await mkdir(directory, { recursive: true });
+    // Asterisk attend ici un WAV mono 8 kHz. Accueil et attente ont chacun
+    // leur dossier/classe MOH afin qu'une sélection ne puisse jamais écraser l'autre.
     const volume = Math.max(0, Math.min(1, Number(music.volume ?? defaultVolume)));
     const cacheKey = JSON.stringify([music.url, volume, target]);
     if (musicBedCache?.key === cacheKey && Date.now() - musicBedCache.at < 3600000) return true;
