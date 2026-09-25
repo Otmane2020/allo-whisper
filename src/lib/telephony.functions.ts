@@ -329,9 +329,14 @@ export const previewTelephonyMessage = createServerFn({ method: "POST" })
       .parse(data),
   )
   .handler(async ({ data }) => {
-    const apiKey = process.env["DEEPGRAM_API_KEY"];
+    const apiKey = process.env["DEEPGRAM_API_KEY"]?.trim();
     if (!apiKey) {
-      return { ok: false as const, audio: "", message: "La clé Deepgram n'est pas configurée." };
+      console.error("[telephony] service vocal indisponible : configuration serveur absente");
+      return {
+        ok: false as const,
+        audio: "",
+        message: "L’aperçu vocal est momentanément indisponible. Réessayez dans un instant.",
+      };
     }
     let lastError = "";
     for (const voice of PREVIEW_VOICES[data.voiceGender]) {
