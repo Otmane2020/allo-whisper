@@ -1206,21 +1206,14 @@ function CallCenterPage() {
 
       <div className="grid min-h-0 flex-1 lg:grid-cols-[220px_minmax(500px,1fr)_310px] xl:grid-cols-[240px_minmax(560px,1fr)_340px]">
         <aside className="hidden min-h-0 flex-col border-r border-border bg-background p-3 lg:flex">
-          <div className="rounded-lg border border-border bg-card p-3">
-            <div className="flex items-center gap-3">
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-accent/20 font-display text-sm font-bold">OP</span>
-              <div className="min-w-0">
-                <p className="truncate text-sm font-semibold">Poste opérateur</p>
-                <p className="text-xs text-muted-foreground">Agent connecté</p>
-              </div>
-            </div>
-            <label className="mt-3 block">
+          <div className="rounded-lg border border-border bg-card p-2">
+            <label className="block">
               <span className="sr-only">Statut opérateur</span>
               <select
                 value={operatorStatus}
                 disabled={isInCall}
                 onChange={(event) => setOperatorStatus(event.target.value as OperatorStatus)}
-                className="h-10 w-full rounded-md border border-border bg-muted px-3 text-sm font-semibold outline-none disabled:opacity-50"
+                className="h-8 w-full rounded-md border border-border bg-muted px-2 text-xs font-semibold outline-none disabled:opacity-50"
               >
                 <option value="available">● Disponible</option>
                 <option value="busy">● Occupé</option>
@@ -1427,7 +1420,7 @@ function CallCenterPage() {
               <span>{isLiveMonitor ? "Écoute IA en direct" : isInCall ? "Appel en cours" : "Poste prêt"}</span>
               <span className="ml-auto font-mono">{isInCall ? formatDuration(callSeconds) : "00:00:00"}</span>
             </div>
-            <div className="p-4 md:p-5">
+            <div className="p-3">
               {isInCall ? (
                 <ActiveCallPanel
                   callState={callState}
@@ -1444,7 +1437,7 @@ function CallCenterPage() {
                   monitorOnly={isLiveMonitor}
                 />
               ) : (
-                <div className="grid gap-5 xl:grid-cols-[minmax(290px,.85fr)_minmax(300px,1.15fr)]">
+                <div className="grid gap-3 xl:grid-cols-[minmax(270px,.85fr)_minmax(300px,1.15fr)]">
                   <DialerPanel
                     number={dialNumber}
                     setNumber={setDialNumber}
@@ -1455,9 +1448,9 @@ function CallCenterPage() {
                     onDigit={sendDtmf}
                     onCall={startOutboundCall}
                   />
-                  <div className="min-w-0 border-t border-border pt-4 xl:border-l xl:border-t-0 xl:pl-5 xl:pt-0">
+                  <div className="min-w-0 border-t border-border pt-3 xl:border-l xl:border-t-0 xl:pl-3 xl:pt-0">
                     <div className="flex items-center justify-between gap-3">
-                      <h2 className="text-sm font-semibold">Annuaire</h2>
+                      <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Annuaire</h2>
                       <div className="flex gap-1">
                         <Button variant="ghost" size="icon" onClick={() => void runImport()} disabled={importingContacts} title="Importer depuis la boutique" className="h-8 w-8">
                           <Download className={cn("h-4 w-4", importingContacts && "animate-pulse")} />
@@ -1498,7 +1491,7 @@ function CallCenterPage() {
 
           <section className="mt-3 grid gap-3 md:grid-cols-2">
             <div className="rounded-lg border border-border bg-card p-3 shadow-sm">
-              <div className="flex items-center justify-between"><h2 className="text-sm font-semibold">Choix de la voix de l’agent</h2>{savingVoice ? <RefreshCw className="h-4 w-4 animate-spin" /> : null}</div>
+              <div className="flex items-center justify-between"><h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Voix de l’agent</h2>{savingVoice ? <RefreshCw className="h-4 w-4 animate-spin" /> : null}</div>
               <div className="mt-3 grid grid-cols-2 gap-2">
                 {([['femme', 'Olivia', '/agents/olivia.jpg', 'Voix féminine'], ['homme', 'Antoine', '/agents/lucas.jpg', 'Voix masculine']] as const).map(([gender, name, image, detail]) => (
                   <button key={gender} type="button" onClick={() => void updateVoiceGender(gender)} disabled={savingVoice || telephonyConfig.isLoading} className={cn("flex min-w-0 items-center gap-2 rounded-md border p-2 text-left", currentVoiceGender === gender ? "border-accent bg-accent/10" : "border-border")}>
@@ -1510,7 +1503,7 @@ function CallCenterPage() {
               </div>
             </div>
             <div className="rounded-lg border border-border bg-card p-3 shadow-sm">
-              <h2 className="text-sm font-semibold">Audio du poste</h2>
+              <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Audio du poste</h2>
               <div className="mt-3 flex items-center gap-3">
                 <span className={cn("grid h-10 w-10 place-items-center rounded-md", microphoneReady ? "bg-accent/20" : "bg-muted")}><Mic className="h-4 w-4" /></span>
                 <div className="min-w-0 flex-1"><p className="text-sm font-medium">{microphoneReady ? "Microphone autorisé" : "Microphone à préparer"}</p><p className="truncate text-[11px] text-muted-foreground">{microphoneError || "Casque et navigateur"}</p></div>
@@ -1534,7 +1527,7 @@ function CallCenterPage() {
           ) : null}
 
           <section className="mt-3 rounded-lg border border-border bg-card p-3 shadow-sm">
-            <div className="flex items-center justify-between"><h2 className="text-sm font-semibold">File d’attente</h2><span className="flex items-center gap-1 text-xs text-muted-foreground"><span className="h-2 w-2 rounded-full bg-accent" /> {activeCalls.length} en attente</span></div>
+            <div className="flex items-center justify-between"><h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">File d’attente</h2><span className="flex items-center gap-1 text-[11px] text-muted-foreground"><span className="h-2 w-2 rounded-full bg-accent" /> {activeCalls.length}</span></div>
             <div className="mt-3 space-y-2">
               {activeCalls.length === 0 ? <p className="rounded-md bg-muted px-3 py-4 text-center text-xs text-muted-foreground">Aucun appel en attente</p> : activeCalls.slice(0, 4).map((call) => (
                 <div key={call.callSid} className="grid grid-cols-[32px_minmax(0,1fr)_auto] items-center gap-2 rounded-md bg-accent/10 p-2"><span className="grid h-8 w-8 place-items-center rounded-full bg-card"><PhoneIncoming className="h-4 w-4" /></span><div className="min-w-0"><p className="truncate text-xs font-semibold">{displayPhone(call.from)}</p><p className="truncate text-[10px] text-muted-foreground">{call.summary || "Appel entrant"}</p></div><span className="font-mono text-[10px] text-accent-foreground">{formatDuration(call.durationSeconds)}</span></div>
@@ -1543,7 +1536,7 @@ function CallCenterPage() {
           </section>
 
           <section className="mt-3 rounded-lg border border-border bg-card p-3 shadow-sm">
-            <div className="flex items-center justify-between"><h2 className="text-sm font-semibold">Historique des appels</h2><Button asChild variant="link" size="sm" className="h-auto p-0 text-xs"><Link to="/dashboard/appels">Voir tout</Link></Button></div>
+            <div className="flex items-center justify-between"><h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Historique</h2><Button asChild variant="link" size="sm" className="h-auto p-0 text-[11px]"><Link to="/dashboard/appels">Voir tout</Link></Button></div>
             <div className="mt-2 divide-y divide-border">
               {recentCalls.length === 0 ? <p className="py-4 text-center text-xs text-muted-foreground">Aucun appel récent</p> : recentCalls.map((call) => (
                 <div key={call.callSid} className="grid grid-cols-[30px_minmax(0,1fr)_auto] items-center gap-2 py-2"><span className="grid h-8 w-8 place-items-center rounded-full bg-muted"><PhoneCall className="h-3.5 w-3.5" /></span><div className="min-w-0"><p className="truncate text-xs font-semibold">{displayPhone(call.direction.startsWith("outbound") ? call.to : call.from)}</p><p className="truncate text-[10px] text-muted-foreground">{new Date(call.startedAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}</p></div><span className="font-mono text-[10px] text-muted-foreground">{formatDuration(call.durationSeconds)}</span></div>
@@ -1552,7 +1545,7 @@ function CallCenterPage() {
           </section>
 
           <section className="mt-3 rounded-lg border border-border bg-card p-3 shadow-sm">
-            <div className="flex items-center justify-between"><h2 className="text-sm font-semibold">Système téléphonique</h2><span className="text-[10px] font-medium text-accent-foreground">{gatewayReady ? "Opérationnel" : "À vérifier"}</span></div>
+            <div className="flex items-center justify-between"><h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Système</h2><span className="text-[10px] font-medium text-accent-foreground">{gatewayReady ? "Opérationnel" : "À vérifier"}</span></div>
             <div className="mt-3 grid grid-cols-2 gap-2"><StatusCard icon={Headphones} label="WebRTC" value={voipRegistered ? "Connecté" : "Connexion…"} ok={voipRegistered} /><StatusCard icon={Radio} label="Ligne" value={gatewayReady ? "Connectée" : "À vérifier"} ok={gatewayReady} /></div>
           </section>
         </aside>
@@ -1821,19 +1814,15 @@ function DialerPanel({
   ] as const;
 
   return (
-    <div className="mx-auto max-w-md text-center">
-      <span className="mx-auto grid h-20 w-20 place-items-center rounded-full bg-accent/35 ring-8 ring-accent/15">
-        <Phone className="h-8 w-8 text-ink" />
-      </span>
-      <h2 className="mt-5 font-display text-2xl font-bold">Composer un appel</h2>
-      <p className="mt-2 text-sm text-muted-foreground">
-        {voipRegistered
-          ? "Le correspondant sera appelé depuis votre ligne AlloClient."
-          : "Passez en Disponible et attendez la connexion du poste VoIP."}
-      </p>
+    <div className="mx-auto max-w-sm">
+      {!voipRegistered ? (
+        <p className="mb-2 rounded-md bg-muted px-2.5 py-1.5 text-[11px] text-muted-foreground">
+          Passez en Disponible et attendez la connexion du poste VoIP.
+        </p>
+      ) : null}
 
-      <div className="mt-6 rounded-2xl border border-border bg-card p-2 shadow-sm">
-        <div className="flex gap-2">
+      <div className="rounded-lg border border-border bg-card p-1.5">
+        <div className="flex gap-1.5">
           <label className="relative shrink-0">
             <span className="sr-only">Pays et indicatif</span>
             <select
@@ -1842,7 +1831,7 @@ function DialerPanel({
                 setCallingCountryCode(event.target.value as CallingCountryCode)
               }
               disabled={callState !== "idle"}
-              className="h-14 min-w-[132px] appearance-none rounded-xl border border-border bg-muted px-3 pr-8 text-sm font-semibold text-foreground outline-none transition hover:bg-secondary focus:border-ink disabled:cursor-not-allowed disabled:opacity-50"
+              className="h-10 min-w-[104px] appearance-none rounded-md border border-border bg-muted pl-2.5 pr-7 text-xs font-semibold text-foreground outline-none transition hover:bg-secondary focus:border-ink disabled:cursor-not-allowed disabled:opacity-50"
               aria-label="Pays et indicatif téléphonique"
             >
               {CALLING_COUNTRIES.map((country) => (
@@ -1851,13 +1840,13 @@ function DialerPanel({
                 </option>
               ))}
             </select>
-            <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">
+            <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] text-muted-foreground">
               ▾
             </span>
           </label>
 
           <div className="relative min-w-0 flex-1">
-            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm font-semibold text-muted-foreground">
+            <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-muted-foreground">
               {callingCountry.callingCode}
             </span>
             <Input
@@ -1867,38 +1856,35 @@ function DialerPanel({
                 if (event.key === "Enter") onCall();
               }}
               placeholder={callingCountry.example}
-              className="h-14 border-input bg-background pl-14 pr-11 text-center text-lg font-semibold tracking-wide text-foreground"
+              className="h-10 border-input bg-background pl-11 pr-9 text-center text-sm font-semibold tracking-wide text-foreground"
             />
             {number ? (
               <button
                 type="button"
                 onClick={() => setNumber(number.slice(0, -1))}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                 aria-label="Effacer"
               >
-                <Delete className="h-5 w-5" />
+                <Delete className="h-4 w-4" />
               </button>
             ) : null}
           </div>
         </div>
-        <div className="mt-2 flex items-center justify-between gap-3 px-1 text-[11px] text-muted-foreground">
-          <span>{callingCountry.flag} {callingCountry.name}</span>
-          <span>
-            Format envoyé : {normalizePhone(number, callingCountry.callingCode) || "—"}
-          </span>
-        </div>
+        <p className="mt-1 px-1 text-right text-[10px] text-muted-foreground">
+          {normalizePhone(number, callingCountry.callingCode) || "—"}
+        </p>
       </div>
 
-      <div className="mx-auto mt-5 grid max-w-xs grid-cols-3 gap-2">
+      <div className="mx-auto mt-2 grid max-w-[260px] grid-cols-3 gap-1.5">
         {digits.map(([digit, letters]) => (
           <button
             key={digit}
             type="button"
             onClick={() => onDigit(digit)}
-            className="flex h-14 flex-col items-center justify-center rounded-2xl border border-border bg-muted text-lg font-semibold transition hover:bg-secondary"
+            className="flex h-10 flex-col items-center justify-center rounded-md border border-border bg-muted text-sm font-semibold leading-none transition hover:bg-secondary"
           >
             {digit}
-            {letters ? <span className="text-[8px] tracking-[0.16em] text-muted-foreground">{letters}</span> : null}
+            {letters ? <span className="mt-0.5 text-[7px] tracking-[0.14em] text-muted-foreground">{letters}</span> : null}
           </button>
         ))}
       </div>
@@ -1906,9 +1892,9 @@ function DialerPanel({
       <Button
         onClick={onCall}
         disabled={!voipRegistered || !number.trim() || callState !== "idle"}
-        className="mt-6 h-14 min-w-52 rounded-2xl bg-accent text-base font-bold text-ink hover:bg-accent/80"
+        className="mx-auto mt-2.5 flex h-10 w-full max-w-[260px] rounded-md bg-accent text-sm font-bold text-ink hover:bg-accent/80"
       >
-        <PhoneCall className="mr-2 h-5 w-5" />
+        <PhoneCall className="mr-2 h-4 w-4" />
         Appeler
       </Button>
     </div>
@@ -2271,34 +2257,36 @@ function AiReceptionToggle() {
   };
 
   return (
-    <div className="mt-3 rounded-md border border-border bg-muted p-2">
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-semibold">Standard IA</span>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={enabled}
-          aria-label="Activer le standard IA"
-          disabled={saving || !data}
-          onClick={toggle}
+    <div className="mt-2 flex items-center justify-between gap-2 rounded-md border border-border bg-muted px-2 py-1.5">
+      <span
+        className="truncate text-xs font-semibold"
+        title={
+          enabled
+            ? "L'IA décroche et répond aux appels."
+            : "Un conseiller répond ici ; l'IA reprend si personne ne décroche."
+        }
+      >
+        Standard IA
+      </span>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={enabled}
+        aria-label="Activer le standard IA"
+        disabled={saving || !data}
+        onClick={toggle}
+        className={cn(
+          "relative h-5 w-9 shrink-0 rounded-full transition-colors disabled:opacity-50",
+          enabled ? "bg-primary" : "bg-border",
+        )}
+      >
+        <span
           className={cn(
-            "relative h-5 w-9 rounded-full transition-colors disabled:opacity-50",
-            enabled ? "bg-primary" : "bg-border",
+            "absolute top-0.5 h-4 w-4 rounded-full bg-background transition-transform",
+            enabled ? "translate-x-4" : "translate-x-0.5",
           )}
-        >
-          <span
-            className={cn(
-              "absolute top-0.5 h-4 w-4 rounded-full bg-background transition-transform",
-              enabled ? "translate-x-4" : "translate-x-0.5",
-            )}
-          />
-        </button>
-      </div>
-      <p className="mt-1 text-[11px] leading-tight text-muted-foreground">
-        {enabled
-          ? "L'IA décroche et répond aux appels."
-          : "Un conseiller répond ici ; l'IA reprend si personne ne décroche."}
-      </p>
+        />
+      </button>
     </div>
   );
 }
