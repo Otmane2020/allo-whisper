@@ -1,5 +1,5 @@
 import { useServerFn } from "@tanstack/react-start";
-import { CheckCircle2, Clock3, Headphones, Layers3, Mic2, Music, Pause, Play, RotateCcw, Save, SlidersHorizontal, Sparkles, Trash2, Upload, Volume2, Waves } from "lucide-react";
+import { CheckCircle2, Clock3, Headphones, Inbox, Layers3, Mic2, Music, Pause, Play, RotateCcw, Save, SlidersHorizontal, Sparkles, Trash2, Upload, Volume2, Waves } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -652,6 +652,28 @@ export function TelephonySettings({ audioOnly = false }: { audioOnly?: boolean }
           </section>
         </div>
 
+        <section className="overflow-hidden rounded-3xl border border-rose-100 bg-white shadow-sm">
+          <div className="flex items-center justify-between gap-3 border-b border-rose-100 bg-gradient-to-r from-rose-50 via-white to-pink-50 px-4 py-3">
+            <div className="flex items-center gap-3">
+              <span className="grid h-9 w-9 place-items-center rounded-xl bg-rose-100 text-rose-700"><Inbox className="h-4.5 w-4.5" /></span>
+              <div><h2 className="text-sm font-bold text-slate-950">Messagerie vocale</h2><p className="text-[11px] text-slate-500">Enregistre un message privé quand personne ne répond.</p></div>
+            </div>
+            <Switch checked={config.voicemailEnabled} onCheckedChange={(v) => patch("voicemailEnabled", v)} aria-label="Activer la messagerie vocale" />
+          </div>
+          {config.voicemailEnabled ? (
+            <div className="grid gap-4 p-4 md:grid-cols-[minmax(0,1fr)_180px]">
+              <MessageField label="Annonce avant l’enregistrement" id="tel-voicemail-compact" value={config.voicemailMessage} listening={listening === "voicemail"} onChange={(v) => patch("voicemailMessage", v)} onListen={() => void listen("voicemail", config.voicemailMessage)} />
+              <div className="self-end rounded-2xl border border-slate-200 bg-slate-50 p-3">
+                <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Durée maximale</p>
+                <Select value={String(config.voicemailMaxSeconds)} onValueChange={(v) => patch("voicemailMaxSeconds", Number(v) as TelephonyConfig["voicemailMaxSeconds"])}>
+                  <SelectTrigger className="mt-2 h-9 border-slate-200 bg-white text-xs"><SelectValue /></SelectTrigger>
+                  <SelectContent><SelectItem value="30">30 secondes</SelectItem><SelectItem value="60">1 minute</SelectItem><SelectItem value="120">2 minutes</SelectItem><SelectItem value="180">3 minutes</SelectItem></SelectContent>
+                </Select>
+              </div>
+            </div>
+          ) : null}
+        </section>
+
         <div className="sticky bottom-2 flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white/95 px-3 py-2.5 shadow-lg backdrop-blur">
           <div className="flex items-center gap-2 text-xs text-slate-500">
             <CheckCircle2 className="h-4 w-4 text-emerald-500" />
@@ -1260,6 +1282,16 @@ export function TelephonySettings({ audioOnly = false }: { audioOnly?: boolean }
           onChange={(v) => patch("voicemailMessage", v)}
           onListen={() => void listen("voicemail", config.voicemailMessage)}
         />
+        <div className="mt-4 grid gap-4 sm:grid-cols-[minmax(0,1fr)_180px]">
+          <div className="flex items-center justify-between rounded-xl border bg-secondary/25 p-3">
+            <div><p className="text-sm font-medium">Activer la messagerie</p><p className="text-xs text-muted-foreground">Enregistre les appels sans réponse.</p></div>
+            <Switch checked={config.voicemailEnabled} onCheckedChange={(v) => patch("voicemailEnabled", v)} />
+          </div>
+          <Select value={String(config.voicemailMaxSeconds)} onValueChange={(v) => patch("voicemailMaxSeconds", Number(v) as TelephonyConfig["voicemailMaxSeconds"])}>
+            <SelectTrigger aria-label="Durée maximale du message"><SelectValue /></SelectTrigger>
+            <SelectContent><SelectItem value="30">30 secondes</SelectItem><SelectItem value="60">1 minute</SelectItem><SelectItem value="120">2 minutes</SelectItem><SelectItem value="180">3 minutes</SelectItem></SelectContent>
+          </Select>
+        </div>
       </div>
     </div>
   );
