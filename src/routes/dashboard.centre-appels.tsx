@@ -2238,3 +2238,63 @@ function EmptyState({
     </div>
   );
 }
+
+function AiReceptionToggle() {
+  const fetchAi = useServerFn(getAiReception);
+  const saveAi = useServerFn(setAiReception);
+  const { data, refetch } = useQuery({
+    queryKey: ["ai-reception"],
+    queryFn: () => fetchAi(),
+  });
+  const [saving, setSaving] = useState(false);
+  const enabled = data?.enabled ?? true;
+
+  const toggle = async () => {
+    setSaving(true);
+    try {
+      await saveAi({ data: { enabled: !enabled } });
+      await refetch();
+      toast.success(
+        !enabled
+          ? "Standard IA activé : l'IA répond aux appels."
+          : "Standard IA désactivé : les appels sonnent sur votre poste.",
+      );
+    } catch {
+      toast.error("Réglage non enregistré, réessayez.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="mt-3 rounded-md border border-border bg-muted p-2">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-xs font-semibold">Standard IA</span>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={enabled}
+          aria-label="Activer le standard IA"
+          disabled={saving || !data}
+          onClick={toggle}
+          className={cn(
+            "relative h-5 w-9 rounded-full transition-colors disabled:opacity-50",
+            enabled ? "bg-primary" : "bg-border",
+          )}
+        >
+          <span
+            className={cn(
+              "absolute top-0.5 h-4 w-4 rounded-full bg-background transition-transform",
+              enabled ? "translate-x-4" : "translate-x-0.5",
+            )}
+          />
+        </button>
+      </div>
+      <p className="mt-1 text-[11px] leading-tight text-muted-foreground">
+        {enabled
+          ? "L'IA décroche et répond aux appels."
+          : "Un conseiller répond ici ; l'IA reprend si personne ne décroche."}
+      </p>
+    </div>
+  );
+}
