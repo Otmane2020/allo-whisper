@@ -11,3 +11,4 @@
 
 - Keep the call-center UI operator-first and dense; telephony/session logic remains isolated from presentation changes to protect live calls.
 - Every authenticated business with an assigned line can use its own operator console; never gate it by a hard-coded email.
+- Voicemail recordings live in the private `voicemail-recordings` bucket and use owner-scoped metadata, because call audio must never be public.

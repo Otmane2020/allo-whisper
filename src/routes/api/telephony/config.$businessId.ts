@@ -252,6 +252,8 @@ export const Route = createFileRoute("/api/telephony/config/$businessId")({
             overflow_seconds: data.overflow_seconds,
             fallback_number: data.fallback_number,
             after_hours_message: data.after_hours_message,
+            voicemail_enabled: data.voicemail_enabled,
+            voicemail_max_seconds: data.voicemail_max_seconds,
             voicemail_message: data.voicemail_message,
           },
         });

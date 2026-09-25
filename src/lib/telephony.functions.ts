@@ -28,6 +28,8 @@ export type TelephonyConfig = {
   holdMessageRepeatSeconds: 0 | 15 | 30 | 60;
   transferNumber: string;
   afterHoursMessage: string;
+  voicemailEnabled: boolean;
+  voicemailMaxSeconds: 30 | 60 | 120 | 180;
   voicemailMessage: string;
 };
 
@@ -56,6 +58,8 @@ export const defaultTelephonyConfig: TelephonyConfig = {
   transferNumber: "",
   afterHoursMessage:
     "Nos bureaux sont actuellement fermés. Laissez-nous un message, nous vous rappelons.",
+  voicemailEnabled: true,
+  voicemailMaxSeconds: 120,
   voicemailMessage:
     "Personne ne peut prendre votre appel pour le moment. Laissez un message après le signal.",
 };
@@ -94,6 +98,8 @@ type Row = {
   hold_message_repeat_seconds: number;
   transfer_number: string | null;
   after_hours_message: string;
+  voicemail_enabled: boolean;
+  voicemail_max_seconds: number;
   voicemail_message: string;
 };
 
@@ -129,6 +135,10 @@ function toConfig(row: Row): TelephonyConfig {
       : 0) as TelephonyConfig["holdMessageRepeatSeconds"],
     transferNumber: row.transfer_number ?? "",
     afterHoursMessage: row.after_hours_message,
+    voicemailEnabled: row.voicemail_enabled ?? true,
+    voicemailMaxSeconds: ([30, 60, 120, 180].includes(Number(row.voicemail_max_seconds))
+      ? Number(row.voicemail_max_seconds)
+      : 120) as TelephonyConfig["voicemailMaxSeconds"],
     voicemailMessage: row.voicemail_message,
   };
 }
@@ -179,6 +189,8 @@ const configSchema = z.object({
   holdMessageRepeatSeconds: z.union([z.literal(0), z.literal(15), z.literal(30), z.literal(60)]),
   transferNumber: z.string().max(32),
   afterHoursMessage: z.string().min(3).max(300),
+  voicemailEnabled: z.boolean(),
+  voicemailMaxSeconds: z.union([z.literal(30), z.literal(60), z.literal(120), z.literal(180)]),
   voicemailMessage: z.string().min(3).max(300),
 });
 
@@ -234,6 +246,8 @@ export const saveTelephonyConfig = createServerFn({ method: "POST" })
         hold_message_repeat_seconds: data.holdMessageRepeatSeconds,
         transfer_number: data.transferNumber || null,
         after_hours_message: data.afterHoursMessage,
+        voicemail_enabled: data.voicemailEnabled,
+        voicemail_max_seconds: data.voicemailMaxSeconds,
         voicemail_message: data.voicemailMessage,
         updated_at: new Date().toISOString(),
       },
@@ -315,10 +329,10 @@ export const resetTelephonyConfig = createServerFn({ method: "POST" })
     return { ok: true as const, config: defaultTelephonyConfig, message: "" };
   });
 
-// Aperçu vocal généré côté serveur via Deepgram TTS (la clé ne quitte jamais le serveur).
-const PREVIEW_VOICES: Record<"femme" | "homme", string[]> = {
-  femme: ["aura-2-agathe-fr"],
-  homme: ["aura-2-hector-fr"],
+// Aperçu vocal généré côté serveur (la clé ne quitte jamais le serveur).
+const PREVIEW_VOICES: Record<"femme" | "homme", string> = {
+  femme: "Kore",
+  homme: "Charon",
 };
 
 export const previewTelephonyMessage = createServerFn({ method: "POST" })
@@ -329,7 +343,7 @@ export const previewTelephonyMessage = createServerFn({ method: "POST" })
       .parse(data),
   )
   .handler(async ({ data }) => {
-    const apiKey = process.env["DEEPGRAM_API_KEY"]?.trim();
+    const apiKey = process.env["LOVABLE_API_KEY"]?.trim();
     if (!apiKey) {
       console.error("[telephony] service vocal indisponible : configuration serveur absente");
       return {
@@ -338,38 +352,33 @@ export const previewTelephonyMessage = createServerFn({ method: "POST" })
         message: "L’aperçu vocal est momentanément indisponible. Réessayez dans un instant.",
       };
     }
-    let lastError = "";
-    for (const voice of PREVIEW_VOICES[data.voiceGender]) {
-      try {
-        const response = await fetch(
-          `https://api.deepgram.com/v1/speak?model=${voice}&encoding=mp3`,
-          {
-            method: "POST",
-            headers: { Authorization: `Token ${apiKey}`, "Content-Type": "application/json" },
-            body: JSON.stringify({ text: data.text }),
-            signal: AbortSignal.timeout(15000),
+    try {
+      const response = await fetch("https://ai.gateway.lovable.dev/v1/audio/speech", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: "google/gemini-3.1-flash-tts-preview",
+          contents: [{ role: "user", parts: [{ text: `Dites naturellement en français : ${data.text}` }] }],
+          generationConfig: {
+            responseModalities: ["AUDIO"],
+            speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: PREVIEW_VOICES[data.voiceGender] } } },
           },
-        );
-        if (!response.ok) {
-          lastError = `${voice}: ${response.status}`;
-          continue;
-        }
-        const buffer = Buffer.from(await response.arrayBuffer());
-        return {
-          ok: true as const,
-          audio: `data:audio/mpeg;base64,${buffer.toString("base64")}`,
-          message: "",
-        };
-      } catch (error) {
-        lastError = error instanceof Error ? error.message : "erreur réseau";
+          stream_format: "audio",
+        }),
+        signal: AbortSignal.timeout(20000),
+      });
+      if (!response.ok) {
+        const body = (await response.json().catch(() => null)) as { message?: string; error?: { message?: string } } | null;
+        const safeMessage = body?.message ?? body?.error?.message;
+        console.error("[telephony] aperçu vocal refusé", response.status, safeMessage ?? "");
+        return { ok: false as const, audio: "", message: safeMessage || "L’aperçu vocal est momentanément indisponible. Réessayez dans un instant." };
       }
+      const buffer = Buffer.from(await response.arrayBuffer());
+      return { ok: true as const, audio: `data:${response.headers.get("content-type") || "audio/wav"};base64,${buffer.toString("base64")}`, message: "" };
+    } catch (error) {
+      console.error("[telephony] aperçu vocal indisponible", error instanceof Error ? error.message : "erreur réseau");
+      return { ok: false as const, audio: "", message: "Le service vocal ne répond pas. Réessayez dans quelques instants." };
     }
-    console.error("[telephony] aperçu vocal refusé", lastError);
-    return {
-      ok: false as const,
-      audio: "",
-      message: "Deepgram n'a pas pu générer l'aperçu vocal. Réessayez dans un instant.",
-    };
   });
 
 export const deleteHoldMusic = createServerFn({ method: "POST" })
