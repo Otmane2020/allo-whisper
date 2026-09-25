@@ -33,7 +33,6 @@ import {
   UserRound,
   UsersRound,
   Volume2,
-  X,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -885,13 +884,25 @@ function CallCenterPage() {
           <Button variant="ghost" size="icon" onClick={() => void sipConfig.refetch()} title="Actualiser la connexion" className="h-9 w-9">
             <RefreshCw className="h-4 w-4" />
           </Button>
-          <Button variant="outline" size="sm" onClick={() => setShowAudioStudio(true)} className="hidden h-9 sm:flex">
-            <Music className="mr-2 h-4 w-4" /> Accueil & attente
+          <Button
+            variant={showAudioStudio ? "default" : "outline"}
+            size="sm"
+            onClick={() => setShowAudioStudio((visible) => !visible)}
+            className="hidden h-9 sm:flex"
+          >
+            <Music className="mr-2 h-4 w-4" /> Accueil et attente
+          </Button>
+          <Button asChild variant="outline" size="sm" className="h-9">
+            <Link to="/dashboard" aria-label="Retour à l’application">
+              <ArrowLeft className="mr-2 h-4 w-4" />
+              <span className="hidden sm:inline">Retour à l’app</span>
+              <span className="sm:hidden">Retour</span>
+            </Link>
           </Button>
         </div>
       </header>
 
-      <div className="grid min-h-0 flex-1 lg:grid-cols-[220px_minmax(500px,1fr)_310px] xl:grid-cols-[240px_minmax(560px,1fr)_340px]">
+      <div className={cn("grid min-h-0 flex-1 lg:grid-cols-[220px_minmax(500px,1fr)_310px] xl:grid-cols-[240px_minmax(560px,1fr)_340px]", showAudioStudio && "hidden")}>
         <aside className="hidden min-h-0 flex-col border-r border-border bg-background p-3 lg:flex">
           <div className="rounded-lg border border-border bg-card p-3">
             <div className="flex items-center gap-3">
@@ -924,7 +935,7 @@ function CallCenterPage() {
               <History className="mr-2 h-4 w-4" /> Historique
             </Button>
             <Button variant="ghost" onClick={() => setShowAudioStudio(true)} className="w-full justify-start">
-              <Volume2 className="mr-2 h-4 w-4" /> Messages audio
+              <Music className="mr-2 h-4 w-4" /> Accueil et attente
             </Button>
             <Button asChild variant="ghost" className="w-full justify-start">
               <Link to="/dashboard/telephone"><Settings2 className="mr-2 h-4 w-4" /> Paramètres</Link>
@@ -1088,16 +1099,16 @@ function CallCenterPage() {
       </div>
 
       {showAudioStudio ? (
-        <div className="fixed inset-0 z-[100] overflow-y-auto bg-slate-950/35 p-3 backdrop-blur-sm md:p-5">
-          <div className="mx-auto max-w-6xl rounded-[30px] border border-slate-200 bg-[#f7f9fc] p-3 text-slate-950 shadow-[0_30px_100px_rgba(15,23,42,0.22)] md:p-4">
-            <div className="sticky top-0 z-10 mb-3 flex items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white/95 p-3 shadow-sm backdrop-blur">
+        <main className="min-h-0 flex-1 overflow-y-auto bg-muted p-3 md:p-4">
+          <div className="mx-auto max-w-6xl text-foreground">
+            <div className="sticky top-0 z-10 mb-3 flex items-center justify-between gap-4 border-b border-border bg-background/95 p-3 backdrop-blur">
               <div className="flex items-center gap-3">
-                <span className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-violet-100 to-fuchsia-100 text-violet-700">
+                <span className="grid h-10 w-10 place-items-center rounded-md bg-accent/20 text-accent-foreground">
                   <Music className="h-5 w-5" />
                 </span>
                 <div>
-                  <p className="font-display font-semibold text-slate-950">Accueil & attente</p>
-                  <p className="text-xs text-slate-500">
+                  <p className="font-display font-semibold">Accueil et attente</p>
+                  <p className="text-xs text-muted-foreground">
                     Message d'accueil, fond musical, musique d'attente et mixage du standard.
                   </p>
                 </div>
@@ -1112,14 +1123,15 @@ function CallCenterPage() {
                     if (!result.ok) toast.error(result.message);
                   });
                 }}
-                aria-label="Fermer"
+                aria-label="Revenir au centre d’appels"
+                title="Revenir au centre d’appels"
               >
-                <X className="h-5 w-5" />
+                <ArrowLeft className="h-5 w-5" />
               </Button>
             </div>
             <TelephonySettings audioOnly />
           </div>
-        </div>
+        </main>
       ) : null}
     </div>
   );

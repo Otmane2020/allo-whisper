@@ -10,3 +10,4 @@
 <!-- LOVABLE:END -->
 
 - Keep the call-center UI operator-first and dense; telephony/session logic remains isolated from presentation changes to protect live calls.
+- Every authenticated business with an assigned line can use its own operator console; never gate it by a hard-coded email.
