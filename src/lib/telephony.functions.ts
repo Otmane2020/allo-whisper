@@ -227,6 +227,48 @@ function describeTelephonySaveError(error: { code?: string; message?: string; de
   return "Enregistrement impossible. Consultez le détail serveur pour identifier la cause.";
 }
 
+async function syncOvhCarrierRouting() {
+  const gatewayUrl = (
+    process.env["VOICE_GATEWAY_URL"] || "http://51.178.17.236:3000"
+  ).replace(/\/+$/, "");
+  const secret = process.env["VOICE_GATEWAY_SECRET"]?.trim();
+  if (!secret) {
+    return {
+      ok: false as const,
+      message: "Secret de synchronisation de la passerelle absent.",
+    };
+  }
+
+  try {
+    const response = await fetch(`${gatewayUrl}/sync-carrier-routing`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${secret}` },
+      signal: AbortSignal.timeout(10000),
+      redirect: "error",
+    });
+    const payload = (await response.json().catch(() => null)) as
+      | { ok?: boolean; message?: string }
+      | null;
+    if (!response.ok || payload?.ok === false) {
+      return {
+        ok: false as const,
+        message: payload?.message || "OVH n'a pas confirmé la remise à zéro du routage.",
+      };
+    }
+    return { ok: true as const, message: "" };
+  } catch (error) {
+    console.error(
+      "[telephony] synchronisation routage OVH",
+      error instanceof Error ? error.message : "erreur réseau",
+    );
+    return {
+      ok: false as const,
+      message: "La configuration AlloClient est enregistrée, mais la synchronisation OVH a échoué.",
+    };
+  }
+}
+
+
 export const saveTelephonyConfig = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data) => configSchema.parse(data))
@@ -327,7 +369,24 @@ export const saveTelephonyConfig = createServerFn({ method: "POST" })
       };
     }
 
-    return { ok: true as const, message: "Configuration enregistrée et vérifiée." };
+    if (data.ovhNumber.trim()) {
+      const carrierSync = await syncOvhCarrierRouting();
+      if (!carrierSync.ok) {
+        return {
+          ok: false as const,
+          message:
+            "Configuration AlloClient enregistrée, mais la ligne OVH n'est pas encore synchronisée : " +
+            carrierSync.message,
+        };
+      }
+    }
+
+    return {
+      ok: true as const,
+      message: data.ovhNumber.trim()
+        ? "Configuration enregistrée et routage OVH synchronisé avec AlloClient."
+        : "Configuration enregistrée et vérifiée.",
+    };
   });
 
 export const resetTelephonyConfig = createServerFn({ method: "POST" })
