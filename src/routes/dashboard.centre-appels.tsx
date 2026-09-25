@@ -1551,21 +1551,9 @@ function CallCenterPage() {
                   <Music className="h-5 w-5" />
                 </span>
                 <div>
-                  <p className="font-display font-semibold">
-                    {{
-                      studio: "Studio sonore",
-                      greeting: "Accueil",
-                      hold: "Attente",
-                      voicemail: "Messagerie vocale",
-                    }[audioSection]}
-                  </p>
+                  <p className="font-display font-semibold">Accueil et attente</p>
                   <p className="text-xs text-muted-foreground">
-                    {{
-                      studio: "Vue d’ensemble des réglages audio du standard.",
-                      greeting: "Message d’accueil, voix, démarrage et fond musical.",
-                      hold: "Mixage, message, musique d’attente, volume et répétition.",
-                      voicemail: "Annonce et durée maximale des messages privés.",
-                    }[audioSection]}
+                    Réglages audio du standard · utilisez les sous-onglets à gauche.
                   </p>
                 </div>
               </div>
