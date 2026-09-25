@@ -159,7 +159,7 @@ export function buildProspectVoicemailMessage(prospect = {}) {
   }
 
   return (
-    `Bonjour, Olivia d'Allô Clian. Je vous appelais${company ? ` pour ${company}` : ""} au sujet de votre accueil téléphonique. ` +
+    `Bonjour, Olivia d'Allô Clian. Je vous appelais au sujet de l'accueil téléphonique${company ? ` de ${company}` : " de votre entreprise"}. ` +
     "Allô Clian est un standard téléphonique avec intelligence artificielle à partir de neuf euros quatre-vingt-dix-neuf par mois. " +
     benefit +
     " Vous pouvez découvrir la solution sur Allô Clian point fr ou nous rappeler à n'importe quel moment. Je vous souhaite une bonne journée."
