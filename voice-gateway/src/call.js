@@ -1,4 +1,5 @@
 import { execFile } from "node:child_process";
+import { mkdir } from "node:fs/promises";
 import { normalizePhone } from "./phone.js";
 import { isBusinessOpen } from "./hours.js";
 import { executeVoiceTool } from "./tools.js";
@@ -18,15 +19,18 @@ import { DeepgramAgentSession } from "./deepgram.js";
 import { error as logError, info, warn } from "./logger.js";
 
 const execFileAsync = promisify(execFile);
-let holdMusicCache = null;
+const musicBedCache = new Map();
 
 // Configuration de secours si AlloClient est injoignable ou si le numéro OVH
 // n'est pas rattaché à une entreprise : l'appel est tout de même décroché.
 const FALLBACK_CONFIG = {
   greeting_message: "Bonjour, je suis Léa, votre conseillère. Comment puis-je vous aider ?",
   voice_gender: "femme",
+  greeting_music: { type: "none", url: null, volume: 0.18 },
   hold_message: "Un instant, je consulte votre dossier.",
-  hold_music: { type: "none", url: null, volume: 0.5, loop: true },
+  hold_mix_mode: "message_over_music",
+  hold_message_repeat_seconds: 0,
+  hold_music: { type: "none", url: null, volume: 0.35, loop: true },
   transfer_number: null,
   answer_mode: "always",
   overflow_seconds: 20,
@@ -69,6 +73,8 @@ export class CallSession {
     this.greetingPlaybackActive = true;
     this.greetingGuardTimer = null;
     this.transferPlaybackId = null;
+    this.greetingMohActive = false;
+    this.holdMessageTimer = null;
     this.metrics = new CallMetrics(this.channelId);
     this.events = Promise.resolve();
     this.reserved = false;
@@ -220,12 +226,17 @@ export class CallSession {
       });
 
       // 2. Sonnerie avant décroché, selon le délai choisi par le client.
+      // En parallèle, on prépare éventuellement le fond musical d'accueil.
+      const greetingMusicPromise = this.prepareGreetingMusic().catch((err) => {
+        warn("Fond musical d'accueil indisponible", { message: err.message });
+        return false;
+      });
       const delay = Number(this.config.response_delay_seconds ?? 0);
       if (delay > 0) await new Promise((resolve) => setTimeout(resolve, delay * 1000));
+      const greetingMusicReady = await greetingMusicPromise;
 
-      // 3. Musique d'attente : téléchargée depuis AlloClient et convertie en
-      //    WAV mono 8 kHz lisible par Asterisk.
-      // Hold music is prepared only when transferring: never delay the greeting.
+      // 3. Le média d'attente de transfert est préparé uniquement au moment
+      //    du transfert pour ne jamais retarder l'accueil normal.
       if (this.finished) return;
       this.rtp.reset();
       this.rtp.pauseOutput();
@@ -317,6 +328,14 @@ export class CallSession {
       this.cfg.onServiceStatus?.("deepgram", true);
       await this.ari.answer(callId);
       this.metrics.mark("answered");
+      if (greetingMusicReady) {
+        try {
+          await this.ari.startMoh(this.bridgeId, "alloclient-greeting");
+          this.greetingMohActive = true;
+        } catch (err) {
+          warn("Lecture du fond musical d'accueil impossible", { message: err.message });
+        }
+      }
       this.rtp.resumeOutput();
       // Filet de sécurité : si AgentAudioDone n'arrive jamais, ne bloque pas
       // l'écoute du client indéfiniment.
@@ -478,6 +497,10 @@ export class CallSession {
           clearTimeout(this.greetingGuardTimer);
           this.greetingGuardTimer = null;
           this.greetingPlaybackActive = false;
+          if (this.greetingMohActive) {
+            this.greetingMohActive = false;
+            void this.ari.stopMoh?.(this.bridgeId);
+          }
         }
         if (this.pendingHangup && !this.finished) return this.end("fin_normale");
       });
@@ -544,15 +567,18 @@ export class CallSession {
     }
   }
 
-  async prepareHoldMusic() {
-    const music = this.config.hold_music;
-    if (!music || music.type === "none" || !music.url) return;
-    const source = `${this.cfg.soundsDir}/hold-source`;
-    const target = `${this.cfg.soundsDir}/hold.wav`;
-    // Conversion en format téléphonie : WAV mono 8 kHz PCM.
-    const volume = Math.max(0, Math.min(1, Number(music.volume ?? 0.5)));
-    const cacheKey = JSON.stringify([music.url, volume, target]);
-    if (holdMusicCache?.key === cacheKey && Date.now() - holdMusicCache.at < 3600000) return;
+  async prepareMusicBed(kind, music, defaultVolume) {
+    if (!music || music.type === "none" || !music.url) return false;
+    const directory = `${this.cfg.soundsDir}/${kind}`;
+    await mkdir(directory, { recursive: true });
+    const source = `${directory}/source`;
+    const target = `${directory}/track.wav`;
+    // Asterisk attend ici un WAV mono 8 kHz. Le volume est appliqué au
+    // fichier afin que le fond reste sous la voix sans traitement RTP coûteux.
+    const volume = Math.max(0, Math.min(1, Number(music.volume ?? defaultVolume)));
+    const cacheKey = JSON.stringify([kind, music.url, volume, target]);
+    const cached = musicBedCache.get(kind);
+    if (cached?.key === cacheKey && Date.now() - cached.at < 3600000) return true;
     await downloadToFile(music.url, source);
     await execFileAsync(
       "ffmpeg",
@@ -570,11 +596,37 @@ export class CallSession {
         "wav",
         target,
       ],
-      {
-        timeout: 30000,
-      },
+      { timeout: 30000 },
     );
-    holdMusicCache = { key: cacheKey, at: Date.now() };
+    musicBedCache.set(kind, { key: cacheKey, at: Date.now() });
+    return true;
+  }
+
+  prepareGreetingMusic() {
+    return this.prepareMusicBed("greeting", this.config.greeting_music, 0.18);
+  }
+
+  prepareHoldMusic() {
+    return this.prepareMusicBed("hold", this.config.hold_music, 0.35);
+  }
+
+  clearHoldMessageRepeat() {
+    if (this.holdMessageTimer) clearInterval(this.holdMessageTimer);
+    this.holdMessageTimer = null;
+  }
+
+  scheduleHoldMessageRepeat() {
+    this.clearHoldMessageRepeat();
+    const seconds = Number(this.config.hold_message_repeat_seconds ?? 0);
+    if (![15, 30, 60].includes(seconds) || !this.config.hold_message || !this.dg) return;
+    this.holdMessageTimer = setInterval(() => {
+      if (this.finished || this.transferred || !this.holdingTransfer) {
+        this.clearHoldMessageRepeat();
+        return;
+      }
+      void this.dg.injectAgentMessage(this.config.hold_message);
+    }, seconds * 1000);
+    this.holdMessageTimer.unref?.();
   }
 
   async transferToHuman(functionCallId, args = {}) {
@@ -603,22 +655,43 @@ export class CallSession {
       return;
     }
     let hasMusic = this.config.hold_music?.type !== "none" && Boolean(this.config.hold_music?.url);
-    await this.prepareHoldMusic().catch((err) => {
-      hasMusic = false;
-      warn("Musique d'attente indisponible", { message: err.message });
-    });
+    if (hasMusic) {
+      hasMusic = await this.prepareHoldMusic().catch((err) => {
+        warn("Musique d'attente indisponible", { message: err.message });
+        return false;
+      });
+    }
+
+    let mixMode = this.config.hold_mix_mode || "message_over_music";
+    if (!hasMusic && (mixMode === "music_only" || mixMode === "message_over_music")) {
+      mixMode = "message_only";
+    }
+    const hasMessage = mixMode !== "music_only" && Boolean(this.config.hold_message);
+    const musicStartsFirst = hasMusic && ["message_over_music", "music_only"].includes(mixMode);
+
     this.dg.sendFunctionResponse(functionCallId, "Transfert en cours.");
-    await this.dg.injectAgentMessage(this.config.hold_message);
-    await this.rtp.waitForDrain?.();
     this.holdingTransfer = true;
-    // Musique d'attente pendant la composition du numéro humain.
-    if (hasMusic && this.config.hold_music.loop)
-      await this.ari.startMoh(this.bridgeId).catch(() => null);
-    const playback =
-      hasMusic && !this.config.hold_music.loop
-        ? await this.ari.playOnBridge(this.bridgeId, "sound:alloclient/hold").catch(() => null)
-        : null;
-    this.transferPlaybackId = playback?.id ?? null;
+
+    const startHoldMusic = async () => {
+      if (!hasMusic) return;
+      if (this.config.hold_music.loop) {
+        await this.ari.startMoh(this.bridgeId, "alloclient-hold").catch(() => null);
+        return;
+      }
+      const playback = await this.ari
+        .playOnBridge(this.bridgeId, "sound:alloclient/hold/track")
+        .catch(() => null);
+      this.transferPlaybackId = playback?.id ?? null;
+    };
+
+    // Mode standard pro : la musique peut être déjà présente sous la voix.
+    if (musicStartsFirst) await startHoldMusic();
+    if (hasMessage) {
+      await this.dg.injectAgentMessage(this.config.hold_message);
+      await this.rtp.waitForDrain?.();
+    }
+    if (hasMusic && mixMode === "message_then_music") await startHoldMusic();
+    this.scheduleHoldMessageRepeat();
     try {
       const leg = await this.ari.originateTransfer(number, `transfer,${this.bridgeId}`);
       if (!this.transferred) {
@@ -643,6 +716,7 @@ export class CallSession {
       return;
     }
     await this.ari.answer(this.channelId);
+    this.clearHoldMessageRepeat();
     if (this.transferPlaybackId) await this.ari.stopPlayback(this.transferPlaybackId);
     await this.ari.stopMoh?.(this.bridgeId);
     await this.ari.addToBridge(this.bridgeId, humanChannelId).catch(() => null);
@@ -669,6 +743,7 @@ export class CallSession {
     if (this.pendingTransferLegId !== channelId || this.finished) return;
     this.pendingTransferLegId = null;
     clearTimeout(this.transferTimer);
+    this.clearHoldMessageRepeat();
     await this.ari.hangup(channelId);
     await this.ari.stopMoh?.(this.bridgeId);
     if (this.transferPlaybackId) await this.ari.stopPlayback(this.transferPlaybackId);
@@ -688,6 +763,11 @@ export class CallSession {
     clearTimeout(this.greetingGuardTimer);
     clearTimeout(this.maxDurationTimer);
     clearTimeout(this.responseWatchdogTimer);
+    this.clearHoldMessageRepeat();
+    if (this.greetingMohActive && this.bridgeId) {
+      this.greetingMohActive = false;
+      await this.ari.stopMoh?.(this.bridgeId);
+    }
     const metrics = this.metrics.snapshot(reason, this.rtp.stats);
     this.state.lastCallMetrics = metrics;
     info("Mesures appel", metrics);
