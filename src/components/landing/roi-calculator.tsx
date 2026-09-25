@@ -93,7 +93,7 @@ export function RoiCalculator() {
           </div>
           <p className="max-w-[380px] text-lg leading-relaxed text-[#56635C]">
             Déplacez les curseurs : l'estimation se met à jour instantanément, sur la base du
-            forfait Boutique.
+            forfait Pro.
           </p>
         </div>
 
@@ -144,7 +144,7 @@ export function RoiCalculator() {
 
             <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
               <span className="font-mono text-sm text-ink-foreground/60">
-                Coût AlloClient (forfait Boutique){" "}
+                Coût AlloClient (forfait Pro){" "}
                 <span className="text-ink-foreground">− {euro.format(result.planCost)}</span>
               </span>
               <div className="flex items-center gap-5">
