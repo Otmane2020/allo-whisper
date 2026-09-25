@@ -38,10 +38,14 @@ export function buildSpeakConfig({
   }
 
   const model = SPEAK_VOICES[voiceGender] ?? SPEAK_VOICES.femme;
-  // Voice Agent supports session-level Aura speed. We use it directly instead
-  // of resampling G.711 locally, so the voice keeps its natural pitch.
   const deepgramProvider = { type: "deepgram", version: "v1", model };
-  const nativeSpeed = clampDeepgramSpeed(speed);
-  if (nativeSpeed !== null) deepgramProvider.speed = nativeSpeed;
+  // Aura-2 French currently rejects speed at synthesis time. Keep Agathe
+  // native here; cold-call acceleration is applied after synthesis with
+  // pitch-preserving local time compression.
+  const baseLanguage = String(languageCode || "").toLowerCase().split("-")[0];
+  if (baseLanguage === "en" || baseLanguage === "es") {
+    const nativeSpeed = clampDeepgramSpeed(speed);
+    if (nativeSpeed !== null) deepgramProvider.speed = nativeSpeed;
+  }
   return { provider: deepgramProvider };
 }
