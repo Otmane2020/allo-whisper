@@ -1,0 +1,2 @@
+ALTER TABLE public.telephony_configs ADD COLUMN IF NOT EXISTS greeting_enabled boolean NOT NULL DEFAULT true;
+ALTER TABLE public.telephony_configs ADD COLUMN IF NOT EXISTS hold_enabled boolean NOT NULL DEFAULT true;

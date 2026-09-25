@@ -29,6 +29,8 @@ export type TelephonyConfig = {
   transferNumber: string;
   afterHoursMessage: string;
   voicemailEnabled: boolean;
+  greetingEnabled: boolean;
+  holdEnabled: boolean;
   voicemailMaxSeconds: 30 | 60 | 120 | 180;
   voicemailMessage: string;
 };
@@ -59,6 +61,8 @@ export const defaultTelephonyConfig: TelephonyConfig = {
   afterHoursMessage:
     "Nos bureaux sont actuellement fermés. Laissez-nous un message, nous vous rappelons.",
   voicemailEnabled: true,
+  greetingEnabled: true,
+  holdEnabled: true,
   voicemailMaxSeconds: 120,
   voicemailMessage:
     "Personne ne peut prendre votre appel pour le moment. Laissez un message après le signal.",
@@ -99,6 +103,8 @@ type Row = {
   transfer_number: string | null;
   after_hours_message: string;
   voicemail_enabled: boolean;
+  greeting_enabled?: boolean;
+  hold_enabled?: boolean;
   voicemail_max_seconds: number;
   voicemail_message: string;
 };
@@ -136,6 +142,8 @@ function toConfig(row: Row): TelephonyConfig {
     transferNumber: row.transfer_number ?? "",
     afterHoursMessage: row.after_hours_message,
     voicemailEnabled: row.voicemail_enabled ?? true,
+    greetingEnabled: row.greeting_enabled ?? true,
+    holdEnabled: row.hold_enabled ?? true,
     voicemailMaxSeconds: ([30, 60, 120, 180].includes(Number(row.voicemail_max_seconds))
       ? Number(row.voicemail_max_seconds)
       : 120) as TelephonyConfig["voicemailMaxSeconds"],
@@ -190,6 +198,8 @@ const configSchema = z.object({
   transferNumber: z.string().max(32),
   afterHoursMessage: z.string().min(3).max(300),
   voicemailEnabled: z.boolean(),
+  greetingEnabled: z.boolean().default(true),
+  holdEnabled: z.boolean().default(true),
   voicemailMaxSeconds: z.union([z.literal(30), z.literal(60), z.literal(120), z.literal(180)]),
   voicemailMessage: z.string().min(3).max(300),
 });
@@ -247,6 +257,8 @@ export const saveTelephonyConfig = createServerFn({ method: "POST" })
         transfer_number: data.transferNumber || null,
         after_hours_message: data.afterHoursMessage,
         voicemail_enabled: data.voicemailEnabled,
+        greeting_enabled: data.greetingEnabled,
+        hold_enabled: data.holdEnabled,
         voicemail_max_seconds: data.voicemailMaxSeconds,
         voicemail_message: data.voicemailMessage,
         updated_at: new Date().toISOString(),
