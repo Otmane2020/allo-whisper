@@ -13,10 +13,13 @@ import {
   Download,
   Headphones,
   Headset,
+  Inbox,
   History,
+  Layers3,
   Mail,
   Music,
   Mic,
+  Mic2,
   MicOff,
   Pause,
   Phone,
@@ -30,6 +33,7 @@ import {
   RefreshCw,
   Search,
   Settings2,
+  Sparkles,
   Trash2,
   UserRound,
   UsersRound,
@@ -38,7 +42,10 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
-import { TelephonySettings } from "@/components/dashboard/telephony-settings";
+import {
+  TelephonySettings,
+  type TelephonyAudioSection,
+} from "@/components/dashboard/telephony-settings";
 import { LogoMark } from "@/components/logo-mark";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -260,6 +267,7 @@ function CallCenterPage() {
   const [savingContact, setSavingContact] = useState(false);
   const [importingContacts, setImportingContacts] = useState(false);
   const [showAudioStudio, setShowAudioStudio] = useState(false);
+  const [audioSection, setAudioSection] = useState<Exclude<TelephonyAudioSection, "all">>("studio");
   const [savingVoice, setSavingVoice] = useState(false);
 
   const testStreamRef = useRef<MediaStream | null>(null);
@@ -1034,7 +1042,14 @@ function CallCenterPage() {
           <Button
             variant={showAudioStudio ? "default" : "outline"}
             size="sm"
-            onClick={() => setShowAudioStudio((visible) => !visible)}
+            onClick={() => {
+              if (showAudioStudio) {
+                setShowAudioStudio(false);
+              } else {
+                setAudioSection("studio");
+                setShowAudioStudio(true);
+              }
+            }}
             className="hidden h-9 sm:flex"
           >
             <Music className="mr-2 h-4 w-4" /> Accueil et attente
@@ -1098,11 +1113,41 @@ function CallCenterPage() {
             </Button>
             <Button
               variant="ghost"
-              onClick={() => setShowAudioStudio(true)}
+              onClick={() => {
+                setAudioSection("studio");
+                setShowAudioStudio(true);
+              }}
               className={cn("w-full justify-start", showAudioStudio && "bg-accent/20 text-accent-foreground")}
             >
               <Music className="mr-2 h-4 w-4" /> Accueil et attente
             </Button>
+            <div className="ml-4 space-y-0.5 border-l border-border pl-2">
+              {([
+                ["studio", "Studio sonore", Sparkles],
+                ["greeting", "Accueil", Mic2],
+                ["hold", "Attente", Layers3],
+                ["voicemail", "Messagerie vocale", Inbox],
+              ] as const).map(([section, label, Icon]) => (
+                <Button
+                  key={section}
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    setAudioSection(section);
+                    setShowAudioStudio(true);
+                  }}
+                  className={cn(
+                    "h-8 w-full justify-start rounded-md px-2 text-xs",
+                    showAudioStudio && audioSection === section
+                      ? "bg-accent/20 font-semibold text-accent-foreground"
+                      : "text-muted-foreground",
+                  )}
+                >
+                  <Icon className="mr-2 h-3.5 w-3.5" />
+                  {label}
+                </Button>
+              ))}
+            </div>
             <Button
               variant="ghost"
               onClick={() => { setShowAudioStudio(false); setActiveView("stats"); }}
@@ -1365,9 +1410,21 @@ function CallCenterPage() {
                   <Music className="h-5 w-5" />
                 </span>
                 <div>
-                  <p className="font-display font-semibold">Accueil et attente</p>
+                  <p className="font-display font-semibold">
+                    {{
+                      studio: "Studio sonore",
+                      greeting: "Accueil",
+                      hold: "Attente",
+                      voicemail: "Messagerie vocale",
+                    }[audioSection]}
+                  </p>
                   <p className="text-xs text-muted-foreground">
-                    Message d'accueil, fond musical, musique d'attente et mixage du standard.
+                    {{
+                      studio: "Vue d’ensemble des réglages audio du standard.",
+                      greeting: "Message d’accueil, voix, démarrage et fond musical.",
+                      hold: "Mixage, message, musique d’attente, volume et répétition.",
+                      voicemail: "Annonce et durée maximale des messages privés.",
+                    }[audioSection]}
                   </p>
                 </div>
               </div>
@@ -1387,7 +1444,11 @@ function CallCenterPage() {
                 <ArrowLeft className="h-5 w-5" />
               </Button>
             </div>
-            <TelephonySettings audioOnly />
+            <TelephonySettings
+              audioOnly
+              audioSection={audioSection}
+              onAudioSectionChange={setAudioSection}
+            />
           </div>
         </main>
       ) : null}

@@ -30,7 +30,22 @@ import {
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10 Mo
 const MAX_DURATION_SECONDS = 300; // 5 minutes
 
-export function TelephonySettings({ audioOnly = false }: { audioOnly?: boolean } = {}) {
+export type TelephonyAudioSection =
+  | "all"
+  | "studio"
+  | "greeting"
+  | "hold"
+  | "voicemail";
+
+export function TelephonySettings({
+  audioOnly = false,
+  audioSection = "all",
+  onAudioSectionChange,
+}: {
+  audioOnly?: boolean;
+  audioSection?: TelephonyAudioSection;
+  onAudioSectionChange?: (section: Exclude<TelephonyAudioSection, "all">) => void;
+} = {}) {
   const fetchConfig = useServerFn(getTelephonyConfig);
   const saveConfig = useServerFn(saveTelephonyConfig);
   const resetConfig = useServerFn(resetTelephonyConfig);
@@ -288,6 +303,29 @@ export function TelephonySettings({ audioOnly = false }: { audioOnly?: boolean }
     } else toast.error(result.message);
   };
 
+  const audioMeta = {
+    all: {
+      title: "Studio sonore",
+      subtitle: "Accueil, fond musical, mise en attente et messagerie vocale.",
+    },
+    studio: {
+      title: "Studio sonore",
+      subtitle: "Choisissez la partie du standard que vous souhaitez régler.",
+    },
+    greeting: {
+      title: "Accueil",
+      subtitle: "Message d’accueil, voix, démarrage et fond musical.",
+    },
+    hold: {
+      title: "Attente",
+      subtitle: "Mixage, message d’attente, musique, volume et répétition.",
+    },
+    voicemail: {
+      title: "Messagerie vocale",
+      subtitle: "Annonce avant enregistrement et durée maximale des messages.",
+    },
+  }[audioSection];
+
   if (!loaded) {
     return (
       <div className="grid min-h-40 place-items-center rounded-3xl border border-slate-200 bg-white text-sm text-slate-500">
@@ -305,9 +343,9 @@ export function TelephonySettings({ audioOnly = false }: { audioOnly?: boolean }
               <Sparkles className="h-5 w-5" />
             </span>
             <div className="min-w-0">
-              <p className="font-display text-sm font-semibold text-slate-950">Studio sonore</p>
+              <p className="font-display text-sm font-semibold text-slate-950">{audioMeta.title}</p>
               <p className="truncate text-xs text-slate-500">
-                Accueil, fond musical et mise en attente.
+                {audioMeta.subtitle}
               </p>
             </div>
           </div>
@@ -322,7 +360,53 @@ export function TelephonySettings({ audioOnly = false }: { audioOnly?: boolean }
           </div>
         </div>
 
-        <div className="grid gap-3 xl:grid-cols-2">
+        {audioSection === "studio" ? (
+          <div className="grid gap-3 md:grid-cols-3">
+            {[
+              {
+                section: "greeting" as const,
+                title: "Accueil",
+                body: "Message d’accueil, voix, vitesse, démarrage et fond musical.",
+                icon: Mic2,
+                tone: "border-sky-100 bg-gradient-to-br from-sky-50 to-white text-sky-700",
+              },
+              {
+                section: "hold" as const,
+                title: "Attente",
+                body: "Message, mixage, bibliothèque musicale, volume et boucle.",
+                icon: Layers3,
+                tone: "border-amber-100 bg-gradient-to-br from-amber-50 to-white text-amber-700",
+              },
+              {
+                section: "voicemail" as const,
+                title: "Messagerie vocale",
+                body: "Annonce et durée maximale quand personne ne répond.",
+                icon: Inbox,
+                tone: "border-rose-100 bg-gradient-to-br from-rose-50 to-white text-rose-700",
+              },
+            ].map((item) => {
+              const Icon = item.icon;
+              return (
+                <button
+                  key={item.section}
+                  type="button"
+                  onClick={() => onAudioSectionChange?.(item.section)}
+                  className={`group rounded-3xl border p-5 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md ${item.tone}`}
+                >
+                  <span className="grid h-11 w-11 place-items-center rounded-2xl bg-white shadow-sm">
+                    <Icon className="h-5 w-5" />
+                  </span>
+                  <p className="mt-4 font-display text-base font-bold text-slate-950">{item.title}</p>
+                  <p className="mt-1 text-xs leading-5 text-slate-500">{item.body}</p>
+                  <p className="mt-4 text-xs font-semibold">Ouvrir →</p>
+                </button>
+              );
+            })}
+          </div>
+        ) : null}
+
+        <div className={audioSection === "all" ? "grid gap-3 xl:grid-cols-2" : "grid gap-3"}>
+          {audioSection === "all" || audioSection === "greeting" ? (
           <section className="overflow-hidden rounded-3xl border border-sky-100 bg-white shadow-sm">
             <div className="flex items-center justify-between gap-3 border-b border-sky-100 bg-gradient-to-r from-sky-50 via-white to-cyan-50 px-4 py-3">
               <div className="flex items-center gap-3">
@@ -462,7 +546,9 @@ export function TelephonySettings({ audioOnly = false }: { audioOnly?: boolean }
               </div>
             </div>
           </section>
+          ) : null}
 
+          {audioSection === "all" || audioSection === "hold" ? (
           <section className="overflow-hidden rounded-3xl border border-amber-100 bg-white shadow-sm">
             <div className="flex items-center justify-between gap-3 border-b border-amber-100 bg-gradient-to-r from-amber-50 via-white to-orange-50 px-4 py-3">
               <div className="flex items-center gap-3">
@@ -650,8 +736,10 @@ export function TelephonySettings({ audioOnly = false }: { audioOnly?: boolean }
               </div>
             </div>
           </section>
+          ) : null}
         </div>
 
+        {audioSection === "all" || audioSection === "voicemail" ? (
         <section className="overflow-hidden rounded-3xl border border-rose-100 bg-white shadow-sm">
           <div className="flex items-center justify-between gap-3 border-b border-rose-100 bg-gradient-to-r from-rose-50 via-white to-pink-50 px-4 py-3">
             <div className="flex items-center gap-3">
@@ -673,7 +761,9 @@ export function TelephonySettings({ audioOnly = false }: { audioOnly?: boolean }
             </div>
           ) : null}
         </section>
+        ) : null}
 
+        {audioSection !== "studio" ? (
         <div className="sticky bottom-2 flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white/95 px-3 py-2.5 shadow-lg backdrop-blur">
           <div className="flex items-center gap-2 text-xs text-slate-500">
             <CheckCircle2 className="h-4 w-4 text-emerald-500" />
@@ -684,6 +774,7 @@ export function TelephonySettings({ audioOnly = false }: { audioOnly?: boolean }
             {saving ? "Enregistrement…" : "Enregistrer"}
           </Button>
         </div>
+        ) : null}
       </div>
     );
   }
