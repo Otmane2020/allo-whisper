@@ -60,6 +60,8 @@ import {
   requestProspectLiveMonitor,
   saveCallCenterContact,
   type CallCenterContact,
+  getAiReception,
+  setAiReception,
 } from "@/lib/call-center.functions";
 import { listLiveCalls } from "@/lib/calls.functions";
 import { getGatewayStatus } from "@/lib/gateway.functions";
@@ -1209,6 +1211,7 @@ function CallCenterPage() {
                 <option value="away">● Absent</option>
               </select>
             </label>
+            <AiReceptionToggle />
           </div>
 
           <nav className="mt-3 space-y-1" aria-label="Vues du centre d’appels">
