@@ -22,6 +22,7 @@ import {
   createUsageRechargeCheckoutSession,
   getSubscriptionStatus,
   getUsageStatus,
+  updateAutoRecharge,
 } from "@/lib/billing.functions";
 import { formatEuro, INSTALLATION_OFFER_ACTIVE, plans } from "@/lib/demo-data";
 import { cn } from "@/lib/utils";
@@ -88,6 +89,7 @@ function SubscriptionPage() {
   const portal = useServerFn(createCustomerPortalSession);
   const changePlan = useServerFn(createPlanChangePortalSession);
   const recharge = useServerFn(createUsageRechargeCheckoutSession);
+  const setAutoRecharge = useServerFn(updateAutoRecharge);
 
   const statusQuery = useQuery({
     queryKey: ["subscription-status"],
@@ -160,7 +162,20 @@ function SubscriptionPage() {
       }
       window.location.assign(result.url);
     },
-    onError: () => toast.error("La recharge de minutes n'a pas pu s'ouvrir."),
+    onError: () => toast.error("La recharge mobile n'a pas pu s'ouvrir."),
+  });
+
+  const autoRechargeMutation = useMutation({
+    mutationFn: (enabled: boolean) => setAutoRecharge({ data: { enabled } }),
+    onSuccess: async (result) => {
+      if (!result.ok) {
+        toast.error(result.message);
+        return;
+      }
+      toast.success(result.message);
+      await statusQuery.refetch();
+    },
+    onError: () => toast.error("Impossible de modifier la recharge automatique."),
   });
 
   const selectedBilling = yearly ? "yearly" : "monthly";
@@ -264,10 +279,10 @@ function SubscriptionPage() {
             <div>
               <p className="flex items-center gap-2 font-semibold">
                 <Gauge className="h-5 w-5 text-primary" />
-                Consommation des minutes IA
+                Appels sortants vers mobiles
               </p>
               <p className="mt-1 text-sm text-muted-foreground">
-                Le plafond concerne les minutes d'appels traitées par l'IA et se réinitialise chaque mois. Ces recharges sont distinctes des packs d'appels sortants vers mobiles.
+                Seuls les appels sortants vers des mobiles français consomment ce compteur. Les appels entrants et les appels vers fixes ne réduisent pas ce solde.
               </p>
             </div>
             {usage ? (
@@ -353,17 +368,17 @@ function SubscriptionPage() {
                 <div className="rounded-2xl border border-destructive/25 bg-destructive/5 p-4">
                   <p className="flex items-center gap-2 font-semibold text-destructive">
                     <AlertTriangle className="h-4 w-4" />
-                    Plafond atteint : les nouveaux appels IA sont bloqués
+                    Crédit mobile épuisé : les nouveaux appels vers mobiles sont bloqués
                   </p>
                   <p className="mt-1 text-sm text-muted-foreground">
-                    Rechargez des minutes IA ou passez au forfait supérieur pour réactiver immédiatement l'agent.
+                    Rechargez des minutes mobiles ou passez au forfait supérieur. La réception de vos appels reste disponible.
                   </p>
                 </div>
               ) : usage.status === "warning" ? (
                 <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-amber-950">
                   <p className="font-semibold">Vous avez utilisé plus de 80 % de votre plafond.</p>
                   <p className="mt-1 text-sm">
-                    Vous pouvez recharger des minutes IA maintenant afin d'éviter une interruption des prochains appels.
+                    Vous pouvez recharger maintenant ou laisser la recharge automatique prendre le relais.
                   </p>
                 </div>
               ) : null}
@@ -372,8 +387,8 @@ function SubscriptionPage() {
                 <div>
                   <p className="text-sm font-semibold">
                     {usage.rechargePack
-                      ? `Ajouter +${usage.rechargePack.minutes} minutes IA`
-                      : "Recharge IA indisponible"}
+                      ? `Ajouter +${usage.rechargePack.minutes} minutes mobiles`
+                      : "Recharge mobile indisponible"}
                   </p>
                   <p className="mt-1 text-xs text-muted-foreground">
                     {usage.rechargePack
@@ -411,12 +426,33 @@ function SubscriptionPage() {
       </section>
 
       <section className="mt-6 rounded-3xl border border-primary/20 bg-primary/5 p-5 sm:p-6">
-        <p className="font-semibold">Appels sortants vers mobiles</p>
-        <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-          Les forfaits AlloClient sont centrés sur la réception IA. Les appels sortants vers mobiles
-          utilisent un pack prépayé séparé : 30 min, 1 h, 2 h, 4 h ou 10 h. Le choix du pack est
-          proposé au paiement et n'augmente pas automatiquement votre abonnement mensuel.
-        </p>
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="font-semibold">Réception illimitée + recharge mobile contrôlée</p>
+            <p className="mt-1 max-w-3xl text-sm leading-relaxed text-muted-foreground">
+              Les appels entrants ne sont jamais bloqués par votre solde mobile. Une fois les
+              minutes sortantes incluses consommées, vous pouvez acheter une recharge ou laisser
+              AlloClient recharger automatiquement le pack prévu par votre forfait.
+            </p>
+          </div>
+          {subscription?.active ? (
+            <Button
+              type="button"
+              variant={subscription.autoRechargeEnabled ? "default" : "outline"}
+              disabled={autoRechargeMutation.isPending || !subscription.configured}
+              onClick={() =>
+                autoRechargeMutation.mutate(!subscription.autoRechargeEnabled)
+              }
+              className="shrink-0"
+            >
+              {autoRechargeMutation.isPending
+                ? "Mise à jour…"
+                : subscription.autoRechargeEnabled
+                  ? "Recharge auto activée"
+                  : "Activer la recharge auto"}
+            </Button>
+          ) : null}
+        </div>
       </section>
 
       <div className="mt-6 flex justify-center">
@@ -476,7 +512,11 @@ function SubscriptionPage() {
                   <>+ {formatEuro(plan.setup)} d'installation une seule fois</>
                 )}
               </p>
-              <p className="mt-3 text-sm font-semibold text-primary">{plan.minutes}</p>
+              <div className="mt-4 rounded-2xl bg-secondary/60 p-3 text-sm">
+                <p className="font-semibold text-primary">{plan.reception}</p>
+                <p className="mt-1 font-medium">{plan.outgoing}</p>
+                <p className="mt-1 text-xs text-muted-foreground">{plan.recharge}</p>
+              </div>
               <ul className="mt-5 space-y-2 text-sm">
                 {plan.features.slice(0, 5).map((feature) => (
                   <li key={feature} className="flex gap-2">
