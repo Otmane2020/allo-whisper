@@ -45,7 +45,7 @@ const readBody = (req) =>
  * l'agent IA comme un appel entrant. Utilisé par le bouton « Être rappelé »
  * du tableau de bord AlloClient.
  */
-export function startHealthServer({ port, getStatus, onOriginate, getDiagnostics, secret }) {
+export function startHealthServer({ port, getStatus, onOriginate, onPrepareOperatorAudio, getDiagnostics, secret }) {
   const requests = new Map();
   const server = http.createServer(async (req, res) => {
     if (req.url === "/diagnostics" && req.method === "GET" && getDiagnostics) {
@@ -58,6 +58,26 @@ export function startHealthServer({ port, getStatus, onOriginate, getDiagnostics
     }
     if (req.url === "/health" && req.method === "GET") {
       json(res, 200, getStatus());
+      return;
+    }
+    if (req.url === "/prepare-operator-audio" && req.method === "POST" && onPrepareOperatorAudio) {
+      if (!authorized(req.headers.authorization, secret)) {
+        json(res, 401, { ok: false, message: "Secret invalide" });
+        return;
+      }
+      let body;
+      try {
+        body = await readBody(req);
+      } catch (err) {
+        json(res, 400, { ok: false, message: err.message });
+        return;
+      }
+      try {
+        const result = await onPrepareOperatorAudio(body);
+        json(res, 200, { ok: true, ...result });
+      } catch (err) {
+        json(res, 502, { ok: false, message: err.message });
+      }
       return;
     }
     if (req.url === "/originate" && req.method === "POST" && onOriginate) {
