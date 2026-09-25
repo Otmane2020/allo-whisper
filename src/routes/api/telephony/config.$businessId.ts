@@ -249,6 +249,7 @@ export const Route = createFileRoute("/api/telephony/config/$businessId")({
             },
             transfer_number: data.transfer_number,
             answer_mode: data.answer_mode,
+            ai_enabled: (data as { ai_enabled?: boolean }).ai_enabled !== false,
             overflow_seconds: data.overflow_seconds,
             fallback_number: data.fallback_number,
             after_hours_message: data.after_hours_message,

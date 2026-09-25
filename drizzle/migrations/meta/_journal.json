@@ -92,6 +92,13 @@
       "when": 1790354105522,
       "tag": "0012_add_private_voicemail",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1790357937201,
+      "tag": "0013_add_ai_reception_toggle",
+      "breakpoints": true
     }
   ]
 }
