@@ -1032,7 +1032,7 @@ function CallCenterPage() {
     callState,
     prospectForCall.data,
     prospectId,
-    startProspectCall,
+    sipConfig.data,
     voipRegistered,
   ]);
 
