@@ -11,6 +11,9 @@ export type TelephonyConfig = {
   overflowSeconds: number;
   fallbackNumber: string;
   greetingMessage: string;
+  greetingMusicType: "none" | "library";
+  greetingMusicLibraryId: string;
+  greetingMusicVolume: number;
   voiceGender: "femme" | "homme";
   language: string;
   speechRate: number;
@@ -21,6 +24,8 @@ export type TelephonyConfig = {
   holdMusicPath: string | null;
   holdMusicVolume: number;
   holdMusicLoop: boolean;
+  holdMixMode: "message_over_music" | "message_then_music" | "music_only" | "message_only";
+  holdMessageRepeatSeconds: 0 | 15 | 30 | 60;
   transferNumber: string;
   afterHoursMessage: string;
   voicemailMessage: string;
@@ -33,6 +38,9 @@ export const defaultTelephonyConfig: TelephonyConfig = {
   fallbackNumber: "",
   greetingMessage:
     "Bonjour, vous êtes bien chez votre entreprise. Comment puis-je vous aider ?",
+  greetingMusicType: "none",
+  greetingMusicLibraryId: "douceur",
+  greetingMusicVolume: 0.18,
   voiceGender: "femme",
   language: "fr-FR",
   speechRate: 1.15,
@@ -41,8 +49,10 @@ export const defaultTelephonyConfig: TelephonyConfig = {
   holdMusicType: "library",
   holdMusicLibraryId: "douceur",
   holdMusicPath: null,
-  holdMusicVolume: 0.5,
+  holdMusicVolume: 0.35,
   holdMusicLoop: true,
+  holdMixMode: "message_over_music",
+  holdMessageRepeatSeconds: 0,
   transferNumber: "",
   afterHoursMessage:
     "Nos bureaux sont actuellement fermés. Laissez-nous un message, nous vous rappelons.",
@@ -51,9 +61,14 @@ export const defaultTelephonyConfig: TelephonyConfig = {
 };
 
 export const holdMusicLibrary = [
-  { id: "douceur", label: "Douceur", url: "/audio/hold/douceur.wav" },
-  { id: "moderne", label: "Moderne", url: "/audio/hold/moderne.wav" },
-  { id: "classique", label: "Classique", url: "/audio/hold/classique.wav" },
+  { id: "douceur", label: "Douceur", description: "Calme et chaleureuse", url: "/audio/hold/douceur.wav" },
+  { id: "moderne", label: "Moderne", description: "Épurée et dynamique", url: "/audio/hold/moderne.wav" },
+  { id: "classique", label: "Classique", description: "Sobre et institutionnelle", url: "/audio/hold/classique.wav" },
+  { id: "lounge", label: "Lounge", description: "Premium et détendue", url: "/audio/hold/lounge.wav" },
+  { id: "zen", label: "Zen", description: "Très douce, faible densité", url: "/audio/hold/zen.wav" },
+  { id: "corporate", label: "Corporate", description: "Professionnelle et neutre", url: "/audio/hold/corporate.wav" },
+  { id: "piano", label: "Piano", description: "Élégante et discrète", url: "/audio/hold/piano.wav" },
+  { id: "acoustic", label: "Acoustique", description: "Naturelle et accueillante", url: "/audio/hold/acoustic.wav" },
 ] as const;
 
 type Row = {
@@ -62,6 +77,9 @@ type Row = {
   overflow_seconds: number;
   fallback_number: string | null;
   greeting_message: string;
+  greeting_music_type: string;
+  greeting_music_library_id: string;
+  greeting_music_volume: number;
   voice_gender: string;
   language: string;
   speech_rate: number;
@@ -72,6 +90,8 @@ type Row = {
   hold_music_path: string | null;
   hold_music_volume: number;
   hold_music_loop: boolean;
+  hold_mix_mode: string;
+  hold_message_repeat_seconds: number;
   transfer_number: string | null;
   after_hours_message: string;
   voicemail_message: string;
@@ -86,6 +106,9 @@ function toConfig(row: Row): TelephonyConfig {
     overflowSeconds: Number(row.overflow_seconds),
     fallbackNumber: row.fallback_number ?? "",
     greetingMessage: row.greeting_message,
+    greetingMusicType: row.greeting_music_type === "library" ? "library" : "none",
+    greetingMusicLibraryId: row.greeting_music_library_id || "douceur",
+    greetingMusicVolume: Math.max(0, Math.min(1, Number(row.greeting_music_volume) || 0.18)),
     voiceGender: row.voice_gender === "homme" ? "homme" : "femme",
     language: row.language,
     speechRate: Math.max(1, Math.min(1.3, Number(row.speech_rate) || 1.15)),
@@ -96,8 +119,14 @@ function toConfig(row: Row): TelephonyConfig {
       : "library") as TelephonyConfig["holdMusicType"],
     holdMusicLibraryId: row.hold_music_library_id,
     holdMusicPath: row.hold_music_path,
-    holdMusicVolume: Number(row.hold_music_volume),
+    holdMusicVolume: Math.max(0, Math.min(1, Number(row.hold_music_volume) || 0.35)),
     holdMusicLoop: row.hold_music_loop,
+    holdMixMode: (["message_over_music", "message_then_music", "music_only", "message_only"].includes(row.hold_mix_mode)
+      ? row.hold_mix_mode
+      : "message_over_music") as TelephonyConfig["holdMixMode"],
+    holdMessageRepeatSeconds: ([0, 15, 30, 60].includes(Number(row.hold_message_repeat_seconds))
+      ? Number(row.hold_message_repeat_seconds)
+      : 0) as TelephonyConfig["holdMessageRepeatSeconds"],
     transferNumber: row.transfer_number ?? "",
     afterHoursMessage: row.after_hours_message,
     voicemailMessage: row.voicemail_message,
@@ -133,6 +162,9 @@ const configSchema = z.object({
   overflowSeconds: z.number().int().min(5).max(120),
   fallbackNumber: z.string().max(32),
   greetingMessage: z.string().min(5).max(500),
+  greetingMusicType: z.enum(["none", "library"]),
+  greetingMusicLibraryId: z.string().max(50),
+  greetingMusicVolume: z.number().min(0).max(1),
   voiceGender: z.enum(["femme", "homme"]),
   language: z.string().min(2).max(10),
   speechRate: z.number().min(1).max(1.3),
@@ -143,6 +175,8 @@ const configSchema = z.object({
   holdMusicPath: z.string().max(300).nullable(),
   holdMusicVolume: z.number().min(0).max(1),
   holdMusicLoop: z.boolean(),
+  holdMixMode: z.enum(["message_over_music", "message_then_music", "music_only", "message_only"]),
+  holdMessageRepeatSeconds: z.union([z.literal(0), z.literal(15), z.literal(30), z.literal(60)]),
   transferNumber: z.string().max(32),
   afterHoursMessage: z.string().min(3).max(300),
   voicemailMessage: z.string().min(3).max(300),
@@ -160,6 +194,9 @@ export const saveTelephonyConfig = createServerFn({ method: "POST" })
         overflow_seconds: data.overflowSeconds,
         fallback_number: data.fallbackNumber || null,
         greeting_message: data.greetingMessage,
+        greeting_music_type: data.greetingMusicType,
+        greeting_music_library_id: data.greetingMusicLibraryId,
+        greeting_music_volume: data.greetingMusicVolume,
         voice_gender: data.voiceGender,
         language: data.language,
         speech_rate: data.speechRate,
@@ -170,6 +207,8 @@ export const saveTelephonyConfig = createServerFn({ method: "POST" })
         hold_music_path: data.holdMusicType === "custom" ? data.holdMusicPath : null,
         hold_music_volume: data.holdMusicVolume,
         hold_music_loop: data.holdMusicLoop,
+        hold_mix_mode: data.holdMixMode,
+        hold_message_repeat_seconds: data.holdMessageRepeatSeconds,
         transfer_number: data.transferNumber || null,
         after_hours_message: data.afterHoursMessage,
         voicemail_message: data.voicemailMessage,
