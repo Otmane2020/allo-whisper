@@ -202,9 +202,16 @@ export const Route = createFileRoute("/api/telephony/config/$businessId")({
           ? `${origin}/audio/hold/${afterHoursMusicLibraryId}.wav`
           : null;
 
+        const greetingMusicLibraryId =
+          String(data.greeting_music_library_id || "douceur").trim() || "douceur";
+        const greetingMusicVolumeRaw = Number(data.greeting_music_volume);
+        const greetingMusicVolume =
+          Number.isFinite(greetingMusicVolumeRaw) && greetingMusicVolumeRaw > 0
+            ? Math.max(0.05, Math.min(1, greetingMusicVolumeRaw))
+            : 0.18;
         const greetingMusicUrl =
           data.greeting_music_type === "library"
-            ? `${origin}/audio/hold/${data.greeting_music_library_id}.wav`
+            ? `${origin}/audio/hold/${greetingMusicLibraryId}.wav`
             : null;
 
         let holdMusicUrl: string | null = null;
@@ -254,7 +261,7 @@ export const Route = createFileRoute("/api/telephony/config/$businessId")({
             greeting_music: {
               type: greetingOn ? data.greeting_music_type : "none",
               url: greetingMusicUrl,
-              volume: Number(data.greeting_music_volume),
+              volume: greetingMusicVolume,
             },
             voice_gender: data.voice_gender,
             language: data.language,
