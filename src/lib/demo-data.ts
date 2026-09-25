@@ -235,6 +235,9 @@ export interface AgentConfig {
   afterHoursMode: AfterHoursMode;
   afterHoursMessage: string;
   afterHoursNumber: string;
+  afterHoursMusicEnabled: boolean;
+  afterHoursMusicLibraryId: string;
+  afterHoursMusicVolume: number;
   voiceId: string;
   speed: number;
   language: string;
@@ -1272,6 +1275,9 @@ export const defaultAgentConfig: AgentConfig = {
   afterHoursMessage:
     "Nos conseillers ne sont pas disponibles pour le moment. Je peux répondre à vos questions sur votre commande ou prendre un message pour un rappel dès l'ouverture.",
   afterHoursNumber: "+33 5 56 12 34 56",
+  afterHoursMusicEnabled: false,
+  afterHoursMusicLibraryId: "douceur",
+  afterHoursMusicVolume: 0.18,
   voiceId: "lea",
   speed: 1,
   language: "Français",
