@@ -34,7 +34,7 @@ test("Cold est piloté par l'intention et non par un questionnaire", () => {
   const settings = buildAgentSettings(config, "cold_prospecting");
   assert.equal(
     settings.agent.greeting,
-    "Bonjour, Olivia de chez Allô Clian.  j'ai regardé rapidement votre activité avant de vous appeler. Je préfère être transparente, c'est un appel de prospection. Je peux vous prendre vingt secondes et vous me dites simplement si ça vaut le coup d'en parler ?",
+    "Bonjour, Olivia de chez Allô Clian. J'ai regardé rapidement votre activité avant de vous appeler. Je préfère être transparente : c'est un appel de prospection. Je peux vous prendre vingt secondes et vous me dites simplement si ça vaut le coup d'en parler ?",
   );
   assert.doesNotMatch(settings.agent.greeting, /Comment allez-vous/);
   assert.match(settings.agent.think.prompt, /Avoir une vraie conversation, pas réciter un script ni remplir un questionnaire/);
@@ -362,7 +362,8 @@ test("Cold reste fluide et s'arrête immédiatement après un refus", () => {
   const settings = buildAgentSettings(config, "cold_prospecting");
   assert.match(settings.agent.think.prompt, /Une prise de parole = une phrase courte/);
   assert.match(settings.agent.think.prompt, /Je peux vous prendre vingt secondes/i);
-  assert.match(settings.agent.think.prompt, /Est-ce que c'est quelque chose qui pourrait vous intéresser/i);
+  assert.match(settings.agent.think.prompt, /permission courte/i);
+  assert.match(settings.agent.think.prompt, /gestion actuelle/i);
   assert.match(settings.agent.think.prompt, /Après chaque question, ARRÊTE DE PARLER/i);
   assert.match(settings.agent.think.prompt, /attends la réponse complète/i);
   assert.match(settings.agent.think.prompt, /Si elle te coupe, abandonne ta phrase/);
