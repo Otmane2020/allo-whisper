@@ -32,6 +32,12 @@ export const Route = createFileRoute("/blog/$slug")({
       },
       { property: "og:type", content: "article" },
       { name: "twitter:card", content: "summary_large_image" },
+      ...(loaderData?.heroImage
+        ? [
+            { property: "og:image", content: loaderData.heroImage },
+            { name: "twitter:image", content: loaderData.heroImage },
+          ]
+        : []),
     ],
     links: loaderData
       ? [{ rel: "canonical", href: `/blog/${loaderData.slug}` }]
@@ -163,6 +169,17 @@ function BlogArticlePage() {
             <p className="mt-6 max-w-4xl text-lg leading-8 text-muted-foreground">
               {article.description}
             </p>
+
+            {article.heroImage ? (
+              <figure className="mt-8 overflow-hidden rounded-3xl border border-border bg-background shadow-sm">
+                <img
+                  src={article.heroImage}
+                  alt={article.heroAlt ?? article.title}
+                  className="aspect-[16/7] w-full object-cover"
+                  loading="eager"
+                />
+              </figure>
+            ) : null}
 
             <div className="mt-8 rounded-3xl border border-border bg-background/80 p-6 shadow-sm">
               <div className="flex items-center gap-2 font-semibold">
