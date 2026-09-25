@@ -1331,7 +1331,7 @@ function CallCenterPage() {
               <BarChart3 className="mr-2 h-3.5 w-3.5" /> Statistiques
             </Button>
             <Button asChild variant="ghost" size="sm" className="h-8 w-full justify-start px-2 text-xs">
-              <Link to="/dashboard/agent"><Settings2 className="mr-2 h-3.5 w-3.5" /> Mon agent</Link>
+              <Link to="/dashboard/agent"><Settings2 className="mr-2 h-3.5 w-3.5" /> Mon agent IA</Link>
             </Button>
           </nav>
 
