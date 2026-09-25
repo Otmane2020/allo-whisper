@@ -131,6 +131,29 @@ export class AriClient {
     });
   }
 
+  // Canal d'écoute seul : le snoop copie les deux sens audio d'un canal
+  // existant sans permettre au moniteur d'injecter sa voix dans l'appel.
+  snoopChannel(channelId, appArgs) {
+    return this.request("POST", `/channels/${channelId}/snoop`, {
+      app: this.app,
+      appArgs,
+      spy: "both",
+      whisper: "none",
+    });
+  }
+
+  // Fait sonner le poste WebRTC de l'opérateur afin de l'ajouter au pont
+  // d'écoute séparé. Ce canal ne rejoint jamais le pont du prospect.
+  originateOperatorMonitor(appArgs) {
+    return this.request("POST", "/channels", {
+      endpoint: "PJSIP/operator",
+      app: this.app,
+      appArgs,
+      timeout: 30,
+      callerId: "AlloClient Monitor <monitor>",
+    });
+  }
+
   // Appel sortant de test (bouton « Être rappelé ») : la ligne OVH appelle le
   // numéro du client, qui entre dans Stasis avec les appArgs
   // "inbound,<numéro OVH>" — il est ensuite traité comme un appel entrant.

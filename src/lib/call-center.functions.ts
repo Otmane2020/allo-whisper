@@ -420,6 +420,69 @@ export const getOperatorSipConfig = createServerFn({ method: "POST" })
     }
   });
 
+export const requestProspectLiveMonitor = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data) => z.object({ prospectId: z.string().uuid() }).parse(data))
+  .handler(async ({ data }) => {
+    const gatewayUrl = (
+      process.env["VOICE_GATEWAY_URL"] || "http://51.178.17.236:3000"
+    ).replace(/\/+$/, "");
+
+    const request = getRequest();
+    const authorization = request?.headers.get("authorization") ?? "";
+    const publishableKey = process.env["SUPABASE_PUBLISHABLE_KEY"] ?? "";
+    if (!authorization || !publishableKey) {
+      return {
+        ok: false as const,
+        monitoring: false,
+        status: "unavailable" as const,
+        message: "Session téléphonique indisponible.",
+      };
+    }
+
+    try {
+      const response = await fetch(`${gatewayUrl}/operator-monitor`, {
+        method: "POST",
+        headers: {
+          Authorization: authorization,
+          "x-supabase-key": publishableKey,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ prospectId: data.prospectId }),
+        signal: AbortSignal.timeout(8000),
+        redirect: "error",
+      });
+      const payload = (await response.json().catch(() => ({}))) as {
+        ok?: boolean;
+        monitoring?: boolean;
+        status?: "waiting" | "ringing" | "connected";
+        message?: string;
+      };
+      if (!response.ok || payload.ok === false) {
+        return {
+          ok: false as const,
+          monitoring: false,
+          status: "unavailable" as const,
+          message: payload.message || "Écoute en direct indisponible.",
+        };
+      }
+      return {
+        ok: true as const,
+        monitoring: Boolean(payload.monitoring),
+        status: payload.status ?? "waiting",
+        message: payload.message || "",
+      };
+    } catch (error) {
+      console.error("[call-center] prospect live monitor", error);
+      return {
+        ok: false as const,
+        monitoring: false,
+        status: "unavailable" as const,
+        message: "La passerelle d’écoute ne répond pas.",
+      };
+    }
+  });
+
 export const prepareOperatorHoldAudio = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {

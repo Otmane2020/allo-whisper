@@ -57,6 +57,7 @@ import {
   listCallCenterContacts,
   prepareOperatorHoldAudio,
   recordOperatorCallEvent,
+  requestProspectLiveMonitor,
   saveCallCenterContact,
   type CallCenterContact,
 } from "@/lib/call-center.functions";
@@ -68,8 +69,8 @@ import {
   saveTelephonyConfig,
 } from "@/lib/telephony.functions";
 import {
+  callSalesProspect,
   getSalesProspectForCall,
-  recordSalesProspectOperatorCall,
 } from "@/lib/prospects.functions";
 import { cn } from "@/lib/utils";
 
@@ -82,9 +83,16 @@ export const Route = createFileRoute("/dashboard/centre-appels")({
       )
         ? search["prospect"]
         : undefined;
+    const rawAuto = search["auto"];
+    const autoEnabled =
+      rawAuto === "1" ||
+      rawAuto === 1 ||
+      rawAuto === true ||
+      rawAuto === '"1"' ||
+      rawAuto === "true";
     return {
       ...(prospect ? { prospect } : {}),
-      ...(search["auto"] === "1" ? { auto: "1" as const } : {}),
+      ...(autoEnabled ? { auto: "1" as const } : {}),
     };
   },
   head: () => ({
@@ -236,7 +244,8 @@ function CallCenterPage() {
   const recordCall = useServerFn(recordOperatorCallEvent);
   const prepareHoldAudio = useServerFn(prepareOperatorHoldAudio);
   const fetchProspectForCall = useServerFn(getSalesProspectForCall);
-  const recordProspectCall = useServerFn(recordSalesProspectOperatorCall);
+  const launchAiProspectCall = useServerFn(callSalesProspect);
+  const requestLiveMonitor = useServerFn(requestProspectLiveMonitor);
 
   const [operatorStatus, setOperatorStatus] = useState<OperatorStatus>("available");
   const [activeView, setActiveView] = useState<WorkspaceView>("phone");
@@ -269,6 +278,9 @@ function CallCenterPage() {
   const [showAudioStudio, setShowAudioStudio] = useState(false);
   const [audioSection, setAudioSection] = useState<Exclude<TelephonyAudioSection, "all">>("studio");
   const [savingVoice, setSavingVoice] = useState(false);
+  const [monitorStatus, setMonitorStatus] = useState<
+    "idle" | "launching" | "waiting" | "ringing" | "connected" | "ended" | "error"
+  >("idle");
 
   const testStreamRef = useRef<MediaStream | null>(null);
   const remoteAudioRef = useRef<HTMLAudioElement | null>(null);
@@ -277,14 +289,17 @@ function CallCenterPage() {
   const callNotesRef = useRef("");
   const holdAudioSyncedRef = useRef(false);
   const autoProspectStartedRef = useRef<string | null>(null);
+  const monitorPollTimerRef = useRef<number | null>(null);
   const activeProspectRef = useRef<{
     id: string;
     companyName: string;
     contactName: string;
+    phone: string;
   } | null>(null);
+  const monitorPollAttemptRef = useRef(0);
   const sessionMetaRef = useRef<{
     callSid: string;
-    direction: "inbound_operator" | "outbound_operator";
+    direction: "inbound_operator" | "outbound_operator" | "monitor_operator";
     remotePhone: string;
     answeredAt: number | null;
     finalized: boolean;
@@ -419,48 +434,49 @@ function CallCenterPage() {
       const meta = sessionMetaRef.current;
       if (!meta || meta.finalized) return;
       meta.finalized = true;
+      const isMonitor = meta.direction === "monitor_operator";
       const durationSeconds = meta.answeredAt
         ? Math.max(0, Math.round((Date.now() - meta.answeredAt) / 1000))
         : 0;
-      await recordCall({
-        data: {
-          callSid: meta.callSid,
-          direction: meta.direction,
-          remotePhone: meta.remotePhone,
-          event,
-          durationSeconds,
-          summary:
-            callNotesRef.current.trim() ||
-            (event === "ended"
-              ? "Appel opérateur navigateur terminé"
-              : `Appel opérateur non connecté${cause ? ` · ${cause}` : ""}`),
-        },
-      }).catch(() => null);
-      if (activeProspectRef.current) {
-        await recordProspectCall({
+
+      if (!isMonitor) {
+        await recordCall({
           data: {
-            id: activeProspectRef.current.id,
+            callSid: meta.callSid,
+            direction: meta.direction as "inbound_operator" | "outbound_operator",
+            remotePhone: meta.remotePhone,
             event,
             durationSeconds,
+            summary:
+              callNotesRef.current.trim() ||
+              (event === "ended"
+                ? "Appel opérateur navigateur terminé"
+                : `Appel opérateur non connecté${cause ? ` · ${cause}` : ""}`),
           },
         }).catch(() => null);
-        activeProspectRef.current = null;
       }
+
       sessionRef.current = null;
       sessionMetaRef.current = null;
-      setCallState(event === "failed" ? "failed" : "idle");
+      if (isMonitor) {
+        setMonitorStatus(event === "failed" ? "error" : "ended");
+        activeProspectRef.current = null;
+      }
+      setCallState(isMonitor ? "idle" : event === "failed" ? "failed" : "idle");
       setRemotePhone("");
       setMuted(false);
       setOnHold(false);
       setCallNotes("");
       callNotesRef.current = "";
       setCallSeconds(0);
-      window.setTimeout(() => {
-        setCallState((value) => (value === "failed" ? "idle" : value));
-      }, 2500);
+      if (!isMonitor) {
+        window.setTimeout(() => {
+          setCallState((value) => (value === "failed" ? "idle" : value));
+        }, 2500);
+      }
       void callsRefetchRef.current();
     },
-    [recordCall, recordProspectCall],
+    [recordCall],
   );
 
   const attachSession = useCallback(
@@ -477,9 +493,18 @@ function CallCenterPage() {
         session?.request?.from?.uri?.user ||
         session?.request?.ruri?.user ||
         "";
-      const normalizedRemote = normalizePhone(String(rawRemote)) || String(rawRemote);
+      const isMonitor =
+        inbound && String(rawRemote).trim().toLowerCase() === "monitor";
+      const normalizedRemote =
+        isMonitor && activeProspectRef.current?.phone
+          ? activeProspectRef.current.phone
+          : normalizePhone(String(rawRemote)) || String(rawRemote);
       const callSid = `operator:${crypto.randomUUID()}`;
-      const direction = inbound ? "inbound_operator" : "outbound_operator";
+      const direction = isMonitor
+        ? ("monitor_operator" as const)
+        : inbound
+          ? ("inbound_operator" as const)
+          : ("outbound_operator" as const);
 
       sessionRef.current = session;
       sessionMetaRef.current = {
@@ -490,21 +515,25 @@ function CallCenterPage() {
         finalized: false,
       };
       setRemotePhone(normalizedRemote);
-      setCallState(inbound ? "incoming" : "ringing");
+      setCallState(isMonitor ? "ringing" : inbound ? "incoming" : "ringing");
       setCallNotes("");
       callNotesRef.current = "";
       setCallSeconds(0);
 
-      void recordCall({
-        data: {
-          callSid,
-          direction,
-          remotePhone: normalizedRemote,
-          event: "ringing",
-          durationSeconds: 0,
-          summary: inbound ? "Appel entrant vers opérateur navigateur" : "Appel sortant opérateur navigateur",
-        },
-      }).catch(() => null);
+      if (!isMonitor) {
+        void recordCall({
+          data: {
+            callSid,
+            direction,
+            remotePhone: normalizedRemote,
+            event: "ringing",
+            durationSeconds: 0,
+            summary: inbound
+              ? "Appel entrant vers opérateur navigateur"
+              : "Appel sortant opérateur navigateur",
+          },
+        }).catch(() => null);
+      }
 
       const attachRemoteTrack = () => {
         const connection = session.connection;
@@ -525,19 +554,18 @@ function CallCenterPage() {
         if (!meta || meta.callSid !== callSid || meta.answeredAt) return;
         meta.answeredAt = Date.now();
         setCallState("connected");
-        void recordCall({
-          data: {
-            callSid,
-            direction,
-            remotePhone: normalizedRemote,
-            event: "answered",
-            durationSeconds: 0,
-          },
-        }).catch(() => null);
-        if (activeProspectRef.current) {
-          void recordProspectCall({
+        if (isMonitor) {
+          setMonitorStatus("connected");
+          try {
+            session.mute?.({ audio: true });
+          } catch {}
+          setMuted(true);
+        } else {
+          void recordCall({
             data: {
-              id: activeProspectRef.current.id,
+              callSid,
+              direction,
+              remotePhone: normalizedRemote,
               event: "answered",
               durationSeconds: 0,
             },
@@ -549,11 +577,33 @@ function CallCenterPage() {
         if (!meta || meta.callSid !== callSid) return;
         if (!meta.answeredAt) meta.answeredAt = Date.now();
         setCallState("connected");
+        if (isMonitor) {
+          setMonitorStatus("connected");
+          try {
+            session.mute?.({ audio: true });
+          } catch {}
+          setMuted(true);
+        }
       });
       session.on?.("ended", () => void finalizeSession("ended"));
       session.on?.("failed", (event: any) =>
         void finalizeSession("failed", String(event?.cause ?? "")),
       );
+
+      if (isMonitor) {
+        setMonitorStatus("ringing");
+        try {
+          session.answer({
+            mediaConstraints: { audio: true, video: false },
+            pcConfig: { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] },
+          });
+        } catch (error) {
+          void finalizeSession(
+            "failed",
+            error instanceof Error ? error.message : "décrochage écoute impossible",
+          );
+        }
+      }
     },
     [finalizeSession, recordCall],
   );
@@ -702,6 +752,10 @@ function CallCenterPage() {
 
   useEffect(
     () => () => {
+      if (monitorPollTimerRef.current !== null) {
+        window.clearTimeout(monitorPollTimerRef.current);
+        monitorPollTimerRef.current = null;
+      }
       testStreamRef.current?.getTracks().forEach((track) => track.stop());
       try {
         sessionRef.current?.terminate?.();
@@ -746,66 +800,111 @@ function CallCenterPage() {
     }
   };
 
-  const startProspectCall = useCallback(() => {
+  const scheduleProspectMonitorPoll = useCallback(
+    (targetProspectId: string) => {
+      if (monitorPollTimerRef.current !== null) {
+        window.clearTimeout(monitorPollTimerRef.current);
+        monitorPollTimerRef.current = null;
+      }
+      monitorPollAttemptRef.current = 0;
+
+      const tick = async () => {
+        if (activeProspectRef.current?.id !== targetProspectId) return;
+        monitorPollAttemptRef.current += 1;
+
+        const result = await requestLiveMonitor({
+          data: { prospectId: targetProspectId },
+        }).catch(() => null);
+
+        if (!result) {
+          setMonitorStatus("error");
+          toast.error("Impossible de joindre la passerelle d'écoute.");
+          return;
+        }
+
+        if (!result.ok) {
+          setMonitorStatus("error");
+          toast.error(result.message || "Écoute en direct indisponible.");
+          return;
+        }
+
+        if (result.status === "connected") {
+          setMonitorStatus("connected");
+          return;
+        }
+
+        if (result.monitoring || result.status === "ringing") {
+          setMonitorStatus("ringing");
+        } else {
+          setMonitorStatus("waiting");
+        }
+
+        if (monitorPollAttemptRef.current >= 60) {
+          setMonitorStatus("error");
+          toast.error(
+            "Le prospect n'a pas décroché ou l'écoute n'a pas pu être connectée.",
+          );
+          return;
+        }
+
+        monitorPollTimerRef.current = window.setTimeout(() => {
+          void tick();
+        }, 1000);
+      };
+
+      void tick();
+    },
+    [requestLiveMonitor],
+  );
+
+  const startProspectCall = useCallback(async () => {
     const result = prospectForCall.data;
     if (!result?.ok) {
       if (result?.message) toast.error(result.message);
       return false;
     }
-    if (!voipRegistered || !uaRef.current || !sipConfig.data?.ready || !sipConfig.data.sipDomain) {
+    if (!voipRegistered || !uaRef.current) {
+      setMonitorStatus("waiting");
       return false;
     }
     if (sessionRef.current || callState !== "idle") return false;
 
     const phone = result.prospect.phone;
-    const dial = toSipDialString(phone);
-    if (!dial) {
+    if (!normalizePhone(phone)) {
       toast.error("Numéro du prospect invalide.");
       return false;
     }
 
     setActiveView("phone");
     setDialNumber(phone);
+    setMonitorStatus("launching");
     activeProspectRef.current = {
       id: result.prospect.id,
       companyName: result.prospect.companyName,
       contactName: result.prospect.contactName,
+      phone,
     };
 
-    void recordProspectCall({
-      data: {
-        id: result.prospect.id,
-        event: "ringing",
-        durationSeconds: 0,
-      },
+    const launched = await launchAiProspectCall({
+      data: { id: result.prospect.id },
     }).catch(() => null);
 
-    try {
-      uaRef.current.call(`sip:${dial}@${sipConfig.data.sipDomain}`, {
-        mediaConstraints: { audio: true, video: false },
-        pcConfig: {
-          iceServers: [{ urls: "stun:stun.l.google.com:19302" }],
-        },
-        rtcOfferConstraints: { offerToReceiveAudio: true, offerToReceiveVideo: false },
-      });
-      return true;
-    } catch (error) {
+    if (!launched?.ok) {
       activeProspectRef.current = null;
-      void recordProspectCall({
-        data: {
-          id: result.prospect.id,
-          event: "failed",
-          durationSeconds: 0,
-        },
-      }).catch(() => null);
-      toast.error(error instanceof Error ? error.message : "Impossible de lancer l'appel prospect.");
+      setMonitorStatus("error");
+      toast.error(launched?.message || "Impossible de lancer l'appel IA.");
       return false;
     }
+
+    setMonitorStatus("waiting");
+    toast.success("Olivia appelle le prospect. Écoute automatique dès le décroché.");
+    scheduleProspectMonitorPoll(result.prospect.id);
+    return true;
   }, [
     callState,
+    launchAiProspectCall,
     prospectForCall.data,
-    recordProspectCall,
-    sipConfig.data,
+    scheduleProspectMonitorPoll,
     voipRegistered,
   ]);
 
@@ -829,8 +928,9 @@ function CallCenterPage() {
     }
 
     autoProspectStartedRef.current = prospectId;
-    const started = startProspectCall();
-    if (!started) autoProspectStartedRef.current = null;
+    void startProspectCall().then((started) => {
+      if (!started) autoProspectStartedRef.current = null;
+    });
   }, [
     autoProspectCall,
     callState,
@@ -1008,6 +1108,7 @@ function CallCenterPage() {
   };
 
   const isInCall = callState === "incoming" || callState === "ringing" || callState === "connected";
+  const isLiveMonitor = monitorStatus === "connected" && callState === "connected";
 
   const activeCalls = rows.filter((call) => call.status !== "termine" && call.status !== "echec");
   const recentCalls = rows.filter((call) => call.status === "termine" || call.status === "echec").slice(0, 5);
@@ -1210,20 +1311,35 @@ function CallCenterPage() {
                     </p>
                   </div>
                   <div className="flex items-center gap-2">
-                    {callState === "connected" && activeProspectRef.current?.id === prospectId ? (
+                    {monitorStatus === "connected" ? (
                       <Badge className="bg-accent text-ink hover:bg-accent">
                         <Headphones className="mr-1.5 h-3.5 w-3.5" />
-                        Conversation en direct
+                        Écoute IA en direct
+                      </Badge>
+                    ) : monitorStatus === "launching" ? (
+                      <Badge variant="outline" className="bg-background">
+                        <RefreshCw className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                        Lancement de l’appel IA…
+                      </Badge>
+                    ) : monitorStatus === "waiting" ? (
+                      <Badge variant="outline" className="bg-background">
+                        <PhoneCall className="mr-1.5 h-3.5 w-3.5" />
+                        Olivia appelle · attente du décroché
+                      </Badge>
+                    ) : monitorStatus === "ringing" ? (
+                      <Badge variant="outline" className="bg-background">
+                        <Headphones className="mr-1.5 h-3.5 w-3.5" />
+                        Connexion de l’écoute…
                       </Badge>
                     ) : (
                       <Button
                         size="sm"
-                        onClick={() => startProspectCall()}
+                        onClick={() => void startProspectCall()}
                         disabled={!voipRegistered || callState !== "idle"}
                         className="bg-accent text-ink hover:bg-accent/80"
                       >
                         <PhoneCall className="mr-2 h-4 w-4" />
-                        {voipRegistered ? "Appeler maintenant" : "Connexion du poste…"}
+                        {voipRegistered ? "Lancer Olivia + écouter" : "Connexion du poste…"}
                       </Button>
                     )}
                   </div>
@@ -1268,7 +1384,7 @@ function CallCenterPage() {
           <section className="overflow-hidden rounded-lg border border-border bg-card shadow-sm">
             <div className="flex h-10 items-center gap-2 bg-accent/15 px-4 text-sm font-semibold">
               <span className={cn("h-2.5 w-2.5 rounded-full", isInCall ? "live-dot bg-accent" : "bg-muted-foreground/40")} />
-              <span>{isInCall ? "Appel en cours" : "Poste prêt"}</span>
+              <span>{isLiveMonitor ? "Écoute IA en direct" : isInCall ? "Appel en cours" : "Poste prêt"}</span>
               <span className="ml-auto font-mono">{isInCall ? formatDuration(callSeconds) : "00:00:00"}</span>
             </div>
             <div className="p-4 md:p-5">
@@ -1285,6 +1401,7 @@ function CallCenterPage() {
                   onHoldToggle={toggleHold}
                   onDtmf={sendDtmf}
                   onTransfer={transferCall}
+                  monitorOnly={isLiveMonitor}
                 />
               ) : (
                 <div className="grid gap-5 xl:grid-cols-[minmax(290px,.85fr)_minmax(300px,1.15fr)]">
@@ -1328,7 +1445,7 @@ function CallCenterPage() {
                 </div>
               )}
 
-              {isInCall ? (
+              {isInCall && !isLiveMonitor ? (
                 <textarea
                   value={callNotes}
                   onChange={(event) => { const value = event.target.value.slice(0, 1000); setCallNotes(value); callNotesRef.current = value; }}
@@ -1782,6 +1899,7 @@ function ActiveCallPanel({
   onHoldToggle,
   onDtmf,
   onTransfer,
+  monitorOnly = false,
 }: {
   callState: CallState;
   remotePhone: string;
@@ -1794,6 +1912,7 @@ function ActiveCallPanel({
   onHoldToggle: () => void;
   onDtmf: (digit: string) => void;
   onTransfer: (target: string) => void;
+  monitorOnly?: boolean;
 }) {
   const [transferTarget, setTransferTarget] = useState("");
   return (
@@ -1809,11 +1928,13 @@ function ActiveCallPanel({
         <UserRound className="h-10 w-10" />
       </span>
       <Badge className="mt-5 rounded-full border border-border bg-secondary text-foreground hover:bg-secondary">
-        {callState === "incoming"
-          ? "APPEL ENTRANT"
-          : callState === "ringing"
-            ? "SONNERIE…"
-            : "EN LIGNE"}
+        {monitorOnly
+          ? "ÉCOUTE IA EN DIRECT"
+          : callState === "incoming"
+            ? "APPEL ENTRANT"
+            : callState === "ringing"
+              ? "SONNERIE…"
+              : "EN LIGNE"}
       </Badge>
       <h2 className="mt-4 font-display text-3xl font-bold tracking-tight">
         {displayPhone(remotePhone)}
@@ -1822,7 +1943,34 @@ function ActiveCallPanel({
         {callState === "connected" ? formatDuration(callSeconds) : "Connexion en cours"}
       </p>
 
-      {callState === "incoming" ? (
+      {monitorOnly ? (
+        <div className="mx-auto mt-7 max-w-md">
+          <div className="rounded-2xl border border-accent/40 bg-accent/10 p-4 text-left">
+            <div className="flex items-center gap-3">
+              <span className="grid h-10 w-10 place-items-center rounded-full bg-accent text-ink">
+                <Headphones className="h-5 w-5" />
+              </span>
+              <div>
+                <p className="text-sm font-semibold">Olivia gère la conversation</p>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  Vous entendez Olivia et le prospect en temps réel. Votre voix n’est pas injectée dans l’appel.
+                </p>
+              </div>
+            </div>
+          </div>
+          <Button
+            onClick={onHangup}
+            variant="outline"
+            className="mt-5 h-11 rounded-xl"
+          >
+            <PhoneOff className="mr-2 h-4 w-4" />
+            Quitter l’écoute
+          </Button>
+          <p className="mt-2 text-xs text-muted-foreground">
+            L’appel IA continue même si vous quittez l’écoute.
+          </p>
+        </div>
+      ) : callState === "incoming" ? (
         <div className="mt-8 flex justify-center gap-3">
           <Button
             onClick={onAnswer}
