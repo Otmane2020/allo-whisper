@@ -87,8 +87,8 @@ export const getSubscriptionStatus = createServerFn({ method: "GET" })
 export const getUsageStatus = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const { loadBusinessUsage } = await import("@/lib/usage.server");
-    return loadBusinessUsage(context.userId);
+    const { loadBusinessUsageWithClient } = await import("@/lib/usage.server");
+    return loadBusinessUsageWithClient(context.supabase, context.userId);
   });
 
 /* ------------------------------------------------------------------ */
