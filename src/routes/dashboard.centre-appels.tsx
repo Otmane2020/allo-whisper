@@ -1006,10 +1006,27 @@ function CallCenterPage() {
       return;
     }
 
+    // « Appeler depuis Call Center » : l'opérateur appelle lui-même le prospect
+    // via le poste WebRTC (pas l'IA).
+    const phone = normalizePhone(prospectForCall.data.prospect.phone);
+    const config = sipConfig.data;
+    if (!phone || !uaRef.current || !config?.ready || !config.sipDomain) return;
+    if (isFrenchMobile(phone) && config.mobileBlocked) {
+      autoProspectStartedRef.current = prospectId;
+      toast.error("Crédit d'appels mobiles épuisé. Rechargez depuis Abonnement.");
+      return;
+    }
     autoProspectStartedRef.current = prospectId;
-    void startProspectCall().then((started) => {
-      if (!started) autoProspectStartedRef.current = null;
-    });
+    try {
+      uaRef.current.call(`sip:${toSipDialString(phone)}@${config.sipDomain}`, {
+        mediaConstraints: { audio: true, video: false },
+        pcConfig: { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] },
+      });
+      toast.success(`Appel vers ${prospectForCall.data.prospect.companyName}…`);
+    } catch {
+      autoProspectStartedRef.current = null;
+      toast.error("Impossible de lancer l'appel.");
+    }
   }, [
     autoProspectCall,
     callState,
