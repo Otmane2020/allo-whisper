@@ -498,11 +498,12 @@ function CallCenterPage() {
     [finalizeSession, recordCall],
   );
 
-  const sipReady = Boolean(sipConfig.data?.ok && sipConfig.data?.ready);
-  const sipWssUrl = sipConfig.data?.wssUrl ?? "";
-  const sipDomain = sipConfig.data?.sipDomain ?? "";
-  const sipUsername = sipConfig.data?.username ?? "";
-  const sipPassword = sipConfig.data?.password ?? "";
+  const readySipConfig = sipConfig.data?.ok && sipConfig.data.ready ? sipConfig.data : null;
+  const sipReady = Boolean(readySipConfig);
+  const sipWssUrl = readySipConfig?.wssUrl ?? "";
+  const sipDomain = readySipConfig?.sipDomain ?? "";
+  const sipUsername = readySipConfig?.username ?? "";
+  const sipPassword = readySipConfig?.password ?? "";
 
   useEffect(() => {
     if (

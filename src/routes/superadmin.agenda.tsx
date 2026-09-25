@@ -46,9 +46,9 @@ function getParisWeekDays() {
     day: "2-digit",
   }).formatToParts(now);
   const map = Object.fromEntries(parts.filter((p) => p.type !== "literal").map((p) => [p.type, p.value]));
-  const y = Number(map.year);
-  const m = Number(map.month);
-  const d = Number(map.day);
+  const y = Number(map["year"]);
+  const m = Number(map["month"]);
+  const d = Number(map["day"]);
   const localDate = new Date(Date.UTC(y, m - 1, d));
   const weekday = localDate.getUTCDay() || 7;
   localDate.setUTCDate(localDate.getUTCDate() - (weekday - 1));
