@@ -264,10 +264,10 @@ function SubscriptionPage() {
             <div>
               <p className="flex items-center gap-2 font-semibold">
                 <Gauge className="h-5 w-5 text-primary" />
-                Consommation de minutes
+                Consommation des minutes IA
               </p>
               <p className="mt-1 text-sm text-muted-foreground">
-                Le plafond se réinitialise chaque mois. Les recharges s'ajoutent au quota du mois en cours.
+                Le plafond concerne les minutes d'appels traitées par l'IA et se réinitialise chaque mois. Ces recharges sont distinctes des packs d'appels sortants vers mobiles.
               </p>
             </div>
             {usage ? (
@@ -356,14 +356,14 @@ function SubscriptionPage() {
                     Plafond atteint : les nouveaux appels IA sont bloqués
                   </p>
                   <p className="mt-1 text-sm text-muted-foreground">
-                    Rechargez des minutes ou passez au forfait supérieur pour réactiver immédiatement l'agent.
+                    Rechargez des minutes IA ou passez au forfait supérieur pour réactiver immédiatement l'agent.
                   </p>
                 </div>
               ) : usage.status === "warning" ? (
                 <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-amber-950">
                   <p className="font-semibold">Vous avez utilisé plus de 80 % de votre plafond.</p>
                   <p className="mt-1 text-sm">
-                    Vous pouvez recharger maintenant afin d'éviter une interruption des prochains appels.
+                    Vous pouvez recharger des minutes IA maintenant afin d'éviter une interruption des prochains appels.
                   </p>
                 </div>
               ) : null}
@@ -372,8 +372,8 @@ function SubscriptionPage() {
                 <div>
                   <p className="text-sm font-semibold">
                     {usage.rechargePack
-                      ? `Ajouter +${usage.rechargePack.minutes} minutes`
-                      : "Recharge indisponible"}
+                      ? `Ajouter +${usage.rechargePack.minutes} minutes IA`
+                      : "Recharge IA indisponible"}
                   </p>
                   <p className="mt-1 text-xs text-muted-foreground">
                     {usage.rechargePack
@@ -408,6 +408,15 @@ function SubscriptionPage() {
             </>
           )}
         </div>
+      </section>
+
+      <section className="mt-6 rounded-3xl border border-primary/20 bg-primary/5 p-5 sm:p-6">
+        <p className="font-semibold">Appels sortants vers mobiles</p>
+        <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+          Les forfaits AlloClient sont centrés sur la réception IA. Les appels sortants vers mobiles
+          utilisent un pack prépayé séparé : 30 min, 1 h, 2 h, 4 h ou 10 h. Le choix du pack est
+          proposé au paiement et n'augmente pas automatiquement votre abonnement mensuel.
+        </p>
       </section>
 
       <div className="mt-6 flex justify-center">
