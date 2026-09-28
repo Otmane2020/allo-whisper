@@ -519,9 +519,16 @@ function CallCenterPage() {
     };
   }, [callState, remotePhone]);
 
-  // Tonalité de retour pendant qu'un appel sortant sonne chez le correspondant.
+  // Tonalité de retour uniquement pour un vrai appel opérateur sortant.
+  // Les sessions "monitor" d'écoute IA utilisent aussi temporairement l'état
+  // "ringing" pendant leur connexion : elles ne doivent jamais jouer le "tuuut".
   useEffect(() => {
-    if (callState !== "ringing") return;
+    if (
+      callState !== "ringing" ||
+      sessionMetaRef.current?.direction !== "outbound_operator"
+    ) {
+      return;
+    }
     return startRingback();
   }, [callState]);
 
