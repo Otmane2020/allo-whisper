@@ -17,6 +17,7 @@ import { probeDeepgramVoiceAgent } from "./deepgram.js";
 import { startHealthServer } from "./health.js";
 import { info, warn } from "./logger.js";
 import { normalizePhone } from "./phone.js";
+import { classifyOutboundHangup, monitorStatusFromOutcome } from "./outbound-status.js";
 import { RtpBridge } from "./media-bridge.js";
 
 const cfg = loadConfig();
@@ -33,6 +34,7 @@ const state = {
   carrierRoutingSync: null,
   prospectOutcomes: new Map(),
   hangupCauses: new Map(),
+  outboundChannels: new Map(),
   serviceStatus: {},
 };
 cfg.onServiceStatus = (service, reachable) => {
@@ -98,6 +100,12 @@ const cleanupMonitor = async (session) => {
 ari.on("StasisStart", (msg) => {
   const { scenario, calledNumber, callPurpose, businessId, prospectId, contactNumber, callbackJobId } =
     parseInboundAppArgs(msg.args);
+  const outboundMeta = state.outboundChannels.get(msg.channel?.id);
+  if (outboundMeta) {
+    outboundMeta.answered = true;
+    outboundMeta.status = "answered";
+    outboundMeta.at = Date.now();
+  }
   if (scenario === "monitor") {
     const monitorBridgeId = msg.args?.[1];
     const monitorProspectId = msg.args?.[2];
@@ -166,21 +174,63 @@ ari.on("StasisEnd", (msg) => {
   }
 });
 ari.on("ChannelDestroyed", (msg) => {
+  const channelId = msg.channel?.id;
   // Mémorisé pour expliquer un rappel qui ne sonne pas (cause opérateur).
-  if (msg.channel?.id) {
+  if (channelId) {
     if (state.hangupCauses.size > 50) state.hangupCauses.clear();
-    state.hangupCauses.set(msg.channel.id, msg.cause_txt ?? `cause ${msg.cause ?? "inconnue"}`);
+    state.hangupCauses.set(channelId, msg.cause_txt ?? `cause ${msg.cause ?? "inconnue"}`);
+
+    const outboundMeta = state.outboundChannels.get(channelId);
+    if (outboundMeta) {
+      outboundMeta.destroyed = true;
+      outboundMeta.cause = msg.cause ?? null;
+      outboundMeta.causeText = msg.cause_txt ?? "";
+      // Si Stasis n'a jamais démarré, le destinataire n'a pas réellement décroché.
+      if (!outboundMeta.answered && outboundMeta.committed) {
+        const outcome = classifyOutboundHangup(msg.cause, msg.cause_txt);
+        outboundMeta.status = outcome.type;
+        outboundMeta.at = Date.now();
+        if (outboundMeta.prospectId) {
+          state.prospectOutcomes.set(outboundMeta.prospectId, {
+            type: outcome.type,
+            message: outcome.message,
+            dbStatus: outcome.dbStatus,
+            at: Date.now(),
+          });
+        }
+        if (outboundMeta.callbackJobId) {
+          void postVoiceEvent(cfg, {
+            event: "call_status",
+            call_id: outboundMeta.callbackJobId,
+            business_id: outboundMeta.businessId ?? undefined,
+            call_purpose: outboundMeta.callPurpose ?? undefined,
+            prospect_id: outboundMeta.prospectId ?? undefined,
+            status: outcome.dbStatus,
+            summary: outcome.message,
+            cause: msg.cause_txt ?? undefined,
+          }).catch(() => false);
+        }
+        info("Issue appel sortant", {
+          to: outboundMeta.to,
+          status: outcome.dbStatus,
+          cause: msg.cause_txt ?? msg.cause ?? null,
+        });
+      }
+      if (!outboundMeta.answered || !sessions.has(channelId)) {
+        setTimeout(() => state.outboundChannels.delete(channelId), 30_000).unref?.();
+      }
+    }
   }
   for (const session of sessions.values()) {
     if (
-      session.monitorChannelId === msg.channel.id ||
-      session.pendingMonitorLegId === msg.channel.id
+      session.monitorChannelId === channelId ||
+      session.pendingMonitorLegId === channelId
     ) {
       void cleanupMonitor(session);
       continue;
     }
     void session
-      .onHumanUnavailable(msg.channel.id)
+      .onHumanUnavailable(channelId)
       .catch(() => warn("Nettoyage du transfert échoué"));
   }
 });
@@ -383,6 +433,20 @@ const originate = async ({
       attempts.push({ target, outcome: "aucun canal créé" });
       continue;
     }
+    state.outboundChannels.set(channelId, {
+      channelId,
+      to: number,
+      target,
+      prospectId: prospectId ?? null,
+      callbackJobId: callbackJobId || id || null,
+      businessId: businessId ?? null,
+      callPurpose: purpose,
+      answered: false,
+      committed: false,
+      destroyed: false,
+      status: "dialing",
+      at: Date.now(),
+    });
     // Un rejet opérateur (format invalide, appel sortant non autorisé) détruit
     // le canal en moins de deux secondes ; une sonnerie le maintient vivant.
     let alive = true;
@@ -391,7 +455,24 @@ const originate = async ({
       if (state.hangupCauses.has(channelId) || !(await ari.getChannel(channelId))) alive = false;
     }
     if (alive) {
-      state.lastOriginate = { at: Date.now(), to: number, target, status: "en cours" };
+      const meta = state.outboundChannels.get(channelId);
+      if (meta) {
+        meta.committed = true;
+        meta.status = "ringing";
+        meta.at = Date.now();
+      }
+      state.lastOriginate = { at: Date.now(), to: number, target, status: "sonnerie" };
+      if (callbackJobId || id) {
+        void postVoiceEvent(cfg, {
+          event: "call_status",
+          call_id: callbackJobId || id,
+          business_id: businessId ?? undefined,
+          call_purpose: purpose,
+          prospect_id: prospectId ?? undefined,
+          status: "sonnerie",
+          summary: "Le téléphone du destinataire sonne.",
+        }).catch(() => false);
+      }
       info("Appel sortant lancé", { to: number, target, callPurpose: callPurpose ?? null });
       return { to: number, target };
     }
@@ -399,15 +480,42 @@ const originate = async ({
       target,
       outcome: "raccroché par l'opérateur",
       detail: state.hangupCauses.get(channelId) ?? null,
+      cause: state.outboundChannels.get(channelId)?.cause ?? null,
     });
+    state.outboundChannels.delete(channelId);
   }
 
-  state.lastOriginate = { at: Date.now(), to: number, status: "échec", attempts };
-  warn("Appel sortant refusé par la ligne", { to: number, attempts });
+  const lastAttempt = attempts.at(-1);
+  const failure = classifyOutboundHangup(lastAttempt?.cause, lastAttempt?.detail);
+  state.lastOriginate = {
+    at: Date.now(),
+    to: number,
+    status: failure.dbStatus,
+    attempts,
+  };
+  if (prospectId) {
+    state.prospectOutcomes.set(prospectId, {
+      type: failure.type,
+      message: failure.message,
+      dbStatus: failure.dbStatus,
+      at: Date.now(),
+    });
+  }
+  if (callbackJobId || id) {
+    void postVoiceEvent(cfg, {
+      event: "call_status",
+      call_id: callbackJobId || id,
+      business_id: businessId ?? undefined,
+      call_purpose: purpose,
+      prospect_id: prospectId ?? undefined,
+      status: failure.dbStatus,
+      summary: failure.message,
+      cause: lastAttempt?.detail ?? undefined,
+    }).catch(() => false);
+  }
+  warn("Appel sortant refusé par la ligne", { to: number, attempts, status: failure.dbStatus });
   const detail = attempts.map((a) => `${a.target} : ${a.detail ?? a.outcome}`).join(" ; ");
-  throw new Error(
-    `La ligne téléphonique a refusé l'appel vers ${number}. Vérifiez que les appels sortants sont autorisés sur la ligne (${detail})`,
-  );
+  throw new Error(`${failure.message} (${detail})`);
 };
 
 let callbackPollBusy = false;
@@ -533,14 +641,19 @@ const monitorProspect = async (req, body = {}) => {
     if (outcome && Date.now() - Number(outcome.at || 0) < 5 * 60 * 1000) {
       return {
         monitoring: false,
-        status: outcome.type === "voicemail" ? "voicemail" : "ended",
+        status: monitorStatusFromOutcome(outcome.type),
         voicemail_message_left: Boolean(outcome.messageLeft),
         message:
           outcome.type === "voicemail"
             ? outcome.messageLeft
               ? "Messagerie détectée · message laissé par Olivia."
               : "Messagerie détectée."
-            : "Appel terminé.",
+            : outcome.message ||
+              (outcome.type === "transferred"
+                ? "Appel transféré."
+                : outcome.type === "answered"
+                  ? "Appel répondu et terminé."
+                  : "Appel terminé."),
       };
     }
   }
