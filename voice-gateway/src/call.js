@@ -552,6 +552,9 @@ export class CallSession {
           warn("Fin de protection accueil par timeout", { call: callId });
           this.greetingPlaybackActive = false;
           this.agentSpeaking = false;
+          // Important : le timeout clôt aussi réellement le média d'accueil.
+          // Sans cela, MusicOnHold pouvait continuer pendant toute la conversation.
+          void this.stopGreetingMusic();
         }
       }, 12000);
       this.greetingGuardTimer.unref?.();
@@ -762,10 +765,7 @@ export class CallSession {
           clearTimeout(this.greetingGuardTimer);
           this.greetingGuardTimer = null;
           this.greetingPlaybackActive = false;
-          if (this.greetingMohActive) {
-            this.greetingMohActive = false;
-            void this.ari.stopMoh?.(this.bridgeId);
-          }
+          void this.stopGreetingMusic();
         }
         if (this.pendingHangup && !this.finished) {
           if (this.answeringMachineDetected) {
@@ -863,16 +863,31 @@ export class CallSession {
   }
 
   prepareGreetingMusic() {
-    // En prospection, aucune musique ne doit jouer sous Olivia : la conversation
-    // reste sèche et intelligible. La musique d'accueil reste réservée au
-    // standard entrant configuré par le client.
-    if (["cold_prospecting", "public_prospecting"].includes(this.callPurpose)) {
-      return Promise.resolve(false);
-    }
+    // Le fond musical d'accueil est strictement réservé à l'accueil du
+    // standard entrant. Il ne doit jamais contaminer une prospection, un
+    // rappel sortant, un test sortant ou une session d'écoute opérateur.
+    const isInboundStandard =
+      this.callPurpose === "standard" && !this.callbackJobId;
+    if (!isInboundStandard) return Promise.resolve(false);
     return this.prepareMusicBed("greeting", this.config.greeting_music, 0.18);
   }
 
+  async stopGreetingMusic() {
+    if (!this.greetingMohActive || !this.bridgeId) return;
+    this.greetingMohActive = false;
+    try {
+      await this.ari.stopMoh?.(this.bridgeId);
+    } catch (err) {
+      warn("Arrêt du fond musical d'accueil impossible", {
+        call: this.channelId,
+        message: err?.message || String(err),
+      });
+    }
+  }
+
   prepareHoldMusic() {
+    // La musique d'attente n'est préparée/utilisée que pendant un vrai
+    // transfert humain. Elle ne doit jamais être lancée pendant la conversation.
     return this.prepareMusicBed("hold", this.config.hold_music, 0.35);
   }
 
@@ -896,6 +911,9 @@ export class CallSession {
   }
 
   async transferToHuman(functionCallId, args = {}) {
+    // Accueil et attente sont deux phases exclusives : on coupe toujours
+    // l'accueil avant de démarrer une éventuelle attente de transfert.
+    await this.stopGreetingMusic();
     try {
       if (typeof args === "string") args = JSON.parse(args);
     } catch {
@@ -1075,10 +1093,7 @@ export class CallSession {
     clearTimeout(this.voicemailTimer);
     clearTimeout(this.prospectVoicemailDelayTimer);
     this.clearHoldMessageRepeat();
-    if (this.greetingMohActive && this.bridgeId) {
-      this.greetingMohActive = false;
-      await this.ari.stopMoh?.(this.bridgeId);
-    }
+    await this.stopGreetingMusic();
     const metrics = this.metrics.snapshot(reason, this.rtp.stats);
     this.state.lastCallMetrics = metrics;
     info("Mesures appel", metrics);
