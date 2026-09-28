@@ -37,7 +37,7 @@ test("Cold est piloté par l'intention et non par un questionnaire", () => {
     "Bonjour, Olivia de chez Allô Clian. J'ai regardé rapidement votre activité avant de vous appeler. Je préfère être transparente : c'est un appel de prospection. Je peux vous prendre vingt secondes et vous me dites simplement si ça vaut le coup d'en parler ?",
   );
   assert.doesNotMatch(settings.agent.greeting, /Comment allez-vous/);
-  assert.match(settings.agent.think.prompt, /Avoir une vraie conversation, pas réciter un script ni remplir un questionnaire/);
+  assert.match(settings.agent.think.prompt, /Conversation réelle, jamais script ni questionnaire/);
   assert.match(settings.agent.think.prompt, /Ne pose pas une question à chaque tour/);
   assert.match(settings.agent.think.prompt, /deux questions de découverte suffisent généralement/i);
   assert.match(settings.agent.think.prompt, /Si le besoin est clair, arrête de qualifier/);
