@@ -389,7 +389,19 @@ export function buildAgentSettings(config = {}, requestedPurpose = "standard", r
     ? "femme"
     : config.voice_gender;
   const voiceModel = SPEAK_VOICES[voiceGender] ?? SPEAK_VOICES.femme;
-  const pronunciationFixes = selectPronunciationFixes(config, voiceModel);
+  const configuredPronunciationFixes = selectPronunciationFixes(config, voiceModel);
+  const commercialPronunciationFixes = ["public_prospecting", "cold_prospecting"].includes(purpose)
+    ? [
+        { find: "Allô Client", replace: "Allô Clian" },
+        { find: "Allo Client", replace: "Allô Clian" },
+        { find: "IA", replace: "intelligence artificielle" },
+        { find: "AI", replace: "intelligence artificielle" },
+      ]
+    : [];
+  const pronunciationFixes = [
+    ...commercialPronunciationFixes,
+    ...configuredPronunciationFixes,
+  ];
   const spokenGreeting = applyPronunciationFixes(context.greeting ?? "", pronunciationFixes);
   const pronunciationPrompt = buildPronunciationPrompt(pronunciationFixes);
   return {
