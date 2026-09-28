@@ -137,6 +137,66 @@ type OperatorStatus = "available" | "busy" | "away";
 type CallState = "idle" | "incoming" | "ringing" | "connected" | "failed";
 type WorkspaceView = "phone" | "contacts" | "history" | "stats";
 
+const TERMINAL_CALL_STATUSES = new Set([
+  "termine",
+  "echec",
+  "repondu",
+  "messagerie",
+  "telephone_eteint",
+  "injoignable",
+  "occupe",
+  "refuse",
+  "sans_reponse",
+  "transfere",
+]);
+
+const CALL_STATUS_LABELS: Record<string, string> = {
+  callback_pending: "En attente",
+  callback_processing: "Composition",
+  callback_dispatched: "Appel lancé",
+  sonnerie: "Sonnerie",
+  en_cours: "En ligne",
+  repondu: "Répondu",
+  messagerie: "Messagerie",
+  telephone_eteint: "Téléphone éteint",
+  injoignable: "Injoignable",
+  occupe: "Occupé",
+  refuse: "Refusé",
+  sans_reponse: "Sans réponse",
+  transfere: "Transféré",
+  termine: "Terminé",
+  echec: "Échec",
+};
+
+const callStatusLabel = (status: string) => CALL_STATUS_LABELS[status] ?? status;
+
+const TERMINAL_MONITOR_STATUSES = new Set([
+  "voicemail",
+  "answered",
+  "transferred",
+  "phone_off",
+  "unreachable",
+  "busy",
+  "rejected",
+  "no_answer",
+  "ended",
+]);
+
+const monitorStatusLabel = (status: string) => {
+  const labels: Record<string, string> = {
+    voicemail: "Messagerie détectée",
+    answered: "Répondu",
+    transferred: "Transféré",
+    phone_off: "Téléphone éteint",
+    unreachable: "Injoignable",
+    busy: "Occupé",
+    rejected: "Refusé",
+    no_answer: "Sans réponse",
+    ended: "Terminé",
+  };
+  return labels[status] ?? status;
+};
+
 const CALLING_COUNTRIES = [
   { code: "FR", flag: "🇫🇷", name: "France", callingCode: "+33", example: "06 12 34 56 78" },
   { code: "BE", flag: "🇧🇪", name: "Belgique", callingCode: "+32", example: "0470 12 34 56" },
@@ -300,7 +360,22 @@ function CallCenterPage() {
   const [audioSection, setAudioSection] = useState<Exclude<TelephonyAudioSection, "all">>("studio");
   const [savingVoice, setSavingVoice] = useState(false);
   const [monitorStatus, setMonitorStatus] = useState<
-    "idle" | "launching" | "waiting" | "dialing" | "ringing" | "connected" | "voicemail" | "ended" | "error"
+    | "idle"
+    | "launching"
+    | "waiting"
+    | "dialing"
+    | "ringing"
+    | "connected"
+    | "voicemail"
+    | "answered"
+    | "transferred"
+    | "phone_off"
+    | "unreachable"
+    | "busy"
+    | "rejected"
+    | "no_answer"
+    | "ended"
+    | "error"
   >("idle");
   const [monitorMessage, setMonitorMessage] = useState("");
   const [voicemailMessageLeft, setVoicemailMessageLeft] = useState(false);
@@ -923,8 +998,32 @@ function CallCenterPage() {
           setMonitorStatus("dialing");
         } else if (result.status === "ringing" || result.monitoring) {
           setMonitorStatus("ringing");
-        } else if (result.status === "ended") {
-          setMonitorStatus("ended");
+        } else if (
+          [
+            "answered",
+            "transferred",
+            "phone_off",
+            "unreachable",
+            "busy",
+            "rejected",
+            "no_answer",
+            "ended",
+          ].includes(result.status)
+        ) {
+          setMonitorStatus(result.status as
+            | "answered"
+            | "transferred"
+            | "phone_off"
+            | "unreachable"
+            | "busy"
+            | "rejected"
+            | "no_answer"
+            | "ended");
+          if (result.status === "phone_off") toast.info("Téléphone éteint ou abonné absent.");
+          else if (result.status === "unreachable") toast.info("Téléphone injoignable.");
+          else if (result.status === "busy") toast.info("Ligne occupée.");
+          else if (result.status === "rejected") toast.info("Appel refusé.");
+          else if (result.status === "no_answer") toast.info("Aucune réponse.");
           void callsRefetchRef.current();
           return;
         } else {
@@ -1250,8 +1349,7 @@ function CallCenterPage() {
 
   const activeCalls = rows.filter(
     (call) =>
-      call.status !== "termine" &&
-      call.status !== "echec" &&
+      !TERMINAL_CALL_STATUSES.has(call.status) &&
       !call.direction?.startsWith("outbound") &&
       !call.callSid.startsWith("operator:") &&
       Date.now() - new Date(call.startedAt).getTime() < 15 * 60_000,
@@ -1264,7 +1362,7 @@ function CallCenterPage() {
     autoListenedRef.current = liveInboundSid;
     void listenLiveInbound();
   }, [liveInboundSid, operatorStatus, voipRegistered, isInCall, listenLiveInbound]);
-  const recentCalls = rows.filter((call) => call.status === "termine" || call.status === "echec").slice(0, 5);
+  const recentCalls = rows.filter((call) => TERMINAL_CALL_STATUSES.has(call.status)).slice(0, 5);
   const answeredCalls = rows.filter((call) => (call.durationSeconds ?? 0) > 0);
   const averageDuration = answeredCalls.length
     ? Math.round(answeredCalls.reduce((total, call) => total + (call.durationSeconds ?? 0), 0) / answeredCalls.length)
@@ -1492,6 +1590,11 @@ function CallCenterPage() {
                       <Badge variant="outline" className="bg-background">
                         <Headphones className="mr-1.5 h-3.5 w-3.5" />
                         Connexion de l’écoute…
+                      </Badge>
+                    ) : TERMINAL_MONITOR_STATUSES.has(monitorStatus) ? (
+                      <Badge variant="outline" className="bg-background">
+                        <PhoneOff className="mr-1.5 h-3.5 w-3.5" />
+                        {monitorStatusLabel(monitorStatus)}
                       </Badge>
                     ) : (
                       <Button
