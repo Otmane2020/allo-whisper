@@ -1063,6 +1063,77 @@ export type Database = {
         }
         Relationships: []
       }
+      tts_fixes: {
+        Row: {
+          created_at: string
+          find: string
+          id: number
+          replace: string
+          source_sentence: string | null
+          status: string
+          voice: string
+        }
+        Insert: {
+          created_at?: string
+          find: string
+          id?: never
+          replace: string
+          source_sentence?: string | null
+          status?: string
+          voice: string
+        }
+        Update: {
+          created_at?: string
+          find?: string
+          id?: never
+          replace?: string
+          source_sentence?: string | null
+          status?: string
+          voice?: string
+        }
+        Relationships: []
+      }
+      tts_tests: {
+        Row: {
+          created_at: string
+          fix_id: number | null
+          heard: string | null
+          id: number
+          ok: boolean
+          sentence: string
+          tries: number
+          voice: string
+        }
+        Insert: {
+          created_at?: string
+          fix_id?: number | null
+          heard?: string | null
+          id?: never
+          ok: boolean
+          sentence: string
+          tries?: number
+          voice: string
+        }
+        Update: {
+          created_at?: string
+          fix_id?: number | null
+          heard?: string | null
+          id?: never
+          ok?: boolean
+          sentence?: string
+          tries?: number
+          voice?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tts_tests_fix_id_fkey"
+            columns: ["fix_id"]
+            isOneToOne: false
+            referencedRelation: "tts_fixes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       voice_learning_events: {
         Row: {
           business_id: string | null
