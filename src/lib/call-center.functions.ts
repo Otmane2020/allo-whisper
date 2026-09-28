@@ -469,7 +469,20 @@ export const requestProspectLiveMonitor = createServerFn({ method: "POST" })
       const payload = (await response.json().catch(() => ({}))) as {
         ok?: boolean;
         monitoring?: boolean;
-        status?: "waiting" | "dialing" | "ringing" | "connected" | "voicemail" | "ended";
+        status?:
+          | "waiting"
+          | "dialing"
+          | "ringing"
+          | "connected"
+          | "voicemail"
+          | "answered"
+          | "transferred"
+          | "phone_off"
+          | "unreachable"
+          | "busy"
+          | "rejected"
+          | "no_answer"
+          | "ended";
         voicemail_message_left?: boolean;
         message?: string;
       };
@@ -555,6 +568,22 @@ export const prepareOperatorHoldAudio = createServerFn({ method: "POST" })
     }
   });
 
+function classifyOperatorFailure(summary: string) {
+  const value = summary
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+
+  if (/busy|occupe/.test(value)) return "occupe";
+  if (/reject|refuse|declin|forbidden|603/.test(value)) return "refuse";
+  if (/subscriber absent|switched off|eteint|power off/.test(value)) return "telephone_eteint";
+  if (/unavailable|unreachable|temporarily unavailable|480|no user responding/.test(value))
+    return "injoignable";
+  if (/no answer|timeout|timed out|408/.test(value)) return "sans_reponse";
+  if (/not found|invalid number|404|484/.test(value)) return "echec";
+  return "echec";
+}
+
 const operatorCallEvent = z.object({
   callSid: z.string().regex(/^operator:[0-9a-f-]{36}$/i),
   direction: z.enum(["inbound_operator", "outbound_operator"]),
@@ -604,13 +633,13 @@ export const recordOperatorCallEvent = createServerFn({ method: "POST" })
         ? { status: "en_cours" }
         : data.event === "ended"
           ? {
-              status: "termine",
+              status: /transf[eé]r/i.test(data.summary) ? "transfere" : "repondu",
               ended_at: now,
               duration_seconds: data.durationSeconds,
-              summary: data.summary || "Appel opérateur terminé",
+              summary: data.summary || "Appel répondu et terminé",
             }
           : {
-              status: "echec",
+              status: classifyOperatorFailure(data.summary || ""),
               ended_at: now,
               duration_seconds: data.durationSeconds,
               summary: data.summary || "Appel opérateur non connecté",
