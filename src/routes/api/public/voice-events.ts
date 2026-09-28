@@ -26,6 +26,27 @@ const eventSchema = z.discriminatedUnion("event", [
     callback_job_id: z.string().min(3).max(128).optional(),
   }),
   z.object({
+    event: z.literal("call_status"),
+    call_id: z.string().min(3).max(128),
+    business_id: z.string().uuid().optional(),
+    call_purpose: z.string().max(60).optional(),
+    prospect_id: z.string().uuid().optional(),
+    status: z.enum([
+      "sonnerie",
+      "repondu",
+      "messagerie",
+      "telephone_eteint",
+      "injoignable",
+      "occupe",
+      "refuse",
+      "sans_reponse",
+      "transfere",
+      "echec",
+    ]),
+    summary: z.string().max(1000).optional(),
+    cause: z.string().max(300).optional(),
+  }),
+  z.object({
     event: z.literal("call_ended"),
     call_id: z.string().min(3).max(128),
     business_id: z.string().uuid().optional(),
@@ -141,6 +162,63 @@ export const Route = createFileRoute("/api/public/voice-events")({
               { onConflict: "business_id" },
             );
             if (error) throw error;
+          } else if (event.event === "call_status") {
+            const terminalStatuses = new Set([
+              "messagerie",
+              "telephone_eteint",
+              "injoignable",
+              "occupe",
+              "refuse",
+              "sans_reponse",
+              "transfere",
+              "echec",
+            ]);
+            const patch: Record<string, unknown> = {
+              status: event.status,
+              summary: event.summary ?? null,
+            };
+            if (terminalStatuses.has(event.status)) {
+              patch["ended_at"] = new Date().toISOString();
+              patch["duration_seconds"] = 0;
+            }
+            const { error } = await supabaseAdmin
+              .from("calls")
+              .update(patch)
+              .eq("call_sid", event.call_id);
+            if (error) throw error;
+
+            if (event.call_purpose === "cold_prospecting" && event.prospect_id) {
+              const now = new Date().toISOString();
+              const actionByStatus: Record<string, string> = {
+                sonnerie: "Appel en cours de sonnerie",
+                repondu: "Appel répondu",
+                messagerie: "Messagerie détectée",
+                telephone_eteint: "Téléphone éteint ou abonné absent",
+                injoignable: "Téléphone injoignable",
+                occupe: "Ligne occupée",
+                refuse: "Appel refusé",
+                sans_reponse: "Aucune réponse",
+                transfere: "Appel transféré",
+                echec: "Échec opérateur",
+              };
+              await supabaseAdmin
+                .from("sales_prospects")
+                .update({
+                  status: terminalStatuses.has(event.status) ? "called" : "calling",
+                  last_call_at: now,
+                  last_action: actionByStatus[event.status] ?? event.summary ?? event.status,
+                  updated_at: now,
+                })
+                .eq("id", event.prospect_id);
+
+              if (terminalStatuses.has(event.status) && event.status !== "messagerie") {
+                await supabaseAdmin.from("prospect_events").insert({
+                  prospect_id: event.prospect_id,
+                  event_type: "appel_non_decroche",
+                  note: [event.summary, event.cause].filter(Boolean).join(" · ").slice(0, 1000),
+                });
+              }
+            }
           } else if (event.event === "call_started") {
             const { error } = await supabaseAdmin.from("calls").upsert(
               {
@@ -167,10 +245,17 @@ export const Route = createFileRoute("/api/public/voice-events")({
             }
             await supabaseAdmin.from("voice_learning_events").insert({ business_id: event.business_id ?? null, call_id: event.call_id, call_purpose: event.call_purpose ?? null, prospect_id: event.prospect_id ?? null, event_type: "call_started", payload: { direction: event.direction, callback_job_id: event.callback_job_id ?? null } });
           } else if (event.event === "call_ended") {
+            const finalStatus = event.service_outcome?.answering_machine
+              ? "messagerie"
+              : event.service_outcome?.transferred
+                ? "transfere"
+                : ["cold_prospecting", "public_prospecting"].includes(event.call_purpose ?? "")
+                  ? "repondu"
+                  : "termine";
             const { error } = await supabaseAdmin
               .from("calls")
               .update({
-                status: "termine",
+                status: finalStatus,
                 ended_at: new Date().toISOString(),
                 duration_seconds: event.duration_seconds ?? null,
                 summary: event.summary ?? null,
@@ -219,7 +304,7 @@ export const Route = createFileRoute("/api/public/voice-events")({
               const { error: callbackError } = await supabaseAdmin
                 .from("calls")
                 .update({
-                  status: "termine",
+                  status: finalStatus,
                   ended_at: new Date().toISOString(),
                   duration_seconds: event.duration_seconds ?? null,
                   summary: event.summary ?? "Appel terminé",
