@@ -408,15 +408,17 @@ test("Landing vend d'abord l'application avant de proposer une démo", () => {
   assert.match(settings.agent.think.prompt, /évite « pouvez-vous me donner »/i);
 });
 
-test("Cold pousse la démo après qualification et verrouille la prononciation française", () => {
+test("Cold donne le contexte commercial à Deepgram sans imposer un script", () => {
   const settings = buildAgentSettings(config, "cold_prospecting");
-  assert.match(settings.agent.think.prompt, /OBJECTIF DE CONVERSION PRINCIPAL/i);
-  assert.match(settings.agent.think.prompt, /proposer explicitement une démonstration avec Ben/i);
-  assert.match(settings.agent.think.prompt, /démo en priorité, test autonome en alternative/i);
-  assert.match(settings.agent.think.prompt, /FONCTION → BÉNÉFICE → GAIN CLIENT/i);
-  assert.match(settings.agent.think.prompt, /moins d'interruptions/i);
-  assert.match(settings.agent.think.prompt, /libérer votre équipe des appels répétitifs/i);
-  assert.match(settings.agent.think.prompt, /Ne promets jamais un gain chiffré/i);
+  assert.match(settings.agent.think.prompt, /tu ne suis pas un arbre de dialogue/i);
+  assert.match(settings.agent.think.prompt, /tu réponds librement comme une excellente commerciale/i);
+  assert.match(settings.agent.think.prompt, /LES QUATRE BÉNÉFICES COMMERCIAUX À CONNAÎTRE/i);
+  assert.match(settings.agent.think.prompt, /COÛTS/i);
+  assert.match(settings.agent.think.prompt, /RÉACTIVITÉ/i);
+  assert.match(settings.agent.think.prompt, /DONNÉES/i);
+  assert.match(settings.agent.think.prompt, /DISPONIBILITÉ/i);
+  assert.match(settings.agent.think.prompt, /Ces quatre bénéfices sont ton CONTEXTE, pas une liste à réciter/i);
+  assert.match(settings.agent.think.prompt, /propose naturellement une démonstration avec Ben/i);
   assert.match(settings.agent.think.prompt, /attends un oui clair à la démonstration/i);
   assert.match(settings.agent.think.prompt, /Jamais « IA », « AI », « A\.I\. » ou « AYE AYE »/);
   assert.match(settings.agent.think.prompt, /Écris toujours « Allô Clian »/);
