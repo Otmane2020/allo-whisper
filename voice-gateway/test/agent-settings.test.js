@@ -34,7 +34,7 @@ test("Cold est piloté par l'intention et non par un questionnaire", () => {
   const settings = buildAgentSettings(config, "cold_prospecting");
   assert.equal(
     settings.agent.greeting,
-    "Bonjour, Olivia d'Allô Clian. Je vous appelle rapidement au sujet de votre accueil téléphonique. Je préfère être transparente : c'est un appel de prospection. Je peux vous prendre vingt secondes, et vous me dites franchement si c'est pertinent ?",
+    "Bonjour, Olivia d'Allô Clian. Je vous appelle rapidement au sujet de votre accueil téléphonique. On aide les entreprises à mieux prendre en charge leurs appels clients avec un standard téléphonique intelligent. Je peux vous prendre vingt secondes, et vous me dites franchement si c'est pertinent ?",
   );
   assert.doesNotMatch(settings.agent.greeting, /Comment allez-vous/);
   assert.match(settings.agent.think.prompt, /Conversation réelle, jamais script ni questionnaire/);
@@ -88,7 +88,8 @@ test("Cold exploite la fiche prospect sans réciter les notes internes", () => {
   assert.match(settings.agent.greeting, /Bonjour Sophie, Olivia d'Allô Clian/);
   assert.match(settings.agent.greeting, /Sweet Deco/);
   assert.match(settings.agent.greeting, /activité de vente en ligne/);
-  assert.match(settings.agent.greeting, /appel de prospection/);
+  assert.match(settings.agent.greeting, /standard téléphonique intelligent/);
+  assert.doesNotMatch(settings.agent.greeting, /appel de prospection/i);
   assert.match(settings.agent.greeting, /vingt secondes/);
   assert.match(settings.agent.think.prompt, /Grossiste en décoration pour professionnels/);
   assert.doesNotMatch(settings.agent.greeting, /Comment allez-vous/);
@@ -406,11 +407,12 @@ test("Landing vend d'abord l'application avant de proposer une démo", () => {
   assert.match(settings.agent.think.prompt, /évite « pouvez-vous me donner »/i);
 });
 
-test("Cold pousse le test avant la démo et verrouille la prononciation française", () => {
+test("Cold pousse la démo après qualification et verrouille la prononciation française", () => {
   const settings = buildAgentSettings(config, "cold_prospecting");
-  assert.match(settings.agent.think.prompt, /prochain pas principal est le test sur Allô Clian point fr/i);
-  assert.match(settings.agent.think.prompt, /Option secondaire/i);
-  assert.match(settings.agent.think.prompt, /Un intérêt pour le produit n'est PAS un accord pour une démo/i);
+  assert.match(settings.agent.think.prompt, /OBJECTIF DE CONVERSION PRINCIPAL/i);
+  assert.match(settings.agent.think.prompt, /proposer explicitement une courte démonstration avec Ben/i);
+  assert.match(settings.agent.think.prompt, /démo en priorité, test autonome en alternative/i);
+  assert.match(settings.agent.think.prompt, /attends un oui clair à la démonstration/i);
   assert.match(settings.agent.think.prompt, /Jamais « IA », « AI », « A\.I\. » ou « AYE AYE »/);
   assert.match(settings.agent.think.prompt, /Écris toujours « Allô Clian »/);
   assert.match(settings.agent.think.prompt, /neuf euros quatre-vingt-dix-neuf par mois/i);
