@@ -56,8 +56,8 @@ check() { $C grep -q "$1" "/app/src/$2" || fail "absent du conteneur: '$1' dans 
 check "Je préfère être transparente" agent-settings.js
 check "je peux avoir votre prénom et savoir en deux mots votre activité" agent-settings.js
 check "Évite l'interrogatoire" agent-settings.js
-check "Ne pose pas une question à chaque tour" agent-settings.js
-check "Après un refus clair, aucune nouvelle question" agent-settings.js
+check "Une seule question par tour" agent-settings.js
+check "Refus clair DU PRODUIT" agent-settings.js
 check "gemini-3.1-flash-lite" agent-settings.js
 check "flux-general-multi" agent-settings.js
 check "eager_eot_threshold" agent-settings.js
