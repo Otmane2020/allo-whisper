@@ -123,6 +123,47 @@ test("l'accueil initial est protégé puis le barge-in fonctionne normalement", 
   assert.equal(clears, 1);
 });
 
+test("la démo exige un consentement explicite avant le calendrier", () => {
+  const callbacks = {};
+  const session = new CallSession({
+    ari: {},
+    cfg: {},
+    rtp: {
+      pushAudio: () => {},
+      clearAudio: () => {},
+      flushAudio: () => {},
+      waitForDrain: async () => {},
+    },
+    channel: { id: "demo-consent", caller: { number: "0600000000" } },
+    calledNumber: "0185099115",
+    callPurpose: "cold_prospecting",
+    state: { activeCalls: 0, deepgramOk: true },
+  });
+  session.config = {};
+  session.postEvent = async () => true;
+  session.dg = { on: (name, fn) => { callbacks[name] = fn; } };
+  session.wireDeepgram("demo-consent");
+
+  callbacks.text("assistant", "Si vous préférez, je peux aussi vous proposer une courte démonstration avec Ben. Ça vous intéresse ?");
+  callbacks.text("user", "D'accord.");
+  assert.equal(session.salesDemoConsent, false);
+
+  callbacks.text("user", "Ça c'est.");
+  assert.equal(session.salesDemoConsent, false);
+
+  callbacks.text("user", "Oui pour la démo.");
+  assert.equal(session.salesDemoConsent, true);
+  assert.equal(session.salesDemoPreferenceKnown, false);
+
+  callbacks.text("assistant", "Quel jour et quel moment vous conviendraient ?");
+  callbacks.text("user", "Mardi après-midi.");
+  assert.equal(session.salesDemoPreferenceKnown, true);
+
+  callbacks.text("user", "En fait je n'ai pas demandé de démo.");
+  assert.equal(session.salesDemoConsent, false);
+  assert.equal(session.salesDemoPreferenceKnown, false);
+});
+
 test("mulawWav produit un WAV téléphonique G.711 valide", () => {
   const wav = mulawWav(Buffer.alloc(8000, 255));
   assert.equal(wav.subarray(0, 4).toString(), "RIFF");
