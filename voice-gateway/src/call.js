@@ -22,6 +22,56 @@ import { error as logError, info, warn } from "./logger.js";
 const execFileAsync = promisify(execFile);
 let musicBedCache = null;
 
+function normalizeIntentText(value) {
+  return String(value ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9#@.]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function mentionsDemo(value) {
+  return /\b(demo|demonstration|rendez vous|rdv|creneau)\b/.test(normalizeIntentText(value));
+}
+
+function rejectsDemo(value) {
+  const text = normalizeIntentText(value);
+  if (!mentionsDemo(text)) return false;
+  return /\b(non|pas|jamais|aucune|refuse|refus|veux pas|ne veux pas|n ai pas demande|j ai pas demande)\b/.test(text);
+}
+
+function explicitlyRequestsDemo(value) {
+  const text = normalizeIntentText(value);
+  if (!mentionsDemo(text) || rejectsDemo(text)) return false;
+  return /\b(oui|veux|voudrais|souhaite|interesse|pourquoi pas|volontiers|d accord pour|ok pour|reserve|reserver|prendre)\b/.test(text);
+}
+
+function clearDemoAffirmative(value) {
+  const text = normalizeIntentText(value);
+  return [
+    "oui",
+    "oui bien sur",
+    "oui pourquoi pas",
+    "pourquoi pas",
+    "volontiers",
+    "je veux bien",
+    "oui ca m interesse",
+    "ca m interesse",
+  ].includes(text);
+}
+
+function mentionsAvailabilityRequest(value) {
+  const text = normalizeIntentText(value);
+  return /\b(disponibilite|disponibilites|creneau|creneaux|quand|quel jour|quelle heure)\b/.test(text);
+}
+
+function mentionsTimePreference(value) {
+  const text = normalizeIntentText(value);
+  return /\b(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|demain|apres demain|matin|midi|apres midi|soir|[0-2]?[0-9]\s*h|[0-2]?[0-9]\s*heure)\b/.test(text);
+}
+
 export function mulawWav(payload) {
   const header = Buffer.alloc(44);
   header.write("RIFF", 0);
@@ -238,6 +288,10 @@ export class CallSession {
     this.coldPlaybackSpeed = this.callPurpose === "cold_prospecting" ? 1.2 : 1;
     this.coldTempoState =
       this.coldPlaybackSpeed > 1 ? createMulawTempoState(this.coldPlaybackSpeed) : null;
+    this.lastAssistantText = "";
+    this.lastUserText = "";
+    this.salesDemoConsent = false;
+    this.salesDemoPreferenceKnown = false;
   }
 
   postEvent(payload) {
@@ -694,8 +748,33 @@ export class CallSession {
       info("Conversation", { call: callId, role, content });
       if (role === "user") {
         const cleanContent = String(content).replace(/\s+/g, " ").trim().slice(0, 500);
+        this.lastUserText = cleanContent;
         this.customerMessages.push(cleanContent);
         if (this.customerMessages.length > 8) this.customerMessages.shift();
+
+        if (["cold_prospecting", "public_prospecting"].includes(this.callPurpose)) {
+          if (rejectsDemo(cleanContent)) {
+            this.salesDemoConsent = false;
+            this.salesDemoPreferenceKnown = false;
+          } else if (
+            explicitlyRequestsDemo(cleanContent) ||
+            (mentionsDemo(this.lastAssistantText) && clearDemoAffirmative(cleanContent))
+          ) {
+            this.salesDemoConsent = true;
+          }
+
+          if (
+            this.salesDemoConsent &&
+            (mentionsTimePreference(cleanContent) ||
+              mentionsAvailabilityRequest(cleanContent) ||
+              (/\b(quel jour|quel moment|matin|apres midi|heure|disponible)\b/.test(
+                normalizeIntentText(this.lastAssistantText),
+              ) &&
+                cleanContent.length > 1))
+          ) {
+            this.salesDemoPreferenceKnown = true;
+          }
+        }
 
         if (
           this.callPurpose === "cold_prospecting" &&
@@ -742,6 +821,8 @@ export class CallSession {
           }, 1400);
           this.prospectVoicemailDelayTimer.unref?.();
         }
+      } else {
+        this.lastAssistantText = String(content).replace(/\s+/g, " ").trim().slice(0, 1000);
       }
       void this.postEvent({
         event: "message",
@@ -824,6 +905,38 @@ export class CallSession {
       await this.events;
       if (this.finished) return;
       if (typeof args === "string") args = JSON.parse(args);
+
+      if (
+        ["cold_prospecting", "public_prospecting"].includes(this.callPurpose) &&
+        ["get_sales_calendar_availability", "request_sales_demo"].includes(name)
+      ) {
+        if (!this.salesDemoConsent) {
+          this.dg.sendFunctionResponse(
+            functionCallId,
+            JSON.stringify({
+              success: false,
+              consent_required: true,
+              message:
+                "Le prospect n'a pas explicitement demandé ou accepté une démonstration. Ne supposez jamais son accord. Continuez la conversation sans lancer le calendrier.",
+            }),
+          );
+          return;
+        }
+
+        if (!this.salesDemoPreferenceKnown) {
+          this.dg.sendFunctionResponse(
+            functionCallId,
+            JSON.stringify({
+              success: false,
+              availability_required: true,
+              message:
+                "Demandez d'abord au prospect quel jour et quel moment lui conviennent, puis attendez sa réponse avant de consulter l'agenda.",
+            }),
+          );
+          return;
+        }
+      }
+
       const result = await executeVoiceTool(
         this.cfg,
         {
