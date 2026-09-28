@@ -1226,6 +1226,24 @@ export class CallSession {
       return false;
     });
     this.state.lastCall = { id: this.channelId, at: new Date().toISOString() };
+    if (this.callPurpose === "cold_prospecting" && this.prospectId) {
+      const type = this.answeringMachineDetected
+        ? "voicemail"
+        : this.serviceOutcome.transferred
+          ? "transferred"
+          : "answered";
+      this.state.prospectOutcomes?.set?.(this.prospectId, {
+        type,
+        messageLeft: Boolean(this.voicemailMessageLeft),
+        message:
+          type === "transferred"
+            ? "Appel transféré."
+            : type === "answered"
+              ? "Appel répondu et terminé."
+              : undefined,
+        at: Date.now(),
+      });
+    }
     const toolNames = [...new Set(this.toolHistory.filter((item) => item.success).map((item) => item.name))];
     const request = this.customerMessages[0] || null;
     const serviceSummary =
