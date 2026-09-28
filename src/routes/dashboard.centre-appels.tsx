@@ -401,6 +401,7 @@ function CallCenterPage() {
     remotePhone: string;
     answeredAt: number | null;
     finalized: boolean;
+    transferred?: boolean;
   } | null>(null);
 
   const gateway = useQuery({
@@ -546,10 +547,12 @@ function CallCenterPage() {
             event,
             durationSeconds,
             summary:
-              callNotesRef.current.trim() ||
-              (event === "ended"
-                ? "Appel opérateur navigateur terminé"
-                : `Appel opérateur non connecté${cause ? ` · ${cause}` : ""}`),
+              meta.transferred
+                ? "Appel transféré"
+                : callNotesRef.current.trim() ||
+                  (event === "ended"
+                    ? "Appel opérateur navigateur terminé"
+                    : `Appel opérateur non connecté${cause ? ` · ${cause}` : ""}`),
           },
         }).catch(() => null);
       }
@@ -1228,6 +1231,8 @@ function CallCenterPage() {
     }
     try {
       session.refer?.(`sip:${dial}@${config.sipDomain}`);
+      if (sessionMetaRef.current) sessionMetaRef.current.transferred = true;
+      callNotesRef.current = "Appel transféré";
       toast.success("Transfert demandé.");
     } catch {
       toast.error("Le transfert n'a pas pu être lancé.");
