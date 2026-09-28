@@ -155,7 +155,7 @@ const CALL_STATUS_LABELS: Record<string, string> = {
   callback_processing: "Composition",
   callback_dispatched: "Appel lancé",
   sonnerie: "Sonnerie",
-  en_cours: "En ligne",
+  en_cours: "Répondu · en ligne",
   repondu: "Répondu",
   messagerie: "Messagerie",
   telephone_eteint: "Téléphone éteint",

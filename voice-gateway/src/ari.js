@@ -35,6 +35,7 @@ export class AriClient {
     this.listeners = {
       StasisStart: [],
       StasisEnd: [],
+      ChannelStateChange: [],
       ChannelHangupRequest: [],
       ChannelDestroyed: [],
     };

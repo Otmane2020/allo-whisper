@@ -80,6 +80,43 @@ const ari = new AriClient(cfg.ari);
 const sessions = new Map();
 const prospectBriefs = new Map();
 
+const publishOutboundStatus = (meta, status, summary) => {
+  if (!meta?.callbackJobId || meta.lastPublishedStatus === status) return;
+  meta.lastPublishedStatus = status;
+  void postVoiceEvent(cfg, {
+    event: "call_status",
+    call_id: meta.callbackJobId,
+    business_id: meta.businessId ?? undefined,
+    call_purpose: meta.callPurpose ?? undefined,
+    prospect_id: meta.prospectId ?? undefined,
+    status,
+    summary,
+  }).catch(() => false);
+};
+
+const applyOutboundChannelState = (channelId, rawState) => {
+  const meta = state.outboundChannels.get(channelId);
+  if (!meta || meta.destroyed) return;
+  const channelState = String(rawState ?? "").toLowerCase();
+
+  // IMPORTANT : un canal vivant n'implique pas que le téléphone sonne.
+  // On n'affiche "Sonnerie" qu'après un vrai état Ring/Ringing reçu d'Asterisk.
+  if (channelState === "ring" || channelState === "ringing") {
+    if (meta.status !== "ringing") {
+      meta.status = "ringing";
+      meta.at = Date.now();
+      publishOutboundStatus(meta, "sonnerie", "Le téléphone du destinataire sonne.");
+    }
+    return;
+  }
+
+  if (channelState === "up") {
+    meta.answered = true;
+    meta.status = "answered";
+    meta.at = Date.now();
+  }
+};
+
 const cleanupMonitor = async (session) => {
   if (!session) return;
   const monitorChannelId = session.monitorChannelId;
@@ -97,15 +134,15 @@ const cleanupMonitor = async (session) => {
   if (monitorBridgeId) await ari.destroyBridge(monitorBridgeId).catch(() => null);
 };
 
+ari.on("ChannelStateChange", (msg) => {
+  const channelId = msg.channel?.id;
+  if (channelId) applyOutboundChannelState(channelId, msg.channel?.state);
+});
+
 ari.on("StasisStart", (msg) => {
   const { scenario, calledNumber, callPurpose, businessId, prospectId, contactNumber, callbackJobId } =
     parseInboundAppArgs(msg.args);
-  const outboundMeta = state.outboundChannels.get(msg.channel?.id);
-  if (outboundMeta) {
-    outboundMeta.answered = true;
-    outboundMeta.status = "answered";
-    outboundMeta.at = Date.now();
-  }
+  if (msg.channel?.id) applyOutboundChannelState(msg.channel.id, "Up");
   if (scenario === "monitor") {
     const monitorBridgeId = msg.args?.[1];
     const monitorProspectId = msg.args?.[2];
@@ -448,32 +485,42 @@ const originate = async ({
       at: Date.now(),
     });
     // Un rejet opérateur (format invalide, appel sortant non autorisé) détruit
-    // le canal en moins de deux secondes ; une sonnerie le maintient vivant.
+    // généralement le canal rapidement. Tant qu'Asterisk ne remonte pas
+    // explicitement Ring/Ringing, on reste en "composition" : early-media,
+    // annonce opérateur ou mobile éteint ne doivent jamais être pris pour une sonnerie.
     let alive = true;
     for (let i = 0; i < 6 && alive; i += 1) {
       await sleep(500);
-      if (state.hangupCauses.has(channelId) || !(await ari.getChannel(channelId))) alive = false;
+      if (state.hangupCauses.has(channelId)) {
+        alive = false;
+        break;
+      }
+      const liveChannel = await ari.getChannel(channelId);
+      if (!liveChannel) {
+        alive = false;
+        break;
+      }
+      applyOutboundChannelState(channelId, liveChannel.state);
     }
     if (alive) {
       const meta = state.outboundChannels.get(channelId);
       if (meta) {
         meta.committed = true;
-        meta.status = "ringing";
         meta.at = Date.now();
       }
-      state.lastOriginate = { at: Date.now(), to: number, target, status: "sonnerie" };
-      if (callbackJobId || id) {
-        void postVoiceEvent(cfg, {
-          event: "call_status",
-          call_id: callbackJobId || id,
-          business_id: businessId ?? undefined,
-          call_purpose: purpose,
-          prospect_id: prospectId ?? undefined,
-          status: "sonnerie",
-          summary: "Le téléphone du destinataire sonne.",
-        }).catch(() => false);
-      }
-      info("Appel sortant lancé", { to: number, target, callPurpose: callPurpose ?? null });
+      const liveStatus =
+        meta?.status === "ringing"
+          ? "sonnerie"
+          : meta?.status === "answered"
+            ? "repondu"
+            : "composition";
+      state.lastOriginate = { at: Date.now(), to: number, target, status: liveStatus };
+      info("Appel sortant lancé", {
+        to: number,
+        target,
+        callPurpose: callPurpose ?? null,
+        status: liveStatus,
+      });
       return { to: number, target };
     }
     attempts.push({

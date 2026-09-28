@@ -240,7 +240,12 @@ export const Route = createFileRoute("/api/public/voice-events")({
                   summary: "Appel de démonstration en cours",
                 })
                 .eq("call_sid", event.callback_job_id)
-                .in("status", ["callback_processing", "callback_dispatched", "callback_pending"]);
+                .in("status", [
+                  "callback_processing",
+                  "callback_dispatched",
+                  "callback_pending",
+                  "sonnerie",
+                ]);
               if (callbackError) throw callbackError;
             }
             await supabaseAdmin.from("voice_learning_events").insert({ business_id: event.business_id ?? null, call_id: event.call_id, call_purpose: event.call_purpose ?? null, prospect_id: event.prospect_id ?? null, event_type: "call_started", payload: { direction: event.direction, callback_job_id: event.callback_job_id ?? null } });
