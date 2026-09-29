@@ -21,6 +21,9 @@ test("Landing rappelle uniquement les prospects qui ont demandé à être rappel
   assert.match(settings.agent.greeting, /demandé à être rappelé/);
   assert.match(settings.agent.think.prompt, /Ce n'est pas un cold call/);
   assert.match(settings.agent.think.prompt, /courte démo personnalisée avec l'équipe/i);
+  assert.match(settings.agent.think.prompt, /PRIORITÉ ABSOLUE/i);
+  assert.match(settings.agent.think.prompt, /Allô Client point fr.*AVANT de proposer une démonstration/is);
+  assert.match(settings.agent.think.prompt, /Ne termine jamais l'appel juste après avoir proposé la démo/i);
   assert.deepEqual(names(settings), ["get_sales_calendar_availability", "request_sales_demo", "end_call"]);
   assert.doesNotMatch(settings.agent.think.prompt, /schedule_sales_callback/);
   assert.match(settings.agent.think.prompt, /Ne promets jamais un simple rappel programmé/);
