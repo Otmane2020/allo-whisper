@@ -86,6 +86,28 @@ function mentionsTimePreference(value) {
   return /\b(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|demain|apres demain|matin|midi|apres midi|soir|[0-2]?[0-9]\s*h|[0-2]?[0-9]\s*heure)\b/.test(text);
 }
 
+function mentionsPublicWebsite(value) {
+  const text = normalizeIntentText(value);
+  return (
+    /\ballo clian point fr\b/.test(text) ||
+    /\ballo client point fr\b/.test(text) ||
+    /\balloclient point fr\b/.test(text) ||
+    /\bsite(?: web)?\b/.test(text)
+  );
+}
+
+function explicitPublicExit(value) {
+  const text = normalizeIntentText(value);
+  return /\b(non merci|pas interesse|pas interessee|ne suis pas interesse|ne suis pas interessee|ca ne m interesse pas|cela ne m interesse pas|laissez tomber|au revoir|bonne journee|raccrochez|stop|ne me rappelez plus)\b/.test(text);
+}
+
+export function canEndPublicProspecting({ lastUserText = "", lastAssistantText = "", websiteMentioned = false } = {}) {
+  if (explicitPublicExit(lastUserText)) return true;
+  if (!websiteMentioned) return false;
+  if (mentionsDemo(lastAssistantText)) return false;
+  return true;
+}
+
 export function mulawWav(payload) {
   const header = Buffer.alloc(44);
   header.write("RIFF", 0);
@@ -306,6 +328,7 @@ export class CallSession {
     this.lastUserText = "";
     this.salesDemoConsent = false;
     this.salesDemoPreferenceKnown = false;
+    this.publicWebsiteMentioned = false;
   }
 
   postEvent(payload) {
@@ -870,6 +893,12 @@ export class CallSession {
         }
       } else {
         this.lastAssistantText = String(content).replace(/\s+/g, " ").trim().slice(0, 1000);
+        if (
+          this.callPurpose === "public_prospecting" &&
+          mentionsPublicWebsite(this.lastAssistantText)
+        ) {
+          this.publicWebsiteMentioned = true;
+        }
       }
       void this.postEvent({
         event: "message",
@@ -922,6 +951,25 @@ export class CallSession {
       if (name === "transfer_to_human") {
         void this.transferToHuman(id, args);
       } else if (name === "end_call") {
+        if (
+          this.callPurpose === "public_prospecting" &&
+          !canEndPublicProspecting({
+            lastUserText: this.lastUserText,
+            lastAssistantText: this.lastAssistantText,
+            websiteMentioned: this.publicWebsiteMentioned,
+          })
+        ) {
+          this.dg.sendFunctionResponse(
+            id,
+            JSON.stringify({
+              success: false,
+              continue_conversation: true,
+              message:
+                "Ne raccrochez pas maintenant. Présentez d'abord Allô Clian point fr. Si vous venez de proposer une démonstration, attendez la réponse de la personne.",
+            }),
+          );
+          return;
+        }
         this.dg.sendFunctionResponse(id, "ok");
         this.pendingHangup = true;
         this.pendingHangupReason = "fin_normale";
