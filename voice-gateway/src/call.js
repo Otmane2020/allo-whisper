@@ -63,7 +63,7 @@ function explicitlyRequestsDemo(value) {
 }
 
 function clearDemoAffirmative(value) {
-  const text = normalizeIntentText(value);
+  const text = normalizeIntentText(value).replace(/[.]+$/g, "").trim();
   return [
     "oui",
     "oui bien sur",
