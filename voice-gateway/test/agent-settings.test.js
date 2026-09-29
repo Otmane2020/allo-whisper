@@ -34,7 +34,7 @@ test("Cold est piloté par l'intention et non par un questionnaire", () => {
   const settings = buildAgentSettings(config, "cold_prospecting");
   assert.equal(
     settings.agent.greeting,
-    "Bonjour, Olivia d'Allô Clian. Je vous appelle rapidement au sujet de votre accueil téléphonique. On aide les entreprises à gagner du temps sur les appels répétitifs et à garder un accueil professionnel même quand l'équipe est occupée. Je peux vous prendre vingt secondes, et vous me dites franchement si c'est pertinent ?",
+    "Bonjour, Olivia d'Allô Clian. Je vous appelle rapidement au sujet de votre accueil téléphonique. On aide les entreprises à gagner du temps sur les appels répétitifs et à garder un accueil professionnel même quand l'équipe est occupée. Je vous prends vingt secondes, puis vous me dites simplement si ça peut vous être utile ?",
   );
   assert.doesNotMatch(settings.agent.greeting, /Comment allez-vous/);
   assert.match(settings.agent.think.prompt, /Conversation réelle, jamais script ni questionnaire/);
@@ -87,7 +87,8 @@ test("Cold exploite la fiche prospect sans réciter les notes internes", () => {
   );
   assert.match(settings.agent.greeting, /Bonjour Sophie, Olivia d'Allô Clian/);
   assert.match(settings.agent.greeting, /Sweet Deco/);
-  assert.match(settings.agent.greeting, /activité de vente en ligne/);
+  assert.match(settings.agent.greeting, /activité, Grossiste en décoration pour professionnels/);
+  assert.doesNotMatch(settings.agent.greeting, /vente en ligne/i);
   assert.match(settings.agent.greeting, /gagner du temps sur les appels répétitifs/i);
   assert.match(settings.agent.greeting, /accueil professionnel/i);
   assert.doesNotMatch(settings.agent.greeting, /appel de prospection/i);
@@ -372,7 +373,7 @@ test("Landing ne promet jamais un rappel simple non supporté", () => {
 
 test("Cold reste fluide, n'invente jamais la réponse et respecte le refus", () => {
   const settings = buildAgentSettings(config, "cold_prospecting");
-  assert.match(settings.agent.greeting, /Je peux vous prendre vingt secondes/i);
+  assert.match(settings.agent.greeting, /Je vous prends vingt secondes/i);
   assert.match(settings.agent.think.prompt, /Après toute question, arrête de parler/i);
   assert.match(settings.agent.think.prompt, /ne donnent aucune information métier/i);
   assert.match(settings.agent.think.prompt, /Ne parle jamais à la place du prospect/i);
