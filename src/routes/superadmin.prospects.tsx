@@ -1,7 +1,7 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { CheckCircle2, Loader2, PhoneCall, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -26,6 +26,51 @@ import {
 import { FUNNEL_STAGES, PROSPECT_INTENTS } from "@/lib/prospect-funnel";
 
 export const Route = createFileRoute("/superadmin/prospects")({ component: ProspectsPage });
+
+const CALL_OUTCOME_OPTIONS = [
+  ["", "Tous les résultats"],
+  ["never_called", "Jamais appelé"],
+  ["repondu", "Répondu"],
+  ["messagerie", "Messagerie / boîte vocale"],
+  ["sans_reponse", "Sans réponse"],
+  ["telephone_eteint", "Téléphone éteint"],
+  ["injoignable", "Injoignable"],
+  ["occupe", "Occupé"],
+  ["refuse", "Refusé"],
+  ["echec", "Échec"],
+] as const;
+
+function normalizeFilterText(value: unknown) {
+  return String(value ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+}
+
+function getProspectCallOutcome(prospect: any) {
+  const action = normalizeFilterText(prospect?.last_action);
+  const status = normalizeFilterText(prospect?.status);
+  const calls = Number(prospect?.call_count ?? 0);
+
+  if (!calls && !prospect?.last_call_at) return "never_called";
+  if (/messagerie|boite vocale|repondeur|message laisse/.test(action)) return "messagerie";
+  if (/telephone eteint|abonne absent|eteint/.test(action)) return "telephone_eteint";
+  if (/aucune reponse|sans reponse|no answer/.test(action)) return "sans_reponse";
+  if (/injoignable|indisponible reseau|network unavailable/.test(action)) return "injoignable";
+  if (/occupe|busy/.test(action)) return "occupe";
+  if (/refuse|rejected|decline/.test(action)) return "refuse";
+  if (/echec|erreur|numero invalide|failed/.test(action)) return "echec";
+  if (/repondu|conversation|appel termine|contacte/.test(action) || ["answered", "repondu"].includes(status))
+    return "repondu";
+  return calls > 0 ? "repondu" : "never_called";
+}
+
+function getCallOutcomeLabel(outcome: string) {
+  return (
+    CALL_OUTCOME_OPTIONS.find(([value]) => value === outcome)?.[1] ??
+    "À vérifier"
+  );
+}
 
 function parseProspectContext(value?: string | null) {
   const raw = value?.trim() || "";
@@ -165,6 +210,10 @@ function ProspectsPage() {
     } | null>(null),
     [callTarget, setCallTarget] = useState<any>(null),
     [callingId, setCallingId] = useState<string | null>(null),
+    [searchFilter, setSearchFilter] = useState(""),
+    [callOutcomeFilter, setCallOutcomeFilter] = useState(""),
+    [funnelFilter, setFunnelFilter] = useState(""),
+    [intentFilter, setIntentFilter] = useState(""),
     [actionResult, setActionResult] = useState<{
       ok: boolean;
       title: string;
@@ -282,6 +331,28 @@ function ProspectsPage() {
       setCallingId(null);
     }
   };
+  const prospects = query.data?.prospects ?? [];
+  const filteredProspects = useMemo(() => {
+    const needle = normalizeFilterText(searchFilter).trim();
+    return prospects.filter((p: any) => {
+      if (needle) {
+        const haystack = normalizeFilterText(
+          [p.company_name, p.phone, p.activity, p.city, p.website, p.contact_name]
+            .filter(Boolean)
+            .join(" "),
+        );
+        if (!haystack.includes(needle)) return false;
+      }
+      if (callOutcomeFilter && getProspectCallOutcome(p) !== callOutcomeFilter) return false;
+      if (funnelFilter && (p.funnel_stage || "a_appeler") !== funnelFilter) return false;
+      if (intentFilter && (p.intent || "") !== intentFilter) return false;
+      return true;
+    });
+  }, [prospects, searchFilter, callOutcomeFilter, funnelFilter, intentFilter]);
+
+  const hasActiveFilters = Boolean(
+    searchFilter || callOutcomeFilter || funnelFilter || intentFilter,
+  );
   const organizedContext = parseProspectContext(selected?.context || selected?.notes);
   return (
     <div>
@@ -324,8 +395,76 @@ function ProspectsPage() {
         />
         <Button onClick={() => void add()}>Ajouter</Button>
       </div>
-      <div className="mt-6 overflow-x-auto rounded-2xl border bg-card">
-        <table className="w-full min-w-[1180px] text-left text-sm">
+      <div className="mt-6 rounded-2xl border bg-card p-4">
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-5">
+          <Input
+            placeholder="Rechercher entreprise, téléphone, activité…"
+            value={searchFilter}
+            onChange={(e) => setSearchFilter(e.target.value)}
+          />
+          <select
+            className="h-10 rounded-md border bg-background px-3 text-sm"
+            value={callOutcomeFilter}
+            onChange={(e) => setCallOutcomeFilter(e.target.value)}
+          >
+            {CALL_OUTCOME_OPTIONS.map(([value, label]) => (
+              <option key={value || "all"} value={value}>{label}</option>
+            ))}
+          </select>
+          <select
+            className="h-10 rounded-md border bg-background px-3 text-sm"
+            value={funnelFilter}
+            onChange={(e) => setFunnelFilter(e.target.value)}
+          >
+            <option value="">Tous les entonnoirs</option>
+            <option value="a_appeler">À appeler</option>
+            <option value="contacte">Contacté</option>
+            <option value="lien_envoye">Lien envoyé</option>
+            <option value="test_fait">Test fait</option>
+            <option value="demo_planifiee">Démo planifiée</option>
+            <option value="essai">Essai</option>
+            <option value="client">Client</option>
+            <option value="pas_interesse">Pas intéressé</option>
+            <option value="plus_tard">Plus tard</option>
+          </select>
+          <select
+            className="h-10 rounded-md border bg-background px-3 text-sm"
+            value={intentFilter}
+            onChange={(e) => setIntentFilter(e.target.value)}
+          >
+            <option value="">Toutes les intentions</option>
+            <option value="achat">Achat</option>
+            <option value="information">Information</option>
+            <option value="reclamation">Réclamation</option>
+            <option value="curiosite">Curiosité</option>
+            <option value="demo">Démo</option>
+            <option value="rappel">Rappel</option>
+          </select>
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-sm text-muted-foreground">
+              <span className="font-semibold text-foreground">{filteredProspects.length}</span>
+              {" "}sur {prospects.length} prospects
+            </p>
+            {hasActiveFilters && (
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                onClick={() => {
+                  setSearchFilter("");
+                  setCallOutcomeFilter("");
+                  setFunnelFilter("");
+                  setIntentFilter("");
+                }}
+              >
+                Réinitialiser
+              </Button>
+            )}
+          </div>
+        </div>
+      </div>
+      <div className="mt-3 overflow-x-auto rounded-2xl border bg-card">
+        <table className="w-full min-w-[1320px] text-left text-sm">
           <thead>
             <tr className="border-b">
               <th className="p-3">Entreprise</th>
@@ -333,13 +472,14 @@ function ProspectsPage() {
               <th className="p-3">Activité</th>
               <th className="p-3">Site</th>
               <th className="p-3">Appels</th>
+              <th className="p-3">Dernier résultat</th>
               <th className="p-3">Intention</th>
               <th className="p-3">Entonnoir</th>
               <th className="p-3">Action</th>
             </tr>
           </thead>
           <tbody>
-            {(query.data?.prospects ?? []).map((p: any) => (
+            {filteredProspects.map((p: any) => (
               <tr className="border-b last:border-0" key={p.id}>
                 <td className="p-3 font-medium">{p.company_name}</td>
                 <td className="p-3">{p.phone || "—"}</td>
@@ -359,6 +499,11 @@ function ProspectsPage() {
                   )}
                 </td>
                 <td className="p-3">{p.call_count ?? 0}</td>
+                <td className="p-3">
+                  <span className="inline-flex rounded-full border bg-background px-2.5 py-1 text-xs font-medium">
+                    {getCallOutcomeLabel(getProspectCallOutcome(p))}
+                  </span>
+                </td>
                 <td className="p-3">
                   <select
                     className="rounded-lg border bg-background px-2 py-1 text-xs"
@@ -432,6 +577,13 @@ function ProspectsPage() {
                 </td>
               </tr>
             ))}
+            {!query.isLoading && filteredProspects.length === 0 && (
+              <tr>
+                <td colSpan={9} className="p-8 text-center text-sm text-muted-foreground">
+                  Aucun prospect ne correspond à ces filtres.
+                </td>
+              </tr>
+            )}
           </tbody>
         </table>
       </div>
