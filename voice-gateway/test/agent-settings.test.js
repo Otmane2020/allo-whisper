@@ -37,12 +37,14 @@ test("Cold est piloté par l'intention et non par un questionnaire", () => {
   const settings = buildAgentSettings(config, "cold_prospecting");
   assert.equal(
     settings.agent.greeting,
-    "Bonjour, Olivia d'Allô Clian. Je vous appelle rapidement au sujet de votre accueil téléphonique. On aide les entreprises à gagner du temps sur les appels répétitifs et à garder un accueil professionnel même quand l'équipe est occupée. Je vous prends vingt secondes, puis vous me dites simplement si ça peut vous être utile ?",
+    "Bonjour, Olivia d'Allô Clian. Je vous prends vingt secondes ?",
   );
   assert.doesNotMatch(settings.agent.greeting, /Comment allez-vous/);
   assert.match(settings.agent.think.prompt, /Tu improvises librement à partir de la réponse du prospect/);
   assert.match(settings.agent.think.prompt, /Une seule question par tour/);
   assert.match(settings.agent.think.prompt, /Après une question, tu t'arrêtes et tu écoutes/i);
+  assert.match(settings.agent.think.prompt, /L'accueil automatique dit seulement/i);
+  assert.match(settings.agent.think.prompt, /ne fais surtout pas un monologue/i);
   assert.match(settings.agent.think.prompt, /Ne redemande pas une information déjà connue/i);
   assert.match(settings.agent.think.prompt, /Comment allez-vous \?/i);
   assert.match(settings.agent.think.prompt, /CONVERSATION/i);
@@ -89,11 +91,11 @@ test("Cold exploite la fiche prospect sans réciter les notes internes", () => {
     "cold_prospecting",
   );
   assert.match(settings.agent.greeting, /Bonjour Sophie, Olivia d'Allô Clian/);
-  assert.match(settings.agent.greeting, /Sweet Deco/);
-  assert.match(settings.agent.greeting, /activité, Grossiste en décoration pour professionnels/);
+  assert.doesNotMatch(settings.agent.greeting, /Sweet Deco/);
+  assert.doesNotMatch(settings.agent.greeting, /Grossiste en décoration pour professionnels/);
   assert.doesNotMatch(settings.agent.greeting, /vente en ligne/i);
-  assert.match(settings.agent.greeting, /gagner du temps sur les appels répétitifs/i);
-  assert.match(settings.agent.greeting, /accueil professionnel/i);
+  assert.match(settings.agent.think.prompt, /UNE phrase courte de contexte ou de bénéfice/i);
+  assert.match(settings.agent.think.prompt, /pose UNE question simple et arrête-toi/i);
   assert.doesNotMatch(settings.agent.greeting, /appel de prospection/i);
   assert.match(settings.agent.greeting, /vingt secondes/);
   assert.match(settings.agent.think.prompt, /Grossiste en décoration pour professionnels/);
