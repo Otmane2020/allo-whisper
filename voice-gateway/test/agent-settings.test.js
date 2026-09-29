@@ -388,7 +388,7 @@ test("Cold reste fluide, n'invente jamais la réponse et respecte le refus", () 
   assert.match(settings.agent.greeting, /Je vous prends vingt secondes/i);
   assert.match(settings.agent.think.prompt, /Une seule question par tour, puis tu écoutes/i);
   assert.match(settings.agent.think.prompt, /Ne redemande pas une donnée déjà connue/i);
-  assert.match(settings.agent.think.prompt, /Après la première vraie réponse du prospect/i);
+  assert.match(settings.agent.think.prompt, /Après une vraie réponse/i);
   assert.match(settings.agent.think.prompt, /Extrais le fait utile réellement donné/i);
   assert.match(settings.agent.think.prompt, /Ne commence PAS par une hypothèse sur son activité/i);
   assert.match(settings.agent.think.prompt, /Refus clair/i);
