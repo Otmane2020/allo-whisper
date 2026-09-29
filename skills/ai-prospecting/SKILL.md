@@ -2,6 +2,8 @@
 
 Purpose: give AlloClient a reusable prospecting playbook for outbound calls without turning Olivia into a rigid call-center script.
 
+Runtime implementation: `voice-gateway/src/prospecting-skill.js`. The voice gateway must use that runtime skill for `cold_prospecting`; this Markdown file is the human-readable specification.
+
 ## Sources distilled
 
 This skill adapts public patterns observed in:
@@ -20,9 +22,9 @@ Do not copy scripts verbatim. Reuse the architecture and evaluation principles.
 4. Choose one concise angle.
 5. Open with identity + company context + transparency + permission.
 6. Stop speaking and wait for explicit permission.
-7. After permission, ask one short discovery question about the current situation. Do not pitch yet.
-8. Stop speaking and wait for the answer.
-9. Only then connect the prospect's answer to one relevant AlloClient benefit.
+7. After permission, state the product directly: AlloClient is an AI phone standard that answers calls and can handle common requests from authorized business information.
+8. In the same short turn, ask one neutral question about how calls are handled today, then stop.
+9. After the prospect answers, connect that real answer to one relevant AlloClient benefit.
 10. Adapt objections and next step to the actual response.
 11. Log outcome and avoid repeating failed or already-used approaches when history is available.
 
@@ -58,15 +60,21 @@ Never imply that a signal proves a pain point.
 
 ## Post-permission rule
 
-Permission to continue is not permission to pitch.
+Permission to continue means the prospect has granted a few seconds to hear what is being sold. Be direct.
 
-The first turn after "yes" should normally be one concise discovery question. Value comes after the prospect has supplied useful context.
+Required structure:
+`Yes → one concise product/value sentence → one neutral discovery question → silence`
 
-Bad:
-`Yes → product explanation → question`
+Example pattern:
+`Merci. Allô Clian, c'est un standard téléphonique avec intelligence artificielle qui répond aux appels et peut traiter les demandes courantes à partir des informations de votre entreprise. Aujourd'hui, comment gérez-vous vos appels clients ?`
 
-Preferred:
-`Yes → one discovery question → silence → prospect answer → one tailored value sentence`
+Do not lead with a guessed pain point or a guessed volume. Forbidden unless the prospect said it first:
+- "J'imagine que..."
+- "Vous devez sûrement..."
+- "Vous recevez beaucoup de..."
+- "Quand vous êtes occupé..."
+- "Vos clients attendent..."
+- "Vous ratez des appels..."
 
 ## Angle generation
 
