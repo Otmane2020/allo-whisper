@@ -193,6 +193,18 @@ test("détecte les formulations courantes de messagerie française", () => {
     ),
     true,
   );
+  assert.equal(
+    detectProspectVoicemailText(
+      "À la fin de votre message, si vous souhaitez le modifier, tapez dièse.",
+    ),
+    true,
+  );
+  assert.equal(
+    detectProspectVoicemailText(
+      "Pour réécouter votre message, tapez étoile.",
+    ),
+    true,
+  );
   assert.equal(detectProspectVoicemailText("Merci. À bientôt. Au revoir."), false);
   assert.equal(detectProspectVoicemailText("Bonjour oui je vous écoute."), false);
 });
