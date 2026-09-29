@@ -20,7 +20,7 @@ test("Landing rappelle uniquement les prospects qui ont demandé à être rappel
   assert.match(settings.agent.greeting, /^Bonjour, c'est Olivia d'Allô Clian/);
   assert.match(settings.agent.greeting, /demandé à être rappelé/);
   assert.match(settings.agent.think.prompt, /Ce n'est pas un cold call/);
-  assert.match(settings.agent.think.prompt, /courte démo personnalisée avec l'équipe/i);
+  assert.match(settings.agent.think.prompt, /site.*AVANT de proposer une démonstration/is);
   assert.match(settings.agent.think.prompt, /PRIORITÉ ABSOLUE/i);
   assert.match(settings.agent.think.prompt, /Allô Client point fr.*AVANT de proposer une démonstration/is);
   assert.match(settings.agent.think.prompt, /Ne termine jamais l'appel juste après avoir proposé la démo/i);
@@ -408,7 +408,7 @@ test("Landing collecte prénom et activité en un seul tour oral pour éviter le
 test("Landing vend d'abord l'application avant de proposer une démo", () => {
   const settings = buildAgentSettings(config, "public_prospecting");
   assert.match(settings.agent.think.prompt, /pousse vers l'inscription sur Allô Client point fr/i);
-  assert.match(settings.agent.think.prompt, /assurée par Ben, seulement si hésitation ou besoin complexe/i);
+  assert.match(settings.agent.think.prompt, /Ben n'est qu'un second recours/i);
   assert.match(settings.agent.think.prompt, /évite « pouvez-vous me donner »/i);
 });
 
