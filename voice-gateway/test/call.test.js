@@ -4,7 +4,9 @@ import test from "node:test";
 import {
   CallSession,
   buildProspectVoicemailMessage,
+  canAcceptDemoConsent,
   canEndPublicProspecting,
+  canInferDemoPreference,
   detectProspectVoicemailText,
   mulawWav,
 } from "../src/call.js";
@@ -32,6 +34,72 @@ function makeSession({ config, bridgeId = "bridge-1" } = {}) {
   session.agentChannelId = "agent-1";
   return { session, calls };
 }
+
+test("un accord vague ne vaut démo que si la proposition a été entièrement entendue", () => {
+  assert.equal(
+    canAcceptDemoConsent({
+      userText: "D'accord.",
+      completedAssistantText: "Si vous préférez, je peux vous proposer une courte démonstration avec Ben. Ça vous intéresse ?",
+    }),
+    true,
+  );
+  assert.equal(
+    canAcceptDemoConsent({
+      userText: "D'accord.",
+      completedAssistantText: "Le plus simple, c'est de tester directement sur Allô Client point fr.",
+    }),
+    false,
+  );
+  assert.equal(
+    canAcceptDemoConsent({
+      userText: "D'accord.",
+      completedAssistantText: "",
+    }),
+    false,
+  );
+  assert.equal(
+    canAcceptDemoConsent({
+      userText: "Oui, je voudrais une démonstration.",
+      completedAssistantText: "",
+    }),
+    true,
+  );
+});
+
+test("une réponse flexible lance les disponibilités seulement après une question entendue", () => {
+  assert.equal(
+    canInferDemoPreference({
+      userText: "Allez-y.",
+      completedAssistantText: "Quel jour ou quel moment vous conviendrait pour la démonstration ?",
+      hasConsent: true,
+    }),
+    true,
+  );
+  assert.equal(
+    canInferDemoPreference({
+      userText: "Allez-y.",
+      completedAssistantText: "",
+      hasConsent: true,
+    }),
+    false,
+  );
+  assert.equal(
+    canInferDemoPreference({
+      userText: "Demain matin.",
+      completedAssistantText: "",
+      hasConsent: true,
+    }),
+    true,
+  );
+  assert.equal(
+    canInferDemoPreference({
+      userText: "Demain matin.",
+      completedAssistantText: "Quel jour vous conviendrait ?",
+      hasConsent: false,
+    }),
+    false,
+  );
+});
 
 test("failToFallback transfère vers le numéro de secours configuré", async () => {
   const { session, calls } = makeSession({
