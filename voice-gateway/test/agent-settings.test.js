@@ -41,10 +41,10 @@ test("Cold est piloté par l'intention et non par un questionnaire", () => {
   );
   assert.doesNotMatch(settings.agent.greeting, /Comment allez-vous/);
   assert.match(settings.agent.think.prompt, /PARCOURS COMMERCIAL APRÈS UN OUI/i);
-  assert.match(settings.agent.think.prompt, /premier « oui » autorise seulement à continuer/i);
+  assert.match(settings.agent.think.prompt, /premier « oui » signifie seulement « je vous écoute »/i);
   assert.match(settings.agent.think.prompt, /OBJECTIONS COMMERCIALES/i);
   assert.match(settings.agent.think.prompt, /Une seule question par tour/);
-  assert.match(settings.agent.think.prompt, /Après une question, tu t'arrêtes et tu écoutes/i);
+  assert.match(settings.agent.think.prompt, /Une seule question par tour, puis tu écoutes/i);
   assert.match(settings.agent.think.prompt, /L'accueil automatique dit seulement/i);
   assert.match(settings.agent.think.prompt, /jamais de liste, de questionnaire ou de monologue/i);
   assert.match(settings.agent.think.prompt, /Ne redemande pas une information déjà connue/i);
@@ -96,7 +96,7 @@ test("Cold exploite la fiche prospect sans réciter les notes internes", () => {
   assert.doesNotMatch(settings.agent.greeting, /Sweet Deco/);
   assert.doesNotMatch(settings.agent.greeting, /Grossiste en décoration pour professionnels/);
   assert.doesNotMatch(settings.agent.greeting, /vente en ligne/i);
-  assert.match(settings.agent.think.prompt, /Donne UNE phrase adaptée à son activité ou contexte/i);
+  assert.match(settings.agent.think.prompt, /Choisis UNE première question d'après le contexte/i);
   assert.match(settings.agent.think.prompt, /question ouverte sur la façon dont ils gèrent leurs appels/i);
   assert.match(settings.agent.think.prompt, /Ne cherche pas spécialement « l'attente »/i);
   assert.doesNotMatch(settings.agent.greeting, /appel de prospection/i);
@@ -419,8 +419,8 @@ test("Landing vend d'abord l'application avant de proposer une démo", () => {
 
 test("Cold donne le contexte commercial à Deepgram sans imposer un script", () => {
   const settings = buildAgentSettings(config, "cold_prospecting");
-  assert.match(settings.agent.think.prompt, /tu ne suis pas un arbre de dialogue/i);
-  assert.match(settings.agent.think.prompt, /tu réponds librement comme une excellente commerciale/i);
+  assert.match(settings.agent.think.prompt, /improvises sans réciter de script/i);
+  assert.match(settings.agent.think.prompt, /commerciale naturelle, brève et attentive/i);
   assert.match(settings.agent.think.prompt, /MOTEUR COMMERCIAL — ARGUMENTS À CHOISIR SELON LE CAS/i);
   assert.match(settings.agent.think.prompt, /COÛTS/i);
   assert.match(settings.agent.think.prompt, /PRODUCTIVITÉ/i);
@@ -433,7 +433,7 @@ test("Cold donne le contexte commercial à Deepgram sans imposer un script", () 
   assert.match(settings.agent.think.prompt, /dirigeant qui répond lui-même/i);
   assert.match(settings.agent.think.prompt, /standard existant/i);
   assert.match(settings.agent.think.prompt, /e-commerce/i);
-  assert.match(settings.agent.think.prompt, /propose UNE étape : démo avec Ben/i);
+  assert.match(settings.agent.think.prompt, /propose UNE suite : démo avec Ben/i);
   assert.match(settings.agent.think.prompt, /Attends un oui clair à la démo/i);
   assert.match(settings.agent.think.prompt, /Jamais « IA », « AI », « A\.I\. » ou « AYE AYE »/);
   assert.match(settings.agent.think.prompt, /Écris toujours « Allô Clian »/);
