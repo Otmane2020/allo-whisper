@@ -211,6 +211,14 @@ export function detectProspectVoicemailText(value) {
     /pour laisser un message/,
     /vous etes bien sur (?:la )?messagerie/,
     /message apres le signal/,
+    /a la fin de (?:votre|ce) message/,
+    /si vous souhaitez (?:le )?modifier/,
+    /modifier (?:votre|le) message/,
+    /tapez (?:le )?(?:diese|etoile)/,
+    /appuyez sur (?:la touche )?(?:diese|etoile)/,
+    /pour (?:modifier|reecouter|valider|envoyer) (?:votre|le) message/,
+    /pour terminer (?:votre|le) message/,
+    /raccrochez (?:pour )?(?:valider|envoyer|terminer)?/,
     /tapez [0-9]/,
   ];
   return strongPatterns.some((pattern) => pattern.test(text));
