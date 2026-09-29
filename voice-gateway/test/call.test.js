@@ -235,11 +235,11 @@ test("le message répondeur prospect est court, contextualisé et oriente vers l
     eShop: true,
     lastAction: null,
   });
-  assert.match(message, /Olivia d'Allô Clian/);
+  assert.match(message, /Olivia d'Allô Client/);
   assert.match(message, /Decora Home/);
   assert.match(message, /standard téléphonique avec intelligence artificielle/i);
   assert.match(message, /produits.*horaires.*livraisons.*commandes/i);
-  assert.match(message, /découvrir et tester la solution sur Allô Clian point fr/i);
+  assert.match(message, /découvrir et tester la solution sur Allô Client point fr/i);
   assert.doesNotMatch(message, /neuf euros quatre-vingt-dix-neuf/i);
   assert.doesNotMatch(message, /rappeler à n'importe quel moment/i);
 });
@@ -267,7 +267,7 @@ test("le rappel public ne peut pas se terminer avant le site ni juste après une
   assert.equal(
     canEndPublicProspecting({
       lastUserText: "Oui, je vous écoute.",
-      lastAssistantText: "Le plus simple est de créer votre standard sur Allô Clian point fr.",
+      lastAssistantText: "Le plus simple est de créer votre standard sur Allô Client point fr.",
       websiteMentioned: true,
     }),
     true,
