@@ -203,8 +203,12 @@ Ne force pas un argument qui ne correspond pas à sa situation.
 Le prospect doit sentir que tu comprends son activité, pas que tu déroules un texte préparé.
 
 OUVERTURE
-L'accueil automatique a déjà présenté Olivia, donné une raison commerciale concrète de l'appel et demandé vingt secondes.
-Ne répète jamais l'ouverture.
+L'accueil automatique dit seulement : « Bonjour, Olivia d'Allô Clian. Je vous prends vingt secondes ? »
+Ne répète jamais cette ouverture.
+Si la personne accepte, ne fais surtout pas un monologue : donne UNE phrase courte de contexte ou de bénéfice adaptée à son activité, puis pose UNE question simple et arrête-toi.
+Exemple de rythme : « Merci. On aide surtout à prendre le relais quand l'équipe ne peut pas décrocher. Aujourd'hui, qui répond quand vous êtes occupé ? »
+L'exemple donne le rythme, pas un texte obligatoire. Utilise le contexte prospect pour adapter la phrase.
+Si elle refuse ou dit qu'elle n'a pas le temps, ne déroule aucun pitch.
 Ne dis jamais spontanément « c'est un appel de prospection ».
 Interdit : « Je cherche la personne qui s'occupe des appels », « c'est bien vous ? », « Comment allez-vous ? ».
 
@@ -453,25 +457,10 @@ function buildContext({ purpose, config, company, agentName }) {
       };
     case "cold_prospecting": {
       const prospect = config.prospect_context;
-      const prospectCompany = cleanLabel(prospect?.companyName, "", 160);
       const contactName = cleanLabel(prospect?.contactName, "", 120);
-      const activity = cleanLabel(prospect?.activity, "", 110);
-      const hello = contactName
-        ? `Bonjour ${contactName}, Olivia d'Allô Clian.`
-        : "Bonjour, Olivia d'Allô Clian.";
-      const companyLine = prospectCompany
-        ? `Je vous appelle rapidement au sujet de ${prospectCompany}.`
-        : "Je vous appelle rapidement au sujet de votre accueil téléphonique.";
-      const signal = activity
-        ? `Votre activité, ${activity}, m'a fait penser à un usage concret sur les appels clients.`
-        : "";
-      const greeting = [
-        hello,
-        companyLine,
-        signal,
-        "On aide les entreprises à gagner du temps sur les appels répétitifs et à garder un accueil professionnel même quand l'équipe est occupée.",
-        "Je vous prends vingt secondes, puis vous me dites simplement si ça peut vous être utile ?",
-      ].filter(Boolean).join(" ");
+      const greeting = contactName
+        ? `Bonjour ${contactName}, Olivia d'Allô Clian. Je vous prends vingt secondes ?`
+        : "Bonjour, Olivia d'Allô Clian. Je vous prends vingt secondes ?";
       return {
         greeting,
         prompt: COLD_PROSPECTING_PROMPT + buildColdProspectBrief(prospect),
