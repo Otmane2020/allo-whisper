@@ -187,6 +187,13 @@ test("détecte les formulations courantes de messagerie française", () => {
     detectProspectVoicemailText("Vous êtes bien sur la messagerie de Decora Home."),
     true,
   );
+  assert.equal(
+    detectProspectVoicemailText(
+      "Nous ne pouvons pas répondre pour le moment, mais laissez-nous un message après le bip, nous vous rappellerons dès que possible.",
+    ),
+    true,
+  );
+  assert.equal(detectProspectVoicemailText("Merci. À bientôt. Au revoir."), false);
   assert.equal(detectProspectVoicemailText("Bonjour oui je vous écoute."), false);
 });
 
@@ -209,7 +216,7 @@ test("un appel Standard de test n'est pas traité comme un appel mobile facturab
   );
 });
 
-test("le message répondeur prospect vend AlloClient sans confondre avec le standard client", () => {
+test("le message répondeur prospect est court, contextualisé et oriente vers le site", () => {
   const message = buildProspectVoicemailMessage({
     companyName: "Decora Home",
     activity: "Vente de meubles",
@@ -217,10 +224,12 @@ test("le message répondeur prospect vend AlloClient sans confondre avec le stan
     lastAction: null,
   });
   assert.match(message, /Olivia d'Allô Clian/);
+  assert.match(message, /Decora Home/);
   assert.match(message, /standard téléphonique avec intelligence artificielle/i);
-  assert.match(message, /neuf euros quatre-vingt-dix-neuf/i);
-  assert.match(message, /Allô Clian point fr/i);
-  assert.match(message, /rappeler à n'importe quel moment/i);
+  assert.match(message, /produits.*horaires.*livraisons.*commandes/i);
+  assert.match(message, /découvrir et tester la solution sur Allô Clian point fr/i);
+  assert.doesNotMatch(message, /neuf euros quatre-vingt-dix-neuf/i);
+  assert.doesNotMatch(message, /rappeler à n'importe quel moment/i);
 });
 
 test("la mémoire évite de présenter une relance répondeur comme un premier contact", () => {
