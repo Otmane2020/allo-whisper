@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CallSession } from "../src/call.js";
+import { CallSession, startupMediaPolicy } from "../src/call.js";
 import { DeepgramAgentSession } from "../src/deepgram.js";
 test("startup does not wait for webhook or hold music, answers after Deepgram readiness", async () => {
   const fetchOriginal = globalThis.fetch, connectOriginal = DeepgramAgentSession.prototype.connect;
@@ -19,4 +19,29 @@ test("startup does not wait for webhook or hold music, answers after Deepgram re
     const s = new CallSession({ ari, rtp, state, cfg:{alloClientUrl:"http://test",rtp:{host:"127.0.0.1",port:12000}}, channel:{id:"test"}, calledNumber:"test" });
     await s.start(); assert.deepEqual(order,["ready","answer","resume"]); assert.equal(state.activeCalls,1);
   } finally { globalThis.fetch=fetchOriginal; DeepgramAgentSession.prototype.connect=connectOriginal; }
+});
+
+
+test("prospecting bypasses inbound welcome delay, music and routing", () => {
+  for (const purpose of ["cold_prospecting", "public_prospecting"]) {
+    const policy = startupMediaPolicy(purpose, {
+      response_delay_seconds: 10,
+      greeting_music: { type: "custom", url: "https://example.test/music.mp3" },
+      answer_mode: "overflow",
+    });
+    assert.deepEqual(policy, {
+      delaySeconds: 0,
+      prepareGreetingMusic: false,
+      allowBusinessRouting: false,
+    });
+  }
+
+  assert.deepEqual(
+    startupMediaPolicy("standard", { response_delay_seconds: 10 }),
+    {
+      delaySeconds: 10,
+      prepareGreetingMusic: true,
+      allowBusinessRouting: true,
+    },
+  );
 });
