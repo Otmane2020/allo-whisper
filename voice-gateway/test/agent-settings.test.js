@@ -54,7 +54,7 @@ test("Cold est piloté par l'intention et non par un questionnaire", () => {
   assert.match(settings.agent.think.prompt, /Ne redemande pas une donnée connue/i);
   assert.match(settings.agent.think.prompt, /Comment allez-vous \?/i);
   assert.match(settings.agent.think.prompt, /CONVERSATION/i);
-  assert.match(settings.agent.think.prompt, /Utilise les données fiables déjà connues/i);
+  assert.match(settings.agent.think.prompt, /Utilise les données fiables connues/i);
   assert.match(settings.agent.think.prompt, /CONTEXTE PROSPECT/i);
   assert.match(settings.agent.think.prompt, /neuf euros quatre-vingt-dix-neuf par mois/);
   assert.match(settings.agent.think.prompt, /neuf euros quatre-vingt-dix-neuf par mois/i);
@@ -393,7 +393,7 @@ test("Cold reste fluide, n'invente jamais la réponse et respecte le refus", () 
   assert.match(settings.agent.think.prompt, /Ne commence PAS par une hypothèse sur son activité/i);
   assert.match(settings.agent.think.prompt, /Refus clair/i);
   assert.match(settings.agent.think.prompt, /Refus clair : update_prospect_status not_interested puis end_call/i);
-  assert.match(settings.agent.think.prompt, /s'il demande un rappel précis, utilise schedule_sales_callback/i);
+  assert.match(settings.agent.think.prompt, /rappel précis → schedule_sales_callback/i);
 });
 
 test("Standard reste générique et ne suppose jamais une boutique e-commerce", () => {
