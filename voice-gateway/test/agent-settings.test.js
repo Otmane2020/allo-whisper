@@ -50,7 +50,7 @@ test("Cold est piloté par l'intention et non par un questionnaire", () => {
   assert.match(settings.agent.think.prompt, /Aujourd'hui, comment gérez-vous vos appels clients \?/i);
   assert.match(settings.agent.think.prompt, /j'imagine que/i);
   assert.match(settings.agent.think.prompt, /vous devez sûrement/i);
-  assert.match(settings.agent.think.prompt, /jamais de liste, questionnaire ou monologue/i);
+  assert.match(settings.agent.think.prompt, /Jamais de liste parlée, questionnaire ou monologue/i);
   assert.match(settings.agent.think.prompt, /Ne redemande pas une donnée déjà connue/i);
   assert.match(settings.agent.think.prompt, /Comment allez-vous \?/i);
   assert.match(settings.agent.think.prompt, /CONVERSATION/i);
