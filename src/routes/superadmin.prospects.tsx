@@ -30,6 +30,7 @@ export const Route = createFileRoute("/superadmin/prospects")({ component: Prosp
 const CALL_OUTCOME_OPTIONS = [
   ["", "Tous les résultats"],
   ["never_called", "Jamais appelé"],
+  ["sonnerie", "En cours / sonnerie"],
   ["repondu", "Répondu"],
   ["messagerie", "Messagerie / boîte vocale"],
   ["sans_reponse", "Sans réponse"],
@@ -53,6 +54,8 @@ function getProspectCallOutcome(prospect: any) {
   const calls = Number(prospect?.call_count ?? 0);
 
   if (!calls && !prospect?.last_call_at) return "never_called";
+  if (/appel en cours|sonnerie|ringing/.test(action) || ["calling", "sonnerie", "en_cours"].includes(status))
+    return "sonnerie";
   if (/messagerie|boite vocale|repondeur|message laisse/.test(action)) return "messagerie";
   if (/telephone eteint|abonne absent|eteint/.test(action)) return "telephone_eteint";
   if (/aucune reponse|sans reponse|no answer/.test(action)) return "sans_reponse";
@@ -75,6 +78,7 @@ function getCallOutcomeLabel(outcome: string) {
 function getCallOutcomeStyle(outcome: string) {
   const styles: Record<string, string> = {
     never_called: "border-slate-200 bg-slate-50 text-slate-700 dark:border-slate-700 dark:bg-slate-900/50 dark:text-slate-200",
+    sonnerie: "border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-800 dark:bg-blue-950/40 dark:text-blue-300",
     repondu: "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300",
     messagerie: "border-violet-200 bg-violet-50 text-violet-700 dark:border-violet-800 dark:bg-violet-950/40 dark:text-violet-300",
     sans_reponse: "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300",
