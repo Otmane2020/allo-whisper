@@ -40,7 +40,10 @@ test("Cold est piloté par l'intention et non par un questionnaire", () => {
     "Bonjour, Olivia d'Allô Clian. Je vous prends vingt secondes ?",
   );
   assert.doesNotMatch(settings.agent.greeting, /Comment allez-vous/);
-  assert.match(settings.agent.think.prompt, /Tu improvises librement à partir de la réponse du prospect/);
+  assert.match(settings.agent.think.prompt, /progression commerciale/i);
+  assert.match(settings.agent.think.prompt, /PARCOURS COMMERCIAL APRÈS UN OUI/i);
+  assert.match(settings.agent.think.prompt, /Ne propose jamais une démonstration immédiatement après le premier « oui »/i);
+  assert.match(settings.agent.think.prompt, /OBJECTIONS COMMERCIALES/i);
   assert.match(settings.agent.think.prompt, /Une seule question par tour/);
   assert.match(settings.agent.think.prompt, /Après une question, tu t'arrêtes et tu écoutes/i);
   assert.match(settings.agent.think.prompt, /L'accueil automatique dit seulement/i);
