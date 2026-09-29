@@ -2,7 +2,7 @@ import { Link, createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { CheckCircle2, Loader2, PhoneCall, XCircle } from "lucide-react";
+import { CheckCircle2, Filter, Loader2, PhoneCall, RotateCcw, Search, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -71,6 +71,70 @@ function getCallOutcomeLabel(outcome: string) {
     "À vérifier"
   );
 }
+
+function getCallOutcomeStyle(outcome: string) {
+  const styles: Record<string, string> = {
+    never_called: "border-slate-200 bg-slate-50 text-slate-700 dark:border-slate-700 dark:bg-slate-900/50 dark:text-slate-200",
+    repondu: "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300",
+    messagerie: "border-violet-200 bg-violet-50 text-violet-700 dark:border-violet-800 dark:bg-violet-950/40 dark:text-violet-300",
+    sans_reponse: "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300",
+    telephone_eteint: "border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300",
+    injoignable: "border-orange-200 bg-orange-50 text-orange-700 dark:border-orange-800 dark:bg-orange-950/40 dark:text-orange-300",
+    occupe: "border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-800 dark:bg-sky-950/40 dark:text-sky-300",
+    refuse: "border-red-200 bg-red-50 text-red-700 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300",
+    echec: "border-red-200 bg-red-50 text-red-700 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300",
+  };
+  return styles[outcome] ?? styles.never_called;
+}
+
+function getFunnelStyle(stage: string) {
+  const styles: Record<string, string> = {
+    a_appeler: "border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-800 dark:bg-blue-950/40 dark:text-blue-300",
+    contacte: "border-cyan-200 bg-cyan-50 text-cyan-700 dark:border-cyan-800 dark:bg-cyan-950/40 dark:text-cyan-300",
+    lien_envoye: "border-indigo-200 bg-indigo-50 text-indigo-700 dark:border-indigo-800 dark:bg-indigo-950/40 dark:text-indigo-300",
+    test_fait: "border-violet-200 bg-violet-50 text-violet-700 dark:border-violet-800 dark:bg-violet-950/40 dark:text-violet-300",
+    demo_planifiee: "border-fuchsia-200 bg-fuchsia-50 text-fuchsia-700 dark:border-fuchsia-800 dark:bg-fuchsia-950/40 dark:text-fuchsia-300",
+    essai: "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300",
+    client: "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300",
+    pas_interesse: "border-slate-200 bg-slate-100 text-slate-600 dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-300",
+    plus_tard: "border-orange-200 bg-orange-50 text-orange-700 dark:border-orange-800 dark:bg-orange-950/40 dark:text-orange-300",
+  };
+  return styles[stage] ?? styles.a_appeler;
+}
+
+function getIntentStyle(intent: string) {
+  const styles: Record<string, string> = {
+    achat: "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300",
+    information: "border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-800 dark:bg-blue-950/40 dark:text-blue-300",
+    reclamation: "border-red-200 bg-red-50 text-red-700 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300",
+    curiosite: "border-slate-200 bg-slate-50 text-slate-700 dark:border-slate-700 dark:bg-slate-900/50 dark:text-slate-300",
+    demo: "border-violet-200 bg-violet-50 text-violet-700 dark:border-violet-800 dark:bg-violet-950/40 dark:text-violet-300",
+    rappel: "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300",
+  };
+  return styles[intent] ?? "border-border bg-background text-muted-foreground";
+}
+
+const FUNNEL_LABELS: Record<string, string> = {
+  a_appeler: "À appeler",
+  contacte: "Contacté",
+  lien_envoye: "Lien envoyé",
+  test_fait: "Test fait",
+  demo_planifiee: "Démo planifiée",
+  essai: "Essai",
+  client: "Client",
+  pas_interesse: "Pas intéressé",
+  plus_tard: "Plus tard",
+};
+
+const KPI_STYLES: Record<string, string> = {
+  total: "border-slate-200 bg-slate-50/70 dark:border-slate-800 dark:bg-slate-900/30",
+  joints: "border-cyan-200 bg-cyan-50/70 dark:border-cyan-900 dark:bg-cyan-950/20",
+  liens_envoyes: "border-indigo-200 bg-indigo-50/70 dark:border-indigo-900 dark:bg-indigo-950/20",
+  tests_faits: "border-violet-200 bg-violet-50/70 dark:border-violet-900 dark:bg-violet-950/20",
+  demos: "border-fuchsia-200 bg-fuchsia-50/70 dark:border-fuchsia-900 dark:bg-fuchsia-950/20",
+  essais: "border-amber-200 bg-amber-50/70 dark:border-amber-900 dark:bg-amber-950/20",
+  clients: "border-emerald-200 bg-emerald-50/70 dark:border-emerald-900 dark:bg-emerald-950/20",
+};
 
 function parseProspectContext(value?: string | null) {
   const raw = value?.trim() || "";
@@ -214,6 +278,7 @@ function ProspectsPage() {
     [callOutcomeFilter, setCallOutcomeFilter] = useState(""),
     [funnelFilter, setFunnelFilter] = useState(""),
     [intentFilter, setIntentFilter] = useState(""),
+    [sortFilter, setSortFilter] = useState("recent"),
     [actionResult, setActionResult] = useState<{
       ok: boolean;
       title: string;
@@ -332,12 +397,20 @@ function ProspectsPage() {
     }
   };
   const prospects = query.data?.prospects ?? [];
+  const callOutcomeCounts = useMemo(() => {
+    return prospects.reduce<Record<string, number>>((acc, p: any) => {
+      const outcome = getProspectCallOutcome(p);
+      acc[outcome] = (acc[outcome] ?? 0) + 1;
+      return acc;
+    }, {});
+  }, [prospects]);
+
   const filteredProspects = useMemo(() => {
     const needle = normalizeFilterText(searchFilter).trim();
-    return prospects.filter((p: any) => {
+    const result = prospects.filter((p: any) => {
       if (needle) {
         const haystack = normalizeFilterText(
-          [p.company_name, p.phone, p.activity, p.city, p.website, p.contact_name]
+          [p.company_name, p.phone, p.activity, p.city, p.website, p.contact_name, p.last_action]
             .filter(Boolean)
             .join(" "),
         );
@@ -348,10 +421,26 @@ function ProspectsPage() {
       if (intentFilter && (p.intent || "") !== intentFilter) return false;
       return true;
     });
-  }, [prospects, searchFilter, callOutcomeFilter, funnelFilter, intentFilter]);
+
+    return result.sort((a: any, b: any) => {
+      if (sortFilter === "company") {
+        return String(a.company_name ?? "").localeCompare(String(b.company_name ?? ""), "fr");
+      }
+      if (sortFilter === "calls_desc") {
+        return Number(b.call_count ?? 0) - Number(a.call_count ?? 0);
+      }
+      if (sortFilter === "uncalled_first") {
+        const aNever = getProspectCallOutcome(a) === "never_called" ? 0 : 1;
+        const bNever = getProspectCallOutcome(b) === "never_called" ? 0 : 1;
+        if (aNever !== bNever) return aNever - bNever;
+      }
+      return new Date(b.last_call_at || b.updated_at || b.created_at || 0).getTime() -
+        new Date(a.last_call_at || a.updated_at || a.created_at || 0).getTime();
+    });
+  }, [prospects, searchFilter, callOutcomeFilter, funnelFilter, intentFilter, sortFilter]);
 
   const hasActiveFilters = Boolean(
-    searchFilter || callOutcomeFilter || funnelFilter || intentFilter,
+    searchFilter || callOutcomeFilter || funnelFilter || intentFilter || sortFilter !== "recent",
   );
   const organizedContext = parseProspectContext(selected?.context || selected?.notes);
   return (
@@ -370,7 +459,7 @@ function ProspectsPage() {
           ["Essais", "essais"],
           ["Clients", "clients"],
         ].map(([label, key]) => (
-          <div key={key} className="rounded-xl border bg-card p-3">
+          <div key={key} className={`rounded-xl border p-3 ${KPI_STYLES[key ?? ""] ?? "bg-card"}`}>
             <p className="text-xs text-muted-foreground">{label}</p>
             <p className="mt-1 text-2xl font-bold">{(kpiQuery.data?.kpis as Record<string, number> | undefined)?.[key ?? ""] ?? 0}</p>
           </div>
@@ -395,15 +484,54 @@ function ProspectsPage() {
         />
         <Button onClick={() => void add()}>Ajouter</Button>
       </div>
-      <div className="mt-6 rounded-2xl border bg-card p-4">
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-5">
-          <Input
-            placeholder="Rechercher entreprise, téléphone, activité…"
-            value={searchFilter}
-            onChange={(e) => setSearchFilter(e.target.value)}
-          />
+      <div className="mt-6 overflow-hidden rounded-2xl border bg-card">
+        <div className="flex flex-col gap-3 border-b bg-muted/20 p-4 md:flex-row md:items-center md:justify-between">
+          <div>
+            <div className="flex items-center gap-2 font-semibold">
+              <Filter className="h-4 w-4 text-primary" />
+              Filtres de prospection
+            </div>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Isolez rapidement les prospects à appeler, relancer ou convertir.
+            </p>
+          </div>
+          <div className="flex items-center gap-3 text-sm">
+            <span className="rounded-full bg-primary/10 px-3 py-1 font-semibold text-primary">
+              {filteredProspects.length} résultat{filteredProspects.length > 1 ? "s" : ""}
+            </span>
+            <span className="text-muted-foreground">sur {prospects.length}</span>
+            {hasActiveFilters && (
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                onClick={() => {
+                  setSearchFilter("");
+                  setCallOutcomeFilter("");
+                  setFunnelFilter("");
+                  setIntentFilter("");
+                  setSortFilter("recent");
+                }}
+              >
+                <RotateCcw className="mr-2 h-4 w-4" />
+                Réinitialiser
+              </Button>
+            )}
+          </div>
+        </div>
+
+        <div className="grid gap-3 p-4 md:grid-cols-2 xl:grid-cols-5">
+          <div className="relative xl:col-span-2">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              className="pl-9"
+              placeholder="Entreprise, téléphone, activité, ville, dernière action…"
+              value={searchFilter}
+              onChange={(e) => setSearchFilter(e.target.value)}
+            />
+          </div>
           <select
-            className="h-10 rounded-md border bg-background px-3 text-sm"
+            className={`h-10 rounded-md border px-3 text-sm ${callOutcomeFilter ? getCallOutcomeStyle(callOutcomeFilter) : "bg-background"}`}
             value={callOutcomeFilter}
             onChange={(e) => setCallOutcomeFilter(e.target.value)}
           >
@@ -412,23 +540,17 @@ function ProspectsPage() {
             ))}
           </select>
           <select
-            className="h-10 rounded-md border bg-background px-3 text-sm"
+            className={`h-10 rounded-md border px-3 text-sm ${funnelFilter ? getFunnelStyle(funnelFilter) : "bg-background"}`}
             value={funnelFilter}
             onChange={(e) => setFunnelFilter(e.target.value)}
           >
-            <option value="">Tous les entonnoirs</option>
-            <option value="a_appeler">À appeler</option>
-            <option value="contacte">Contacté</option>
-            <option value="lien_envoye">Lien envoyé</option>
-            <option value="test_fait">Test fait</option>
-            <option value="demo_planifiee">Démo planifiée</option>
-            <option value="essai">Essai</option>
-            <option value="client">Client</option>
-            <option value="pas_interesse">Pas intéressé</option>
-            <option value="plus_tard">Plus tard</option>
+            <option value="">Toutes les étapes</option>
+            {Object.entries(FUNNEL_LABELS).map(([value, label]) => (
+              <option key={value} value={value}>{label}</option>
+            ))}
           </select>
           <select
-            className="h-10 rounded-md border bg-background px-3 text-sm"
+            className={`h-10 rounded-md border px-3 text-sm ${intentFilter ? getIntentStyle(intentFilter) : "bg-background"}`}
             value={intentFilter}
             onChange={(e) => setIntentFilter(e.target.value)}
           >
@@ -440,73 +562,83 @@ function ProspectsPage() {
             <option value="demo">Démo</option>
             <option value="rappel">Rappel</option>
           </select>
-          <div className="flex items-center justify-between gap-3">
-            <p className="text-sm text-muted-foreground">
-              <span className="font-semibold text-foreground">{filteredProspects.length}</span>
-              {" "}sur {prospects.length} prospects
-            </p>
-            {hasActiveFilters && (
-              <Button
+          <select
+            className="h-10 rounded-md border bg-background px-3 text-sm xl:col-start-5"
+            value={sortFilter}
+            onChange={(e) => setSortFilter(e.target.value)}
+          >
+            <option value="recent">Plus récents</option>
+            <option value="uncalled_first">Jamais appelés d’abord</option>
+            <option value="calls_desc">Plus appelés</option>
+            <option value="company">Entreprise A → Z</option>
+          </select>
+        </div>
+
+        <div className="flex flex-wrap gap-2 border-t bg-muted/10 px-4 py-3">
+          {CALL_OUTCOME_OPTIONS.filter(([value]) => value).map(([value, label]) => {
+            const active = callOutcomeFilter === value;
+            return (
+              <button
+                key={value}
                 type="button"
-                size="sm"
-                variant="ghost"
-                onClick={() => {
-                  setSearchFilter("");
-                  setCallOutcomeFilter("");
-                  setFunnelFilter("");
-                  setIntentFilter("");
-                }}
+                onClick={() => setCallOutcomeFilter(active ? "" : value)}
+                className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold transition hover:-translate-y-px ${active ? getCallOutcomeStyle(value) : "bg-background text-muted-foreground hover:text-foreground"}`}
               >
-                Réinitialiser
-              </Button>
-            )}
-          </div>
+                {label}
+                <span className="rounded-full bg-black/5 px-1.5 py-0.5 text-[10px] dark:bg-white/10">
+                  {callOutcomeCounts[value] ?? 0}
+                </span>
+              </button>
+            );
+          })}
         </div>
       </div>
       <div className="mt-3 overflow-x-auto rounded-2xl border bg-card">
-        <table className="w-full min-w-[1320px] text-left text-sm">
-          <thead>
+        <table className="w-full min-w-[1220px] text-left text-sm">
+          <thead className="bg-muted/30">
             <tr className="border-b">
-              <th className="p-3">Entreprise</th>
-              <th className="p-3">Téléphone</th>
-              <th className="p-3">Activité</th>
-              <th className="p-3">Site</th>
-              <th className="p-3">Appels</th>
-              <th className="p-3">Dernier résultat</th>
+              <th className="p-3">Prospect</th>
+              <th className="p-3">Dernier appel</th>
               <th className="p-3">Intention</th>
-              <th className="p-3">Entonnoir</th>
-              <th className="p-3">Action</th>
+              <th className="p-3">Étape commerciale</th>
+              <th className="p-3">Appels</th>
+              <th className="p-3">Téléphone</th>
+              <th className="p-3">Actions</th>
             </tr>
           </thead>
           <tbody>
             {filteredProspects.map((p: any) => (
-              <tr className="border-b last:border-0" key={p.id}>
-                <td className="p-3 font-medium">{p.company_name}</td>
-                <td className="p-3">{p.phone || "—"}</td>
-                <td className="p-3">{p.activity || "—"}</td>
+              <tr className="border-b transition-colors hover:bg-muted/20 last:border-0" key={p.id}>
                 <td className="p-3">
-                  {p.website ? (
+                  <div className="font-semibold">{p.company_name}</div>
+                  <div className="mt-1 max-w-[280px] truncate text-xs text-muted-foreground">
+                    {[p.activity, p.city].filter(Boolean).join(" · ") || "Activité non renseignée"}
+                  </div>
+                  {p.website && (
                     <a
-                      className="text-primary underline"
+                      className="mt-1 inline-block text-xs font-medium text-primary hover:underline"
                       href={p.website}
                       target="_blank"
                       rel="noreferrer"
                     >
-                      Ouvrir
+                      Voir le site
                     </a>
-                  ) : (
-                    "—"
                   )}
                 </td>
-                <td className="p-3">{p.call_count ?? 0}</td>
                 <td className="p-3">
-                  <span className="inline-flex rounded-full border bg-background px-2.5 py-1 text-xs font-medium">
+                  <span className={`inline-flex rounded-full border px-2.5 py-1 text-xs font-semibold ${getCallOutcomeStyle(getProspectCallOutcome(p))}`}>
                     {getCallOutcomeLabel(getProspectCallOutcome(p))}
                   </span>
+                  <p className="mt-1 max-w-[240px] truncate text-xs text-muted-foreground" title={p.last_action || ""}>
+                    {p.last_action || "Aucune action enregistrée"}
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-muted-foreground/80">
+                    {p.last_call_at ? new Date(p.last_call_at).toLocaleString("fr-FR") : "Jamais appelé"}
+                  </p>
                 </td>
                 <td className="p-3">
                   <select
-                    className="rounded-lg border bg-background px-2 py-1 text-xs"
+                    className={`rounded-full border px-2.5 py-1.5 text-xs font-semibold ${p.intent ? getIntentStyle(p.intent) : "bg-background text-muted-foreground"}`}
                     value={p.intent || ""}
                     onChange={(e) => void setIntent(p, e.target.value)}
                   >
@@ -521,22 +653,30 @@ function ProspectsPage() {
                 </td>
                 <td className="p-3">
                   <select
-                    className="rounded-lg border bg-background px-2 py-1 text-xs"
+                    className={`rounded-full border px-2.5 py-1.5 text-xs font-semibold ${getFunnelStyle(p.funnel_stage || "a_appeler")}`}
                     value={p.funnel_stage || "a_appeler"}
                     onChange={(e) => void status(p, e.target.value)}
                   >
-                    <option value="a_appeler">À appeler</option>
-                    <option value="contacte">Contacté</option>
-                    <option value="lien_envoye">Lien envoyé</option>
-                    <option value="test_fait">Test fait</option>
-                    <option value="demo_planifiee">Démo planifiée</option>
-                    <option value="essai">Essai</option>
-                    <option value="client">Client</option>
-                    <option value="pas_interesse">Pas intéressé</option>
-                    <option value="plus_tard">Plus tard</option>
+                    {Object.entries(FUNNEL_LABELS).map(([value, label]) => (
+                      <option key={value} value={value}>{label}</option>
+                    ))}
                   </select>
                 </td>
-                <td className="flex gap-2 p-3">
+                <td className="p-3">
+                  <span className="inline-flex min-w-8 items-center justify-center rounded-full bg-muted px-2.5 py-1 text-xs font-semibold">
+                    {p.call_count ?? 0}
+                  </span>
+                </td>
+                <td className="p-3">
+                  <div className="font-medium">{p.phone || "—"}</div>
+                  {(p.status === "do_not_call" || p.do_not_contact) && (
+                    <span className="mt-1 inline-flex rounded-full border border-red-200 bg-red-50 px-2 py-0.5 text-[10px] font-semibold text-red-700 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300">
+                      Ne plus contacter
+                    </span>
+                  )}
+                </td>
+                <td className="p-3">
+                  <div className="flex min-w-[360px] flex-wrap gap-2">
                   <Button size="sm" variant="outline" onClick={() => open(p)}>
                     Contexte
                   </Button>
@@ -574,12 +714,13 @@ function ProspectsPage() {
                       Appeler depuis Call Center
                     </Button>
                   )}
+                  </div>
                 </td>
               </tr>
             ))}
             {!query.isLoading && filteredProspects.length === 0 && (
               <tr>
-                <td colSpan={9} className="p-8 text-center text-sm text-muted-foreground">
+                <td colSpan={7} className="p-8 text-center text-sm text-muted-foreground">
                   Aucun prospect ne correspond à ces filtres.
                 </td>
               </tr>
