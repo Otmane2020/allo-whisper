@@ -45,3 +45,29 @@ test("prospecting bypasses inbound welcome delay, music and routing", () => {
     },
   );
 });
+
+test("self callback bypasses Accueil & attente but keeps the standard purpose", () => {
+  const config = {
+    response_delay_seconds: 10,
+    greeting_music: { type: "custom", url: "https://example.test/music.mp3" },
+    answer_mode: "overflow",
+  };
+
+  assert.deepEqual(
+    startupMediaPolicy("standard", config, "test:callback:123"),
+    {
+      delaySeconds: 0,
+      prepareGreetingMusic: false,
+      allowBusinessRouting: false,
+    },
+  );
+
+  assert.deepEqual(
+    startupMediaPolicy("standard", config, "callback:123"),
+    {
+      delaySeconds: 10,
+      prepareGreetingMusic: true,
+      allowBusinessRouting: true,
+    },
+  );
+});
