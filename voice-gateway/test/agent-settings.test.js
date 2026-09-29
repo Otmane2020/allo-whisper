@@ -17,7 +17,7 @@ const names = (settings) => settings.agent.think.functions.map((item) => item.na
 
 test("Landing rappelle uniquement les prospects qui ont demandé à être rappelés", () => {
   const settings = buildAgentSettings(config, "public_prospecting");
-  assert.match(settings.agent.greeting, /^Bonjour, c'est Olivia d'Allô Clian/);
+  assert.match(settings.agent.greeting, /^Bonjour, c'est Olivia d'Allô Client/);
   assert.match(settings.agent.greeting, /demandé à être rappelé/);
   assert.match(settings.agent.think.prompt, /Ce n'est pas un cold call/);
   assert.match(settings.agent.think.prompt, /site.*AVANT de proposer une démonstration/is);
@@ -37,7 +37,7 @@ test("Cold est piloté par l'intention et non par un questionnaire", () => {
   const settings = buildAgentSettings(config, "cold_prospecting");
   assert.equal(
     settings.agent.greeting,
-    "Bonjour, Olivia d'Allô Clian. Je vous prends vingt secondes ?",
+    "Bonjour, Olivia d'Allô Client. Je vous prends vingt secondes ?",
   );
   assert.doesNotMatch(settings.agent.greeting, /Comment allez-vous/);
   assert.match(settings.agent.think.prompt, /PREMIER TOUR APRÈS PERMISSION — OBLIGATOIRE/i);
@@ -46,7 +46,7 @@ test("Cold est piloté par l'intention et non par un questionnaire", () => {
   assert.match(settings.agent.think.prompt, /Une seule question par tour/);
   assert.match(settings.agent.think.prompt, /Une seule question par tour, puis tu écoutes/i);
   assert.match(settings.agent.think.prompt, /L'accueil automatique dit seulement/i);
-  assert.match(settings.agent.think.prompt, /Allô Clian, c'est un standard téléphonique avec intelligence artificielle/i);
+  assert.match(settings.agent.think.prompt, /Allô Client, c'est un standard téléphonique avec intelligence artificielle/i);
   assert.match(settings.agent.think.prompt, /Aujourd'hui, comment gérez-vous vos appels clients \?/i);
   assert.match(settings.agent.think.prompt, /j'imagine que/i);
   assert.match(settings.agent.think.prompt, /vous devez sûrement/i);
@@ -96,7 +96,7 @@ test("Cold exploite la fiche prospect sans réciter les notes internes", () => {
     },
     "cold_prospecting",
   );
-  assert.match(settings.agent.greeting, /Bonjour Sophie, Olivia d'Allô Clian/);
+  assert.match(settings.agent.greeting, /Bonjour Sophie, Olivia d'Allô Client/);
   assert.doesNotMatch(settings.agent.greeting, /Sweet Deco/);
   assert.doesNotMatch(settings.agent.greeting, /Grossiste en décoration pour professionnels/);
   assert.doesNotMatch(settings.agent.greeting, /vente en ligne/i);
@@ -326,7 +326,7 @@ test("les trois contextes utilisent Flux v2 multilingue avec fin de tour basse l
 test("les références de commande restent littérales et la marque garde sa prononciation française", () => {
   const settings = buildAgentSettings(config, "standard");
   assert.match(settings.agent.think.prompt, /identifiant littéral, jamais une date/);
-  assert.match(PUBLIC_PROSPECTING_PROMPT, /Allô Clian/);
+  assert.match(PUBLIC_PROSPECTING_PROMPT, /Allô Client/);
   const orderTool = settings.agent.think.functions.find((item) => item.name === "get_order_status");
   assert.match(orderTool.parameters.properties.order_number.description, /sans conversion en date/);
 });
@@ -380,7 +380,7 @@ test("Landing ne promet jamais un rappel simple non supporté", () => {
   assert.match(settings.agent.think.prompt, /get_sales_calendar_availability/);
   assert.match(settings.agent.think.prompt, /request_sales_demo/);
   assert.match(settings.agent.think.prompt, /toute question termine immédiatement ton tour/i);
-  assert.match(settings.agent.think.prompt, /Allô Clian/);
+  assert.match(settings.agent.think.prompt, /Allô Client/);
 });
 
 test("Cold reste fluide, n'invente jamais la réponse et respecte le refus", () => {
@@ -407,7 +407,7 @@ test("Standard reste générique et ne suppose jamais une boutique e-commerce", 
 
 test("Landing collecte prénom et activité en un seul tour oral pour éviter les latences inutiles", () => {
   const settings = buildAgentSettings(config, "public_prospecting");
-  assert.equal(settings.agent.greeting, "Bonjour, c'est Olivia d'Allô Clian. Vous aviez demandé à être rappelé concernant notre standard téléphonique. Je vous appelle au bon moment ?");
+  assert.equal(settings.agent.greeting, "Bonjour, c'est Olivia d'Allô Client. Vous aviez demandé à être rappelé concernant notre standard téléphonique. Je vous appelle au bon moment ?");
   assert.match(settings.agent.think.prompt, /je peux avoir votre prénom et savoir en deux mots votre activité/);
   assert.match(settings.agent.think.prompt, /S'il ne donne qu'une des deux informations, demande uniquement celle qui manque/);
   assert.match(settings.agent.think.prompt, /Qu'est-ce qui vous a amené sur Allô Client aujourd'hui/);
@@ -440,7 +440,9 @@ test("Cold donne le contexte commercial à Deepgram sans imposer un script", () 
   assert.match(settings.agent.think.prompt, /Option accompagnée : une courte démonstration avec Ben/i);
   assert.match(settings.agent.think.prompt, /N'utilise l'agenda qu'après un oui explicite à la démonstration/i);
   assert.match(settings.agent.think.prompt, /Ne prononce jamais « IA », « AI » ou « AYE AYE »/);
-  assert.match(settings.agent.think.prompt, /Écris « Allô Clian »/);
+  assert.match(settings.agent.think.prompt, /Écris toujours « Allô Client » en deux mots/i);
+  assert.match(settings.agent.think.prompt, /t final de « Client » est muet/i);
+  assert.match(settings.agent.think.prompt, /jamais « cliente », « cliante », « clianne »/i);
   assert.match(settings.agent.think.prompt, /neuf euros quatre-vingt-dix-neuf par mois/i);
   assert.match(settings.agent.think.prompt, /trente minutes/i);
   assert.doesNotMatch(settings.agent.think.prompt, /400 minutes/);
