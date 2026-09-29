@@ -76,6 +76,10 @@ export const createProspectionCheckout = createServerFn({ method: "POST" })
           success_url: `${origin}/prospection?billing=success&session_id={CHECKOUT_SESSION_ID}`,
           cancel_url: `${origin}/prospection?billing=cancelled`,
           allow_promotion_codes: "true",
+          // Important pour les codes promo 100 % : si le total tombe à 0 €, Stripe
+          // ne demande pas de moyen de paiement. Le checkout se termine directement
+          // et le webhook active l'abonnement Prospection.
+          payment_method_collection: "if_required",
           "line_items[0][price_data][currency]": "eur",
           "line_items[0][price_data][unit_amount]": selected.amount,
           "line_items[0][price_data][recurring][interval]": "month",
