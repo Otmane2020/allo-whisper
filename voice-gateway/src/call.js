@@ -73,6 +73,10 @@ function clearDemoAffirmative(value) {
     "je veux bien",
     "oui ca m interesse",
     "ca m interesse",
+    "d accord",
+    "ok",
+    "okay",
+    "allez y",
   ].includes(text);
 }
 
@@ -335,6 +339,9 @@ export class CallSession {
     this.coldTempoState =
       this.coldPlaybackSpeed > 1 ? createMulawTempoState(this.coldPlaybackSpeed) : null;
     this.lastAssistantText = "";
+    this.lastCompletedAssistantText = "";
+    this.currentAssistantTurnText = "";
+    this.assistantTurnInterrupted = false;
     this.lastUserText = "";
     this.salesDemoConsent = false;
     this.salesDemoPreferenceKnown = false;
@@ -824,6 +831,7 @@ export class CallSession {
       // toujours vider l'audio local déjà mis en file, même si notre drapeau
       // agentSpeaking a pris quelques millisecondes de retard.
       if (this.greetingPlaybackActive) return;
+      if (this.currentAssistantTurnText) this.assistantTurnInterrupted = true;
       if (this.agentSpeaking) this.metrics.interruptions += 1;
       this.rtp.clearAudio();
       if (this.coldTempoState)
@@ -849,7 +857,7 @@ export class CallSession {
             this.salesDemoPreferenceKnown = false;
           } else if (
             explicitlyRequestsDemo(cleanContent) ||
-            (mentionsDemo(this.lastAssistantText) && clearDemoAffirmative(cleanContent))
+            (mentionsDemo(this.lastCompletedAssistantText) && clearDemoAffirmative(cleanContent))
           ) {
             this.salesDemoConsent = true;
           }
@@ -859,7 +867,7 @@ export class CallSession {
             (mentionsTimePreference(cleanContent) ||
               mentionsAvailabilityRequest(cleanContent) ||
               (/\b(quel jour|quel moment|matin|apres midi|heure|disponible)\b/.test(
-                normalizeIntentText(this.lastAssistantText),
+                normalizeIntentText(this.lastCompletedAssistantText),
               ) &&
                 cleanContent.length > 1))
           ) {
@@ -928,6 +936,10 @@ export class CallSession {
           return;
         }
         this.lastAssistantText = String(content).replace(/\s+/g, " ").trim().slice(0, 1000);
+        this.currentAssistantTurnText = [this.currentAssistantTurnText, this.lastAssistantText]
+          .filter(Boolean)
+          .join(" ")
+          .slice(0, 2000);
         if (
           this.callPurpose === "public_prospecting" &&
           mentionsPublicWebsite(this.lastAssistantText)
@@ -953,6 +965,13 @@ export class CallSession {
       const finishingGreeting = this.greetingPlaybackActive;
       void Promise.resolve(this.rtp.waitForDrain?.()).then(() => {
         this.agentSpeaking = false;
+        if (this.currentAssistantTurnText) {
+          if (!this.assistantTurnInterrupted) {
+            this.lastCompletedAssistantText = this.currentAssistantTurnText;
+          }
+          this.currentAssistantTurnText = "";
+          this.assistantTurnInterrupted = false;
+        }
         if (finishingGreeting && this.greetingPlaybackActive) {
           clearTimeout(this.greetingGuardTimer);
           this.greetingGuardTimer = null;
