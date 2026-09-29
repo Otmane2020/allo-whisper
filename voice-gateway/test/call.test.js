@@ -4,6 +4,7 @@ import test from "node:test";
 import {
   CallSession,
   buildProspectVoicemailMessage,
+  canEndPublicProspecting,
   detectProspectVoicemailText,
   mulawWav,
 } from "../src/call.js";
@@ -230,4 +231,40 @@ test("la mémoire évite de présenter une relance répondeur comme un premier c
   });
   assert.match(message, /déjà laissé un message/i);
   assert.doesNotMatch(message, /neuf euros quatre-vingt-dix-neuf/i);
+});
+
+
+test("le rappel public ne peut pas se terminer avant le site ni juste après une proposition de démo", () => {
+  assert.equal(
+    canEndPublicProspecting({
+      lastUserText: "Oui, je vous écoute.",
+      lastAssistantText: "Je peux vous proposer une démonstration avec Ben.",
+      websiteMentioned: false,
+    }),
+    false,
+  );
+  assert.equal(
+    canEndPublicProspecting({
+      lastUserText: "Oui, je vous écoute.",
+      lastAssistantText: "Le plus simple est de créer votre standard sur Allô Clian point fr.",
+      websiteMentioned: true,
+    }),
+    true,
+  );
+  assert.equal(
+    canEndPublicProspecting({
+      lastUserText: "Oui pourquoi pas.",
+      lastAssistantText: "Je peux vous proposer une démonstration avec Ben.",
+      websiteMentioned: true,
+    }),
+    false,
+  );
+  assert.equal(
+    canEndPublicProspecting({
+      lastUserText: "Non merci, bonne journée.",
+      lastAssistantText: "Je peux vous proposer une démonstration avec Ben.",
+      websiteMentioned: false,
+    }),
+    true,
+  );
 });
