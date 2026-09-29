@@ -556,7 +556,15 @@ function buildStandardBusinessBrief({ agentName, company, agentSettings, busines
     customer_history: customerContext
       ? {
           recent_calls: Array.isArray(customerContext.recentCalls)
-            ? customerContext.recentCalls.slice(0, 3)
+            ? customerContext.recentCalls.slice(0, 3).map((call) => ({
+                ...call,
+                messages: Array.isArray(call?.messages)
+                  ? call.messages.slice(0, 6).map((message) => ({
+                      role: message?.role === "assistant" ? "assistant" : "user",
+                      content: cleanLabel(message?.content, "", 280),
+                    })).filter((message) => message.content)
+                  : [],
+              }))
             : [],
           recent_callbacks: Array.isArray(customerContext.recentCallbacks)
             ? customerContext.recentCallbacks.slice(0, 3)
