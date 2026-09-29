@@ -22,6 +22,17 @@ import { error as logError, info, warn } from "./logger.js";
 const execFileAsync = promisify(execFile);
 let musicBedCache = null;
 
+export function startupMediaPolicy(callPurpose, config = {}) {
+  const commercial = ["public_prospecting", "cold_prospecting"].includes(callPurpose);
+  return {
+    delaySeconds: commercial
+      ? 0
+      : Math.max(0, Number(config.response_delay_seconds ?? 0) || 0),
+    prepareGreetingMusic: !commercial,
+    allowBusinessRouting: !commercial,
+  };
+}
+
 function normalizeIntentText(value) {
   return String(value ?? "")
     .normalize("NFD")
@@ -441,8 +452,11 @@ export class CallSession {
         return;
       }
 
-      this.openNow = isBusinessOpen(this.config.agent_settings?.hours);
-      if (this.openNow === false) {
+      const startupPolicy = startupMediaPolicy(this.callPurpose, this.config);
+      this.openNow = startupPolicy.allowBusinessRouting
+        ? isBusinessOpen(this.config.agent_settings?.hours)
+        : true;
+      if (startupPolicy.allowBusinessRouting && this.openNow === false) {
         this.config = {
           ...this.config,
           greeting_message:
@@ -464,13 +478,16 @@ export class CallSession {
         direction: this.callbackJobId ? "outbound" : "inbound",
       });
 
-      // 2. Sonnerie avant décroché, selon le délai choisi par le client.
-      // En parallèle, on prépare éventuellement le fond musical d'accueil.
-      const greetingMusicPromise = this.prepareGreetingMusic().catch((err) => {
-        warn("Fond musical d'accueil indisponible", { message: err.message });
-        return false;
-      });
-      const delay = Number(this.config.response_delay_seconds ?? 0);
+      // 2. Les réglages d'accueil (délai, musique, overflow) appartiennent
+      // au standard entrant. Un appel commercial doit parler dès que la ligne
+      // est connectée, sans hériter d'un accueil vide ou d'un délai client.
+      const greetingMusicPromise = startupPolicy.prepareGreetingMusic
+        ? this.prepareGreetingMusic().catch((err) => {
+            warn("Fond musical d'accueil indisponible", { message: err.message });
+            return false;
+          })
+        : Promise.resolve(false);
+      const delay = startupPolicy.delaySeconds;
       if (delay > 0) await new Promise((resolve) => setTimeout(resolve, delay * 1000));
       const greetingMusicReady = await greetingMusicPromise;
 
@@ -482,10 +499,14 @@ export class CallSession {
       this.rtp.onAgentPacket = () => this.metrics.mark("first_audio_sent");
 
       const outsideHuman =
-        this.openNow === false && this.config.agent_settings?.afterHoursMode === "transfert";
+        startupPolicy.allowBusinessRouting &&
+        this.openNow === false &&
+        this.config.agent_settings?.afterHoursMode === "transfert";
       const directHuman =
-        outsideHuman || (this.config.answer_mode === "off_hours" && this.openNow === true);
-      const overflow = this.config.answer_mode === "overflow";
+        startupPolicy.allowBusinessRouting &&
+        (outsideHuman || (this.config.answer_mode === "off_hours" && this.openNow === true));
+      const overflow =
+        startupPolicy.allowBusinessRouting && this.config.answer_mode === "overflow";
 
       // Prépare Deepgram en parallèle du pont Asterisk/RTP. L'accueil peut ainsi
       // commencer à être synthétisé et mis en file avant que le pont soit prêt,
