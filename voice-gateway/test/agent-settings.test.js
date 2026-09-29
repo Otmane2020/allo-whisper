@@ -96,7 +96,7 @@ test("Cold exploite la fiche prospect sans réciter les notes internes", () => {
   assert.doesNotMatch(settings.agent.greeting, /Sweet Deco/);
   assert.doesNotMatch(settings.agent.greeting, /Grossiste en décoration pour professionnels/);
   assert.doesNotMatch(settings.agent.greeting, /vente en ligne/i);
-  assert.match(settings.agent.think.prompt, /Donne UNE phrase adaptée à son activité ou au contexte prospect/i);
+  assert.match(settings.agent.think.prompt, /Donne UNE phrase adaptée à son activité ou contexte/i);
   assert.match(settings.agent.think.prompt, /Pose UNE question sur la façon dont les appels sont gérés/i);
   assert.doesNotMatch(settings.agent.greeting, /appel de prospection/i);
   assert.match(settings.agent.greeting, /vingt secondes/);
@@ -426,7 +426,7 @@ test("Cold donne le contexte commercial à Deepgram sans imposer un script", () 
   assert.match(settings.agent.think.prompt, /DONNÉES/i);
   assert.match(settings.agent.think.prompt, /DISPONIBILITÉ/i);
   assert.match(settings.agent.think.prompt, /Ces quatre bénéfices sont ton CONTEXTE, pas une liste à réciter/i);
-  assert.match(settings.agent.think.prompt, /propose UNE prochaine étape : démo avec Ben/i);
+  assert.match(settings.agent.think.prompt, /propose UNE étape : démo avec Ben/i);
   assert.match(settings.agent.think.prompt, /Attends un oui clair à la démo/i);
   assert.match(settings.agent.think.prompt, /Jamais « IA », « AI », « A\.I\. » ou « AYE AYE »/);
   assert.match(settings.agent.think.prompt, /Écris toujours « Allô Clian »/);
@@ -507,7 +507,7 @@ test("les fonctions Deepgram restent compatibles avec Gemini", () => {
 
 test("Cold exige un choix explicite avant toute démo", () => {
   const settings = buildAgentSettings(config, "cold_prospecting");
-  assert.match(settings.agent.think.prompt, /propose UNE prochaine étape : démo avec Ben/i);
+  assert.match(settings.agent.think.prompt, /propose UNE étape : démo avec Ben/i);
   assert.match(settings.agent.think.prompt, /Attends un oui clair à la démo/i);
   assert.match(settings.agent.think.prompt, /Une réaction positive n'est pas un accord de réservation/i);
   assert.match(settings.agent.think.prompt, /comprends le jour ou moment souhaité/i);
