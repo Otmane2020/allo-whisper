@@ -525,6 +525,9 @@ test("Cold exige un choix explicite avant toute démo", () => {
   assert.match(settings.agent.think.prompt, /get_sales_calendar_availability/i);
   assert.match(settings.agent.think.prompt, /email_sent=true/);
   assert.match(settings.agent.think.prompt, /attends le choix exact/i);
+  assert.match(settings.agent.think.prompt, /« allez-y », « proposez-moi »/i);
+  assert.match(settings.agent.think.prompt, /SANS preferred_date/i);
+  assert.match(settings.agent.think.prompt, /Ne redemande jamais « demain ou un autre jour \? »/i);
   assert.doesNotMatch(settings.agent.think.prompt, /CLOSING 1/);
   assert.doesNotMatch(settings.agent.think.prompt, /CLOSING 2/);
   assert.doesNotMatch(settings.agent.think.prompt, /CLOSING 3/);
