@@ -223,32 +223,32 @@ export function buildProspectVoicemailMessage(prospect = {}) {
     String(prospect?.lastAction ?? ""),
   );
 
-  if (alreadyLeftMessage) {
-    return (
-      "Bonjour, Olivia d'Allô Clian. Je vous avais déjà laissé un message au sujet de votre accueil téléphonique. " +
-      "Je vous rappelle simplement qu'Allô Clian est un standard téléphonique avec intelligence artificielle qui peut prendre en charge les appels et les demandes courantes selon votre configuration. " +
-      "Vous pouvez nous rappeler à n'importe quel moment ou découvrir la solution sur Allô Clian point fr. Bonne journée."
-    );
-  }
-
   let benefit =
-    "Il peut répondre aux clients, qualifier les demandes et organiser des rappels sans mobiliser quelqu'un uniquement pour décrocher.";
+    "Il peut être configuré pour répondre aux demandes courantes de vos clients à partir des informations de votre entreprise et automatiser certaines actions.";
   if (
     prospect?.eShop === true ||
     /meuble|mobilier|decoration|décoration|boutique|commerce|vente|e-commerce/.test(activity)
   ) {
     benefit =
-      "Pour une activité comme la vôtre, il peut répondre aux questions clients, qualifier les demandes et organiser des rappels selon les informations que vous choisissez de lui donner.";
+      "Pour une activité comme la vôtre, il peut être configuré pour répondre aux questions sur les produits, les horaires, les livraisons ou les commandes selon les données que vous connectez.";
   } else if (/service|artisan|cabinet|agence|garage|immobilier|restaurant|hotel|hôtel/.test(activity)) {
     benefit =
-      "Pour une activité comme la vôtre, il peut assurer l'accueil, qualifier les demandes et organiser des rappels ou rendez-vous selon votre configuration.";
+      "Pour une activité comme la vôtre, il peut être configuré pour qualifier les demandes, donner les informations utiles et organiser des rappels ou rendez-vous.";
+  }
+
+  if (alreadyLeftMessage) {
+    return (
+      "Bonjour, Olivia d'Allô Clian. Je vous avais déjà laissé un message au sujet de votre accueil téléphonique. " +
+      benefit +
+      " Si le sujet vous intéresse, vous pouvez découvrir et tester la solution sur Allô Clian point fr. Bonne journée."
+    );
   }
 
   return (
     `Bonjour, Olivia d'Allô Clian. Je vous appelais au sujet de l'accueil téléphonique${company ? ` de ${company}` : " de votre entreprise"}. ` +
-    "Allô Clian est un standard téléphonique avec intelligence artificielle à partir de neuf euros quatre-vingt-dix-neuf par mois. " +
+    "Allô Clian est un standard téléphonique avec intelligence artificielle. " +
     benefit +
-    " Vous pouvez découvrir la solution sur Allô Clian point fr ou nous rappeler à n'importe quel moment. Je vous souhaite une bonne journée."
+    " Si le sujet vous intéresse, vous pouvez découvrir et tester la solution sur Allô Clian point fr. Bonne journée."
   );
 }
 
@@ -286,6 +286,8 @@ export class CallSession {
     this.voicemailMessageLeft = false;
     this.prospectVoicemailInjectedAt = null;
     this.prospectVoicemailDelayTimer = null;
+    this.prospectVoicemailReady = false;
+    this.prospectVoicemailMessage = "";
     this.agentSpeaking = false;
     // Le premier accueil doit être entendu entièrement avant d'ouvrir le barge-in.
     // Cela évite qu'un bruit ou un "oui" très précoce coupe Olivia après "Bonjour".
@@ -776,6 +778,10 @@ export class CallSession {
     };
     this.dg.on("audio", (audio) => {
       if (this.finished) return;
+      if (this.answeringMachineDetected && !this.prospectVoicemailInjectedAt) {
+        this.rtp.clearAudio();
+        return;
+      }
       this.firstAgentAudioSeen = true;
       clearTimeout(this.greetingKickTimer);
       this.greetingKickTimer = null;
@@ -796,9 +802,16 @@ export class CallSession {
       this.agentSpeaking = true;
     });
     this.dg.on("speechStarted", () => {
-      // Une messagerie peut continuer son annonce pendant qu'Olivia laisse
-      // le message commercial : on ne laisse pas cette annonce couper Olivia.
-      if (this.answeringMachineDetected) return;
+      // Avant l'injection du vrai message répondeur, toute nouvelle phrase de
+      // la messagerie doit couper une éventuelle réponse parasite du modèle.
+      // Une fois notre message injecté, l'annonce résiduelle ne doit plus le couper.
+      if (this.answeringMachineDetected) {
+        if (!this.prospectVoicemailInjectedAt) {
+          this.rtp.clearAudio();
+          this.agentSpeaking = false;
+        }
+        return;
+      }
       // L'accueil initial reste protégé. Ensuite, UserStartedSpeaking doit
       // toujours vider l'audio local déjà mis en file, même si notre drapeau
       // agentSpeaking a pris quelques millisecondes de retard.
@@ -846,50 +859,55 @@ export class CallSession {
           }
         }
 
-        if (
-          this.callPurpose === "cold_prospecting" &&
-          !this.answeringMachineDetected &&
-          detectProspectVoicemailText(cleanContent)
-        ) {
-          clearResponseWatchdog();
-          this.answeringMachineDetected = true;
-          this.serviceOutcome.answeringMachine = true;
-          this.pendingHangup = false;
-          this.pendingHangupReason = "repondeur_prospect";
-          const voicemailMessage = buildProspectVoicemailMessage(
-            this.prospectContext || this.config.prospect_context || {},
-          );
-
-          // Une messagerie annonce généralement « après le bip ». On coupe
-          // toute réponse automatique déjà en file, on attend brièvement le
-          // signal puis Olivia laisse son message commercial complet.
-          this.rtp.pauseOutput?.();
-          this.rtp.clearAudio();
-          this.state.prospectOutcomes?.set?.(this.prospectId, {
-            type: "voicemail",
-            messageLeft: false,
-            at: Date.now(),
-          });
-          info("Messagerie prospect détectée", {
-            call: callId,
-            prospect_id: this.prospectId,
-          });
-          clearTimeout(this.prospectVoicemailDelayTimer);
-          this.prospectVoicemailDelayTimer = setTimeout(() => {
-            if (this.finished) return;
-            this.rtp.clearAudio();
-            this.rtp.resumeOutput?.();
-            this.prospectVoicemailInjectedAt = Date.now();
-            this.pendingHangup = true;
-            void this.dg?.injectAgentMessage(voicemailMessage);
-            clearTimeout(this.hangupTimer);
-            this.hangupTimer = setTimeout(
-              () => void this.end("repondeur_prospect"),
-              32000,
+        if (this.callPurpose === "cold_prospecting") {
+          const voicemailCue = detectProspectVoicemailText(cleanContent);
+          if (!this.answeringMachineDetected && voicemailCue) {
+            clearResponseWatchdog();
+            this.answeringMachineDetected = true;
+            this.serviceOutcome.answeringMachine = true;
+            this.pendingHangup = false;
+            this.pendingHangupReason = "repondeur_prospect";
+            this.prospectVoicemailMessage = buildProspectVoicemailMessage(
+              this.prospectContext || this.config.prospect_context || {},
             );
-            this.hangupTimer.unref?.();
-          }, 1400);
-          this.prospectVoicemailDelayTimer.unref?.();
+            this.rtp.pauseOutput?.();
+            this.rtp.clearAudio();
+            this.state.prospectOutcomes?.set?.(this.prospectId, {
+              type: "voicemail",
+              messageLeft: false,
+              at: Date.now(),
+            });
+            info("Messagerie prospect détectée", {
+              call: callId,
+              prospect_id: this.prospectId,
+            });
+          }
+
+          if (this.answeringMachineDetected && !this.prospectVoicemailInjectedAt) {
+            // Les annonces de répondeur arrivent souvent en plusieurs segments
+            // STT. Chaque nouveau segment repousse le départ du message afin
+            // qu'Olivia parle après « au revoir » / le bip, jamais par-dessus.
+            this.rtp.pauseOutput?.();
+            this.rtp.clearAudio();
+            this.prospectVoicemailReady = false;
+            clearTimeout(this.prospectVoicemailDelayTimer);
+            this.prospectVoicemailDelayTimer = setTimeout(() => {
+              if (this.finished || this.prospectVoicemailInjectedAt) return;
+              this.prospectVoicemailReady = true;
+              this.rtp.clearAudio();
+              this.rtp.resumeOutput?.();
+              this.prospectVoicemailInjectedAt = Date.now();
+              this.pendingHangup = true;
+              void this.dg?.injectAgentMessage(this.prospectVoicemailMessage);
+              clearTimeout(this.hangupTimer);
+              this.hangupTimer = setTimeout(
+                () => void this.end("repondeur_prospect"),
+                32000,
+              );
+              this.hangupTimer.unref?.();
+            }, 2200);
+            this.prospectVoicemailDelayTimer.unref?.();
+          }
         }
       } else {
         this.lastAssistantText = String(content).replace(/\s+/g, " ").trim().slice(0, 1000);
