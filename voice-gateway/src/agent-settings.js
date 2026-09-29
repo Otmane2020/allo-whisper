@@ -470,18 +470,15 @@ function buildContext({ purpose, config, company, agentName }) {
       const companyLine = prospectCompany
         ? `Je vous appelle rapidement au sujet de ${prospectCompany}.`
         : "Je vous appelle rapidement au sujet de votre accueil téléphonique.";
-      const signal =
-        prospect?.eShop === true
-          ? "Votre activité de vente en ligne m'a fait penser à un usage concret sur les appels clients."
-          : activity
-            ? `Votre activité dans ${activity} m'a fait penser à un usage concret sur les appels clients.`
-            : "";
+      const signal = activity
+        ? `Votre activité, ${activity}, m'a fait penser à un usage concret sur les appels clients.`
+        : "";
       const greeting = [
         hello,
         companyLine,
         signal,
         "On aide les entreprises à gagner du temps sur les appels répétitifs et à garder un accueil professionnel même quand l'équipe est occupée.",
-        "Je peux vous prendre vingt secondes, et vous me dites franchement si c'est pertinent ?",
+        "Je vous prends vingt secondes, puis vous me dites simplement si ça peut vous être utile ?",
       ].filter(Boolean).join(" ");
       return {
         greeting,
