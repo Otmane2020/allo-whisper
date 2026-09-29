@@ -80,6 +80,33 @@ function clearDemoAffirmative(value) {
   ].includes(text);
 }
 
+export function canAcceptDemoConsent({
+  userText = "",
+  completedAssistantText = "",
+} = {}) {
+  return (
+    explicitlyRequestsDemo(userText) ||
+    (mentionsDemo(completedAssistantText) && clearDemoAffirmative(userText))
+  );
+}
+
+export function canInferDemoPreference({
+  userText = "",
+  completedAssistantText = "",
+  hasConsent = false,
+} = {}) {
+  if (!hasConsent) return false;
+  const cleanContent = String(userText).replace(/\s+/g, " ").trim();
+  return (
+    mentionsTimePreference(cleanContent) ||
+    mentionsAvailabilityRequest(cleanContent) ||
+    (/\b(quel jour|quel moment|matin|apres midi|heure|disponible)\b/.test(
+      normalizeIntentText(completedAssistantText),
+    ) &&
+      cleanContent.length > 1)
+  );
+}
+
 function mentionsAvailabilityRequest(value) {
   const text = normalizeIntentText(value);
   return /\b(disponibilite|disponibilites|creneau|creneaux|quand|quel jour|quelle heure)\b/.test(text);
@@ -856,20 +883,20 @@ export class CallSession {
             this.salesDemoConsent = false;
             this.salesDemoPreferenceKnown = false;
           } else if (
-            explicitlyRequestsDemo(cleanContent) ||
-            (mentionsDemo(this.lastCompletedAssistantText) && clearDemoAffirmative(cleanContent))
+            canAcceptDemoConsent({
+              userText: cleanContent,
+              completedAssistantText: this.lastCompletedAssistantText,
+            })
           ) {
             this.salesDemoConsent = true;
           }
 
           if (
-            this.salesDemoConsent &&
-            (mentionsTimePreference(cleanContent) ||
-              mentionsAvailabilityRequest(cleanContent) ||
-              (/\b(quel jour|quel moment|matin|apres midi|heure|disponible)\b/.test(
-                normalizeIntentText(this.lastCompletedAssistantText),
-              ) &&
-                cleanContent.length > 1))
+            canInferDemoPreference({
+              userText: cleanContent,
+              completedAssistantText: this.lastCompletedAssistantText,
+              hasConsent: this.salesDemoConsent,
+            })
           ) {
             this.salesDemoPreferenceKnown = true;
           }
