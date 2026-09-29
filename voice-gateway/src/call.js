@@ -481,6 +481,49 @@ export class CallSession {
       this.rtp.pauseOutput();
       this.rtp.onAgentPacket = () => this.metrics.mark("first_audio_sent");
 
+      const outsideHuman =
+        this.openNow === false && this.config.agent_settings?.afterHoursMode === "transfert";
+      const directHuman =
+        outsideHuman || (this.config.answer_mode === "off_hours" && this.openNow === true);
+      const overflow = this.config.answer_mode === "overflow";
+
+      // Prépare Deepgram en parallèle du pont Asterisk/RTP. L'accueil peut ainsi
+      // commencer à être synthétisé et mis en file avant que le pont soit prêt,
+      // ce qui réduit le silence après le décroché, notamment en prospection.
+      let agentSettings = null;
+      let deepgramReadyPromise = null;
+      const startDeepgram = () => {
+        if (deepgramReadyPromise) return deepgramReadyPromise;
+        agentSettings = buildAgentSettings(this.config, this.callPurpose, this.cfg);
+        this.dg = new DeepgramAgentSession({
+          apiKey: this.cfg.deepgramApiKey,
+          settings: agentSettings,
+        });
+        this.wireDeepgram(callId);
+        if (this.openNow === false && this.config.agent_settings?.afterHoursMode === "message") {
+          if (this.config.voicemail_enabled !== false) this.voicemailPending = true;
+          else this.pendingHangup = true;
+        }
+        this.rtp.onAudio = (pcm) => {
+          if (this.holdingTransfer) return;
+          if (this.voicemailRecording) {
+            this.voicemailChunks.push(Buffer.from(pcm));
+            return;
+          }
+          // Pendant l'accueil automatique, on n'envoie pas encore le micro à
+          // Deepgram. Sinon UserStartedSpeaking peut interrompre côté serveur
+          // avant même que toute la phrase d'accueil ait été synthétisée.
+          if (!this.greetingPlaybackActive) this.dg?.sendAudio(pcm);
+        };
+        deepgramReadyPromise = this.dg.connect();
+        // Le rejet reste propagé au await ci-dessous, mais ce handler évite
+        // un unhandled rejection pendant que le pont Asterisk se construit.
+        deepgramReadyPromise.catch(() => {});
+        return deepgramReadyPromise;
+      };
+
+      if (!directHuman && !overflow) startDeepgram();
+
       // 4. Pont audio : canal appelant + canal RTP externe vers Deepgram.
       const bridge = await this.ari.createBridge();
       this.bridgeId = bridge.id;
@@ -500,11 +543,6 @@ export class CallSession {
       this.rtp.setRemote(address.value, port.value);
       await this.ari.addToBridge(this.bridgeId, this.agentChannelId);
       this.metrics.mark("bridge_ready");
-      const outsideHuman =
-        this.openNow === false && this.config.agent_settings?.afterHoursMode === "transfert";
-      const directHuman =
-        outsideHuman || (this.config.answer_mode === "off_hours" && this.openNow === true);
-      const overflow = this.config.answer_mode === "overflow";
       if (directHuman || overflow) {
         const number = normalizePhone(
           (outsideHuman ? this.config.agent_settings.afterHoursNumber : null) ||
@@ -541,30 +579,11 @@ export class CallSession {
         }
       }
 
-      // 5. Session Deepgram Voice Agent : le message d'accueil est prononcé
-      //    automatiquement (agent.greeting), puis la conversation commence.
-      const agentSettings = buildAgentSettings(this.config, this.callPurpose, this.cfg);
-      this.dg = new DeepgramAgentSession({
-        apiKey: this.cfg.deepgramApiKey,
-        settings: agentSettings,
-      });
-      this.wireDeepgram(callId);
-      if (this.openNow === false && this.config.agent_settings?.afterHoursMode === "message") {
-        if (this.config.voicemail_enabled !== false) this.voicemailPending = true;
-        else this.pendingHangup = true;
-      }
-      this.rtp.onAudio = (pcm) => {
-        if (this.holdingTransfer) return;
-        if (this.voicemailRecording) {
-          this.voicemailChunks.push(Buffer.from(pcm));
-          return;
-        }
-        // Pendant l'accueil automatique, on n'envoie pas encore le micro à
-        // Deepgram. Sinon UserStartedSpeaking peut interrompre côté serveur
-        // avant même que toute la phrase d'accueil ait été synthétisée.
-        if (!this.greetingPlaybackActive) this.dg?.sendAudio(pcm);
-      };
-      await this.dg.connect();
+      // 5. Session Deepgram Voice Agent : pour le flux IA direct, la
+      //    connexion a déjà démarré en parallèle de la préparation du pont.
+      //    Pour un overflow qui n'a pas trouvé d'humain, on la démarre ici.
+      if (!deepgramReadyPromise) startDeepgram();
+      await deepgramReadyPromise;
       if (this.finished) {
         this.dg.close();
         return;
