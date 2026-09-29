@@ -50,7 +50,7 @@ test("Cold est piloté par l'intention et non par un questionnaire", () => {
   assert.match(settings.agent.think.prompt, /Ne redemande jamais une donnée connue/i);
   assert.match(settings.agent.think.prompt, /Comment allez-vous \?/i);
   assert.match(settings.agent.think.prompt, /CONVERSATION/i);
-  assert.match(settings.agent.think.prompt, /Utilise toutes les informations fiables déjà fournies dans CONTEXTE PROSPECT/i);
+  assert.match(settings.agent.think.prompt, /Utilise activité, entreprise, site, ville, faits, historique et intention déjà connus/i);
   assert.match(settings.agent.think.prompt, /CONTEXTE PROSPECT/i);
   assert.match(settings.agent.think.prompt, /neuf euros quatre-vingt-dix-neuf par mois/);
   assert.match(settings.agent.think.prompt, /neuf euros quatre-vingt-dix-neuf par mois/i);
@@ -383,7 +383,7 @@ test("Cold reste fluide, n'invente jamais la réponse et respecte le refus", () 
   const settings = buildAgentSettings(config, "cold_prospecting");
   assert.match(settings.agent.greeting, /Je vous prends vingt secondes/i);
   assert.match(settings.agent.think.prompt, /Une seule question par tour, puis tu écoutes/i);
-  assert.match(settings.agent.think.prompt, /Ne redemande pas une information déjà connue/i);
+  assert.match(settings.agent.think.prompt, /Ne redemande jamais une donnée connue/i);
   assert.match(settings.agent.think.prompt, /Écoute, identifie le signal commercial/i);
   assert.match(settings.agent.think.prompt, /rebondis sur la réponse/i);
   assert.match(settings.agent.think.prompt, /Interdit : « Je cherche la personne qui s'occupe des appels »/i);
