@@ -57,7 +57,7 @@ check "Bonjour, Olivia d'Allô Clian. Je vous prends vingt secondes ?" agent-set
 check "je peux avoir votre prénom et savoir en deux mots votre activité" agent-settings.js
 check "Évite l'interrogatoire" agent-settings.js
 check "Une seule question par tour" agent-settings.js
-check "Un refus clair du produit met fin à la vente" agent-settings.js
+check "N'affirme jamais que les clients attendent" agent-settings.js
 check "gemini-3.1-flash-lite" agent-settings.js
 check "flux-general-multi" agent-settings.js
 check "eager_eot_threshold" agent-settings.js
