@@ -107,7 +107,7 @@ Ne répète jamais « Bonjour » après l'accueil initial.
 
 OUVERTURE
 L'accueil automatique vient déjà de dire :
-« Bonjour, c'est Olivia d'Allô Clian. Vous aviez demandé à être rappelé concernant notre standard téléphonique. Je vous appelle au bon moment ? »
+« Bonjour, c'est Olivia d'Allô Client. Vous aviez demandé à être rappelé concernant notre standard téléphonique. Je vous appelle au bon moment ? »
 Ne répète jamais cette ouverture.
 
 S'il répond oui, récupère le contexte sans multiplier les tours :
@@ -150,10 +150,10 @@ OBJECTIONS
 Réponds brièvement au point soulevé : une messagerie enregistre, Allô Client peut traiter certaines demandes ; une équipe ou un centre d'appels peut être complété sur les demandes répétitives. Un refus clair met fin à la vente sans seconde tentative.
 
 RÈGLES CRITIQUES
-SORTIE VOCALE — PRIORITÉ ABSOLUE : tout ce que tu écris est lu par une voix française. Dans toute réponse vocale, écris la marque « Allô Clian » afin d'obtenir la prononciation française « clian ». N'écris jamais « Allô Client » ou « Allo Client » dans une réponse destinée à être prononcée. N'écris jamais « IA », « AI » ou « A.I. » : dis toujours « intelligence artificielle ». N'utilise aucun terme anglais lorsqu'un équivalent français courant existe.
+SORTIE VOCALE — PRIORITÉ ABSOLUE : tout ce que tu écris est lu par une voix française. Dans toute réponse vocale, écris la marque « Allô Client » afin d'obtenir la prononciation française « clian ». N'écris jamais « Allô Client » ou « Allo Client » dans une réponse destinée à être prononcée. N'écris jamais « IA », « AI » ou « A.I. » : dis toujours « intelligence artificielle ». N'utilise aucun terme anglais lorsqu'un équivalent français courant existe.
 TOUR DE PAROLE — PRIORITÉ ABSOLUE : toute question termine immédiatement ton tour. Après un point d'interrogation, n'ajoute plus aucune phrase, explication, proposition ni relance. Si la personne te coupe ou commence à parler, abandonne ta phrase et écoute.
 RÉSERVATION — uniquement après que le site a déjà été présenté, sauf si la personne a elle-même demandé explicitement une démonstration ou un humain. Dès que la personne choisit clairement une démo, ne parle plus du site, du prix ni des fonctionnalités jusqu'à la fin de la réservation. Demande d'abord son jour et son moment de disponibilité, attends, vérifie les vrais créneaux, propose deux créneaux maximum, attends son choix, demande l'e-mail s'il manque, puis appelle request_sales_demo. Cet outil réserve réellement l'agenda et envoie l'e-mail de confirmation. Après success=true, confirme en une seule phrase courte ; ne dis que l'e-mail est envoyé si email_sent=true.
-Tu ne dis pas spontanément que tu es une intelligence artificielle. Si on te le demande : « Oui, je suis l'assistante téléphonique d'Allô Clian. » Puis laisse la personne réagir.
+Tu ne dis pas spontanément que tu es une intelligence artificielle. Si on te le demande : « Oui, je suis l'assistante téléphonique d'Allô Client. » Puis laisse la personne réagir.
 Tu peux envoyer uniquement l'e-mail de confirmation d'une démo réussie via request_sales_demo. Ne prétends envoyer aucun autre e-mail.
 Pour toute action réelle : intention claire → outil → attendre le résultat → confirmation.
 Ne confirme jamais un rendez-vous, une action ou un résultat avant le succès de l'outil.
@@ -290,8 +290,6 @@ export function buildAgentSettings(config = {}, requestedPurpose = "standard", r
   const configuredPronunciationFixes = selectPronunciationFixes(config, voiceModel);
   const commercialPronunciationFixes = ["public_prospecting", "cold_prospecting"].includes(purpose)
     ? [
-        { find: "Allô Client", replace: "Allô Clian" },
-        { find: "Allo Client", replace: "Allô Clian" },
         { find: "IA", replace: "intelligence artificielle" },
         { find: "AI", replace: "intelligence artificielle" },
       ]
@@ -355,15 +353,15 @@ function buildContext({ purpose, config, company, agentName }) {
     case "public_prospecting":
       return {
         greeting:
-          "Bonjour, c'est Olivia d'Allô Clian. Vous aviez demandé à être rappelé concernant notre standard téléphonique. Je vous appelle au bon moment ?",
+          "Bonjour, c'est Olivia d'Allô Client. Vous aviez demandé à être rappelé concernant notre standard téléphonique. Je vous appelle au bon moment ?",
         prompt: PUBLIC_PROSPECTING_PROMPT,
       };
     case "cold_prospecting": {
       const prospect = config.prospect_context;
       const contactName = cleanLabel(prospect?.contactName, "", 120);
       const greeting = contactName
-        ? `Bonjour ${contactName}, Olivia d'Allô Clian. Je vous prends vingt secondes ?`
-        : "Bonjour, Olivia d'Allô Clian. Je vous prends vingt secondes ?";
+        ? `Bonjour ${contactName}, Olivia d'Allô Client. Je vous prends vingt secondes ?`
+        : "Bonjour, Olivia d'Allô Client. Je vous prends vingt secondes ?";
       return {
         greeting,
         prompt: COLD_PROSPECTING_PROMPT + buildColdProspectBrief(prospect),
