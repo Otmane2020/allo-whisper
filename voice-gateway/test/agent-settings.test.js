@@ -97,7 +97,7 @@ test("Cold exploite la fiche prospect sans réciter les notes internes", () => {
   assert.doesNotMatch(settings.agent.greeting, /Grossiste en décoration pour professionnels/);
   assert.doesNotMatch(settings.agent.greeting, /vente en ligne/i);
   assert.match(settings.agent.think.prompt, /Donne UNE phrase adaptée à son activité ou contexte/i);
-  assert.match(settings.agent.think.prompt, /Pose UNE question sur la façon dont les appels sont gérés/i);
+  assert.match(settings.agent.think.prompt, /Pose UNE question sur la gestion des appels/i);
   assert.doesNotMatch(settings.agent.greeting, /appel de prospection/i);
   assert.match(settings.agent.greeting, /vingt secondes/);
   assert.match(settings.agent.think.prompt, /Grossiste en décoration pour professionnels/);
