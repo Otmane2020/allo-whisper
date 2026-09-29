@@ -54,7 +54,7 @@ test("Cold est piloté par l'intention et non par un questionnaire", () => {
   assert.match(settings.agent.think.prompt, /CONTEXTE PROSPECT/i);
   assert.match(settings.agent.think.prompt, /neuf euros quatre-vingt-dix-neuf par mois/);
   assert.match(settings.agent.think.prompt, /neuf euros quatre-vingt-dix-neuf par mois/i);
-  assert.match(settings.agent.think.prompt, /Essentiel : neuf euros quatre-vingt-dix-neuf par mois, trente minutes/i);
+  assert.match(settings.agent.think.prompt, /Essentiel, neuf euros quatre-vingt-dix-neuf avec trente minutes/i);
   assert.doesNotMatch(settings.agent.think.prompt, /400 minutes/);
   assert.deepEqual(names(settings), [
     "get_sales_calendar_availability",
