@@ -22,14 +22,17 @@ import { error as logError, info, warn } from "./logger.js";
 const execFileAsync = promisify(execFile);
 let musicBedCache = null;
 
-export function startupMediaPolicy(callPurpose, config = {}) {
+export function startupMediaPolicy(callPurpose, config = {}, callbackJobId = null) {
   const commercial = ["public_prospecting", "cold_prospecting"].includes(callPurpose);
+  const selfCallback =
+    callPurpose === "standard" && String(callbackJobId ?? "").startsWith("test:");
+  const isolatedOutbound = commercial || selfCallback;
   return {
-    delaySeconds: commercial
+    delaySeconds: isolatedOutbound
       ? 0
       : Math.max(0, Number(config.response_delay_seconds ?? 0) || 0),
-    prepareGreetingMusic: !commercial,
-    allowBusinessRouting: !commercial,
+    prepareGreetingMusic: !isolatedOutbound,
+    allowBusinessRouting: !isolatedOutbound,
   };
 }
 
@@ -452,7 +455,11 @@ export class CallSession {
         return;
       }
 
-      const startupPolicy = startupMediaPolicy(this.callPurpose, this.config);
+      const startupPolicy = startupMediaPolicy(
+        this.callPurpose,
+        this.config,
+        this.callbackJobId,
+      );
       this.openNow = startupPolicy.allowBusinessRouting
         ? isBusinessOpen(this.config.agent_settings?.hours)
         : true;
