@@ -246,17 +246,17 @@ export function buildProspectVoicemailMessage(prospect = {}) {
 
   if (alreadyLeftMessage) {
     return (
-      "Bonjour, Olivia d'Allô Clian. Je vous avais déjà laissé un message au sujet de votre accueil téléphonique. " +
+      "Bonjour, Olivia d'Allô Client. Je vous avais déjà laissé un message au sujet de votre accueil téléphonique. " +
       benefit +
-      " Si le sujet vous intéresse, vous pouvez découvrir et tester la solution sur Allô Clian point fr. Bonne journée."
+      " Si le sujet vous intéresse, vous pouvez découvrir et tester la solution sur Allô Client point fr. Bonne journée."
     );
   }
 
   return (
-    `Bonjour, Olivia d'Allô Clian. Je vous appelais au sujet de l'accueil téléphonique${company ? ` de ${company}` : " de votre entreprise"}. ` +
-    "Allô Clian est un standard téléphonique avec intelligence artificielle. " +
+    `Bonjour, Olivia d'Allô Client. Je vous appelais au sujet de l'accueil téléphonique${company ? ` de ${company}` : " de votre entreprise"}. ` +
+    "Allô Client est un standard téléphonique avec intelligence artificielle. " +
     benefit +
-    " Si le sujet vous intéresse, vous pouvez découvrir et tester la solution sur Allô Clian point fr. Bonne journée."
+    " Si le sujet vous intéresse, vous pouvez découvrir et tester la solution sur Allô Client point fr. Bonne journée."
   );
 }
 
@@ -1000,7 +1000,7 @@ export class CallSession {
               success: false,
               continue_conversation: true,
               message:
-                "Ne raccrochez pas maintenant. Présentez d'abord Allô Clian point fr. Si vous venez de proposer une démonstration, attendez la réponse de la personne.",
+                "Ne raccrochez pas maintenant. Présentez d'abord Allô Client point fr. Si vous venez de proposer une démonstration, attendez la réponse de la personne.",
             }),
           );
           return;
