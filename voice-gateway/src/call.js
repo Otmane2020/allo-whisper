@@ -918,6 +918,15 @@ export class CallSession {
           }
         }
       } else {
+        // Une fois une messagerie détectée, Gemini peut encore produire une
+        // phrase conversationnelle calculée juste avant notre bascule.
+        // On la jette entièrement : ni audio, ni historique. Seul le message
+        // répondeur injecté après la fin de l'annonce doit être conservé.
+        if (this.answeringMachineDetected && !this.prospectVoicemailInjectedAt) {
+          clearResponseWatchdog();
+          this.rtp.clearAudio();
+          return;
+        }
         this.lastAssistantText = String(content).replace(/\s+/g, " ").trim().slice(0, 1000);
         if (
           this.callPurpose === "public_prospecting" &&
