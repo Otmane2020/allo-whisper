@@ -53,14 +53,15 @@ for f in agent-settings call config tool-definitions mulaw-speed; do
   $C node --check "/app/src/$f.js" || fail "syntaxe invalide /app/src/$f.js"
 done
 check() { $C grep -q "$1" "/app/src/$2" || fail "absent du conteneur: '$1' dans $2"; echo "OK  $2: $1"; }
-check "Je préfère être transparente" agent-settings.js
+check "Je vous prends vingt secondes, puis vous me dites simplement si ça peut vous être utile" agent-settings.js
 check "je peux avoir votre prénom et savoir en deux mots votre activité" agent-settings.js
 check "Évite l'interrogatoire" agent-settings.js
 check "Une seule question par tour" agent-settings.js
-check "Refus clair DU PRODUIT" agent-settings.js
+check "Un refus clair du produit met fin à la vente" agent-settings.js
 check "gemini-3.1-flash-lite" agent-settings.js
 check "flux-general-multi" agent-settings.js
 check "eager_eot_threshold" agent-settings.js
+check "Prépare Deepgram en parallèle du pont Asterisk/RTP" call.js
 check "aura-2-agathe-fr" tts-providers.js
 
 # Le code du conteneur doit être identique octet par octet au dépôt.
