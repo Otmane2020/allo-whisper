@@ -51,7 +51,7 @@ test("Cold est piloté par l'intention et non par un questionnaire", () => {
   assert.match(settings.agent.think.prompt, /j'imagine que/i);
   assert.match(settings.agent.think.prompt, /vous devez sûrement/i);
   assert.match(settings.agent.think.prompt, /Jamais de liste, questionnaire ou monologue/i);
-  assert.match(settings.agent.think.prompt, /Ne redemande pas une donnée déjà connue/i);
+  assert.match(settings.agent.think.prompt, /Ne redemande pas une donnée connue/i);
   assert.match(settings.agent.think.prompt, /Comment allez-vous \?/i);
   assert.match(settings.agent.think.prompt, /CONVERSATION/i);
   assert.match(settings.agent.think.prompt, /Utilise les données fiables déjà connues/i);
@@ -387,7 +387,7 @@ test("Cold reste fluide, n'invente jamais la réponse et respecte le refus", () 
   const settings = buildAgentSettings(config, "cold_prospecting");
   assert.match(settings.agent.greeting, /Je vous prends vingt secondes/i);
   assert.match(settings.agent.think.prompt, /Une seule question par tour, puis tu écoutes/i);
-  assert.match(settings.agent.think.prompt, /Ne redemande pas une donnée déjà connue/i);
+  assert.match(settings.agent.think.prompt, /Ne redemande pas une donnée connue/i);
   assert.match(settings.agent.think.prompt, /Après une vraie réponse/i);
   assert.match(settings.agent.think.prompt, /pars du fait donné \+ CONTEXTE PROSPECT/i);
   assert.match(settings.agent.think.prompt, /Ne commence PAS par une hypothèse sur son activité/i);
