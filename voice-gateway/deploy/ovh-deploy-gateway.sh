@@ -49,7 +49,7 @@ C="sudo docker exec $GW"
 test "$(sudo docker inspect -f '{{.State.Running}}' "$GW")" = "true" || fail "gateway non démarré"
 $C sh -c 'test "$BUILD_COMMIT" = "'"$DEPLOY_SHA"'"' || fail "BUILD_COMMIT du conteneur ≠ $DEPLOY_SHA"
 $C sh -c 'test "$TTS_SPEED" = "1.0"' || fail "TTS_SPEED ≠ 1.0 dans le conteneur"
-for f in agent-settings call config tool-definitions mulaw-speed; do
+for f in agent-settings prospecting-skill call config tool-definitions mulaw-speed; do
   $C node --check "/app/src/$f.js" || fail "syntaxe invalide /app/src/$f.js"
 done
 check() { $C grep -q "$1" "/app/src/$2" || fail "absent du conteneur: '$1' dans $2"; echo "OK  $2: $1"; }
@@ -57,7 +57,9 @@ check "Bonjour, Olivia d'Allô Clian. Je vous prends vingt secondes ?" agent-set
 check "je peux avoir votre prénom et savoir en deux mots votre activité" agent-settings.js
 check "Évite l'interrogatoire" agent-settings.js
 check "Une seule question par tour" agent-settings.js
-check "N'affirme jamais que les clients attendent" agent-settings.js
+check "standard téléphonique avec intelligence artificielle" prospecting-skill.js
+check "j'imagine que" prospecting-skill.js
+check "SKILL — PROSPECTION ADAPTATIVE" prospecting-skill.js
 check "gemini-3.1-flash-lite" agent-settings.js
 check "flux-general-multi" agent-settings.js
 check "eager_eot_threshold" agent-settings.js
