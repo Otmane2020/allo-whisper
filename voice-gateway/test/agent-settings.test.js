@@ -424,7 +424,7 @@ test("Landing vend d'abord l'application avant de proposer une démo", () => {
 test("Cold donne le contexte commercial à Deepgram sans imposer un script", () => {
   const settings = buildAgentSettings(config, "cold_prospecting");
   assert.match(settings.agent.think.prompt, /ne récites jamais un script/i);
-  assert.match(settings.agent.think.prompt, /commerciale téléphonique.*directe, naturelle, énergique, brève/i);
+  assert.match(settings.agent.think.prompt, /commerciale téléphonique.*directe, naturelle et brève/i);
   assert.match(settings.agent.think.prompt, /MOTEUR COMMERCIAL/i);
   assert.match(settings.agent.think.prompt, /COÛTS/i);
   assert.match(settings.agent.think.prompt, /PRODUCTIVITÉ/i);
