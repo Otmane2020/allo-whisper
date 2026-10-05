@@ -26,8 +26,8 @@ export type BlogArticle = {
   wordCount: number;
   readingMinutes: number;
   relatedSlugs: string[];
-  heroImage?: string;
-  heroAlt?: string;
+  heroImage?: string | undefined;
+  heroAlt?: string | undefined;
 };
 
 /** Article rédigé à la main : les métriques sont calculées à la compilation. */
