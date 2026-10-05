@@ -5,7 +5,7 @@ import { SiteHeader } from "@/components/site-header";
 import { LogoMark } from "@/components/logo-mark";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { getBlogArticle, blogArticles, isProspectionArticle } from "@/lib/blog/articles";
+import { getBlogArticle, blogArticles, isProspectionArticle } from "@/lib/blog/catalog";
 
 export const Route = createFileRoute("/blog/$slug")({
   loader: ({ params }) => {
