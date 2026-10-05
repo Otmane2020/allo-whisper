@@ -12,11 +12,13 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as CgvRouteImport } from './routes/cgv'
+import { Route as ChoisirRouteImport } from './routes/choisir'
 import { Route as ConfidentialiteRouteImport } from './routes/confidentialite'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as DemoRouteImport } from './routes/demo'
 import { Route as MentionsLegalesRouteImport } from './routes/mentions-legales'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
+import { Route as ProspectionRouteImport } from './routes/prospection'
 import { Route as SuperadminRouteImport } from './routes/superadmin'
 import { Route as AuthCallbackRouteImport } from './routes/auth.callback'
 import { Route as BlogIndexRouteImport } from './routes/blog.index'
@@ -41,6 +43,7 @@ import { Route as SuperadminHistoryRouteImport } from './routes/superadmin.histo
 import { Route as SuperadminLearningRouteImport } from './routes/superadmin.learning'
 import { Route as SuperadminProspectsRouteImport } from './routes/superadmin.prospects'
 import { Route as SuperadminSupportRouteImport } from './routes/superadmin.support'
+import { Route as ApiPublicProspectionStripeWebhookRouteImport } from './routes/api/public/prospection-stripe-webhook'
 import { Route as ApiPublicStoreSyncRouteImport } from './routes/api/public/store-sync'
 import { Route as ApiPublicStripeWebhookRouteImport } from './routes/api/public/stripe-webhook'
 import { Route as ApiPublicTwilioProcessRouteImport } from './routes/api/public/twilio-process'
@@ -71,6 +74,11 @@ const CgvRoute = CgvRouteImport.update({
   path: '/cgv',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ChoisirRoute = ChoisirRouteImport.update({
+  id: '/choisir',
+  path: '/choisir',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ConfidentialiteRoute = ConfidentialiteRouteImport.update({
   id: '/confidentialite',
   path: '/confidentialite',
@@ -94,6 +102,11 @@ const MentionsLegalesRoute = MentionsLegalesRouteImport.update({
 const OnboardingRoute = OnboardingRouteImport.update({
   id: '/onboarding',
   path: '/onboarding',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProspectionRoute = ProspectionRouteImport.update({
+  id: '/prospection',
+  path: '/prospection',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SuperadminRoute = SuperadminRouteImport.update({
@@ -216,6 +229,12 @@ const SuperadminSupportRoute = SuperadminSupportRouteImport.update({
   path: '/support',
   getParentRoute: () => SuperadminRoute,
 } as any)
+const ApiPublicProspectionStripeWebhookRoute =
+  ApiPublicProspectionStripeWebhookRouteImport.update({
+    id: '/api/public/prospection-stripe-webhook',
+    path: '/api/public/prospection-stripe-webhook',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicStoreSyncRoute = ApiPublicStoreSyncRouteImport.update({
   id: '/api/public/store-sync',
   path: '/api/public/store-sync',
@@ -298,11 +317,13 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRouteWithChildren
   '/cgv': typeof CgvRoute
+  '/choisir': typeof ChoisirRoute
   '/confidentialite': typeof ConfidentialiteRoute
   '/dashboard': typeof DashboardRouteWithChildren
   '/demo': typeof DemoRoute
   '/mentions-legales': typeof MentionsLegalesRoute
   '/onboarding': typeof OnboardingRoute
+  '/prospection': typeof ProspectionRoute
   '/superadmin': typeof SuperadminRouteWithChildren
   '/auth/callback': typeof AuthCallbackRoute
   '/blog/$slug': typeof BlogSlugRoute
@@ -327,6 +348,7 @@ export interface FileRoutesByFullPath {
   '/blog/': typeof BlogIndexRoute
   '/dashboard/': typeof DashboardIndexRoute
   '/superadmin/': typeof SuperadminIndexRoute
+  '/api/public/prospection-stripe-webhook': typeof ApiPublicProspectionStripeWebhookRoute
   '/api/public/store-sync': typeof ApiPublicStoreSyncRoute
   '/api/public/stripe-webhook': typeof ApiPublicStripeWebhookRoute
   '/api/public/twilio-process': typeof ApiPublicTwilioProcessRoute
@@ -346,10 +368,12 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRouteWithChildren
   '/cgv': typeof CgvRoute
+  '/choisir': typeof ChoisirRoute
   '/confidentialite': typeof ConfidentialiteRoute
   '/demo': typeof DemoRoute
   '/mentions-legales': typeof MentionsLegalesRoute
   '/onboarding': typeof OnboardingRoute
+  '/prospection': typeof ProspectionRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/dashboard/abonnement': typeof DashboardAbonnementRoute
@@ -373,6 +397,7 @@ export interface FileRoutesByTo {
   '/blog': typeof BlogIndexRoute
   '/dashboard': typeof DashboardIndexRoute
   '/superadmin': typeof SuperadminIndexRoute
+  '/api/public/prospection-stripe-webhook': typeof ApiPublicProspectionStripeWebhookRoute
   '/api/public/store-sync': typeof ApiPublicStoreSyncRoute
   '/api/public/stripe-webhook': typeof ApiPublicStripeWebhookRoute
   '/api/public/twilio-process': typeof ApiPublicTwilioProcessRoute
@@ -393,11 +418,13 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/auth': typeof AuthRouteWithChildren
   '/cgv': typeof CgvRoute
+  '/choisir': typeof ChoisirRoute
   '/confidentialite': typeof ConfidentialiteRoute
   '/dashboard': typeof DashboardRouteWithChildren
   '/demo': typeof DemoRoute
   '/mentions-legales': typeof MentionsLegalesRoute
   '/onboarding': typeof OnboardingRoute
+  '/prospection': typeof ProspectionRoute
   '/superadmin': typeof SuperadminRouteWithChildren
   '/auth/callback': typeof AuthCallbackRoute
   '/blog/$slug': typeof BlogSlugRoute
@@ -422,6 +449,7 @@ export interface FileRoutesById {
   '/blog/': typeof BlogIndexRoute
   '/dashboard/': typeof DashboardIndexRoute
   '/superadmin/': typeof SuperadminIndexRoute
+  '/api/public/prospection-stripe-webhook': typeof ApiPublicProspectionStripeWebhookRoute
   '/api/public/store-sync': typeof ApiPublicStoreSyncRoute
   '/api/public/stripe-webhook': typeof ApiPublicStripeWebhookRoute
   '/api/public/twilio-process': typeof ApiPublicTwilioProcessRoute
@@ -443,11 +471,13 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/cgv'
+    | '/choisir'
     | '/confidentialite'
     | '/dashboard'
     | '/demo'
     | '/mentions-legales'
     | '/onboarding'
+    | '/prospection'
     | '/superadmin'
     | '/auth/callback'
     | '/blog/$slug'
@@ -472,6 +502,7 @@ export interface FileRouteTypes {
     | '/blog/'
     | '/dashboard/'
     | '/superadmin/'
+    | '/api/public/prospection-stripe-webhook'
     | '/api/public/store-sync'
     | '/api/public/stripe-webhook'
     | '/api/public/twilio-process'
@@ -491,10 +522,12 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/cgv'
+    | '/choisir'
     | '/confidentialite'
     | '/demo'
     | '/mentions-legales'
     | '/onboarding'
+    | '/prospection'
     | '/auth/callback'
     | '/blog/$slug'
     | '/dashboard/abonnement'
@@ -518,6 +551,7 @@ export interface FileRouteTypes {
     | '/blog'
     | '/dashboard'
     | '/superadmin'
+    | '/api/public/prospection-stripe-webhook'
     | '/api/public/store-sync'
     | '/api/public/stripe-webhook'
     | '/api/public/twilio-process'
@@ -537,11 +571,13 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/cgv'
+    | '/choisir'
     | '/confidentialite'
     | '/dashboard'
     | '/demo'
     | '/mentions-legales'
     | '/onboarding'
+    | '/prospection'
     | '/superadmin'
     | '/auth/callback'
     | '/blog/$slug'
@@ -566,6 +602,7 @@ export interface FileRouteTypes {
     | '/blog/'
     | '/dashboard/'
     | '/superadmin/'
+    | '/api/public/prospection-stripe-webhook'
     | '/api/public/store-sync'
     | '/api/public/stripe-webhook'
     | '/api/public/twilio-process'
@@ -586,14 +623,17 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthRoute: typeof AuthRouteWithChildren
   CgvRoute: typeof CgvRoute
+  ChoisirRoute: typeof ChoisirRoute
   ConfidentialiteRoute: typeof ConfidentialiteRoute
   DashboardRoute: typeof DashboardRouteWithChildren
   DemoRoute: typeof DemoRoute
   MentionsLegalesRoute: typeof MentionsLegalesRoute
   OnboardingRoute: typeof OnboardingRoute
+  ProspectionRoute: typeof ProspectionRoute
   SuperadminRoute: typeof SuperadminRouteWithChildren
   BlogSlugRoute: typeof BlogSlugRoute
   BlogIndexRoute: typeof BlogIndexRoute
+  ApiPublicProspectionStripeWebhookRoute: typeof ApiPublicProspectionStripeWebhookRoute
   ApiPublicStoreSyncRoute: typeof ApiPublicStoreSyncRoute
   ApiPublicStripeWebhookRoute: typeof ApiPublicStripeWebhookRoute
   ApiPublicTwilioProcessRoute: typeof ApiPublicTwilioProcessRoute
@@ -632,6 +672,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CgvRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/choisir': {
+      id: '/choisir'
+      path: '/choisir'
+      fullPath: '/choisir'
+      preLoaderRoute: typeof ChoisirRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/confidentialite': {
       id: '/confidentialite'
       path: '/confidentialite'
@@ -665,6 +712,13 @@ declare module '@tanstack/react-router' {
       path: '/onboarding'
       fullPath: '/onboarding'
       preLoaderRoute: typeof OnboardingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/prospection': {
+      id: '/prospection'
+      path: '/prospection'
+      fullPath: '/prospection'
+      preLoaderRoute: typeof ProspectionRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/superadmin': {
@@ -834,6 +888,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/superadmin/support'
       preLoaderRoute: typeof SuperadminSupportRouteImport
       parentRoute: typeof SuperadminRoute
+    }
+    '/api/public/prospection-stripe-webhook': {
+      id: '/api/public/prospection-stripe-webhook'
+      path: '/api/public/prospection-stripe-webhook'
+      fullPath: '/api/public/prospection-stripe-webhook'
+      preLoaderRoute: typeof ApiPublicProspectionStripeWebhookRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/api/public/store-sync': {
       id: '/api/public/store-sync'
@@ -1021,14 +1082,18 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthRoute: AuthRouteWithChildren,
   CgvRoute: CgvRoute,
+  ChoisirRoute: ChoisirRoute,
   ConfidentialiteRoute: ConfidentialiteRoute,
   DashboardRoute: DashboardRouteWithChildren,
   DemoRoute: DemoRoute,
   MentionsLegalesRoute: MentionsLegalesRoute,
   OnboardingRoute: OnboardingRoute,
+  ProspectionRoute: ProspectionRoute,
   SuperadminRoute: SuperadminRouteWithChildren,
   BlogSlugRoute: BlogSlugRoute,
   BlogIndexRoute: BlogIndexRoute,
+  ApiPublicProspectionStripeWebhookRoute:
+    ApiPublicProspectionStripeWebhookRoute,
   ApiPublicStoreSyncRoute: ApiPublicStoreSyncRoute,
   ApiPublicStripeWebhookRoute: ApiPublicStripeWebhookRoute,
   ApiPublicTwilioProcessRoute: ApiPublicTwilioProcessRoute,
