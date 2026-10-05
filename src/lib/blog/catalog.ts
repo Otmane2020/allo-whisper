@@ -1,6 +1,8 @@
-import { blogArticles as previousArticles } from "./articles";
+import { blogArticles as previousArticles, isProspectionArticle } from "./articles";
 import { lot5Articles } from "./lot5";
 import type { BlogArticle } from "./types";
+
+export { isProspectionArticle };
 
 const allArticles: BlogArticle[] = [...lot5Articles, ...previousArticles];
 
