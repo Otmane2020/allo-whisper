@@ -11,17 +11,29 @@ export function useAgentConfig() {
   const [saving, setSaving] = useState(false);
   useEffect(() => {
     let live = true;
-    void load({ data: undefined })
-      .then((value) => {
-        if (live) {
-          setConfig(value);
-          setLoaded(true);
+    const restore = async () => {
+      // Retry once on transient session refresh / network failures, but never
+      // replace existing server-side settings with browser-local defaults.
+      for (let attempt = 0; attempt < 2 && live; attempt++) {
+        try {
+          const value = await load({ data: undefined });
+          if (live) {
+            setConfig(value);
+            setLoaded(true);
+          }
+          return;
+        } catch (error) {
+          if (!live) return;
+          if (attempt === 0) {
+            await new Promise<void>((resolve) => setTimeout(resolve, 450));
+            continue;
+          }
+          console.error("[agent] Impossible de charger les réglages", error);
+          toast.error("Impossible de charger l'agent. Vérifiez votre connexion et réessayez.");
         }
-      })
-      .catch(() => {
-        if (live)
-          toast.error("Impossible de charger l'agent. Aucun réglage local n'a été importé.");
-      });
+      }
+    };
+    void restore();
     return () => {
       live = false;
     };
