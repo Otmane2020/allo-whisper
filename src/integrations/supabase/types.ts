@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.5"
+    PostgrestVersion: "14.17"
   }
   public: {
     Tables: {
@@ -477,6 +477,606 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      prospection_calls: {
+        Row: {
+          campaign_id: string | null
+          created_at: string
+          direction: string
+          disposition: string | null
+          duration_seconds: number
+          ended_at: string | null
+          id: string
+          prospect_id: string | null
+          recording_url: string | null
+          started_at: string | null
+          status: string
+          summary: string | null
+          transcript: string | null
+          workspace_id: string
+        }
+        Insert: {
+          campaign_id?: string | null
+          created_at?: string
+          direction?: string
+          disposition?: string | null
+          duration_seconds?: number
+          ended_at?: string | null
+          id?: string
+          prospect_id?: string | null
+          recording_url?: string | null
+          started_at?: string | null
+          status?: string
+          summary?: string | null
+          transcript?: string | null
+          workspace_id: string
+        }
+        Update: {
+          campaign_id?: string | null
+          created_at?: string
+          direction?: string
+          disposition?: string | null
+          duration_seconds?: number
+          ended_at?: string | null
+          id?: string
+          prospect_id?: string | null
+          recording_url?: string | null
+          started_at?: string | null
+          status?: string
+          summary?: string | null
+          transcript?: string | null
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "prospection_calls_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "prospection_campaigns"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "prospection_calls_prospect_id_fkey"
+            columns: ["prospect_id"]
+            isOneToOne: false
+            referencedRelation: "prospection_prospects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "prospection_calls_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "prospection_workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      prospection_campaign_members: {
+        Row: {
+          attempts: number
+          campaign_id: string
+          created_at: string
+          id: string
+          last_attempt_at: string | null
+          next_attempt_at: string | null
+          prospect_id: string
+          status: string
+          workspace_id: string
+        }
+        Insert: {
+          attempts?: number
+          campaign_id: string
+          created_at?: string
+          id?: string
+          last_attempt_at?: string | null
+          next_attempt_at?: string | null
+          prospect_id: string
+          status?: string
+          workspace_id: string
+        }
+        Update: {
+          attempts?: number
+          campaign_id?: string
+          created_at?: string
+          id?: string
+          last_attempt_at?: string | null
+          next_attempt_at?: string | null
+          prospect_id?: string
+          status?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "prospection_campaign_members_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "prospection_campaigns"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "prospection_campaign_members_prospect_id_fkey"
+            columns: ["prospect_id"]
+            isOneToOne: false
+            referencedRelation: "prospection_prospects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "prospection_campaign_members_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "prospection_workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      prospection_campaigns: {
+        Row: {
+          audience_filter: Json
+          calling_hours: Json
+          completed_at: string | null
+          created_at: string
+          daily_limit: number
+          id: string
+          name: string
+          objective: string | null
+          retry_delay_minutes: number
+          retry_limit: number
+          script: string | null
+          started_at: string | null
+          status: string
+          timezone: string
+          updated_at: string
+          voicemail_action: string
+          workspace_id: string
+        }
+        Insert: {
+          audience_filter?: Json
+          calling_hours?: Json
+          completed_at?: string | null
+          created_at?: string
+          daily_limit?: number
+          id?: string
+          name: string
+          objective?: string | null
+          retry_delay_minutes?: number
+          retry_limit?: number
+          script?: string | null
+          started_at?: string | null
+          status?: string
+          timezone?: string
+          updated_at?: string
+          voicemail_action?: string
+          workspace_id: string
+        }
+        Update: {
+          audience_filter?: Json
+          calling_hours?: Json
+          completed_at?: string | null
+          created_at?: string
+          daily_limit?: number
+          id?: string
+          name?: string
+          objective?: string | null
+          retry_delay_minutes?: number
+          retry_limit?: number
+          script?: string | null
+          started_at?: string | null
+          status?: string
+          timezone?: string
+          updated_at?: string
+          voicemail_action?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "prospection_campaigns_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "prospection_workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      prospection_events: {
+        Row: {
+          call_id: string | null
+          campaign_id: string | null
+          created_at: string
+          detail: string | null
+          event_type: string
+          id: string
+          metadata: Json
+          prospect_id: string | null
+          title: string
+          workspace_id: string
+        }
+        Insert: {
+          call_id?: string | null
+          campaign_id?: string | null
+          created_at?: string
+          detail?: string | null
+          event_type: string
+          id?: string
+          metadata?: Json
+          prospect_id?: string | null
+          title: string
+          workspace_id: string
+        }
+        Update: {
+          call_id?: string | null
+          campaign_id?: string | null
+          created_at?: string
+          detail?: string | null
+          event_type?: string
+          id?: string
+          metadata?: Json
+          prospect_id?: string | null
+          title?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "prospection_events_call_id_fkey"
+            columns: ["call_id"]
+            isOneToOne: false
+            referencedRelation: "prospection_calls"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "prospection_events_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "prospection_campaigns"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "prospection_events_prospect_id_fkey"
+            columns: ["prospect_id"]
+            isOneToOne: false
+            referencedRelation: "prospection_prospects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "prospection_events_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "prospection_workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      prospection_import_jobs: {
+        Row: {
+          created_at: string
+          duplicate_mode: string
+          duplicate_rows: number
+          file_name: string
+          id: string
+          imported_rows: number
+          invalid_rows: number
+          status: string
+          total_rows: number
+          updated_rows: number
+          workspace_id: string
+        }
+        Insert: {
+          created_at?: string
+          duplicate_mode?: string
+          duplicate_rows?: number
+          file_name: string
+          id?: string
+          imported_rows?: number
+          invalid_rows?: number
+          status?: string
+          total_rows?: number
+          updated_rows?: number
+          workspace_id: string
+        }
+        Update: {
+          created_at?: string
+          duplicate_mode?: string
+          duplicate_rows?: number
+          file_name?: string
+          id?: string
+          imported_rows?: number
+          invalid_rows?: number
+          status?: string
+          total_rows?: number
+          updated_rows?: number
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "prospection_import_jobs_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "prospection_workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      prospection_numbers: {
+        Row: {
+          created_at: string
+          id: string
+          mode: string
+          ovh_forward_number: string | null
+          public_number: string | null
+          requested_prefix: string | null
+          sip_login: string | null
+          status: string
+          updated_at: string
+          workspace_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          mode?: string
+          ovh_forward_number?: string | null
+          public_number?: string | null
+          requested_prefix?: string | null
+          sip_login?: string | null
+          status?: string
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          mode?: string
+          ovh_forward_number?: string | null
+          public_number?: string | null
+          requested_prefix?: string | null
+          sip_login?: string | null
+          status?: string
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "prospection_numbers_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: true
+            referencedRelation: "prospection_workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      prospection_prospects: {
+        Row: {
+          activity: string | null
+          archived_at: string | null
+          company_name: string
+          contact_name: string | null
+          created_at: string
+          email: string | null
+          id: string
+          last_call_at: string | null
+          next_action_at: string | null
+          notes: string | null
+          opted_out_at: string | null
+          owner_label: string | null
+          phone: string | null
+          priority: string
+          score: number
+          source: string
+          status: string
+          tags: string[]
+          updated_at: string
+          website: string | null
+          workspace_id: string
+        }
+        Insert: {
+          activity?: string | null
+          archived_at?: string | null
+          company_name: string
+          contact_name?: string | null
+          created_at?: string
+          email?: string | null
+          id?: string
+          last_call_at?: string | null
+          next_action_at?: string | null
+          notes?: string | null
+          opted_out_at?: string | null
+          owner_label?: string | null
+          phone?: string | null
+          priority?: string
+          score?: number
+          source?: string
+          status?: string
+          tags?: string[]
+          updated_at?: string
+          website?: string | null
+          workspace_id: string
+        }
+        Update: {
+          activity?: string | null
+          archived_at?: string | null
+          company_name?: string
+          contact_name?: string | null
+          created_at?: string
+          email?: string | null
+          id?: string
+          last_call_at?: string | null
+          next_action_at?: string | null
+          notes?: string | null
+          opted_out_at?: string | null
+          owner_label?: string | null
+          phone?: string | null
+          priority?: string
+          score?: number
+          source?: string
+          status?: string
+          tags?: string[]
+          updated_at?: string
+          website?: string | null
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "prospection_prospects_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "prospection_workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      prospection_subscriptions: {
+        Row: {
+          created_at: string
+          current_period_end: string | null
+          id: string
+          included_minutes: number
+          plan: string
+          status: string
+          stripe_customer_id: string | null
+          stripe_subscription_id: string | null
+          updated_at: string
+          used_minutes: number
+          workspace_id: string
+        }
+        Insert: {
+          created_at?: string
+          current_period_end?: string | null
+          id?: string
+          included_minutes?: number
+          plan?: string
+          status?: string
+          stripe_customer_id?: string | null
+          stripe_subscription_id?: string | null
+          updated_at?: string
+          used_minutes?: number
+          workspace_id: string
+        }
+        Update: {
+          created_at?: string
+          current_period_end?: string | null
+          id?: string
+          included_minutes?: number
+          plan?: string
+          status?: string
+          stripe_customer_id?: string | null
+          stripe_subscription_id?: string | null
+          updated_at?: string
+          used_minutes?: number
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "prospection_subscriptions_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: true
+            referencedRelation: "prospection_workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      prospection_tasks: {
+        Row: {
+          call_id: string | null
+          completed_at: string | null
+          created_at: string
+          due_at: string
+          id: string
+          note: string | null
+          prospect_id: string | null
+          status: string
+          title: string
+          type: string
+          updated_at: string
+          workspace_id: string
+        }
+        Insert: {
+          call_id?: string | null
+          completed_at?: string | null
+          created_at?: string
+          due_at: string
+          id?: string
+          note?: string | null
+          prospect_id?: string | null
+          status?: string
+          title: string
+          type?: string
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          call_id?: string | null
+          completed_at?: string | null
+          created_at?: string
+          due_at?: string
+          id?: string
+          note?: string | null
+          prospect_id?: string | null
+          status?: string
+          title?: string
+          type?: string
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "prospection_tasks_call_id_fkey"
+            columns: ["call_id"]
+            isOneToOne: false
+            referencedRelation: "prospection_calls"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "prospection_tasks_prospect_id_fkey"
+            columns: ["prospect_id"]
+            isOneToOne: false
+            referencedRelation: "prospection_prospects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "prospection_tasks_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "prospection_workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      prospection_workspaces: {
+        Row: {
+          agent_name: string
+          agent_prompt: string | null
+          company_name: string
+          created_at: string
+          id: string
+          industry: string | null
+          owner_id: string
+          status: string
+          updated_at: string
+          website: string | null
+        }
+        Insert: {
+          agent_name?: string
+          agent_prompt?: string | null
+          company_name?: string
+          created_at?: string
+          id?: string
+          industry?: string | null
+          owner_id: string
+          status?: string
+          updated_at?: string
+          website?: string | null
+        }
+        Update: {
+          agent_name?: string
+          agent_prompt?: string | null
+          company_name?: string
+          created_at?: string
+          id?: string
+          industry?: string | null
+          owner_id?: string
+          status?: string
+          updated_at?: string
+          website?: string | null
+        }
+        Relationships: []
       }
       public_demo_calls: {
         Row: {
