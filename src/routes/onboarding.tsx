@@ -130,7 +130,6 @@ function AuthenticatedOnboardingPage() {
   const [paymentError, setPaymentError] = useState("");
   const [paymentAttempt, setPaymentAttempt] = useState(0);
   const [verifyingPayment, setVerifyingPayment] = useState(Boolean(returnedSessionId));
-  const restoreStarted = useRef(false);
   const paymentStarted = useRef(false);
   const verifiedSession = useRef<string | null>(null);
 
@@ -140,8 +139,6 @@ function AuthenticatedOnboardingPage() {
   );
 
   useEffect(() => {
-    if (restoreStarted.current) return;
-    restoreStarted.current = true;
     let live = true;
     void loadProgress()
       .then((saved) => {
