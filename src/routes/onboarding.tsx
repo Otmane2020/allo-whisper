@@ -24,6 +24,7 @@ import { Input } from "@/components/ui/input";
 import { LogoMark } from "@/components/logo-mark";
 import { Textarea } from "@/components/ui/textarea";
 import { useAgentConfig } from "@/hooks/use-agent-config";
+import { useAuth } from "@/hooks/use-auth";
 import {
   createDefaultAgentConfig,
   formatEuro,
@@ -79,6 +80,34 @@ function professionalGreetingForClient(companyName: string, agentName: string) {
 }
 
 function OnboardingPage() {
+  const { session, loading } = useAuth();
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    if (!loading && !session) {
+      void navigate({ to: "/auth", search: { next: "/onboarding" }, replace: true });
+    }
+  }, [loading, session, navigate]);
+
+  // Never mount authenticated server functions (or the agent settings hook)
+  // until Supabase has restored a real session after sign-up/refresh.
+  if (loading || !session) {
+    return (
+      <div className="grid min-h-screen place-items-center bg-secondary/30">
+        <div className="text-center">
+          <Loader2 className="mx-auto h-7 w-7 animate-spin text-primary" />
+          <p className="mt-3 text-sm text-muted-foreground">
+            {loading ? "Vérification de votre session…" : "Redirection vers la connexion…"}
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  return <AuthenticatedOnboardingPage />;
+}
+
+function AuthenticatedOnboardingPage() {
   const navigate = useNavigate();
   const { session_id: returnedSessionId } = Route.useSearch();
   const queryClient = useQueryClient();
@@ -122,16 +151,6 @@ function OnboardingPage() {
         setPlan(saved.selectedPlan);
         setYearly(saved.billingInterval === "yearly");
 
-        void persistProgress({
-          data: {
-            stage: saved.stage,
-            siteUrl: saved.siteUrl || null,
-            siteProfile: saved.siteProfile,
-            selectedPlan: saved.selectedPlan,
-            billingInterval: saved.billingInterval,
-          },
-        });
-
         if (saved.stage === "paiement") {
           setStep("paiement");
           return;
@@ -164,7 +183,7 @@ function OnboardingPage() {
     return () => {
       live = false;
     };
-  }, [loadProgress, navigate, persistProgress]);
+  }, [loadProgress, navigate]);
 
   const analyzeShop = async () => {
     if (url.trim().length < 3) {
