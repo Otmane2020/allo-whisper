@@ -97,7 +97,7 @@ export const getAgentSettings = createServerFn({ method: "POST" })
         .from("profiles")
         .select("company_name,agent_settings")
         .eq("id", context.userId)
-        .single(),
+        .maybeSingle(),
       context.supabase
         .from("telephony_configs")
         .select("greeting_message,speech_rate,voice_gender,language,after_hours_message")
@@ -106,11 +106,12 @@ export const getAgentSettings = createServerFn({ method: "POST" })
     ]);
     if (profile.error || telephone.error)
       throw new Error("Impossible de charger les réglages de l'agent.");
-    const saved = settingsSchema.partial().safeParse(profile.data.agent_settings);
+    // A new account may not have a profile yet. Keep existing settings untouched.
+    const saved = settingsSchema.partial().safeParse(profile.data?.agent_settings ?? {});
     return {
       ...emptyAgentConfig(),
       ...(saved.success ? saved.data : {}),
-      companyName: profile.data.company_name || "votre entreprise",
+      companyName: profile.data?.company_name || "votre entreprise",
       language: telephone.data?.language?.startsWith("fr") ? "Français" : "Français",
       politeness:
         saved.success && saved.data.politeness === "Vouvoiement formel"
@@ -134,8 +135,10 @@ export const saveAgentSettings = createServerFn({ method: "POST" })
   .handler(async ({ context, data }) => {
     const { error } = await context.supabase
       .from("profiles")
-      .update({ company_name: data.companyName, agent_settings: data as unknown as Json })
-      .eq("id", context.userId)
+      .upsert(
+        { id: context.userId, company_name: data.companyName, agent_settings: data as unknown as Json },
+        { onConflict: "id" },
+      )
       .select("id")
       .single();
     if (error) throw new Error("Enregistrement de l'agent impossible.");
