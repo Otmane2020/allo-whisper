@@ -67,7 +67,15 @@ import { createProspectionCheckout, getProspectionBilling } from "@/lib/prospect
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/prospection")({
-  head: () => ({ meta: [{ name: "robots", content: "noindex, nofollow" }] }),
+  head: () => ({ meta: [
+    { title: "Prospection commerciale | AlloClient" },
+    { name: "description", content: "Gérez vos prospects, campagnes et appels commerciaux AlloClient." },
+    { property: "og:title", content: "Prospection commerciale | AlloClient" },
+    { property: "og:description", content: "Votre espace de prospection et de suivi des appels AlloClient." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+    { name: "robots", content: "noindex, nofollow" },
+  ] }),
   component: ProspectionApp,
 });
 

@@ -38,6 +38,18 @@ test("le standard client conserve son prompt et ne dépend pas des prix commerci
   assert.doesNotMatch(prompt, /TARIFS INDISPONIBLES/);
 });
 
+test("Olivia ne reçoit ni marque ni lien fournisseur dans le contexte commercial", () => {
+  const sales = structuredClone(fixture);
+  sales.editorial.product_summary = "Standard OVHcloud";
+  sales.plans[0].ovh_optional = { billed_separately: true, conditions: "OVH", url: "https://www.ovhcloud.com/fr/phone/" };
+  for (const purpose of ["public_prospecting", "cold_prospecting"]) {
+    const prompt = buildAgentSettings({ sales_context: sales }, purpose).agent.think.prompt;
+    assert.doesNotMatch(prompt, /\bovh\b|ovhcloud|ligne_ovh/i);
+    assert.match(prompt, /19\.99/);
+    assert.match(prompt, /MARQUE BLANCHE|Marque blanche/);
+  }
+});
+
 test("la passerelle authentifie la lecture fraîche du contexte commercial", async () => {
   const previous = globalThis.fetch;
   let calls = 0;

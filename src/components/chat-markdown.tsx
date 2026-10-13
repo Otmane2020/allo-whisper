@@ -157,7 +157,7 @@ export function ChatMarkdown({ content }: { content: string }) {
     }
 
     const heading = /^#{1,4}\s+(.+)$/.exec(line);
-    if (heading) {
+    if (heading?.[1]) {
       blocks.push(<p key={"heading-" + index} className="mt-2 text-[12px] font-bold uppercase tracking-wide text-emerald-700">{inline(heading[1], "h" + index)}</p>);
     } else if (line.startsWith(">")) {
       blocks.push(<p key={"quote-" + index} className="rounded-lg border-l-4 border-sky-400 bg-sky-50 px-3 py-2 text-slate-700">{inline(line.slice(1).trim(), "q" + index)}</p>);

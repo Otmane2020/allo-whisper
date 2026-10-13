@@ -6,7 +6,18 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { getOliviaSalesContext, saveOliviaSalesContext } from "@/lib/olivia-sales-context.functions";
 
-export const Route = createFileRoute("/superadmin/olivia")({ component: OliviaContextPage });
+export const Route = createFileRoute("/superadmin/olivia")({
+  head: () => ({ meta: [
+    { title: "Contexte commercial Olivia | AlloClient" },
+    { name: "description", content: "Administration des connaissances commerciales d’Olivia AlloClient." },
+    { property: "og:title", content: "Contexte commercial Olivia | AlloClient" },
+    { property: "og:description", content: "Gestion des informations commerciales d’Olivia." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+    { name: "robots", content: "noindex, nofollow" },
+  ] }),
+  component: OliviaContextPage,
+});
 
 const FIELDS = [
   { key: "product_summary", label: "Présentation du produit", max: 2500 },
