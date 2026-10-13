@@ -28,7 +28,6 @@ import { useAuth } from "@/hooks/use-auth";
 import {
   createDefaultAgentConfig,
   formatEuro,
-  INSTALLATION_OFFER_ACTIVE,
   intentTemplates,
   plans,
 } from "@/lib/demo-data";
@@ -801,14 +800,12 @@ function AuthenticatedOnboardingPage() {
                     <span className="text-xs font-normal text-muted-foreground"> / mois</span>
                   </p>
                   <p className="mt-1 text-xs text-muted-foreground">
-                    {INSTALLATION_OFFER_ACTIVE ? (
-                      <>
-                        <span className="mr-1 line-through">+ {formatEuro(item.setup)}</span>
-                        <span className="font-semibold text-primary">installation offerte</span>
-                      </>
-                    ) : (
-                      <>+ {formatEuro(item.setup)} d'installation</>
-                    )}
+                    <span className="mr-1 line-through">+ {formatEuro(item.setupBase)}</span>
+                  <span className="font-semibold text-primary">
+                    {item.setup === 0
+                      ? "installation offerte (−100 %)"
+                      : `+ ${formatEuro(item.setup)} d'installation (−${item.setupDiscountPercent} %)`}
+                  </span>
                   </p>
                   <p className="mt-3 text-xs font-medium text-primary">{item.outgoing}</p>
                   <div className="mt-3 space-y-1 rounded-xl bg-secondary/60 p-3 text-xs">
@@ -883,11 +880,9 @@ function AuthenticatedOnboardingPage() {
                 </p>
                 <p className="text-xs text-muted-foreground">
                   {yearly ? "Facturation annuelle" : "Facturation mensuelle"}
-                  {INSTALLATION_OFFER_ACTIVE ? (
-                    <> · <span className="font-semibold text-primary">installation offerte</span></>
-                  ) : (
-                    <> · +{formatEuro(plans.find((item) => item.id === plan)?.setup ?? 0)} d'installation</>
-                  )}
+                  {plans.find((item) => item.id === plan)?.setup === 0
+                    ? <> · <span className="font-semibold text-primary">installation offerte (−100 %)</span></>
+                    : <> · +{formatEuro(plans.find((item) => item.id === plan)?.setup ?? 0)} de frais d'installation uniques (−{plans.find((item) => item.id === plan)?.setupDiscountPercent ?? 0} %)</>}
                 </p>
               </div>
               <p className="font-display text-lg font-bold">
