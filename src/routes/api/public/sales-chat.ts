@@ -97,7 +97,7 @@ export const Route = createFileRoute("/api/public/sales-chat")({
         if (!incoming || typeof incoming !== "object" || Array.isArray(incoming)) {
           return respond({ ok: false, message: "Requête invalide." }, 400);
         }
-        const payload = incoming as { messages?: unknown; page?: unknown };
+        const payload = incoming as { messages?: unknown; page?: unknown; stream?: unknown };
         if (!Array.isArray(payload.messages) || payload.messages.length === 0 || payload.messages.length > 10) {
           return respond({ ok: false, message: "Conversation invalide." }, 400);
         }
