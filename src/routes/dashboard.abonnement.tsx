@@ -24,7 +24,7 @@ import {
   getUsageStatus,
   updateAutoRecharge,
 } from "@/lib/billing.functions";
-import { formatEuro, INSTALLATION_OFFER_ACTIVE, plans } from "@/lib/demo-data";
+import { formatEuro, plans } from "@/lib/demo-data";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/dashboard/abonnement")({
@@ -519,13 +519,18 @@ function SubscriptionPage() {
                 <span className="text-sm font-normal text-muted-foreground"> / mois</span>
               </p>
               <p className="mt-1 text-xs text-muted-foreground">
-                {INSTALLATION_OFFER_ACTIVE ? (
-                  <>
-                    <span className="mr-1 line-through">+ {formatEuro(plan.setup)}</span>
-                    <span className="font-semibold text-primary">installation offerte</span>
-                  </>
+                {subscription?.active ? (
+                  <span>Frais d'installation non refacturés lors d'un changement de forfait</span>
                 ) : (
-                  <>+ {formatEuro(plan.setup)} d'installation une seule fois</>
+                  <>
+                    <span className="mr-1 line-through">+ {formatEuro(plan.setupBase)}</span>
+                    <span className="font-semibold text-primary">
+                      {plan.setup === 0
+                        ? "installation offerte (−100 %)"
+                        : `+ ${formatEuro(plan.setup)} d'installation (−${plan.setupDiscountPercent} %)`}
+                    </span>
+                    <span className="mt-1 block">Frais uniques à la première souscription</span>
+                  </>
                 )}
               </p>
               <div className="mt-4 rounded-2xl bg-secondary/60 p-3 text-sm">
