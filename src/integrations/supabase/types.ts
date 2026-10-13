@@ -401,6 +401,68 @@ export type Database = {
         }
         Relationships: []
       }
+      olivia_call_reports: {
+        Row: {
+          call_sid: string
+          created_at: string
+          model: string
+          prospect_id: string
+          summary: string
+        }
+        Insert: {
+          call_sid: string
+          created_at?: string
+          model: string
+          prospect_id: string
+          summary: string
+        }
+        Update: {
+          call_sid?: string
+          created_at?: string
+          model?: string
+          prospect_id?: string
+          summary?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "olivia_call_reports_prospect_id_fkey"
+            columns: ["prospect_id"]
+            isOneToOne: false
+            referencedRelation: "sales_prospects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      olivia_sales_context: {
+        Row: {
+          faq: string
+          features: string
+          id: number
+          language_instructions: string
+          objections: string
+          product_summary: string
+          updated_at: string
+        }
+        Insert: {
+          faq?: string
+          features?: string
+          id?: number
+          language_instructions?: string
+          objections?: string
+          product_summary?: string
+          updated_at?: string
+        }
+        Update: {
+          faq?: string
+          features?: string
+          id?: number
+          language_instructions?: string
+          objections?: string
+          product_summary?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       onboarding_progress: {
         Row: {
           billing_interval: string
