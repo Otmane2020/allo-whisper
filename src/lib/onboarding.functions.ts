@@ -183,26 +183,35 @@ async function callFallback(apiKey: string, system: string, input: string) {
   return text;
 }
 
+// Tolérance aux réponses IA trop longues : tronquer les champs au lieu de
+// perdre l'analyse et remplacer tout le profil par des données génériques.
+const aiText = (max: number) =>
+  z.preprocess(
+    (value) => (typeof value === "string" ? value : value == null ? "" : String(value)),
+    z.string(),
+  ).transform((value) => value.trim().slice(0, max));
+
+const aiList = <T extends z.ZodTypeAny>(item: T, max: number) =>
+  z.preprocess((value) => (Array.isArray(value) ? value : []), z.array(item))
+    .transform((value) => value.slice(0, max));
+
 const aiShape = z.object({
-  companyName: z.string().min(1).max(80),
-  sector: z.string().min(1).max(80),
-  tagline: z.string().min(1).max(160),
-  greeting: z.string().min(1).max(400),
-  returnPolicy: z.string().min(1).max(400),
-  capabilities: z.array(z.string().min(1).max(90)).max(6),
-  intents: z
-    .array(
-      z.object({
-        name: z.string().min(1).max(60),
-        keywords: z.array(z.string().min(1).max(40)).max(8),
-        reply: z.string().min(1).max(400),
-        action: z.string().min(1).max(80),
-      }),
-    )
-    .max(6),
-  knowledge: z
-    .array(z.object({ question: z.string().min(1).max(160), answer: z.string().min(1).max(500) }))
-    .max(6),
+  companyName: aiText(80),
+  sector: aiText(80),
+  tagline: aiText(160),
+  greeting: aiText(400),
+  returnPolicy: aiText(400),
+  capabilities: aiList(aiText(90), 6),
+  intents: aiList(
+    z.object({
+      name: aiText(60),
+      keywords: aiList(aiText(40), 8),
+      reply: aiText(400),
+      action: aiText(80),
+    }),
+    6,
+  ),
+  knowledge: aiList(z.object({ question: aiText(160), answer: aiText(500) }), 6),
 });
 
 export const analyzeWebsite = createServerFn({ method: "POST" })
@@ -348,10 +357,18 @@ export const analyzeWebsite = createServerFn({ method: "POST" })
         message: "",
         profile: {
           ...fallbackProfile,
-          ...parsed,
+          ...(Object.fromEntries(
+            Object.entries(parsed).filter(
+              ([, value]) => value !== "" && !(Array.isArray(value) && value.length === 0),
+            ),
+          ) as Partial<typeof parsed>),
           companyName,
           agentName: "",
-          greeting: professionalGreeting(companyName, "", `${parsed.sector} ${parsed.tagline} ${title} ${description}`),
+          greeting: professionalGreeting(
+            companyName,
+            "",
+            `${parsed.sector || fallbackProfile.sector} ${parsed.tagline || fallbackProfile.tagline} ${title} ${description}`,
+          ),
           url: target.toString(),
           phone,
           email,
@@ -653,6 +670,13 @@ export const saveOnboardingProgress = createServerFn({ method: "POST" })
 
     if (error) {
       console.error("[onboarding] sauvegarde progression", error.message);
+      if (error.code === "23503") {
+        return {
+          ok: false as const,
+          sessionExpired: true as const,
+          message: "Votre compte n'est plus actif. Reconnectez-vous ou créez un nouveau compte.",
+        };
+      }
       return { ok: false as const, message: "Impossible d'enregistrer votre progression." };
     }
 
