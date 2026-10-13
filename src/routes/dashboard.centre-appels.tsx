@@ -929,6 +929,10 @@ function CallCenterPage() {
       toast.error("Saisissez un numéro valide.");
       return;
     }
+    if (config?.ready && config.outboundBlocked) {
+      toast.error("Votre forfait ne permet pas les appels sortants. Choisissez Pro ou Volume.");
+      return;
+    }
     if (isFrenchMobile(phone) && config?.ready && config.mobileBlocked) {
       toast.error(
         "Crédit d'appels mobiles épuisé. Rechargez depuis Abonnement ou activez la recharge automatique.",
@@ -1147,6 +1151,11 @@ function CallCenterPage() {
     const phone = normalizePhone(prospectForCall.data.prospect.phone);
     const config = sipConfig.data;
     if (!phone || !uaRef.current || !config?.ready || !config.sipDomain) return;
+    if (config.outboundBlocked) {
+      autoProspectStartedRef.current = prospectId;
+      toast.error("Votre forfait ne permet pas les appels sortants.");
+      return;
+    }
     if (isFrenchMobile(phone) && config.mobileBlocked) {
       autoProspectStartedRef.current = prospectId;
       toast.error("Crédit d'appels mobiles épuisé. Rechargez depuis Abonnement.");
@@ -1259,6 +1268,10 @@ function CallCenterPage() {
       const config = sipConfig.data;
       if (!voipRegistered || !uaRef.current || !config?.ready || !config.sipDomain) {
         toast.error("Le poste WebRTC n'est pas enregistré.");
+        return;
+      }
+      if (config.outboundBlocked) {
+        toast.error("Votre forfait ne permet pas les appels sortants.");
         return;
       }
       if (isFrenchMobile(phone) && config.mobileBlocked) {
