@@ -12,6 +12,8 @@ export interface SiteProfile {
   agentName: string;
   /** Public favicon discovered on the shop homepage, not AlloClient branding. */
   faviconUrl?: string;
+  /** True after the customer manually edits the greeting. */
+  customGreeting?: boolean;
   sector: string;
   tagline: string;
   greeting: string;
@@ -398,6 +400,7 @@ const persistedSiteProfileSchema = z.object({
   companyName: z.string().max(150),
   agentName: z.string().max(100),
   faviconUrl: z.string().url().max(500).optional(),
+  customGreeting: z.boolean().optional(),
   sector: z.string().max(150),
   tagline: z.string().max(500),
   greeting: z.string().max(500),
