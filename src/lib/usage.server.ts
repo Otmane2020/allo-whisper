@@ -2,20 +2,18 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 
 /**
- * Le quota AlloClient concerne uniquement les appels sortants vers mobiles FR.
- * Les appels entrants ne sont jamais décomptés de ce quota et les appels vers
- * fixes français restent hors compteur mobile.
+ * Les appels entrants restent toujours disponibles. Essentiel bloque l'émission
+ * via AlloClient, Pro inclut 30 min mobiles FR, Volume n'a aucun plafond mensuel
+ * de minutes mobiles FR. Les destinations fixes OVH sont hors compteur mobile.
  */
 export const PLAN_USAGE_LIMITS = {
-  essentiel: 30,
-  boutique: 120,
-  volume: 300,
+  essentiel: 0,
+  boutique: 30,
+  volume: 0,
 } as const;
 
 export const PLAN_RECHARGE_PACKS = {
-  essentiel: { id: "pack30", minutes: 30, priceCents: 899 },
-  boutique: { id: "pack100", minutes: 100, priceCents: 2499 },
-  volume: { id: "pack300", minutes: 300, priceCents: 6499 },
+  boutique: { id: "pack30", minutes: 30, priceCents: 899 },
 } as const;
 
 const ACTIVE_STATUSES = new Set(["active", "trialing", "past_due"]);
@@ -25,6 +23,8 @@ export type UsageStatus = "inactive" | "ok" | "warning" | "quota_exceeded";
 export interface BusinessUsage {
   active: boolean;
   quotaExempt: boolean;
+  unlimitedOutgoing: boolean;
+  outboundAllowed: boolean;
   plan: string | null;
   includedMinutes: number;
   rechargeMinutes: number;
@@ -54,6 +54,8 @@ export function emptyBusinessUsage(now = new Date()): BusinessUsage {
   return {
     active: false,
     quotaExempt: false,
+    unlimitedOutgoing: false,
+    outboundAllowed: false,
     plan: null,
     includedMinutes: 0,
     rechargeMinutes: 0,
@@ -163,6 +165,8 @@ export async function loadBusinessUsageWithClient(
   const active = quotaExempt || ACTIVE_STATUSES.has(subscription?.status ?? "");
   const plan = subscription?.plan ?? null;
   const includedMinutes = active ? planLimit(plan) : 0;
+  const unlimitedOutgoing = active && (quotaExempt || plan === "volume");
+  const outboundAllowed = active && (quotaExempt || plan === "volume" || plan === "boutique");
 
   const { data: calls, error: callsError } = await supabase
     .from("calls")
@@ -211,8 +215,8 @@ export async function loadBusinessUsageWithClient(
   const usagePercent =
     availableSeconds > 0 ? Math.round((usedSeconds / availableSeconds) * 1000) / 10 : 0;
 
-  let status: UsageStatus = quotaExempt ? "ok" : "inactive";
-  if (!quotaExempt && active && availableSeconds > 0) {
+  let status: UsageStatus = unlimitedOutgoing ? "ok" : "inactive";
+  if (!unlimitedOutgoing && active && availableSeconds > 0) {
     status =
       usedSeconds >= availableSeconds
         ? "quota_exceeded"
@@ -221,16 +225,18 @@ export async function loadBusinessUsageWithClient(
           : "ok";
   }
 
-  // "blocked" signifie uniquement : pas de nouveau départ vers un mobile.
-  // Il ne doit jamais bloquer la réception d'un appel entrant.
-  const blocked = quotaExempt
+  // "blocked" applies to mobile calls; "outboundAllowed" also gates fixed
+  // outgoing calls on Essentiel. Incoming calls are never affected.
+  const blocked = unlimitedOutgoing
     ? false
     : !active || availableSeconds <= 0 || usedSeconds >= availableSeconds;
-  const rechargePack = !quotaExempt && active ? rechargePackForPlan(plan) : null;
+  const rechargePack = outboundAllowed && !unlimitedOutgoing ? rechargePackForPlan(plan) : null;
 
   return {
     active,
     quotaExempt,
+    unlimitedOutgoing,
+    outboundAllowed,
     plan,
     includedMinutes,
     rechargeMinutes,
@@ -243,8 +249,8 @@ export async function loadBusinessUsageWithClient(
     callCount,
     status,
     blocked,
-    maxCallSeconds: quotaExempt
-      ? 6 * 60
+    maxCallSeconds: unlimitedOutgoing
+      ? 6 * 60,
       : blocked
         ? 0
         : Math.max(1, Math.min(6 * 60, remainingSeconds)),
