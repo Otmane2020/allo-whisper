@@ -6,13 +6,15 @@ import { SiteHeader } from "@/components/site-header";
 import { LogoMark } from "@/components/logo-mark";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { blogArticles, isProspectionArticle } from "@/lib/blog/catalog";
+import { blogArticles as staticArticles, isProspectionArticle } from "@/lib/blog/catalog";
+import { listAutoBlogPosts } from "@/lib/blog/auto.functions";
 
 export const Route = createFileRoute("/blog/")({
-  head: () => ({
+  loader: () => listAutoBlogPosts(),
+  head: ({ loaderData }) => ({
     meta: [
       { title: "Blog AlloClient — Agent vocal IA, standard téléphonique et GEO" },
-      { name: "description", content: `${blogArticles.length} guides approfondis sur les agents vocaux IA, le standard téléphonique IA, l'e-commerce, le support client, le ROI, le RGPD et la visibilité GEO.` },
+      { name: "description", content: `${staticArticles.length + (loaderData?.length ?? 0)} guides approfondis sur les agents vocaux IA, le standard téléphonique IA, l'e-commerce, le support client, le ROI, le RGPD et la visibilité GEO.` },
       { property: "og:title", content: "Blog AlloClient — Guides pratiques sur les agents vocaux IA" },
       { property: "og:description", content: "Guides de plus de 2 000 mots, structurés pour le SEO et les moteurs de réponse : H1/H2, réponses directes, FAQ, cas concrets et bonnes pratiques." },
       { property: "og:type", content: "website" },
@@ -24,6 +26,8 @@ export const Route = createFileRoute("/blog/")({
 });
 
 function BlogIndexPage() {
+  const autoArticles = Route.useLoaderData();
+  const blogArticles = [...autoArticles, ...staticArticles];
   const [activeTab, setActiveTab] = useState<"all" | "prospection">("all");
   const visibleArticles = activeTab === "prospection" ? blogArticles.filter((article) => isProspectionArticle(article.slug)) : blogArticles;
   return (

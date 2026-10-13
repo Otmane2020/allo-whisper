@@ -6,10 +6,11 @@ import { LogoMark } from "@/components/logo-mark";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { getBlogArticle, blogArticles, isProspectionArticle } from "@/lib/blog/catalog";
+import { getAutoBlogPost } from "@/lib/blog/auto.functions";
 
 export const Route = createFileRoute("/blog/$slug")({
-  loader: ({ params }) => {
-    const article = getBlogArticle(params.slug);
+  loader: async ({ params }) => {
+    const article = getBlogArticle(params.slug) ?? (await getAutoBlogPost({ data: { slug: params.slug } }));
     if (!article) throw notFound();
     return article;
   },
