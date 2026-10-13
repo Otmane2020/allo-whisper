@@ -330,13 +330,14 @@ export const getOperatorSipConfig = createServerFn({ method: "POST" })
       .eq("business_id", context.userId)
       .maybeSingle();
     const ownNumber = normalizePhone(config?.ovh_number);
-    let mobileUsage: { blocked: boolean; remainingMinutes: number } | null = null;
+    let mobileUsage: { blocked: boolean; remainingMinutes: number; outboundAllowed: boolean } | null = null;
     try {
       const { loadBusinessUsageWithClient } = await import("@/lib/usage.server");
       const usage = await loadBusinessUsageWithClient(context.supabase, context.userId);
       mobileUsage = {
         blocked: usage.blocked,
         remainingMinutes: usage.remainingMinutes,
+        outboundAllowed: usage.outboundAllowed,
       };
     } catch (error) {
       console.warn("[call-center] mobile usage unavailable", error);
@@ -419,6 +420,7 @@ export const getOperatorSipConfig = createServerFn({ method: "POST" })
         sipDomain: host,
         username: cleanText(payload?.username, 80) || "operator",
         password: cleanText(payload?.password, 200),
+        outboundBlocked: mobileUsage?.outboundAllowed === false,
         mobileBlocked: mobileUsage?.blocked ?? false,
         mobileRemainingMinutes: mobileUsage?.remainingMinutes ?? null,
         message: "",
