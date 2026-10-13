@@ -281,7 +281,7 @@ function isFrenchMobile(value: string) {
 function toSipDialString(value: string, callingCode = "+33") {
   const phone = normalizePhone(value, callingCode);
   if (!phone) return "";
-  // OVH accepte les numéros français au format national et les autres au
+  // téléphonique accepte les numéros français au format national et les autres au
   // format international 00XX.
   if (phone.startsWith("+33")) return `0${phone.slice(3)}`;
   return `00${phone.slice(1)}`;
@@ -2166,7 +2166,7 @@ function StatsWorkspace({
     ["En attente", activeCalls, "Appels actifs"],
     ["Temps moyen", formatDuration(averageDuration), "Par appel décroché"],
     ["Contacts", contacts, "Dans l’annuaire"],
-    ["Téléphonie", gatewayReady && voipRegistered ? "OK" : "À vérifier", gatewayReady ? "Passerelle OVH connectée" : "Connexion à contrôler"],
+    ["Téléphonie", gatewayReady && voipRegistered ? "OK" : "À vérifier", gatewayReady ? "Passerelle AlloClient connectée" : "Connexion à contrôler"],
   ] as const;
 
   return (

@@ -19,7 +19,7 @@ const INTRO =
 
 const SUGGESTIONS = [
   "Quel forfait choisir pour mon entreprise ?",
-  "Comment fonctionne le numéro OVH ?",
+  "Comment fonctionne le numéro AlloClient ?",
   "Puis-je garder mon numéro actuel ?",
 ];
 

@@ -282,7 +282,7 @@ function SubscriptionPage() {
                 Appels sortants vers mobiles
               </p>
               <p className="mt-1 text-sm text-muted-foreground">
-                Essentiel : aucune émission ; Pro : 30 min mobiles FR incluses et rechargeables ; Volume : mobiles FR illimités avec une ligne OVH Entreprise+ compatible. Les appels entrants ne réduisent jamais ce solde.
+                Essentiel : aucune émission ; Pro : 30 min mobiles FR incluses et rechargeables ; Volume : mobiles FR illimités avec une ligne téléphonique adaptée compatible. Les appels entrants ne réduisent jamais ce solde.
               </p>
             </div>
             {usage ? (
@@ -354,7 +354,7 @@ function SubscriptionPage() {
 
               {usage.unlimitedOutgoing ? (
                 <p className="rounded-xl bg-secondary/50 p-3 text-sm text-muted-foreground">
-                  Pas de plafond mensuel mobile AlloClient en Volume. Les conditions de la ligne OVH Entreprise+ restent applicables.
+                  Pas de plafond mensuel mobile AlloClient en Volume. Les conditions de la ligne téléphonique adaptée restent applicables.
                 </p>
               ) : usage.outboundAllowed ? (
                 <div>
@@ -448,7 +448,7 @@ function SubscriptionPage() {
             <p className="mt-1 max-w-3xl text-sm leading-relaxed text-muted-foreground">
               Essentiel : pas d'émission. Pro : 30 minutes mobiles incluses avec recharge
               manuelle ou automatique possible. Volume : pas de quota mensuel mobile avec la
-              ligne OVH Entreprise+ adéquate. Les appels entrants restent disponibles.
+              ligne téléphonique adaptée adéquate. Les appels entrants restent disponibles.
             </p>
           </div>
           {subscription?.active && usage?.plan === "boutique" ? (
@@ -539,10 +539,10 @@ function SubscriptionPage() {
                 <p className="mt-1 text-xs text-muted-foreground">{plan.recharge}</p>
               </div>
               <div className="mt-3 rounded-2xl border border-border p-3 text-xs">
-                <p className="font-semibold">Ligne OVH {plan.ovh.offer} : +{formatEuro(plan.ovh.monthlyExVat)} HT/mois ({formatEuro(plan.ovh.monthlyIncVat)} TTC)</p>
+                <p className="font-semibold">Ligne téléphonique {plan.ovh.offer} : +{formatEuro(plan.ovh.monthlyExVat)} HT/mois ({formatEuro(plan.ovh.monthlyIncVat)} TTC)</p>
                 <p className="mt-2">{plan.ovh.fixedCalling}</p>
                 <p className="mt-1">{plan.ovh.mobileCalling}</p>
-                <p className="mt-2 text-muted-foreground">Option OVH distincte, non facturée par Stripe AlloClient.</p>
+                <p className="mt-2 text-muted-foreground">Option de ligne distincte, non facturée par Stripe AlloClient.</p>
               </div>
               <ul className="mt-5 space-y-2 text-sm">
                 {plan.features.slice(0, 5).map((feature) => (
@@ -619,7 +619,7 @@ function SubscriptionPage() {
           <ShieldCheck className="h-4 w-4" /> Sans engagement
         </span>
         <span className="flex items-center gap-1">
-          <PhoneCall className="h-4 w-4" /> Ligne OVH en option
+          <PhoneCall className="h-4 w-4" /> Ligne téléphonique en option
         </span>
       </div>
     </div>

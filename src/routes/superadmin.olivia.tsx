@@ -37,7 +37,7 @@ function OliviaContextPage() {
     try {
       await save({ data: form });
       await query.refetch();
-      setMessage("Contexte enregistré. Il sera disponible dès le prochain appel Olivia, sans redéploiement OVH.");
+      setMessage("Contexte enregistré. Il sera disponible dès le prochain appel Olivia, sans redéploiement de la passerelle.");
     } catch (e) { setMessage(e instanceof Error ? e.message : "Enregistrement impossible"); }
     finally { setSaving(false); }
   };
@@ -45,7 +45,7 @@ function OliviaContextPage() {
     <div className="mx-auto max-w-4xl space-y-6">
       <header>
         <h1 className="text-2xl font-bold">Olivia — Contexte commercial dynamique</h1>
-        <p className="mt-2 text-sm text-muted-foreground">Ces informations sont chargées par la passerelle OVH au début de chaque appel commercial. Les règles de sécurité de l'agent restent prioritaires.</p>
+        <p className="mt-2 text-sm text-muted-foreground">Ces informations sont chargées par la passerelle AlloClient au début de chaque appel commercial. Les règles de sécurité de l'agent restent prioritaires.</p>
         <p className="text-xs text-muted-foreground">Dernière mise à jour : {query.data?.context?.updated_at ? new Date(query.data.context.updated_at).toLocaleString("fr-FR") : "—"}</p>
       </header>
       {query.isLoading ? <p>Chargement…</p> : query.error ? <p className="text-destructive">Erreur de chargement : {String(query.error)}</p> : (
@@ -62,7 +62,7 @@ function OliviaContextPage() {
           </div>
           <section className="rounded-xl border bg-card p-5">
             <h2 className="font-bold">Tarifs officiels lus sur le site — non modifiables ici</h2>
-            <p className="text-sm text-muted-foreground">Ces prix proviennent directement du même fichier que le tableau tarifaire public. Les frais de ligne OVH sont séparés.</p>
+            <p className="text-sm text-muted-foreground">Ces prix proviennent directement du même fichier que le tableau tarifaire public. Les frais de ligne téléphonique sont séparés.</p>
             <div className="mt-3 grid gap-3 sm:grid-cols-3">{query.data?.plans.map((plan: any) => (
               <div key={plan.id} className="rounded-lg border p-3"><div className="font-semibold">{plan.name}</div><div className="text-xl font-bold">{plan.monthly_eur.toLocaleString("fr-FR")} €/mois</div><div className="text-xs">Installation : {plan.setup_eur.toLocaleString("fr-FR")} €</div><div className="mt-1 text-xs">{plan.outgoing_description}</div></div>
             ))}</div>
