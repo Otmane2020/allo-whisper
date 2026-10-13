@@ -19,6 +19,7 @@ import { Route as DemoRouteImport } from './routes/demo'
 import { Route as MentionsLegalesRouteImport } from './routes/mentions-legales'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as ProspectionRouteImport } from './routes/prospection'
+import { Route as SitemapAutoDotxmlRouteImport } from './routes/sitemap-auto[.]xml'
 import { Route as SuperadminRouteImport } from './routes/superadmin'
 import { Route as AuthCallbackRouteImport } from './routes/auth.callback'
 import { Route as BlogIndexRouteImport } from './routes/blog.index'
@@ -108,6 +109,11 @@ const OnboardingRoute = OnboardingRouteImport.update({
 const ProspectionRoute = ProspectionRouteImport.update({
   id: '/prospection',
   path: '/prospection',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapAutoDotxmlRoute = SitemapAutoDotxmlRouteImport.update({
+  id: '/sitemap-auto.xml',
+  path: '/sitemap-auto.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SuperadminRoute = SuperadminRouteImport.update({
@@ -330,6 +336,7 @@ export interface FileRoutesByFullPath {
   '/mentions-legales': typeof MentionsLegalesRoute
   '/onboarding': typeof OnboardingRoute
   '/prospection': typeof ProspectionRoute
+  '/sitemap-auto.xml': typeof SitemapAutoDotxmlRoute
   '/superadmin': typeof SuperadminRouteWithChildren
   '/auth/callback': typeof AuthCallbackRoute
   '/blog/$slug': typeof BlogSlugRoute
@@ -381,6 +388,7 @@ export interface FileRoutesByTo {
   '/mentions-legales': typeof MentionsLegalesRoute
   '/onboarding': typeof OnboardingRoute
   '/prospection': typeof ProspectionRoute
+  '/sitemap-auto.xml': typeof SitemapAutoDotxmlRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/dashboard/abonnement': typeof DashboardAbonnementRoute
@@ -433,6 +441,7 @@ export interface FileRoutesById {
   '/mentions-legales': typeof MentionsLegalesRoute
   '/onboarding': typeof OnboardingRoute
   '/prospection': typeof ProspectionRoute
+  '/sitemap-auto.xml': typeof SitemapAutoDotxmlRoute
   '/superadmin': typeof SuperadminRouteWithChildren
   '/auth/callback': typeof AuthCallbackRoute
   '/blog/$slug': typeof BlogSlugRoute
@@ -487,6 +496,7 @@ export interface FileRouteTypes {
     | '/mentions-legales'
     | '/onboarding'
     | '/prospection'
+    | '/sitemap-auto.xml'
     | '/superadmin'
     | '/auth/callback'
     | '/blog/$slug'
@@ -538,6 +548,7 @@ export interface FileRouteTypes {
     | '/mentions-legales'
     | '/onboarding'
     | '/prospection'
+    | '/sitemap-auto.xml'
     | '/auth/callback'
     | '/blog/$slug'
     | '/dashboard/abonnement'
@@ -589,6 +600,7 @@ export interface FileRouteTypes {
     | '/mentions-legales'
     | '/onboarding'
     | '/prospection'
+    | '/sitemap-auto.xml'
     | '/superadmin'
     | '/auth/callback'
     | '/blog/$slug'
@@ -642,6 +654,7 @@ export interface RootRouteChildren {
   MentionsLegalesRoute: typeof MentionsLegalesRoute
   OnboardingRoute: typeof OnboardingRoute
   ProspectionRoute: typeof ProspectionRoute
+  SitemapAutoDotxmlRoute: typeof SitemapAutoDotxmlRoute
   SuperadminRoute: typeof SuperadminRouteWithChildren
   BlogSlugRoute: typeof BlogSlugRoute
   BlogIndexRoute: typeof BlogIndexRoute
@@ -732,6 +745,13 @@ declare module '@tanstack/react-router' {
       path: '/prospection'
       fullPath: '/prospection'
       preLoaderRoute: typeof ProspectionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap-auto.xml': {
+      id: '/sitemap-auto.xml'
+      path: '/sitemap-auto.xml'
+      fullPath: '/sitemap-auto.xml'
+      preLoaderRoute: typeof SitemapAutoDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/superadmin': {
@@ -1109,6 +1129,7 @@ const rootRouteChildren: RootRouteChildren = {
   MentionsLegalesRoute: MentionsLegalesRoute,
   OnboardingRoute: OnboardingRoute,
   ProspectionRoute: ProspectionRoute,
+  SitemapAutoDotxmlRoute: SitemapAutoDotxmlRoute,
   SuperadminRoute: SuperadminRouteWithChildren,
   BlogSlugRoute: BlogSlugRoute,
   BlogIndexRoute: BlogIndexRoute,
