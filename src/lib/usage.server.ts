@@ -250,7 +250,7 @@ export async function loadBusinessUsageWithClient(
     status,
     blocked,
     maxCallSeconds: unlimitedOutgoing
-      ? 6 * 60,
+      ? 6 * 60
       : blocked
         ? 0
         : Math.max(1, Math.min(6 * 60, remainingSeconds)),
