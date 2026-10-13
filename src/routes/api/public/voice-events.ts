@@ -183,7 +183,7 @@ export const Route = createFileRoute("/api/public/voice-events")({
             }
             const { error } = await supabaseAdmin
               .from("calls")
-              .update(patch)
+              .update(patch as never)
               .eq("call_sid", event.call_id);
             if (error) throw error;
 
