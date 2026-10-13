@@ -36,6 +36,8 @@ import { createCheckoutSession, verifyCheckoutSession } from "@/lib/billing.func
 import {
   type SiteProfile,
   analyzeWebsite,
+  cleanCompanyName,
+  professionalGreeting,
   getOnboardingProgress,
   saveOnboardingProgress,
 } from "@/lib/onboarding.functions";
@@ -71,12 +73,76 @@ function checkoutSessionIdFromClientSecret(clientSecret: string): string | null 
   return /^cs_[A-Za-z0-9_]+$/.test(sessionId) ? sessionId : null;
 }
 
-function professionalGreetingForClient(companyName: string, agentName: string) {
-  const company = companyName.trim() || "votre entreprise";
-  const agent = agentName.trim();
-  return agent
-    ? `Bonjour, vous êtes bien chez ${company}. ${agent} à votre écoute. Comment puis-je vous aider ?`
-    : `Bonjour, vous êtes bien chez ${company}. Comment puis-je vous aider ?`;
+function professionalGreetingForClient(profile: SiteProfile, agentName: string) {
+  return professionalGreeting(
+    profile.companyName,
+    agentName,
+    `${profile.sector} ${profile.tagline}`,
+  );
+}
+
+function normalizeOnboardingProfile(profile: SiteProfile): SiteProfile {
+  let host = "";
+  try {
+    host = new URL(profile.url).hostname;
+  } catch {
+    // An older profile may not have a website URL.
+  }
+  const companyName = cleanCompanyName(profile.companyName, host);
+  const context = `${profile.sector} ${profile.tagline}`;
+  const previousGreeting = profile.greeting.trim();
+  // Recover old onboarding records where an entire SEO title was spoken aloud.
+  const wasSeoGreeting =
+    companyName !== profile.companyName &&
+    previousGreeting.includes(profile.companyName);
+  const wasOldTemplate =
+    /^Bonjour, vous êtes bien chez .+?(?:\. (?:.+?) à votre écoute\.)? Comment puis-je vous aider \?$/i.test(previousGreeting);
+  const faviconUrl = profile.faviconUrl || (profile.url
+    ? (() => {
+        try { return new URL("/favicon.ico", profile.url).href; } catch { return ""; }
+      })()
+    : "");
+  return {
+    ...profile,
+    companyName,
+    faviconUrl,
+    greeting: !previousGreeting || wasSeoGreeting || wasOldTemplate
+      ? professionalGreeting(companyName, profile.agentName, context)
+      : previousGreeting,
+  };
+}
+
+function ShopFavicon({ url, companyName }: { url?: string; companyName: string }) {
+  const [currentUrl, setCurrentUrl] = useState(url || "");
+  useEffect(() => setCurrentUrl(url || ""), [url]);
+  const [fallback, setFallback] = useState(false);
+  useEffect(() => setFallback(false), [url]);
+  return (
+    <span className="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-xl border bg-background">
+      {currentUrl && !fallback ? (
+        <img
+          src={currentUrl}
+          alt={`Favicon de ${companyName}`}
+          className="h-9 w-9 object-contain"
+          referrerPolicy="no-referrer"
+          onError={() => {
+            try {
+              const domain = new URL(url || "").hostname;
+              if (currentUrl.includes("google.com/s2/favicons")) {
+                setFallback(true);
+              } else {
+                setCurrentUrl(`https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=128`);
+              }
+            } catch {
+              setFallback(true);
+            }
+          }}
+        />
+      ) : (
+        <Store className="h-6 w-6 text-primary" />
+      )}
+    </span>
+  );
 }
 
 function OnboardingPage() {
@@ -120,6 +186,7 @@ function AuthenticatedOnboardingPage() {
   const [step, setStep] = useState<Step>("boutique");
   const [url, setUrl] = useState("");
   const [profile, setProfile] = useState<SiteProfile | null>(null);
+  const [greetingEdited, setGreetingEdited] = useState(false);
   const [progress, setProgress] = useState("");
   const [plan, setPlan] = useState<"essentiel" | "boutique" | "volume">("boutique");
   const [yearly, setYearly] = useState(false);
@@ -144,7 +211,12 @@ function AuthenticatedOnboardingPage() {
       .then((saved) => {
         if (!live) return;
         setUrl(saved.siteUrl);
-        setProfile(saved.siteProfile);
+        setProfile(saved.siteProfile ? normalizeOnboardingProfile(saved.siteProfile) : null);
+        // Respect existing custom wording after restoring an interrupted setup.
+        setGreetingEdited(Boolean(
+          saved.siteProfile &&
+          !/^Bonjour(?: et bienvenue)?,? (?:vous êtes bien chez|bienvenue chez)/i.test(saved.siteProfile.greeting),
+        ));
         setPlan(saved.selectedPlan);
         setYearly(saved.billingInterval === "yearly");
 
@@ -205,7 +277,8 @@ function AuthenticatedOnboardingPage() {
         toast.error(result.message || "Analyse impossible.");
         return setStep("boutique");
       }
-      setProfile(result.profile);
+      setProfile(normalizeOnboardingProfile(result.profile));
+      setGreetingEdited(false);
       const saved = await persistProgress({
         data: {
           stage: "lea",
@@ -237,6 +310,7 @@ function AuthenticatedOnboardingPage() {
       agentName: profile.agentName,
       companyName: profile.companyName,
       greeting: profile.greeting,
+      brandFaviconUrl: profile.faviconUrl,
       returnPolicy: profile.returnPolicy,
       knowledge: profile.knowledge.length
         ? profile.knowledge.map((entry, i) => ({ id: `k-onb-${i}`, ...entry }))
@@ -260,9 +334,11 @@ function AuthenticatedOnboardingPage() {
       return;
     }
     const normalizedProfile = {
-      ...profile,
+      ...normalizeOnboardingProfile(profile),
       agentName: chosenName,
-      greeting: professionalGreetingForClient(profile.companyName, chosenName),
+      // Never overwrite an edited welcome message when advancing to payment.
+      greeting: profile.greeting.trim() ||
+        professionalGreetingForClient(profile, chosenName),
     };
     setProfile(normalizedProfile);
     setBusy(true);
@@ -597,14 +673,12 @@ function AuthenticatedOnboardingPage() {
           >
             <div className="mt-6 rounded-2xl bg-secondary/50 p-5">
               <div className="flex items-center gap-3">
-                <span className="grid h-12 w-12 place-items-center rounded-full bg-primary font-bold text-primary-foreground">
-                  {profile.agentName.trim().slice(0, 1).toUpperCase() || "?"}
-                </span>
+                <ShopFavicon url={profile.faviconUrl} companyName={profile.companyName} />
                 <div>
                   <p className="font-semibold">{profile.agentName.trim() || "Nom à choisir"}</p>
                   <p className="text-sm text-muted-foreground">{profile.companyName}</p>
                 </div>
-                <BadgeCheck className="ml-auto h-5 w-5 text-primary" />
+                <BadgeCheck className="ml-auto h-5 w-5 shrink-0 text-primary" />
               </div>
               <div className="mt-5 space-y-4">
                 <label className="block text-sm font-medium">
@@ -619,7 +693,9 @@ function AuthenticatedOnboardingPage() {
                       setProfile({
                         ...profile,
                         agentName,
-                        greeting: professionalGreetingForClient(profile.companyName, agentName),
+                        greeting: greetingEdited
+                          ? profile.greeting
+                          : professionalGreetingForClient(profile, agentName),
                       });
                     }}
                     onBlur={() =>
@@ -639,7 +715,10 @@ function AuthenticatedOnboardingPage() {
                     className="mt-1.5"
                     rows={3}
                     value={profile.greeting}
-                    onChange={(event) => setProfile({ ...profile, greeting: event.target.value })}
+                    onChange={(event) => {
+                      setGreetingEdited(true);
+                      setProfile({ ...profile, greeting: event.target.value });
+                    }}
                     onBlur={() =>
                       void persistProgress({
                         data: {
