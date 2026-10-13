@@ -1,10 +1,18 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import { ArrowUpRight, Bot, Loader2, MessageCircle, Send, Sparkles, X } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { ChatMarkdown } from "@/components/chat-markdown";
 
 type ArticleLink = { title: string; url: string };
-type ChatItem = { id: number; role: "user" | "assistant"; content: string; sources?: ArticleLink[] };
+type ChatItem = { id: number; role: "user" | "assistant"; content: string; sources?: ArticleLink[]; streaming?: boolean };
 type ChatResponse = { ok: boolean; answer?: string; message?: string; sources?: ArticleLink[] };
+type StreamEvent = { type: "delta" | "done" | "error"; text?: string; message?: string; sources?: ArticleLink[] };
+
+function checkedSources(sources: ArticleLink[] | undefined): ArticleLink[] {
+  return (sources ?? []).filter((item) =>
+    item && typeof item.title === "string" && /^\/blog\/[a-z0-9-]+$/.test(item.url),
+  ).slice(0, 3);
+}
 
 const INTRO =
   "Bonjour ! 👋 Je suis le conseiller virtuel AlloClient. Je peux vous expliquer les forfaits, la téléphonie et vous aider à choisir votre agent IA. Que souhaitez-vous savoir ?";
@@ -56,27 +64,97 @@ export function VisitorChatWidget() {
     const conversation = [...items, userItem];
     setItems(conversation);
 
+    let replyId: number | null = null;
     try {
       const response = await fetch("/api/public/sales-chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           page: pathname,
-          messages: conversation.slice(-10).map(({ role, content }) => ({ role, content: content.slice(0, 1200) })),
+          stream: true,
+          messages: conversation.slice(-10).map(({ role, content }) =>
+            ({ role, content: content.slice(0, 1200) })),
         }),
       });
-      const data = await response.json() as ChatResponse;
-      if (!response.ok || !data.ok || !data.answer) {
-        throw new Error(data.message || "Une erreur est survenue. Merci de réessayer.");
+      const mediaType = response.headers.get("content-type") ?? "";
+      if (!response.ok || mediaType.includes("application/json")) {
+        const data = await response.json().catch(() => ({})) as ChatResponse;
+        if (!response.ok || !data.ok || !data.answer) {
+          throw new Error(data.message || "Le conseiller est momentanément indisponible.");
+        }
+        setItems((prev) => [...prev, {
+          id: counter.current++,
+          role: "assistant",
+          content: data.answer!,
+          sources: checkedSources(data.sources),
+        }]);
+      } else {
+        if (!response.body || !mediaType.includes("application/x-ndjson")) {
+          throw new Error("Format de réponse inattendu. Merci de réessayer.");
+        }
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = "";
+        let answer = "";
+        let completed = false;
+        let sources: ArticleLink[] = [];
+
+        const processEvent = (line: string) => {
+          if (!line.trim()) return;
+          let event: StreamEvent;
+          try {
+            event = JSON.parse(line) as StreamEvent;
+          } catch {
+            return;
+          }
+          if (event.type === "error") {
+            throw new Error(event.message || "La réponse IA est indisponible.");
+          }
+          if (event.type === "delta" && typeof event.text === "string" && event.text) {
+            answer += event.text;
+            if (answer.length > 7_000) answer = answer.slice(0, 7_000);
+            if (replyId == null) {
+              replyId = counter.current++;
+              const id = replyId;
+              setItems((prev) => [...prev, {
+                id,
+                role: "assistant",
+                content: answer,
+                streaming: true,
+              }]);
+            } else {
+              const id = replyId;
+              setItems((prev) => prev.map((item) =>
+                item.id === id ? { ...item, content: answer } : item));
+            }
+          } else if (event.type === "done") {
+            completed = true;
+            sources = checkedSources(event.sources);
+          }
+        };
+
+        try {
+          for (;;) {
+            const chunk = await reader.read();
+            if (chunk.done) break;
+            buffer += decoder.decode(chunk.value, { stream: true });
+            const lines = buffer.split("\n");
+            buffer = lines.pop() ?? "";
+            for (const line of lines) processEvent(line);
+          }
+          buffer += decoder.decode();
+          if (buffer.trim()) processEvent(buffer);
+        } finally {
+          reader.releaseLock();
+        }
+
+        if (!completed || !answer.trim()) {
+          throw new Error("La réponse IA a été interrompue. Merci de réessayer.");
+        }
+        const id = replyId;
+        setItems((prev) => prev.map((item) =>
+          item.id === id ? { ...item, content: answer, streaming: false, sources } : item));
       }
-      setItems((prev) => [...prev, {
-        id: counter.current++,
-        role: "assistant",
-        content: data.answer!,
-        sources: (data.sources ?? []).filter((source) =>
-          /^\/blog\/[a-z0-9-]+$/.test(source.url) && typeof source.title === "string",
-        ).slice(0, 3),
-      }]);
     } catch (error) {
       setItems((prev) => [...prev, {
         id: counter.current++,
@@ -129,12 +207,18 @@ export function VisitorChatWidget() {
           <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto bg-slate-50 px-3 py-4 sm:px-4" role="log" aria-label="Conversation">
             {items.map((item) => (
               <div key={item.id} className={`flex ${item.role === "user" ? "justify-end" : "justify-start"}`}>
-                <div className={`max-w-[91%] whitespace-pre-wrap break-words rounded-2xl px-3.5 py-3 text-[13px] leading-5 shadow-sm ${
+                {item.role === "assistant" ? (
+                  <span className="mr-2 mt-1 grid size-7 shrink-0 place-items-center rounded-full bg-gradient-to-br from-emerald-500 to-emerald-700 text-white shadow-sm">
+                    <Bot className="size-4" />
+                  </span>
+                ) : null}
+                <div className={`max-w-[85%] break-words rounded-2xl px-3.5 py-3 text-[13px] leading-[1.55] shadow-sm ${
                   item.role === "user"
-                    ? "rounded-br-sm bg-emerald-700 text-white"
-                    : "rounded-bl-sm border border-slate-100 bg-white text-slate-800"
+                    ? "whitespace-pre-wrap rounded-br-sm bg-gradient-to-br from-emerald-600 to-emerald-800 text-white"
+                    : "rounded-tl-sm border border-slate-200/80 bg-white text-slate-700"
                 }`}>
-                  {item.content}
+                  {item.role === "assistant" ? <ChatMarkdown content={item.content} /> : item.content}
+                  {item.streaming ? <span className="ml-0.5 inline-block h-3.5 w-1.5 animate-pulse rounded-sm bg-emerald-600 align-middle" /> : null}
                   {item.role === "assistant" && item.sources?.length ? (
                     <div className="mt-3 border-t border-slate-100 pt-2.5">
                       <p className="text-[11px] font-semibold text-slate-500">Pour approfondir</p>
@@ -170,10 +254,11 @@ export function VisitorChatWidget() {
                 ))}
               </div>
             ) : null}
-            {sending ? (
-              <div className="flex items-center gap-2 self-start rounded-2xl bg-white px-3.5 py-3 text-xs text-slate-500 shadow-sm" role="status">
-                <Loader2 className="size-4 animate-spin text-emerald-700" />
-                Le conseiller vous répond…
+            {sending && !items.some((item) => item.streaming) ? (
+              <div className="ml-9 flex items-center gap-1.5 self-start rounded-2xl rounded-tl-sm border border-slate-200/80 bg-white px-4 py-3.5 shadow-sm" role="status" aria-label="Le conseiller écrit">
+                {[0, 150, 300].map((delay) => (
+                  <span key={delay} className="size-2 animate-bounce rounded-full bg-emerald-500" style={{ animationDelay: `${delay}ms` }} />
+                ))}
               </div>
             ) : null}
             <div ref={bottomRef} />
