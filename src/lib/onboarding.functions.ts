@@ -172,6 +172,7 @@ async function callFallback(apiKey: string, system: string, input: string) {
         { role: "user", content: input },
       ],
     }),
+    signal: AbortSignal.timeout(30_000),
   });
 
   if (!response.ok) {
