@@ -203,7 +203,7 @@ export const Route = createFileRoute("/api/public/sales-chat")({
           return respond({
             ok: true,
             answer: answer.slice(0, 5_000),
-            sources: publishedKnowledge.selectedArticles.slice(0, 5),
+            sources: publishedKnowledge.references,
           });
         } catch (error) {
           console.error("[sales-chat] upstream failure", error instanceof Error ? error.message : "unknown");
