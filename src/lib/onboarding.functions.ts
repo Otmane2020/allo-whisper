@@ -302,7 +302,11 @@ export const analyzeWebsite = createServerFn({ method: "POST" })
         message: "",
         profile: {
           ...fallbackProfile,
-          ...parsed,
+          ...(Object.fromEntries(
+            Object.entries(parsed).filter(
+              ([, v]) => v !== "" && !(Array.isArray(v) && v.length === 0),
+            ),
+          ) as Partial<typeof parsed>),
           companyName,
           agentName: "",
           greeting: professionalGreeting(companyName),
@@ -605,6 +609,14 @@ export const saveOnboardingProgress = createServerFn({ method: "POST" })
 
     if (error) {
       console.error("[onboarding] sauvegarde progression", error.message);
+      if (error.code === "23503") {
+        // Le compte de cette session n'existe plus (supprimé) : il faut se reconnecter.
+        return {
+          ok: false as const,
+          sessionExpired: true as const,
+          message: "Votre compte n'est plus actif. Reconnectez-vous ou créez un nouveau compte.",
+        };
+      }
       return { ok: false as const, message: "Impossible d'enregistrer votre progression." };
     }
 
