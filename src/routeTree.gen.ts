@@ -42,6 +42,7 @@ import { Route as SuperadminIndexRouteImport } from './routes/superadmin.index'
 import { Route as SuperadminAgendaRouteImport } from './routes/superadmin.agenda'
 import { Route as SuperadminHistoryRouteImport } from './routes/superadmin.history'
 import { Route as SuperadminLearningRouteImport } from './routes/superadmin.learning'
+import { Route as SuperadminOliviaRouteImport } from './routes/superadmin.olivia'
 import { Route as SuperadminProspectsRouteImport } from './routes/superadmin.prospects'
 import { Route as SuperadminSupportRouteImport } from './routes/superadmin.support'
 import { Route as ApiPublicProspectionStripeWebhookRouteImport } from './routes/api/public/prospection-stripe-webhook'
@@ -58,6 +59,7 @@ import { Route as ApiPublicTelephonyCallbackJobsRouteImport } from './routes/api
 import { Route as ApiPublicTelephonyCustomerContextRouteImport } from './routes/api/public/telephony/customer-context'
 import { Route as ApiPublicTelephonyLookupRouteImport } from './routes/api/public/telephony/lookup'
 import { Route as ApiPublicTelephonyProspectContextRouteImport } from './routes/api/public/telephony/prospect-context'
+import { Route as ApiPublicTelephonySalesContextRouteImport } from './routes/api/public/telephony/sales-context'
 import { Route as ApiPublicTelephonyToolsRouteImport } from './routes/api/public/telephony/tools'
 import { Route as ApiTelephonyConfigBusinessIdRouteImport } from './routes/api/telephony/config.$businessId'
 import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
@@ -227,6 +229,11 @@ const SuperadminLearningRoute = SuperadminLearningRouteImport.update({
   path: '/learning',
   getParentRoute: () => SuperadminRoute,
 } as any)
+const SuperadminOliviaRoute = SuperadminOliviaRouteImport.update({
+  id: '/olivia',
+  path: '/olivia',
+  getParentRoute: () => SuperadminRoute,
+} as any)
 const SuperadminProspectsRoute = SuperadminProspectsRouteImport.update({
   id: '/prospects',
   path: '/prospects',
@@ -313,6 +320,12 @@ const ApiPublicTelephonyProspectContextRoute =
     path: '/api/public/telephony/prospect-context',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicTelephonySalesContextRoute =
+  ApiPublicTelephonySalesContextRouteImport.update({
+    id: '/api/public/telephony/sales-context',
+    path: '/api/public/telephony/sales-context',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicTelephonyToolsRoute = ApiPublicTelephonyToolsRouteImport.update({
   id: '/api/public/telephony/tools',
   path: '/api/public/telephony/tools',
@@ -362,6 +375,7 @@ export interface FileRoutesByFullPath {
   '/superadmin/agenda': typeof SuperadminAgendaRoute
   '/superadmin/history': typeof SuperadminHistoryRoute
   '/superadmin/learning': typeof SuperadminLearningRoute
+  '/superadmin/olivia': typeof SuperadminOliviaRoute
   '/superadmin/prospects': typeof SuperadminProspectsRouteWithChildren
   '/superadmin/support': typeof SuperadminSupportRoute
   '/blog/': typeof BlogIndexRoute
@@ -381,6 +395,7 @@ export interface FileRoutesByFullPath {
   '/api/public/telephony/customer-context': typeof ApiPublicTelephonyCustomerContextRoute
   '/api/public/telephony/lookup': typeof ApiPublicTelephonyLookupRoute
   '/api/public/telephony/prospect-context': typeof ApiPublicTelephonyProspectContextRoute
+  '/api/public/telephony/sales-context': typeof ApiPublicTelephonySalesContextRoute
   '/api/public/telephony/tools': typeof ApiPublicTelephonyToolsRoute
   '/api/telephony/config/$businessId': typeof ApiTelephonyConfigBusinessIdRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
@@ -414,6 +429,7 @@ export interface FileRoutesByTo {
   '/superadmin/agenda': typeof SuperadminAgendaRoute
   '/superadmin/history': typeof SuperadminHistoryRoute
   '/superadmin/learning': typeof SuperadminLearningRoute
+  '/superadmin/olivia': typeof SuperadminOliviaRoute
   '/superadmin/prospects': typeof SuperadminProspectsRouteWithChildren
   '/superadmin/support': typeof SuperadminSupportRoute
   '/blog': typeof BlogIndexRoute
@@ -433,6 +449,7 @@ export interface FileRoutesByTo {
   '/api/public/telephony/customer-context': typeof ApiPublicTelephonyCustomerContextRoute
   '/api/public/telephony/lookup': typeof ApiPublicTelephonyLookupRoute
   '/api/public/telephony/prospect-context': typeof ApiPublicTelephonyProspectContextRoute
+  '/api/public/telephony/sales-context': typeof ApiPublicTelephonySalesContextRoute
   '/api/public/telephony/tools': typeof ApiPublicTelephonyToolsRoute
   '/api/telephony/config/$businessId': typeof ApiTelephonyConfigBusinessIdRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
@@ -469,6 +486,7 @@ export interface FileRoutesById {
   '/superadmin/agenda': typeof SuperadminAgendaRoute
   '/superadmin/history': typeof SuperadminHistoryRoute
   '/superadmin/learning': typeof SuperadminLearningRoute
+  '/superadmin/olivia': typeof SuperadminOliviaRoute
   '/superadmin/prospects': typeof SuperadminProspectsRouteWithChildren
   '/superadmin/support': typeof SuperadminSupportRoute
   '/blog/': typeof BlogIndexRoute
@@ -488,6 +506,7 @@ export interface FileRoutesById {
   '/api/public/telephony/customer-context': typeof ApiPublicTelephonyCustomerContextRoute
   '/api/public/telephony/lookup': typeof ApiPublicTelephonyLookupRoute
   '/api/public/telephony/prospect-context': typeof ApiPublicTelephonyProspectContextRoute
+  '/api/public/telephony/sales-context': typeof ApiPublicTelephonySalesContextRoute
   '/api/public/telephony/tools': typeof ApiPublicTelephonyToolsRoute
   '/api/telephony/config/$businessId': typeof ApiTelephonyConfigBusinessIdRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
@@ -525,6 +544,7 @@ export interface FileRouteTypes {
     | '/superadmin/agenda'
     | '/superadmin/history'
     | '/superadmin/learning'
+    | '/superadmin/olivia'
     | '/superadmin/prospects'
     | '/superadmin/support'
     | '/blog/'
@@ -544,6 +564,7 @@ export interface FileRouteTypes {
     | '/api/public/telephony/customer-context'
     | '/api/public/telephony/lookup'
     | '/api/public/telephony/prospect-context'
+    | '/api/public/telephony/sales-context'
     | '/api/public/telephony/tools'
     | '/api/telephony/config/$businessId'
     | '/lovable/email/transactional/preview'
@@ -577,6 +598,7 @@ export interface FileRouteTypes {
     | '/superadmin/agenda'
     | '/superadmin/history'
     | '/superadmin/learning'
+    | '/superadmin/olivia'
     | '/superadmin/prospects'
     | '/superadmin/support'
     | '/blog'
@@ -596,6 +618,7 @@ export interface FileRouteTypes {
     | '/api/public/telephony/customer-context'
     | '/api/public/telephony/lookup'
     | '/api/public/telephony/prospect-context'
+    | '/api/public/telephony/sales-context'
     | '/api/public/telephony/tools'
     | '/api/telephony/config/$businessId'
     | '/lovable/email/transactional/preview'
@@ -631,6 +654,7 @@ export interface FileRouteTypes {
     | '/superadmin/agenda'
     | '/superadmin/history'
     | '/superadmin/learning'
+    | '/superadmin/olivia'
     | '/superadmin/prospects'
     | '/superadmin/support'
     | '/blog/'
@@ -650,6 +674,7 @@ export interface FileRouteTypes {
     | '/api/public/telephony/customer-context'
     | '/api/public/telephony/lookup'
     | '/api/public/telephony/prospect-context'
+    | '/api/public/telephony/sales-context'
     | '/api/public/telephony/tools'
     | '/api/telephony/config/$businessId'
     | '/lovable/email/transactional/preview'
@@ -683,6 +708,7 @@ export interface RootRouteChildren {
   ApiPublicTelephonyCustomerContextRoute: typeof ApiPublicTelephonyCustomerContextRoute
   ApiPublicTelephonyLookupRoute: typeof ApiPublicTelephonyLookupRoute
   ApiPublicTelephonyProspectContextRoute: typeof ApiPublicTelephonyProspectContextRoute
+  ApiPublicTelephonySalesContextRoute: typeof ApiPublicTelephonySalesContextRoute
   ApiPublicTelephonyToolsRoute: typeof ApiPublicTelephonyToolsRoute
   ApiTelephonyConfigBusinessIdRoute: typeof ApiTelephonyConfigBusinessIdRoute
   LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
@@ -921,6 +947,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SuperadminLearningRouteImport
       parentRoute: typeof SuperadminRoute
     }
+    '/superadmin/olivia': {
+      id: '/superadmin/olivia'
+      path: '/olivia'
+      fullPath: '/superadmin/olivia'
+      preLoaderRoute: typeof SuperadminOliviaRouteImport
+      parentRoute: typeof SuperadminRoute
+    }
     '/superadmin/prospects': {
       id: '/superadmin/prospects'
       path: '/prospects'
@@ -1033,6 +1066,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicTelephonyProspectContextRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/telephony/sales-context': {
+      id: '/api/public/telephony/sales-context'
+      path: '/api/public/telephony/sales-context'
+      fullPath: '/api/public/telephony/sales-context'
+      preLoaderRoute: typeof ApiPublicTelephonySalesContextRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/telephony/tools': {
       id: '/api/public/telephony/tools'
       path: '/api/public/telephony/tools'
@@ -1120,6 +1160,7 @@ interface SuperadminRouteChildren {
   SuperadminAgendaRoute: typeof SuperadminAgendaRoute
   SuperadminHistoryRoute: typeof SuperadminHistoryRoute
   SuperadminLearningRoute: typeof SuperadminLearningRoute
+  SuperadminOliviaRoute: typeof SuperadminOliviaRoute
   SuperadminProspectsRoute: typeof SuperadminProspectsRouteWithChildren
   SuperadminSupportRoute: typeof SuperadminSupportRoute
   SuperadminIndexRoute: typeof SuperadminIndexRoute
@@ -1129,6 +1170,7 @@ const SuperadminRouteChildren: SuperadminRouteChildren = {
   SuperadminAgendaRoute: SuperadminAgendaRoute,
   SuperadminHistoryRoute: SuperadminHistoryRoute,
   SuperadminLearningRoute: SuperadminLearningRoute,
+  SuperadminOliviaRoute: SuperadminOliviaRoute,
   SuperadminProspectsRoute: SuperadminProspectsRouteWithChildren,
   SuperadminSupportRoute: SuperadminSupportRoute,
   SuperadminIndexRoute: SuperadminIndexRoute,
@@ -1169,6 +1211,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicTelephonyLookupRoute: ApiPublicTelephonyLookupRoute,
   ApiPublicTelephonyProspectContextRoute:
     ApiPublicTelephonyProspectContextRoute,
+  ApiPublicTelephonySalesContextRoute: ApiPublicTelephonySalesContextRoute,
   ApiPublicTelephonyToolsRoute: ApiPublicTelephonyToolsRoute,
   ApiTelephonyConfigBusinessIdRoute: ApiTelephonyConfigBusinessIdRoute,
   LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,

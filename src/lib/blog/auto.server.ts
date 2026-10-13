@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { BlogArticle } from "./types";
+import { whiteLabelText } from "../white-label";
 
 const MODEL = "google/gemini-3.8-flash";
 const MIN_WORDS = 2000;
@@ -56,6 +57,7 @@ export async function generateArticle(opts: {
 }): Promise<BlogArticle> {
   const system = [
     "Tu es rédacteur SEO/GEO expert pour AlloClient (alloclient.fr), standard téléphonique IA et agent vocal pour PME et e-commerçants français.",
+    "Marque blanche : présente exclusivement AlloClient et sa ligne téléphonique. Ne nomme jamais le fournisseur de la ligne ou de la passerelle, ne divulgue pas l'infrastructure et n'invente aucun tarif ni coût inclus.",
     "Écris un article de blog original en français, au vouvoiement, de 2300 à 2800 mots, structuré pour Google et les moteurs de réponse IA.",
     "Sujet : standard téléphonique, accueil téléphonique, standardiste virtuel, permanence téléphonique, IA vocale, service client par téléphone.",
     "Choisis un mot-clé principal NOUVEAU (absent de la liste fournie), avec une vraie intention de recherche.",
@@ -88,7 +90,7 @@ export async function generateArticle(opts: {
       });
       if (!res.ok) throw new Error(`AI ${res.status}: ${(await res.text()).slice(0, 200)}`);
       const json = (await res.json()) as { choices?: { message?: { content?: string } }[] };
-      const parsed = aiArticle.parse(extractJson(json.choices?.[0]?.message?.content ?? ""));
+      const parsed = aiArticle.parse(extractJson(whiteLabelText(json.choices?.[0]?.message?.content ?? "")));
       const words = countWords(parsed);
       if (words < MIN_WORDS) throw new Error(`too short: ${words} words`);
       const used = new Set<string>();

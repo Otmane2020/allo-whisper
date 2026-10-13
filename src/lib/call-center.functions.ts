@@ -431,7 +431,7 @@ export const getOperatorSipConfig = createServerFn({ method: "POST" })
         ok: false as const,
         ready: false as const,
         lineNumber: ownNumber,
-        message: "Passerelle téléphonique joignable via OVH, poste WebRTC à reconnecter.",
+        message: "Passerelle téléphonique joignable via téléphonique, poste WebRTC à reconnecter.",
       };
     }
   });

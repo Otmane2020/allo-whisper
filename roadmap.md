@@ -1,5 +1,8 @@
 # AlloClient — feuille de route
 
+## Marque blanche AlloClient
+- [x] Retirer les mentions du fournisseur des écrans et des réponses IA, préserver les appels, puis vérifier.
+
 ## Phase 1 — démonstration SAV e-commerce (terminée)
 - [x] Données de démo typées, landing, espace client, interactions, build propre
 

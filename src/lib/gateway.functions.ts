@@ -150,7 +150,7 @@ function describeOriginateFailure(status: number, gatewayMessage?: string): stri
     return `Rappel refusé (HTTP 401). Le secret envoyé ne correspond pas à VOICE_GATEWAY_SECRET côté passerelle : vérifiez que les deux valeurs sont identiques.`;
   }
   if (status === 403) {
-    return `Rappel refusé (HTTP 403). La passerelle AlloClient ne renvoie jamais ce code elle-même (401 pour un secret invalide) : un élément placé devant elle (reverse proxy, pare-feu OVH, protection Cloudflare/hébergeur) bloque la requête avant qu'elle n'atteigne le serveur. Vérifiez que VOICE_GATEWAY_URL est bien accessible publiquement en HTTPS depuis l'extérieur, sans protection d'accès (IP allowlist, Basic Auth, Cloudflare Access…) devant le port /originate.`;
+    return `Rappel refusé (HTTP 403). La passerelle AlloClient ne renvoie jamais ce code elle-même (401 pour un secret invalide) : un élément placé devant elle (reverse proxy, pare-feu téléphonique, protection Cloudflare/hébergeur) bloque la requête avant qu'elle n'atteigne le serveur. Vérifiez que VOICE_GATEWAY_URL est bien accessible publiquement en HTTPS depuis l'extérieur, sans protection d'accès (IP allowlist, Basic Auth, Cloudflare Access…) devant le port /originate.`;
   }
   return `Rappel refusé (HTTP ${status}). Vérifiez le diagnostic API de rappel ci-dessus.`;
 }
@@ -321,7 +321,7 @@ export const requestPublicTestCall = createServerFn({ method: "POST" })
 
     const demoPhoneNumber =
       process.env["PUBLIC_DEMO_PHONE_NUMBER"] ||
-      process.env["PUBLIC_DEMO_OVH_NUMBER"] ||
+      process.env["PUBLIC_DEMO_téléphonique_NUMBER"] ||
       "+33185099115";
     if (!process.env["VOICE_GATEWAY_SECRET"]) {
       return respond("not_configured", {

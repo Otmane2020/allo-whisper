@@ -67,7 +67,7 @@ export const generateProspectAiReport = createServerFn({ method: "POST" })
     const key = process.env["OPENROUTER_API_KEY"];
     if (!key) throw new Error("OPENROUTER_API_KEY n'est pas configurée côté serveur.");
     const model = process.env["OPENROUTER_MODEL"] || "deepseek/deepseek-chat";
-    const transcript = call.transcript.map((m) => `${m.role === "assistant" ? "Olivia" : "Prospect"}: ${String(m.content).slice(0, 900)}`).join("\n").slice(0, 18000);
+    const transcript = call.transcript.map((m: { role: string; content: unknown }) => `${m.role === "assistant" ? "Olivia" : "Prospect"}: ${String(m.content).slice(0, 900)}`).join("\n").slice(0, 18000);
     const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
       method: "POST",
       headers: { "Authorization": "Bearer " + key, "Content-Type": "application/json", "HTTP-Referer": "https://alloclient.fr", "X-Title": "AlloClient Olivia" },

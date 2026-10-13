@@ -439,7 +439,7 @@ export const callSalesProspect = createServerFn({ method: "POST" })
     if (!/^\+33[1-9]\d{8}$/.test(phone))
       return { ok: false as const, message: "Numéro français invalide." };
     const demoNumber =
-      process.env["PUBLIC_DEMO_PHONE_NUMBER"] || process.env["PUBLIC_DEMO_OVH_NUMBER"] || "+33185099115";
+      process.env["PUBLIC_DEMO_PHONE_NUMBER"] || process.env["PUBLIC_DEMO_téléphonique_NUMBER"] || "+33185099115";
     const suffix = demoNumber.replace(/\D/g, "").slice(-9);
     const { data: configs } = await supabaseAdmin
       .from("telephony_configs")
@@ -448,7 +448,7 @@ export const callSalesProspect = createServerFn({ method: "POST" })
     const business = configs?.find(
       (row) => row.ovh_number?.replace(/\D/g, "").slice(-9) === suffix,
     );
-    if (!business) return { ok: false as const, message: "Ligne OVH de prospection introuvable." };
+    if (!business) return { ok: false as const, message: "Ligne téléphonique de prospection introuvable." };
     try {
       const callSid = `prospect:${prospect.id}:${crypto.randomUUID()}`;
       const { error: queueError } = await supabaseAdmin.from("calls").insert({
@@ -481,7 +481,7 @@ export const callSalesProspect = createServerFn({ method: "POST" })
         message: `Appel mis en file vers ${phone}. La passerelle va le lancer.`,
       };
     } catch {
-      return { ok: false as const, message: "Passerelle OVH injoignable." };
+      return { ok: false as const, message: "Passerelle AlloClient injoignable." };
     }
   });
 

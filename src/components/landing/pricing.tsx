@@ -24,7 +24,7 @@ export function Pricing() {
           <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-[#56635C] sm:text-lg">
             Trois niveaux d'émission : aucun appel sortant en Essentiel, 30 minutes mobiles
             en Pro et appels mobiles français illimités en Volume. Les options de ligne
-            OVH, facturées séparément par l'opérateur, sont détaillées dans chaque offre.
+            téléphonique, facturées séparément par l'opérateur, sont détaillées dans chaque offre.
           </p>
         </div>
 
@@ -167,10 +167,10 @@ export function Pricing() {
                   )}
                 >
                   <p className="font-semibold">
-                    Option ligne OVH {plan.ovh.offer} : +{formatEuro(plan.ovh.monthlyExVat)} HT/mois
+                    Option ligne téléphonique {plan.ovh.offer} : +{formatEuro(plan.ovh.monthlyExVat)} HT/mois
                   </p>
                   <p className="mt-1 text-xs opacity-75">
-                    {formatEuro(plan.ovh.monthlyIncVat)} TTC/mois · sans engagement chez OVH
+                    {formatEuro(plan.ovh.monthlyIncVat)} TTC/mois · sans engagement sur la ligne téléphonique
                   </p>
                   <p className="mt-3 text-xs leading-relaxed">
                     <strong>Fixes :</strong> {plan.ovh.fixedCalling}
@@ -179,12 +179,10 @@ export function Pricing() {
                     <strong>Mobiles :</strong> {plan.ovh.mobileCalling}
                   </p>
                   <a
-                    href={plan.ovh.link}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="mt-3 inline-flex text-xs font-semibold underline underline-offset-4"
+                    href="/cgv"
+                                        className="mt-3 inline-flex text-xs font-semibold underline underline-offset-4"
                   >
-                    Conditions et tarifs OVH
+                    Conditions de la ligne
                   </a>
                 </div>
 
@@ -256,7 +254,7 @@ export function Pricing() {
               <PhoneOutgoing className="h-5 w-5" />
             </span>
             <div>
-              <p className="font-semibold">Destinations fixes selon votre ligne OVH</p>
+              <p className="font-semibold">Destinations fixes selon votre ligne téléphonique</p>
               <p className="mt-1 text-xs leading-relaxed text-[#56635C]">
                 Fixes France sur Découverte ; fixes France, Belgique et 29 pays sur Entreprise/Entreprise+. Le forfait Essentiel ne permet pas d'émettre depuis AlloClient.
               </p>
@@ -276,7 +274,7 @@ export function Pricing() {
         </div>
 
         <p className="mx-auto max-w-4xl text-center text-xs leading-relaxed text-[#68716C]">
-          Les prix de ligne OVH sont distincts du forfait AlloClient, soumis aux conditions
+          Les prix de ligne téléphonique sont distincts du forfait AlloClient, soumis aux conditions
           tarifaires de l'opérateur et ne sont pas ajoutés automatiquement à votre paiement Stripe.
           Les appels internationaux hors destinations incluses, numéros spéciaux et autres mobiles
           peuvent être facturés à la minute. La réception IA illimitée est soumise à un usage professionnel normal.
