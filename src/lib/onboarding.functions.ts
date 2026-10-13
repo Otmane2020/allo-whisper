@@ -120,6 +120,7 @@ async function callPrimary(apiKey: string, system: string, input: string) {
       store: false,
       reasoning: { effort: "low" },
     }),
+    signal: AbortSignal.timeout(30_000),
   });
 
   if (!response.ok || !response.body) {
@@ -266,13 +267,7 @@ export const analyzeWebsite = createServerFn({ method: "POST" })
       }
     }
 
-    if (!html && !readable) {
-      return {
-        ok: false as const,
-        message: "Impossible de lire ce site pour l'instant. Vérifiez l'adresse ou réessayez.",
-        profile: null,
-      };
-    }
+    const unreadable = !html && !readable;
 
     const title = html
       ? firstMatch(html, /<meta[^>]+property=["']og:site_name["'][^>]+content=["']([^"']+)["']/i) ||
@@ -311,8 +306,14 @@ export const analyzeWebsite = createServerFn({ method: "POST" })
       knowledge: [],
     };
 
-    if (!apiKey) {
-      return { ok: true as const, message: "", profile: fallbackProfile };
+    if (!apiKey || unreadable) {
+      return {
+        ok: true as const,
+        message: unreadable
+          ? "Nous n'avons pas pu lire ce site : vérifiez et complétez les informations ci-dessous."
+          : "",
+        profile: fallbackProfile,
+      };
     }
 
     const system = [
