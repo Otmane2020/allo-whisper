@@ -233,6 +233,8 @@ export type AfterHoursMode = "repondeur" | "message" | "transfert";
 export interface AgentConfig {
   agentName: string;
   companyName: string;
+  /** Favicon of the customer's website discovered during onboarding. */
+  brandFaviconUrl?: string;
   template: string;
   greeting: string;
   returnPolicy: string;
