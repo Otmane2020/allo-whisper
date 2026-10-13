@@ -686,7 +686,7 @@ function LandingPage() {
               <div>
                 <p className="font-display text-2xl font-bold">Un appel manqué peut être une opportunité perdue.</p>
                 <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-foreground/65">
-                  AlloClient commence à 19,99 € par mois avec réception IA sans quota d'appels entrants et sans appels sortants en Essentiel. Le Pro à 39,99 € inclut 30 minutes d'appels sortants vers les mobiles français. Le Volume à 69,99 € propose des appels sortants illimités vers les mobiles français, avec une ligne téléphonique adaptée compatible en option et sous réserve des conditions opérateur.
+                  AlloClient commence à 19,99 € par mois avec réception IA sans quota d'appels entrants et sans appels sortants en Essentiel. Le Pro à 39,99 € inclut 30 minutes d'appels sortants vers les mobiles français. Le Volume à 69,99 € propose des appels sortants illimités vers les mobiles français, avec une ligne téléphonique compatible en option et sous réserve des conditions opérateur.
                 </p>
               </div>
               <Button asChild size="lg" className="mt-5 shrink-0 bg-accent text-ink hover:bg-accent/90 sm:mt-0">

@@ -1153,7 +1153,7 @@ export const plans: PricingPlan[] = [
     tagline: "Pour les équipes avec un volume régulier, plusieurs numéros ou de la prospection.",
     reception: "Réception IA illimitée",
     outgoing: "Appels sortants vers mobiles français illimités",
-    recharge: "Pas de quota mensuel mobile AlloClient avec une ligne téléphonique adaptée compatible.",
+    recharge: "Pas de quota mensuel mobile AlloClient avec une ligne téléphonique compatible.",
     outboundMinutes: -1,
     ovh: {
       offer: "Entreprise+",

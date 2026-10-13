@@ -282,7 +282,7 @@ function SubscriptionPage() {
                 Appels sortants vers mobiles
               </p>
               <p className="mt-1 text-sm text-muted-foreground">
-                Essentiel : aucune émission ; Pro : 30 min mobiles FR incluses et rechargeables ; Volume : mobiles FR illimités avec une ligne téléphonique adaptée compatible. Les appels entrants ne réduisent jamais ce solde.
+                Essentiel : aucune émission ; Pro : 30 min mobiles FR incluses et rechargeables ; Volume : mobiles FR illimités avec une ligne téléphonique compatible. Les appels entrants ne réduisent jamais ce solde.
               </p>
             </div>
             {usage ? (
@@ -448,7 +448,7 @@ function SubscriptionPage() {
             <p className="mt-1 max-w-3xl text-sm leading-relaxed text-muted-foreground">
               Essentiel : pas d'émission. Pro : 30 minutes mobiles incluses avec recharge
               manuelle ou automatique possible. Volume : pas de quota mensuel mobile avec la
-              ligne téléphonique adaptée adéquate. Les appels entrants restent disponibles.
+              ligne téléphonique adaptée. Les appels entrants restent disponibles.
             </p>
           </div>
           {subscription?.active && usage?.plan === "boutique" ? (
