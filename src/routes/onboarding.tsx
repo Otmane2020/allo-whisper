@@ -89,7 +89,11 @@ function normalizeOnboardingProfile(profile: SiteProfile): SiteProfile {
     // An older profile may not have a website URL.
   }
   const companyName = cleanCompanyName(profile.companyName, host);
-  const context = `${profile.sector} ${profile.tagline}`;
+  const olderMarketplace = /annonces?.{0,40}meubles?.{0,40}occasion|vente et achat de meubles d'occasion/i.test(profile.companyName);
+  const sector = olderMarketplace && profile.sector === "Commerce en ligne"
+    ? "Annonces de meubles d'occasion"
+    : profile.sector;
+  const context = `${sector} ${profile.tagline} ${profile.companyName}`;
   const previousGreeting = profile.greeting.trim();
   // Recover old onboarding records where an entire SEO title was spoken aloud.
   const wasSeoGreeting =
@@ -105,8 +109,9 @@ function normalizeOnboardingProfile(profile: SiteProfile): SiteProfile {
   return {
     ...profile,
     companyName,
+    sector,
     faviconUrl,
-    greeting: !previousGreeting || wasSeoGreeting || wasOldTemplate
+    greeting: !profile.customGreeting && (!previousGreeting || wasSeoGreeting || wasOldTemplate)
       ? professionalGreeting(companyName, profile.agentName, context)
       : previousGreeting,
   };
@@ -186,7 +191,6 @@ function AuthenticatedOnboardingPage() {
   const [step, setStep] = useState<Step>("boutique");
   const [url, setUrl] = useState("");
   const [profile, setProfile] = useState<SiteProfile | null>(null);
-  const [greetingEdited, setGreetingEdited] = useState(false);
   const [progress, setProgress] = useState("");
   const [plan, setPlan] = useState<"essentiel" | "boutique" | "volume">("boutique");
   const [yearly, setYearly] = useState(false);
@@ -212,11 +216,6 @@ function AuthenticatedOnboardingPage() {
         if (!live) return;
         setUrl(saved.siteUrl);
         setProfile(saved.siteProfile ? normalizeOnboardingProfile(saved.siteProfile) : null);
-        // Respect existing custom wording after restoring an interrupted setup.
-        setGreetingEdited(Boolean(
-          saved.siteProfile &&
-          !/^Bonjour(?: et bienvenue)?,? (?:vous êtes bien chez|bienvenue chez)/i.test(saved.siteProfile.greeting),
-        ));
         setPlan(saved.selectedPlan);
         setYearly(saved.billingInterval === "yearly");
 
@@ -278,7 +277,6 @@ function AuthenticatedOnboardingPage() {
         return setStep("boutique");
       }
       setProfile(normalizeOnboardingProfile(result.profile));
-      setGreetingEdited(false);
       const saved = await persistProgress({
         data: {
           stage: "lea",
@@ -693,7 +691,7 @@ function AuthenticatedOnboardingPage() {
                       setProfile({
                         ...profile,
                         agentName,
-                        greeting: greetingEdited
+                        greeting: profile.customGreeting
                           ? profile.greeting
                           : professionalGreetingForClient(profile, agentName),
                       });
@@ -716,8 +714,7 @@ function AuthenticatedOnboardingPage() {
                     rows={3}
                     value={profile.greeting}
                     onChange={(event) => {
-                      setGreetingEdited(true);
-                      setProfile({ ...profile, greeting: event.target.value });
+                      setProfile({ ...profile, greeting: event.target.value, customGreeting: true });
                     }}
                     onBlur={() =>
                       void persistProgress({
