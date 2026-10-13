@@ -4,7 +4,7 @@ import { useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { formatEuro, INSTALLATION_OFFER_ACTIVE, plans } from "@/lib/demo-data";
+import { formatEuro, plans } from "@/lib/demo-data";
 import { cn } from "@/lib/utils";
 
 export function Pricing() {
@@ -208,18 +208,15 @@ export function Pricing() {
                     plan.highlighted ? "border-ink-foreground/15" : "border-border",
                   )}
                 >
-                  {INSTALLATION_OFFER_ACTIVE ? (
-                    <span>
-                      <span className="mr-1 line-through opacity-55">
-                        Installation {formatEuro(plan.setup)}
-                      </span>
-                      <strong className={plan.highlighted ? "text-accent" : "text-primary"}>
-                        offerte actuellement
-                      </strong>
-                    </span>
-                  ) : (
-                    <span>Installation : {formatEuro(plan.setup)} une seule fois</span>
-                  )}
+                  <span className="mr-1 line-through opacity-55">
+                    Installation {formatEuro(plan.setupBase)}
+                  </span>
+                  <strong className={plan.highlighted ? "text-accent" : "text-primary"}>
+                    {plan.setup === 0
+                      ? "offerte (−100 %)"
+                      : `${formatEuro(plan.setup)} (−${plan.setupDiscountPercent} %)`}
+                  </strong>
+                  <p className="mt-1 opacity-65">Frais uniques, à la première souscription.</p>
                 </div>
 
                 <Button
