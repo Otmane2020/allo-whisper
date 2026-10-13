@@ -39,7 +39,7 @@ function ChoicePage() {
             <h2 className="mt-2 font-display text-3xl font-extrabold">Appeler et qualifier vos prospects</h2>
             <p className="mt-4 leading-relaxed text-slate-700">Importez vos listes, lancez des campagnes IA, gérez les objections, qualifiez les leads et suivez chaque appel.</p>
             <ul className="mt-6 space-y-2 text-sm text-slate-700"><li>✓ Import CSV et pipeline prospects</li><li>✓ Campagnes sortantes et scripts IA</li><li>✓ Numéro/raccordement OVH et facturation dédiée</li></ul>
-            <Button asChild className="mt-8 w-full bg-slate-950 text-white hover:bg-slate-800"><Link to="/auth" search={{ mode: "signup", next: "/prospection" }}>Créer mon espace Prospection <ArrowRight className="ml-2 h-4 w-4" /></Link></Button>
+            <Button asChild className="mt-8 w-full bg-slate-950 text-white hover:bg-slate-800"><Link to="/auth" search={{ mode: "signup", next: "/onboarding" }}>Créer mon espace Prospection <ArrowRight className="ml-2 h-4 w-4" /></Link></Button>
           </section>
         </div>
         <p className="py-10 text-center text-sm text-white/40">Vous pourrez utiliser les deux produits avec le même compte sans mélanger leurs configurations.</p>
