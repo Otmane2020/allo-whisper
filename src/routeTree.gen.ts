@@ -45,6 +45,7 @@ import { Route as SuperadminLearningRouteImport } from './routes/superadmin.lear
 import { Route as SuperadminProspectsRouteImport } from './routes/superadmin.prospects'
 import { Route as SuperadminSupportRouteImport } from './routes/superadmin.support'
 import { Route as ApiPublicProspectionStripeWebhookRouteImport } from './routes/api/public/prospection-stripe-webhook'
+import { Route as ApiPublicSalesChatRouteImport } from './routes/api/public/sales-chat'
 import { Route as ApiPublicStoreSyncRouteImport } from './routes/api/public/store-sync'
 import { Route as ApiPublicStripeWebhookRouteImport } from './routes/api/public/stripe-webhook'
 import { Route as ApiPublicTwilioProcessRouteImport } from './routes/api/public/twilio-process'
@@ -242,6 +243,11 @@ const ApiPublicProspectionStripeWebhookRoute =
     path: '/api/public/prospection-stripe-webhook',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicSalesChatRoute = ApiPublicSalesChatRouteImport.update({
+  id: '/api/public/sales-chat',
+  path: '/api/public/sales-chat',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicStoreSyncRoute = ApiPublicStoreSyncRouteImport.update({
   id: '/api/public/store-sync',
   path: '/api/public/store-sync',
@@ -362,6 +368,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/': typeof DashboardIndexRoute
   '/superadmin/': typeof SuperadminIndexRoute
   '/api/public/prospection-stripe-webhook': typeof ApiPublicProspectionStripeWebhookRoute
+  '/api/public/sales-chat': typeof ApiPublicSalesChatRoute
   '/api/public/store-sync': typeof ApiPublicStoreSyncRoute
   '/api/public/stripe-webhook': typeof ApiPublicStripeWebhookRoute
   '/api/public/twilio-process': typeof ApiPublicTwilioProcessRoute
@@ -413,6 +420,7 @@ export interface FileRoutesByTo {
   '/dashboard': typeof DashboardIndexRoute
   '/superadmin': typeof SuperadminIndexRoute
   '/api/public/prospection-stripe-webhook': typeof ApiPublicProspectionStripeWebhookRoute
+  '/api/public/sales-chat': typeof ApiPublicSalesChatRoute
   '/api/public/store-sync': typeof ApiPublicStoreSyncRoute
   '/api/public/stripe-webhook': typeof ApiPublicStripeWebhookRoute
   '/api/public/twilio-process': typeof ApiPublicTwilioProcessRoute
@@ -467,6 +475,7 @@ export interface FileRoutesById {
   '/dashboard/': typeof DashboardIndexRoute
   '/superadmin/': typeof SuperadminIndexRoute
   '/api/public/prospection-stripe-webhook': typeof ApiPublicProspectionStripeWebhookRoute
+  '/api/public/sales-chat': typeof ApiPublicSalesChatRoute
   '/api/public/store-sync': typeof ApiPublicStoreSyncRoute
   '/api/public/stripe-webhook': typeof ApiPublicStripeWebhookRoute
   '/api/public/twilio-process': typeof ApiPublicTwilioProcessRoute
@@ -522,6 +531,7 @@ export interface FileRouteTypes {
     | '/dashboard/'
     | '/superadmin/'
     | '/api/public/prospection-stripe-webhook'
+    | '/api/public/sales-chat'
     | '/api/public/store-sync'
     | '/api/public/stripe-webhook'
     | '/api/public/twilio-process'
@@ -573,6 +583,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/superadmin'
     | '/api/public/prospection-stripe-webhook'
+    | '/api/public/sales-chat'
     | '/api/public/store-sync'
     | '/api/public/stripe-webhook'
     | '/api/public/twilio-process'
@@ -626,6 +637,7 @@ export interface FileRouteTypes {
     | '/dashboard/'
     | '/superadmin/'
     | '/api/public/prospection-stripe-webhook'
+    | '/api/public/sales-chat'
     | '/api/public/store-sync'
     | '/api/public/stripe-webhook'
     | '/api/public/twilio-process'
@@ -659,6 +671,7 @@ export interface RootRouteChildren {
   BlogSlugRoute: typeof BlogSlugRoute
   BlogIndexRoute: typeof BlogIndexRoute
   ApiPublicProspectionStripeWebhookRoute: typeof ApiPublicProspectionStripeWebhookRoute
+  ApiPublicSalesChatRoute: typeof ApiPublicSalesChatRoute
   ApiPublicStoreSyncRoute: typeof ApiPublicStoreSyncRoute
   ApiPublicStripeWebhookRoute: typeof ApiPublicStripeWebhookRoute
   ApiPublicTwilioProcessRoute: typeof ApiPublicTwilioProcessRoute
@@ -929,6 +942,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicProspectionStripeWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/sales-chat': {
+      id: '/api/public/sales-chat'
+      path: '/api/public/sales-chat'
+      fullPath: '/api/public/sales-chat'
+      preLoaderRoute: typeof ApiPublicSalesChatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/store-sync': {
       id: '/api/public/store-sync'
       path: '/api/public/store-sync'
@@ -1135,6 +1155,7 @@ const rootRouteChildren: RootRouteChildren = {
   BlogIndexRoute: BlogIndexRoute,
   ApiPublicProspectionStripeWebhookRoute:
     ApiPublicProspectionStripeWebhookRoute,
+  ApiPublicSalesChatRoute: ApiPublicSalesChatRoute,
   ApiPublicStoreSyncRoute: ApiPublicStoreSyncRoute,
   ApiPublicStripeWebhookRoute: ApiPublicStripeWebhookRoute,
   ApiPublicTwilioProcessRoute: ApiPublicTwilioProcessRoute,
