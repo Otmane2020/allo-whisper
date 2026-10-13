@@ -173,13 +173,18 @@ export const Route = createFileRoute("/api/public/voice-events")({
               "transfere",
               "echec",
             ]);
-            const patch: Record<string, unknown> = {
+            const patch: {
+              status: string;
+              summary: string | null;
+              ended_at?: string;
+              duration_seconds?: number;
+            } = {
               status: event.status,
               summary: event.summary ?? null,
             };
             if (terminalStatuses.has(event.status)) {
-              patch["ended_at"] = new Date().toISOString();
-              patch["duration_seconds"] = 0;
+              patch.ended_at = new Date().toISOString();
+              patch.duration_seconds = 0;
             }
             const { error } = await supabaseAdmin
               .from("calls")

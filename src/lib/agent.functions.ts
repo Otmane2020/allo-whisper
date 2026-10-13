@@ -156,5 +156,5 @@ export const saveAgentSettings = createServerFn({ method: "POST" })
     );
     if (phoneError)
       throw new Error("Agent enregistré, mais synchronisation téléphonique impossible. Réessayez.");
-    return data;
+    return { ...data, brandFaviconUrl: data.brandFaviconUrl ?? "" };
   });

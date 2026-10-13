@@ -376,7 +376,7 @@ function AuthenticatedOnboardingPage() {
       agentName: profile.agentName,
       companyName: profile.companyName,
       greeting: profile.greeting,
-      brandFaviconUrl: profile.faviconUrl,
+      ...(profile.faviconUrl ? { brandFaviconUrl: profile.faviconUrl } : {}),
       returnPolicy: profile.returnPolicy,
       knowledge: profile.knowledge.length
         ? profile.knowledge.map((entry, i) => ({ id: `k-onb-${i}`, ...entry }))
@@ -791,7 +791,7 @@ function AuthenticatedOnboardingPage() {
           >
             <div className="mt-6 rounded-2xl bg-secondary/50 p-5">
               <div className="flex items-center gap-3">
-                <ShopFavicon url={profile.faviconUrl} companyName={profile.companyName} />
+                <ShopFavicon url={profile.faviconUrl ?? ""} companyName={profile.companyName} />
                 <div>
                   <p className="font-semibold">{profile.agentName.trim() || "Nom à choisir"}</p>
                   <p className="text-sm text-muted-foreground">{profile.companyName}</p>
