@@ -61,7 +61,7 @@ export function VisitorChatWidget() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           page: pathname,
-          messages: conversation.slice(-10).map(({ role, content }) => ({ role, content })),
+          messages: conversation.slice(-10).map(({ role, content }) => ({ role, content: content.slice(0, 1200) })),
         }),
       });
       const data = await response.json() as ChatResponse;
