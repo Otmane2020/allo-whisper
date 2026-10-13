@@ -1,8 +1,9 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import { ArrowUpRight, Bot, Loader2, MessageCircle, Send, Sparkles, X } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { ChatMarkdown } from "@/components/chat-markdown";
 
-type ChatItem = { id: number; role: "user" | "assistant"; content: string };
+type ChatItem = { id: number; role: "user" | "assistant"; content: string; streaming?: boolean };
 type ChatResponse = { ok: boolean; answer?: string; message?: string };
 
 const INTRO =
@@ -55,24 +56,53 @@ export function VisitorChatWidget() {
     const conversation = [...items, userItem];
     setItems(conversation);
 
+    const replyId = counter.current++;
+    let started = false;
     try {
       const response = await fetch("/api/public/sales-chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           page: pathname,
+          stream: true,
           messages: conversation.slice(-10).map(({ role, content }) => ({ role, content: content.slice(0, 1200) })),
         }),
       });
-      const data = await response.json() as ChatResponse;
-      if (!response.ok || !data.ok || !data.answer) {
+      const type = response.headers.get("content-type") ?? "";
+      if (!response.ok || !response.body || type.includes("application/json")) {
+        const data = (await response.json().catch(() => ({}))) as ChatResponse;
         throw new Error(data.message || "Une erreur est survenue. Merci de réessayer.");
       }
-      setItems((prev) => [...prev, {
-        id: counter.current++,
-        role: "assistant",
-        content: data.answer!,
-      }]);
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let received = "";
+      let shown = 0;
+      let done = false;
+      // Typing effect: reveal received text progressively, a few characters per frame.
+      const tick = () => {
+        if (shown < received.length) {
+          const step = Math.max(2, Math.ceil((received.length - shown) / 12));
+          shown = Math.min(received.length, shown + step);
+          const visible = received.slice(0, shown);
+          if (!started) {
+            started = true;
+            setSending(false);
+            setItems((prev) => [...prev, { id: replyId, role: "assistant", content: visible, streaming: true }]);
+          } else {
+            setItems((prev) => prev.map((it) => (it.id === replyId ? { ...it, content: visible } : it)));
+          }
+        }
+        if (!done || shown < received.length) requestAnimationFrame(tick);
+        else setItems((prev) => prev.map((it) => (it.id === replyId ? { ...it, streaming: false } : it)));
+      };
+      requestAnimationFrame(tick);
+      for (;;) {
+        const chunk = await reader.read();
+        if (chunk.done) break;
+        received += decoder.decode(chunk.value, { stream: true });
+      }
+      done = true;
+      if (!received.trim()) throw new Error("Je ne peux pas répondre en ce moment. Réessayez dans un instant.");
     } catch (error) {
       setItems((prev) => [...prev, {
         id: counter.current++,
@@ -125,12 +155,18 @@ export function VisitorChatWidget() {
           <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto bg-slate-50 px-3 py-4 sm:px-4" role="log" aria-label="Conversation">
             {items.map((item) => (
               <div key={item.id} className={`flex ${item.role === "user" ? "justify-end" : "justify-start"}`}>
-                <div className={`max-w-[91%] whitespace-pre-wrap break-words rounded-2xl px-3.5 py-3 text-[13px] leading-5 shadow-sm ${
+                {item.role === "assistant" ? (
+                  <span className="mr-2 mt-1 grid size-7 shrink-0 place-items-center rounded-full bg-gradient-to-br from-emerald-500 to-emerald-700 text-white shadow-sm">
+                    <Bot className="size-4" />
+                  </span>
+                ) : null}
+                <div className={`max-w-[85%] break-words rounded-2xl px-3.5 py-3 text-[13px] leading-[1.55] shadow-sm ${
                   item.role === "user"
-                    ? "rounded-br-sm bg-emerald-700 text-white"
-                    : "rounded-bl-sm border border-slate-100 bg-white text-slate-800"
+                    ? "whitespace-pre-wrap rounded-br-sm bg-gradient-to-br from-emerald-600 to-emerald-800 text-white"
+                    : "rounded-tl-sm border border-slate-200/80 bg-white text-slate-700"
                 }`}>
-                  {item.content}
+                  {item.role === "assistant" ? <ChatMarkdown content={item.content} /> : item.content}
+                  {item.streaming ? <span className="ml-0.5 inline-block h-3.5 w-1.5 animate-pulse rounded-sm bg-emerald-600 align-middle" /> : null}
                 </div>
               </div>
             ))}
@@ -154,9 +190,10 @@ export function VisitorChatWidget() {
               </div>
             ) : null}
             {sending ? (
-              <div className="flex items-center gap-2 self-start rounded-2xl bg-white px-3.5 py-3 text-xs text-slate-500 shadow-sm" role="status">
-                <Loader2 className="size-4 animate-spin text-emerald-700" />
-                Le conseiller vous répond…
+              <div className="ml-9 flex items-center gap-1.5 self-start rounded-2xl rounded-tl-sm border border-slate-200/80 bg-white px-4 py-3.5 shadow-sm" role="status" aria-label="Le conseiller écrit">
+                {[0, 150, 300].map((d) => (
+                  <span key={d} className="size-2 animate-bounce rounded-full bg-emerald-500" style={{ animationDelay: `${d}ms` }} />
+                ))}
               </div>
             ) : null}
             <div ref={bottomRef} />
