@@ -27,7 +27,8 @@ test("Landing rappelle uniquement les prospects qui ont demandé à être rappel
   assert.deepEqual(names(settings), ["get_sales_calendar_availability", "request_sales_demo", "end_call"]);
   assert.doesNotMatch(settings.agent.think.prompt, /schedule_sales_callback/);
   assert.match(settings.agent.think.prompt, /Ne promets jamais un simple rappel programmé/);
-  assert.match(settings.agent.think.prompt, /installation actuellement offerte/i);
+  assert.match(settings.agent.think.prompt, /TARIFS INDISPONIBLES/i);
+  assert.doesNotMatch(settings.agent.think.prompt, /installation actuellement offerte/i);
   assert.match(settings.agent.think.prompt, /Ne promets aucun nouveau rappel depuis le répondeur/);
   assert.doesNotMatch(settings.agent.think.prompt, /appel sortant à froid depuis le module Prospects/);
   assert.doesNotMatch(settings.agent.greeting, /agent IA|intelligence artificielle/i);
@@ -56,9 +57,9 @@ test("Cold est piloté par l'intention et non par un questionnaire", () => {
   assert.match(settings.agent.think.prompt, /CONVERSATION/i);
   assert.match(settings.agent.think.prompt, /Utilise les données fiables connues/i);
   assert.match(settings.agent.think.prompt, /CONTEXTE PROSPECT/i);
-  assert.match(settings.agent.think.prompt, /neuf euros quatre-vingt-dix-neuf par mois/);
-  assert.match(settings.agent.think.prompt, /neuf euros quatre-vingt-dix-neuf par mois/i);
-  assert.match(settings.agent.think.prompt, /Essentiel, neuf euros quatre-vingt-dix-neuf par mois avec trente minutes/i);
+  assert.match(settings.agent.think.prompt, /TARIFS INDISPONIBLES/i);
+  assert.doesNotMatch(settings.agent.think.prompt, /neuf euros quatre-vingt-dix-neuf par mois/i);
+  assert.doesNotMatch(settings.agent.think.prompt, /installation actuellement offerte/i);
   assert.doesNotMatch(settings.agent.think.prompt, /400 minutes/);
   assert.deepEqual(names(settings), [
     "get_sales_calendar_availability",
@@ -439,14 +440,11 @@ test("Cold donne le contexte commercial à Deepgram sans imposer un script", () 
   assert.match(settings.agent.think.prompt, /e-commerce/i);
   assert.match(settings.agent.think.prompt, /Option accompagnée : une courte démonstration avec Ben/i);
   assert.match(settings.agent.think.prompt, /N'utilise l'agenda qu'après un oui explicite et réellement entendu à la démonstration/i);
-  assert.match(settings.agent.think.prompt, /Ne prononce jamais « IA », « AI » ou « AYE AYE »/);
-  assert.match(settings.agent.think.prompt, /Écris toujours « Allô Client » en deux mots/i);
-  assert.match(settings.agent.think.prompt, /t final de « Client » est muet/i);
-  assert.match(settings.agent.think.prompt, /jamais « cliente », « cliante », « clianne »/i);
-  assert.match(settings.agent.think.prompt, /neuf euros quatre-vingt-dix-neuf par mois/i);
-  assert.match(settings.agent.think.prompt, /trente minutes/i);
-  assert.doesNotMatch(settings.agent.think.prompt, /400 minutes/);
-  assert.match(settings.agent.think.prompt, /dis « intelligence artificielle »/);
+  assert.match(settings.agent.think.prompt, /sans orthographe phonétique/i);
+  assert.match(settings.agent.think.prompt, /intelligence artificielle/i);
+  assert.match(settings.agent.think.prompt, /TARIFS INDISPONIBLES/i);
+  assert.doesNotMatch(settings.agent.think.prompt, /Allô Clian|neuf euros quatre-vingt-dix-neuf par mois/i);
+  assert.match(settings.agent.think.prompt, /Quel est votre prénom/);
 });
 
 test("Landing privilégie une conversation courte plutôt qu'un interrogatoire", () => {
