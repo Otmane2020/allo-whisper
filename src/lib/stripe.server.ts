@@ -190,21 +190,21 @@ const CATALOG: Record<
     monthly: 1999,
     yearly: 19990,
     setup: 4900,
-    includedMobileMinutes: 30,
+    includedMobileMinutes: 0,
   },
   boutique: {
     name: "AlloClient Pro",
     monthly: 3999,
     yearly: 39990,
     setup: 9900,
-    includedMobileMinutes: 120,
+    includedMobileMinutes: 30,
   },
   volume: {
     name: "AlloClient Volume",
     monthly: 6999,
     yearly: 69990,
     setup: 14900,
-    includedMobileMinutes: 300,
+    includedMobileMinutes: -1,
   },
 };
 
@@ -379,16 +379,16 @@ export function rechargePack(packId: RechargePackId) {
   return RECHARGE_PACKS[packId];
 }
 
-const PLAN_AUTO_RECHARGE_PACK: Record<PlanId, RechargePackId> = {
-  essentiel: "pack30",
-  boutique: "pack100",
-  volume: "pack300",
+const PLAN_AUTO_RECHARGE_PACK: Record<PlanId, RechargePackId | null> = {
+  essentiel: null,
+  boutique: "pack30",
+  volume: null,
 };
 
 const AUTO_RECHARGE_THRESHOLD_MINUTES: Record<PlanId, number> = {
-  essentiel: 3,
-  boutique: 10,
-  volume: 25,
+  essentiel: 0,
+  boutique: 3,
+  volume: 0,
 };
 
 export async function maybeAutoRechargeMobileMinutes(userId: string): Promise<{
@@ -399,7 +399,7 @@ export async function maybeAutoRechargeMobileMinutes(userId: string): Promise<{
 }> {
   const { loadBusinessUsage } = await import("@/lib/usage.server");
   const usage = await loadBusinessUsage(userId);
-  if (!usage.active || !usage.plan || !(usage.plan in PLAN_AUTO_RECHARGE_PACK)) {
+  if (!usage.active || !usage.rechargePack || !usage.plan || !(usage.plan in PLAN_AUTO_RECHARGE_PACK)) {
     return { charged: false, reason: "inactive" };
   }
 
@@ -425,6 +425,7 @@ export async function maybeAutoRechargeMobileMinutes(userId: string): Promise<{
   }
 
   const packId = PLAN_AUTO_RECHARGE_PACK[plan];
+  if (!packId) return { charged: false, reason: "no_recharge_for_plan" };
   const pack = RECHARGE_PACKS[packId];
 
   const { data: existingRecharges, error: rechargeReadError } = await db
