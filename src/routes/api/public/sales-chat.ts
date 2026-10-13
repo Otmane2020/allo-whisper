@@ -154,7 +154,7 @@ export const Route = createFileRoute("/api/public/sales-chat")({
                 Authorization: `Bearer ${key}`,
                 "Content-Type": "application/json",
                 "HTTP-Referer": "https://alloclient.fr",
-                "X-Title": "AlloClient – Conseiller IA",
+                "X-Title": "AlloClient - Conseiller IA",
               },
               body: JSON.stringify({
                 model: MODEL,
