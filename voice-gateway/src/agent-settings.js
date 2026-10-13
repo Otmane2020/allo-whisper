@@ -397,7 +397,7 @@ function buildContext({ purpose, config, company, agentName }) {
 }
 
 function buildSalesContextBrief(sales) {
-  const branding = "\nMARQUE BLANCHE : Allô Client uniquement, jamais le fournisseur téléphonique, même si cité. Frais de ligne distincts, aucune inclusion inventée.\n";
+  const branding = "\nMARQUE BLANCHE : Allô Client uniquement, jamais le fournisseur même cité. Ligne facturée séparément.\n";
   const unavailable = branding + "\nTARIFS INDISPONIBLES : n'annonce AUCUN montant, quota, installation offerte ni tarif ancien. Invite à consulter la rubrique Tarifs sur AlloClient point fr.\n";
   if (!sales || sales.ok !== true || sales.version !== 1 || !Array.isArray(sales.plans)) return unavailable;
   const plans = sales.plans.slice(0, 10).filter((p) => p && typeof p.name === "string"
