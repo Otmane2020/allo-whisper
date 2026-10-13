@@ -143,26 +143,31 @@ async function callFallback(apiKey: string, system: string, input: string) {
   return text;
 }
 
+// Tolérant : l'IA dépasse parfois les longueurs ou le nombre d'éléments ;
+// on tronque au lieu de rejeter toute l'analyse.
+const text = (max: number) =>
+  z.preprocess((v) => (typeof v === "string" ? v : v == null ? "" : String(v)), z.string())
+    .transform((v) => v.trim().slice(0, max));
+const list = <T extends z.ZodTypeAny>(item: T, max: number) =>
+  z.preprocess((v) => (Array.isArray(v) ? v : []), z.array(item)).transform((a) => a.slice(0, max));
+
 const aiShape = z.object({
-  companyName: z.string().min(1).max(80),
-  sector: z.string().min(1).max(80),
-  tagline: z.string().min(1).max(160),
-  greeting: z.string().min(1).max(400),
-  returnPolicy: z.string().min(1).max(400),
-  capabilities: z.array(z.string().min(1).max(90)).max(6),
-  intents: z
-    .array(
-      z.object({
-        name: z.string().min(1).max(60),
-        keywords: z.array(z.string().min(1).max(40)).max(8),
-        reply: z.string().min(1).max(400),
-        action: z.string().min(1).max(80),
-      }),
-    )
-    .max(6),
-  knowledge: z
-    .array(z.object({ question: z.string().min(1).max(160), answer: z.string().min(1).max(500) }))
-    .max(6),
+  companyName: text(80),
+  sector: text(80),
+  tagline: text(160),
+  greeting: text(400),
+  returnPolicy: text(400),
+  capabilities: list(text(90), 6),
+  intents: list(
+    z.object({
+      name: text(60),
+      keywords: list(text(40), 8),
+      reply: text(400),
+      action: text(80),
+    }),
+    6,
+  ),
+  knowledge: list(z.object({ question: text(160), answer: text(500) }), 6),
 });
 
 export const analyzeWebsite = createServerFn({ method: "POST" })
