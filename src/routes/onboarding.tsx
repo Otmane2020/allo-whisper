@@ -189,6 +189,9 @@ function AuthenticatedOnboardingPage() {
   const verifyCheckout = useServerFn(verifyCheckoutSession);
   const [step, setStep] = useState<Step>("boutique");
   const [url, setUrl] = useState("");
+  const [noSite, setNoSite] = useState(false);
+  const [manualCompany, setManualCompany] = useState("");
+  const [manualActivity, setManualActivity] = useState("");
   const [profile, setProfile] = useState<SiteProfile | null>(null);
   const [progress, setProgress] = useState("");
   const [plan, setPlan] = useState<"essentiel" | "boutique" | "volume">("boutique");
@@ -287,6 +290,12 @@ function AuthenticatedOnboardingPage() {
       });
       if (!saved.ok) {
         toast.error(saved.message);
+        if ("sessionExpired" in saved && saved.sessionExpired) {
+          const { supabase } = await import("@/integrations/supabase/client");
+          await supabase.auth.signOut();
+          void navigate({ to: "/auth", search: { next: "/onboarding" }, replace: true });
+          return;
+        }
         return setStep("boutique");
       }
       window.sessionStorage.removeItem("alloclient:onboarding-site");
@@ -296,6 +305,66 @@ function AuthenticatedOnboardingPage() {
       setStep("boutique");
     } finally {
       window.clearInterval(timer);
+    }
+  };
+
+  // Recovered from the Lovable backup: setup without requiring a website.
+  // The agent name stays empty; the customer chooses it in step 2.
+  const continueManually = async () => {
+    const company = manualCompany.trim();
+    const activity = manualActivity.trim();
+    if (company.length < 2) {
+      toast.error("Indiquez le nom de votre entreprise.");
+      return;
+    }
+    const manualProfile: SiteProfile = {
+      url: "",
+      companyName: company,
+      agentName: "",
+      sector: activity || "Activité à préciser",
+      tagline: activity,
+      greeting: professionalGreeting(company, "", activity),
+      returnPolicy: "",
+      phone: "",
+      email: "",
+      capabilities: [
+        "Répondre aux questions fréquentes",
+        "Prendre les messages et demandes de rappel",
+        "Orienter les clients vers un conseiller",
+      ],
+      intents: [],
+      knowledge: activity
+        ? [{ question: "Que proposez-vous ?", answer: activity }]
+        : [],
+    };
+
+    setBusy(true);
+    try {
+      const saved = await persistProgress({
+        data: {
+          stage: "lea",
+          siteUrl: "",
+          siteProfile: manualProfile,
+          selectedPlan: plan,
+          billingInterval: yearly ? "yearly" : "monthly",
+        },
+      });
+      if (!saved.ok) {
+        toast.error(saved.message);
+        if ("sessionExpired" in saved && saved.sessionExpired) {
+          const { supabase } = await import("@/integrations/supabase/client");
+          await supabase.auth.signOut();
+          void navigate({ to: "/auth", search: { next: "/onboarding" }, replace: true });
+        }
+        return;
+      }
+      window.sessionStorage.removeItem("alloclient:onboarding-site");
+      setProfile(manualProfile);
+      setStep("lea");
+    } catch {
+      toast.error("Impossible d'enregistrer votre entreprise. Réessayez.");
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -613,44 +682,96 @@ function AuthenticatedOnboardingPage() {
             title="Connectons votre boutique"
             description="Entrez simplement l'adresse de votre site. AlloClient prépare automatiquement les premières réponses de votre agent."
           >
-            <form
-              className="mt-6 space-y-3"
-              onSubmit={(event) => {
-                event.preventDefault();
-                void analyzeShop();
-              }}
-            >
-              <label htmlFor="shop-url" className="text-sm font-medium">
-                Adresse de votre boutique
-              </label>
-              <div className="flex items-center gap-2 rounded-xl border bg-background px-3">
-                <Globe className="h-4 w-4 text-muted-foreground" />
+            {noSite ? (
+              <form
+                className="mt-6 space-y-3"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  void continueManually();
+                }}
+              >
+                <label htmlFor="manual-company" className="text-sm font-medium">
+                  Nom de votre entreprise
+                </label>
                 <Input
-                  id="shop-url"
-                  value={url}
-                  onChange={(event) => setUrl(event.target.value)}
-                  onBlur={() => {
-                    if (url.trim()) {
-                      void persistProgress({
-                        data: {
-                          stage: "boutique",
-                          siteUrl: url.trim(),
-                          selectedPlan: plan,
-                          billingInterval: yearly ? "yearly" : "monthly",
-                        },
-                      });
-                    }
-                  }}
-                  placeholder="https://maboutique.fr"
-                  className="border-0 px-0 shadow-none focus-visible:ring-0"
+                  id="manual-company"
+                  value={manualCompany}
+                  onChange={(event) => setManualCompany(event.target.value)}
+                  placeholder="Ex. Boulangerie Dupont"
+                  required
+                  minLength={2}
                 />
-              </div>
-              <Button size="lg" className="w-full">
-                Continuer <ArrowRight className="ml-2 h-4 w-4" />
-              </Button>
-            </form>
+                <label htmlFor="manual-activity" className="text-sm font-medium">
+                  Votre activité en quelques mots
+                </label>
+                <Textarea
+                  id="manual-activity"
+                  value={manualActivity}
+                  onChange={(event) => setManualActivity(event.target.value)}
+                  placeholder="Ex. Vente de meubles sur mesure avec livraison à domicile"
+                  rows={3}
+                />
+                <Button size="lg" className="w-full" disabled={busy}>
+                  {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                  Créer mon agent <ArrowRight className="ml-2 h-4 w-4" />
+                </Button>
+                <button
+                  type="button"
+                  className="w-full text-center text-xs text-muted-foreground underline-offset-2 hover:underline"
+                  onClick={() => setNoSite(false)}
+                >
+                  J'ai un site web à analyser
+                </button>
+              </form>
+            ) : (
+              <form
+                className="mt-6 space-y-3"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  void analyzeShop();
+                }}
+              >
+                <label htmlFor="shop-url" className="text-sm font-medium">
+                  Adresse de votre boutique
+                </label>
+                <div className="flex items-center gap-2 rounded-xl border bg-background px-3">
+                  <Globe className="h-4 w-4 text-muted-foreground" />
+                  <Input
+                    id="shop-url"
+                    value={url}
+                    onChange={(event) => setUrl(event.target.value)}
+                    onBlur={() => {
+                      if (url.trim()) {
+                        void persistProgress({
+                          data: {
+                            stage: "boutique",
+                            siteUrl: url.trim(),
+                            selectedPlan: plan,
+                            billingInterval: yearly ? "yearly" : "monthly",
+                          },
+                        });
+                      }
+                    }}
+                    placeholder="https://maboutique.fr"
+                    className="border-0 px-0 shadow-none focus-visible:ring-0"
+                  />
+                </div>
+                <Button size="lg" className="w-full">
+                  Continuer <ArrowRight className="ml-2 h-4 w-4" />
+                </Button>
+                <button
+                  type="button"
+                  className="w-full text-center text-xs text-muted-foreground underline-offset-2 hover:underline"
+                  onClick={() => setNoSite(true)}
+                >
+                  Je n'ai pas de site web
+                </button>
+              </form>
+            )}
             <p className="mt-4 text-xs text-muted-foreground">
-              Aucune modification de votre site. Nous lisons seulement ses pages publiques.
+              {noSite
+                ? "Vous pourrez compléter les réponses de votre agent plus tard, dans la page Agent."
+                : "Aucune modification de votre site. Nous lisons seulement ses pages publiques."}
             </p>
           </StepCard>
         ) : null}
