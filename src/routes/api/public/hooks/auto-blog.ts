@@ -58,7 +58,7 @@ export const Route = createFileRoute("/api/public/hooks/auto-blog")({
           return json({ ok: true, slug, words: article.wordCount });
         } catch (e) {
           console.error("[auto-blog] failed", e);
-          return json({ error: "generation failed" }, 502);
+          return json({ ok: false, error: e instanceof Error ? e.message.slice(0, 200) : "generation failed" });
         }
       },
     },
