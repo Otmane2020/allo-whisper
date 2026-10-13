@@ -194,26 +194,42 @@ function parseProspectContext(value?: string | null) {
     .slice(0, 3);
   const summary = summarySentences.join(" ").slice(0, 900);
 
+  // Ne déduire des besoins e-commerce (livraison, stock, SAV) que si le site vend vraiment en ligne.
+  const isShop =
+    /ajouter au panier|\bpanier\b|add to cart|\/cart\b|\/checkout\b|frais de port|livraison offerte|en stock|rupture de stock|cdn\.shopify|woocommerce/i.test(
+      readable,
+    );
+  const isService =
+    /devis|sur mesure|agence|prestation|accompagnement|consultant|création de sites?|développe(?:ur|ment)|application|cabinet|intervention|projet/i.test(
+      readable,
+    );
+
   const signals = [
     /grossiste|revendeur|\bb2b\b/i.test(readable) && "Clientèle professionnelle / B2B",
-    /livraison\s+(?:rapide|en\s+\d|partout|à domicile)/i.test(readable) &&
-      "Livraison mise en avant",
-    /commande|commander|catalogue/i.test(readable) && "Prise de commandes et catalogue",
-    /sav|service après-vente|retour|remboursement/i.test(readable) && "SAV et retours",
-    /rendez-vous|réservation|créneau/i.test(readable) && "Rendez-vous ou créneaux",
-    /prix|tarif|devis/i.test(readable) && "Questions de prix ou devis",
+    isShop && /livraison|expédition/i.test(readable) && "Livraison mise en avant",
+    isShop && "Prise de commandes et catalogue",
+    isShop && /\bsav\b|service après-vente|retours? produits?|remboursement/i.test(readable) &&
+      "SAV et retours",
+    !isShop && isService && "Activité de services / projets sur mesure",
+    /rendez-vous|réservation|créneau|prendre rdv|\brdv\b/i.test(readable) &&
+      "Rendez-vous ou créneaux",
+    /\bprix\b|tarifs?|devis/i.test(readable) && "Questions de prix ou devis",
   ].filter(Boolean) as string[];
 
   const callNeeds = [
-    /livraison|expédition|transporteur/i.test(readable) &&
+    isShop && /livraison|expédition|transporteur/i.test(readable) &&
       "Répondre aux questions de livraison et de suivi",
-    /commande|catalogue|produit|stock/i.test(readable) &&
+    isShop && /produit|stock|commande/i.test(readable) &&
       "Qualifier les demandes produit, stock et commande",
-    /sav|retour|remboursement|réclamation/i.test(readable) &&
+    isShop && /\bsav\b|retour|remboursement|réclamation/i.test(readable) &&
       "Recueillir et orienter les demandes SAV",
-    /professionnel|revendeur|grossiste|devis/i.test(readable) &&
-      "Identifier les professionnels et demandes de devis",
-    /rendez-vous|réservation|créneau/i.test(readable) && "Proposer ou modifier un rendez-vous",
+    !isShop && isService &&
+      "Qualifier les nouveaux projets entrants (besoin, budget, délai) sans manquer d'appel",
+    /devis/i.test(readable) && "Prendre les demandes de devis et rappeler le prospect",
+    !isShop && /client|support|maintenance|assistance/i.test(readable) &&
+      "Filtrer les appels clients existants (suivi de projet, support) et transférer au bon interlocuteur",
+    /rendez-vous|réservation|créneau|prendre rdv|\brdv\b|appel découverte/i.test(readable) &&
+      "Proposer ou modifier un rendez-vous",
   ].filter(Boolean) as string[];
 
   const parsedSources = sourcesBlock

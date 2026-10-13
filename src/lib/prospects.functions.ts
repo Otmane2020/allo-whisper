@@ -186,7 +186,11 @@ export const enrichSalesProspect = createServerFn({ method: "POST" })
         .update({
           context,
           platform,
-          e_shop: /panier|cart|commande|checkout|boutique en ligne/i.test(context),
+          e_shop:
+            platform === "shopify" ||
+            /ajouter au panier|\bpanier\b|\/cart\b|\/checkout\b|add to cart|woocommerce|frais de port|livraison offerte/i.test(
+              context,
+            ),
           updated_at: new Date().toISOString(),
         })
         .eq("id", data.id)
