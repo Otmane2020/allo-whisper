@@ -18,7 +18,6 @@ export function oliviaSalesPlans() {
       monthly_ex_vat_eur: plan.ovh.monthlyExVat,
       monthly_inc_vat_eur: plan.ovh.monthlyIncVat,
       conditions: [plan.ovh.fixedCalling, plan.ovh.mobileCalling].join(" "),
-      url: plan.ovh.link,
       billed_separately: true,
     },
   }));

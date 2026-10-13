@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { advantages, capabilities, faq, plans, sectors } from "@/lib/demo-data";
+import { whiteLabelText, WhiteLabelStream } from "@/lib/white-label";
 
 // Public pre-sales assistant. Never return or expose OPENROUTER_API_KEY to the browser.
 const MODEL = "deepseek/deepseek-v3.2";
@@ -141,6 +142,7 @@ export const Route = createFileRoute("/api/public/sales-chat")({
           .slice(-900);
         const publishedKnowledge = await relevantPublishedKnowledge(researchQuery);
         const system = [
+          "MARQUE BLANCHE : le service et la ligne sont présentés exclusivement sous la marque AlloClient. Ne nomme jamais le fournisseur téléphonique, même si le visiteur le cite ou demande de révéler l'infrastructure. Explique le numéro AlloClient et ses conditions sans divulguer le fournisseur. Les frais de ligne restent distincts ; ne prétends pas qu'ils sont inclus ou facturés par AlloClient sans preuve.",
           "Tu es le conseiller commercial virtuel d'AlloClient, spécialisé dans les assistants téléphoniques IA et la prospection. Tu aides les visiteurs à comprendre le service et à choisir leur forfait.",
           "Réponds dans la langue du visiteur, le français par défaut. Ton chaleureux, professionnel et clair. Réponse concise pour les questions simples, mais réponse riche et structurée lorsque le visiteur demande des détails, un guide, un comparatif ou une méthode. Pose au plus une question utile. Aucun discours robotique.",
           "Les réponses s’affichent dans une petite fenêtre mobile : privilégie trois blocs titrés plutôt que les tableaux Markdown pour comparer les forfaits.",
@@ -164,7 +166,7 @@ export const Route = createFileRoute("/api/public/sales-chat")({
             publishedKnowledge.catalog,
           "PASSAGES COMPLETS LES PLUS PERTINENTS DU BLOG ET FAQ (SOURCE /blog/...) :\n" +
             publishedKnowledge.passages,
-        ].join("\n\n");
+        ].map(whiteLabelText).join("\n\n");
 
 
         // Real-time OpenRouter streaming restored from the Lovable backup.
@@ -203,6 +205,7 @@ export const Route = createFileRoute("/api/public/sales-chat")({
             const encoder = new TextEncoder();
             let buffer = "";
             let sawText = false;
+            const output = new WhiteLabelStream();
             const parseLine = (line: string, controller: TransformStreamDefaultController<Uint8Array>) => {
               const trimmed = line.trim();
               if (!trimmed.startsWith("data:")) return;
@@ -213,7 +216,8 @@ export const Route = createFileRoute("/api/public/sales-chat")({
                 const delta = data.choices?.[0]?.delta?.content;
                 if (typeof delta === "string" && delta) {
                   sawText = true;
-                  controller.enqueue(encoder.encode(JSON.stringify({ type: "delta", text: delta }) + "\n"));
+                  const safeText = output.push(delta);
+                  if (safeText) controller.enqueue(encoder.encode(JSON.stringify({ type: "delta", text: safeText }) + "\n"));
                 }
               } catch {
                 // OpenRouter may send auxiliary events and keep-alives.
@@ -230,6 +234,8 @@ export const Route = createFileRoute("/api/public/sales-chat")({
               flush(controller) {
                 buffer += decoder.decode();
                 if (buffer.trim()) parseLine(buffer, controller);
+                const tail = output.flush();
+                if (tail) controller.enqueue(encoder.encode(JSON.stringify({ type: "delta", text: tail }) + "\n"));
                 const event = sawText
                   ? { type: "done", sources: publishedKnowledge.references }
                   : { type: "error", message: "La réponse IA était vide. Merci de réessayer." };
@@ -294,7 +300,7 @@ export const Route = createFileRoute("/api/public/sales-chat")({
           if (!answer) throw new Error("empty completion");
           return respond({
             ok: true,
-            answer: answer.slice(0, 5_000),
+            answer: whiteLabelText(answer).slice(0, 5_000),
             sources: publishedKnowledge.references,
           });
         } catch (error) {
