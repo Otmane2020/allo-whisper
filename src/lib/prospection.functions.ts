@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import type { Json } from "@/integrations/supabase/types";
 
 const PROSPECT_STATUSES = [
   "new",
@@ -265,7 +266,8 @@ export const addProspectionProspect = createServerFn({ method: "POST" })
         .eq("workspace_id", workspace.id)
         .or([phone ? `phone.eq.${phone}` : "", email ? `email.ilike.${email}` : ""].filter(Boolean).join(","))
         .limit(1);
-      if (existing?.length) throw new Error(`Ce prospect existe déjà : ${existing[0].company_name}.`);
+      if (existing?.length)
+        throw new Error(`Ce prospect existe déjà : ${existing[0]?.company_name ?? "inconnu"}.`);
     }
 
     const { data: row, error } = await context.supabase.from("prospection_prospects").insert({
@@ -566,7 +568,7 @@ export const saveProspectionTask = createServerFn({ method: "POST" })
       await context.supabase.from("prospection_prospects").update({ next_action_at: data.dueAt, updated_at: new Date().toISOString() }).eq("id", data.prospectId).eq("workspace_id", workspace.id);
       await addEvent(context.supabase, workspace.id, {
         prospectId: data.prospectId,
-        callId: data.callId,
+        callId: data.callId ?? null,
         eventType: "task_created",
         title: data.title,
         detail: data.note || null,
@@ -631,7 +633,7 @@ export const saveProspectionCampaign = createServerFn({ method: "POST" })
       retry_limit: data.retryLimit,
       retry_delay_minutes: data.retryDelayMinutes,
       voicemail_action: data.voicemailAction,
-      audience_filter: data.audienceFilter,
+      audience_filter: data.audienceFilter as Json,
       updated_at: new Date().toISOString(),
     };
     const query = data.id
@@ -647,7 +649,12 @@ export const updateProspectionCampaignStatus = createServerFn({ method: "POST" }
   .inputValidator((input: unknown) => z.object({ id: z.string().uuid(), status: z.enum(["draft", "scheduled", "active", "paused", "completed"]) }).parse(input))
   .handler(async ({ data, context }) => {
     const workspace = await requireWorkspace(context.supabase, context.userId);
-    const updates: Record<string, unknown> = { status: data.status, updated_at: new Date().toISOString() };
+    const updates: {
+      status: string;
+      updated_at: string;
+      started_at?: string;
+      completed_at?: string;
+    } = { status: data.status, updated_at: new Date().toISOString() };
     if (data.status === "active") updates.started_at = new Date().toISOString();
     if (data.status === "completed") updates.completed_at = new Date().toISOString();
     const { error } = await context.supabase.from("prospection_campaigns").update(updates).eq("id", data.id).eq("workspace_id", workspace.id);
