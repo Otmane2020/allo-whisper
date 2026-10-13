@@ -27,6 +27,7 @@ export function emptyAgentConfig(): AgentConfig {
 const settingsSchema = z.object({
   agentName: z.string().max(100),
   companyName: z.string().min(1).max(150),
+  brandFaviconUrl: z.string().url().max(500).optional(),
   template: z.string().max(100),
   greeting: z.string().min(3).max(500),
   returnPolicy: z.string().max(4000),
