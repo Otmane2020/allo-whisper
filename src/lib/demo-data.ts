@@ -6,7 +6,7 @@
 /* Types                                                               */
 /* ------------------------------------------------------------------ */
 
-export const INSTALLATION_OFFER_ACTIVE = true;
+export const INSTALLATION_BASE_FEE = 99; // € — frais uniques avant remise selon le forfait
 
 export type CallStatus = "resolu" | "transfere" | "ticket" | "rappel";
 
@@ -118,7 +118,9 @@ export interface AudioSample {
 export interface PricingPlan {
   id: "essentiel" | "boutique" | "volume";
   name: string;
-  setup: number;
+  setup: number; // Frais d’installation nets à payer une seule fois.
+  setupBase: number; // Base commune avant remise.
+  setupDiscountPercent: number;
   monthly: number;
   yearly: number;
   tagline: string;
@@ -1076,7 +1078,9 @@ export const plans: PricingPlan[] = [
   {
     id: "essentiel",
     name: "Essentiel",
-    setup: 49,
+    setup: 79.2,
+    setupBase: INSTALLATION_BASE_FEE,
+    setupDiscountPercent: 20,
     monthly: 19.99,
     yearly: 199.9,
     tagline: "Pour les indépendants et petites entreprises qui veulent un standard toujours disponible.",
@@ -1107,7 +1111,9 @@ export const plans: PricingPlan[] = [
   {
     id: "boutique",
     name: "Pro",
-    setup: 99,
+    setup: 49.5,
+    setupBase: INSTALLATION_BASE_FEE,
+    setupDiscountPercent: 50,
     monthly: 39.99,
     yearly: 399.9,
     tagline: "Pour les entreprises qui reçoivent des appels chaque semaine et rappellent leurs clients.",
@@ -1139,7 +1145,9 @@ export const plans: PricingPlan[] = [
   {
     id: "volume",
     name: "Volume",
-    setup: 149,
+    setup: 0,
+    setupBase: INSTALLATION_BASE_FEE,
+    setupDiscountPercent: 100,
     monthly: 69.99,
     yearly: 699.9,
     tagline: "Pour les équipes avec un volume régulier, plusieurs numéros ou de la prospection.",
