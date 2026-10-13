@@ -571,7 +571,9 @@ export const getOnboardingProgress = createServerFn({ method: "GET" })
     let recoveredProfile: SiteProfile | null = null;
     if (row?.site_profile) {
       const parsed = persistedSiteProfileSchema.safeParse(row.site_profile);
-      if (parsed.success) recoveredProfile = parsed.data;
+      if (parsed.success) {
+        recoveredProfile = { ...parsed.data, faviconUrl: parsed.data.faviconUrl ?? "" };
+      }
     }
     if (!recoveredProfile) {
       recoveredProfile = profileFromAgentSettings(

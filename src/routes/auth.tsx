@@ -32,11 +32,13 @@ function authErrorMessage(error: unknown) {
 
 export const Route = createFileRoute("/auth")({
   validateSearch: (search: Record<string, unknown>) => {
-    const result: { mode?: "signup" | "forgot" | "reset"; next?: "/onboarding" } = {};
+    const result: { mode?: "signup" | "forgot" | "reset"; next?: "/onboarding" | "/prospection" } = {};
     if (["signup", "forgot", "reset"].includes(String(search["mode"]))) {
       result.mode = search["mode"] as "signup" | "forgot" | "reset";
     }
-    if (search["next"] === "/onboarding") result.next = "/onboarding";
+    if (search["next"] === "/onboarding" || search["next"] === "/prospection") {
+      result.next = search["next"] as "/onboarding" | "/prospection";
+    }
     return result;
   },
   head: () => ({
