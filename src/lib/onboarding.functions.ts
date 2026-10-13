@@ -10,6 +10,8 @@ export interface SiteProfile {
   url: string;
   companyName: string;
   agentName: string;
+  /** Public favicon discovered on the shop homepage, not AlloClient branding. */
+  faviconUrl?: string;
   sector: string;
   tagline: string;
   greeting: string;
@@ -47,12 +49,48 @@ function firstMatch(html: string, regex: RegExp) {
   return match?.[1] ? decodeEntities(match[1]).trim() : "";
 }
 
-function professionalGreeting(companyName: string, agentName = "") {
-  const company = companyName.trim() || "votre entreprise";
-  const agent = agentName.trim();
-  return agent
-    ? `Bonjour, vous êtes bien chez ${company}. ${agent} à votre écoute. Comment puis-je vous aider ?`
-    : `Bonjour, vous êtes bien chez ${company}. Comment puis-je vous aider ?`;
+export function cleanCompanyName(value: string, hostname = ""): string {
+  // SEO titles often look like "Brand - keyword | second slogan".
+  const first = decodeEntities(value).replace(/\s+/g, " ").trim().split(/\s+[|–—-]\s+/)[0]?.trim() ?? "";
+  if (first && first.length <= 80 && !/^(accueil|home|boutique en ligne|site officiel)$/i.test(first)) return first;
+  return hostname.replace(/^www\./, "") || "votre entreprise";
+}
+
+export function professionalGreeting(companyName: string, agentName = "", context = "") {
+  const company = cleanCompanyName(companyName);
+  const name = agentName.trim();
+  const introduction = name
+    ? `Je suis ${name}, votre assistante virtuelle.`
+    : "Je suis votre assistante virtuelle.";
+  const furnitureMarketplace =
+    /(?:meubles?.{0,30}occasion|annonces?.{0,30}meubles?|achat et vente de meubles|acheter et vendre vos meubles)/i.test(context);
+  const help = furnitureMarketplace
+    ? "Je peux vous accompagner pour acheter un meuble, déposer une annonce ou obtenir des informations."
+    : "Je suis à votre disposition pour répondre à vos questions et vous accompagner.";
+  return `Bonjour et bienvenue chez ${company}. ${introduction} ${help} Comment puis-je vous aider aujourd'hui ?`;
+}
+
+function extractFavicon(html: string, baseUrl: URL): string {
+  if (html) {
+    const links = html.match(/<link\b[^>]*>/gi) ?? [];
+    const attribute = (tag: string, name: string): string => {
+      const quoted = new RegExp(`\\b${name}\\s*=\\s*["']([^"']+)["']`, "i").exec(tag)?.[1];
+      return quoted || new RegExp(`\\b${name}\\s*=\\s*([^\\s>]+)`, "i").exec(tag)?.[1] || "";
+    };
+    for (const link of links) {
+      const rel = attribute(link, "rel");
+      if (!/(?:^|\s)(?:icon|shortcut icon|apple-touch-icon)(?:\s|$)/i.test(rel)) continue;
+      const href = decodeEntities(attribute(link, "href"));
+      if (!href || /^data:/i.test(href)) continue;
+      try {
+        const icon = new URL(href, baseUrl);
+        if (icon.protocol === "https:" || icon.protocol === "http:") return icon.href;
+      } catch {
+        // Ignore invalid icon URLs and continue with the next link.
+      }
+    }
+  }
+  return new URL("/favicon.ico", baseUrl).href;
 }
 
 function extractJson(raw: string): unknown {
@@ -237,19 +275,27 @@ export const analyzeWebsite = createServerFn({ method: "POST" })
     const phone = /(\+33\s?[0-9](?:[\s.-]?[0-9]{2}){4}|0[1-9](?:[\s.-]?[0-9]{2}){4})/.exec(text)?.[1] ?? "";
     const email = /[\w.+-]+@[\w-]+\.[\w.]{2,}/.exec(text)?.[0] ?? "";
 
-    const apiKey = process.env['LOVABLE_API_KEY'];
+    const apiKey = process.env["LOVABLE_API_KEY"];
     const host = target.hostname.replace(/^www\./, "");
+    const companyName = cleanCompanyName(title, host);
+    const marketplace = /(?:meubles?.{0,30}occasion|annonces?.{0,30}meubles?|acheter et vendre vos meubles)/i.test(
+      `${title} ${description} ${text.slice(0,1500)}`,
+    );
     const fallbackProfile: SiteProfile = {
       url: target.toString(),
-      companyName: title || host,
+      companyName,
       agentName: "",
-      sector: "Commerce en ligne",
-      tagline: description || `Assistante téléphonique IA de ${title || host}`,
-      greeting: professionalGreeting(title || host),
-      returnPolicy: "Retour possible sous 14 jours après réception, produit non utilisé et dans son emballage d'origine.",
+      faviconUrl: extractFavicon(html, target),
+      sector: marketplace ? "Annonces de meubles d'occasion" : "Commerce en ligne",
+      tagline: description || `Accueil téléphonique de ${companyName}`,
+      greeting: professionalGreeting(companyName, "", `${title} ${description} ${text.slice(0,1000)}`),
+      // A marketplace must not promise returns on behalf of individual sellers.
+      returnPolicy: "",
       phone,
       email,
-      capabilities: ["Disponible 24/7", "Suivi de commande et de livraison", "Questions produits et retours"],
+      capabilities: marketplace
+        ? ["Disponible 24/7", "Aide à la publication d'annonces", "Questions sur l'achat et la vente"]
+        : ["Disponible 24/7", "Informations sur les produits", "Assistance aux clients"],
       intents: [],
       knowledge: [],
     };
@@ -266,8 +312,11 @@ export const analyzeWebsite = createServerFn({ method: "POST" })
       "knowledge (3 à 4 éléments : question, answer).",
       "Tout est rédigé en français, au vouvoiement, avec les informations réelles du site quand elles existent.",
       "Ne choisis jamais de prénom pour l'agent : le client le choisira lui-même.",
-      "Le message d'accueil doit être direct et professionnel, sans prénom, sous cette forme : Bonjour, vous êtes bien chez [entreprise]. Comment puis-je vous aider ?",
-      "Chaque réponse fait au maximum 2 phrases.",
+      "companyName doit contenir uniquement le nom commercial court, jamais un titre SEO, une description ou un slogan.",
+      "Adapte la présentation, les services et les réponses au métier réel (marketplace, prestations, boutique, etc.).",
+      "N'invente pas de politique de retour pour les places de marché entre particuliers.",
+      "Le message d'accueil doit être professionnel, accueillant, au vouvoiement et lié à l'activité du site.",
+      "Chaque réponse est concise et adaptée à la voix.",
     ].join("\n");
 
     const input = [
@@ -291,7 +340,7 @@ export const analyzeWebsite = createServerFn({ method: "POST" })
         answer = await callFallback(apiKey, system, input);
       }
       const parsed = aiShape.parse(extractJson(answer));
-      const companyName = parsed.companyName.trim() || fallbackProfile.companyName;
+      const companyName = cleanCompanyName(parsed.companyName || fallbackProfile.companyName, host);
       return {
         ok: true as const,
         message: "",
@@ -300,7 +349,7 @@ export const analyzeWebsite = createServerFn({ method: "POST" })
           ...parsed,
           companyName,
           agentName: "",
-          greeting: professionalGreeting(companyName),
+          greeting: professionalGreeting(companyName, "", `${parsed.sector} ${parsed.tagline} ${title} ${description}`),
           url: target.toString(),
           phone,
           email,
@@ -348,6 +397,7 @@ const persistedSiteProfileSchema = z.object({
   url: z.string().max(300),
   companyName: z.string().max(150),
   agentName: z.string().max(100),
+  faviconUrl: z.string().url().max(500).optional(),
   sector: z.string().max(150),
   tagline: z.string().max(500),
   greeting: z.string().max(500),
