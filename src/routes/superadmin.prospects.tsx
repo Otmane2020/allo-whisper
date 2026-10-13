@@ -88,7 +88,7 @@ function getCallOutcomeStyle(outcome: string) {
     refuse: "border-red-200 bg-red-50 text-red-700 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300",
     echec: "border-red-200 bg-red-50 text-red-700 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300",
   };
-  return styles[outcome] ?? styles.never_called;
+  return styles[outcome] ?? styles["never_called"];
 }
 
 function getFunnelStyle(stage: string) {
@@ -103,7 +103,7 @@ function getFunnelStyle(stage: string) {
     pas_interesse: "border-slate-200 bg-slate-100 text-slate-600 dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-300",
     plus_tard: "border-orange-200 bg-orange-50 text-orange-700 dark:border-orange-800 dark:bg-orange-950/40 dark:text-orange-300",
   };
-  return styles[stage] ?? styles.a_appeler;
+  return styles[stage] ?? styles["a_appeler"];
 }
 
 function getIntentStyle(intent: string) {

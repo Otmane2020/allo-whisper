@@ -27,19 +27,19 @@ export const Route = createFileRoute("/api/public/prospection-stripe-webhook")({
 
         const object = event.data?.object ?? {};
         const metadata = object.metadata ?? {};
-        if (metadata.alloclient_module !== "prospection") {
+        if (metadata["alloclient_module"] !== "prospection") {
           return Response.json({ received: true, skipped: true });
         }
 
-        const workspaceId = metadata.workspace_id as string | undefined;
+        const workspaceId = metadata["workspace_id"] as string | undefined;
         if (!workspaceId) return Response.json({ received: true, skipped: true });
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
         if (event.type === "checkout.session.completed") {
-          const subscriptionId = stripe.idOf(object.subscription ?? null);
-          const customerId = stripe.idOf(object.customer ?? null);
-          const plan = metadata.prospection_plan ?? "start";
-          const minutes = Number(metadata.included_minutes ?? 500);
+          const subscriptionId = stripe.idOf(object["subscription"] ?? null);
+          const customerId = stripe.idOf(object["customer"] ?? null);
+          const plan = metadata["prospection_plan"] ?? "start";
+          const minutes = Number(metadata["included_minutes"] ?? 500);
           await supabaseAdmin.from("prospection_subscriptions").upsert({
             workspace_id: workspaceId,
             stripe_customer_id: customerId,
@@ -53,10 +53,10 @@ export const Route = createFileRoute("/api/public/prospection-stripe-webhook")({
         }
 
         if (["customer.subscription.created", "customer.subscription.updated", "customer.subscription.deleted"].includes(event.type)) {
-          const status = event.type === "customer.subscription.deleted" ? "canceled" : String(object.status ?? "active");
-          const periodEnd = object.current_period_end ? new Date(Number(object.current_period_end) * 1000).toISOString() : null;
+          const status = event.type === "customer.subscription.deleted" ? "canceled" : String(object["status"] ?? "active");
+          const periodEnd = object["current_period_end"] ? new Date(Number(object["current_period_end"]) * 1000).toISOString() : null;
           await supabaseAdmin.from("prospection_subscriptions").update({
-            stripe_subscription_id: object.id ?? null,
+            stripe_subscription_id: object["id"] ?? null,
             status,
             current_period_end: periodEnd,
             updated_at: new Date().toISOString(),
