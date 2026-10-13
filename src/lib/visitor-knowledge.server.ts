@@ -225,6 +225,12 @@ export async function relevantPublishedKnowledge(question: string) {
     catalog,
     passages: passages || "Aucun passage du blog correspondant exactement à la question.",
     selectedArticles: [...new Set(selections.map((part) => "/blog/" + part.articleSlug))],
+    references: [...new Set(selections.map((part) => part.articleSlug))]
+      .slice(0, 3)
+      .map((slug) => ({
+        url: "/blog/" + slug,
+        title: articles.find((article) => article.slug === slug)?.title ?? slug,
+      })),
   };
 }
 
