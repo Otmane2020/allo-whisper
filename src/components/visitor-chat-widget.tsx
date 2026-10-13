@@ -51,8 +51,8 @@ export function VisitorChatWidget() {
     return () => window.removeEventListener("keydown", onEscape);
   }, [open]);
 
-  // The blog is an editorial reading experience: no commercial floating chat.
-  if (/^\/blog(?:\/|$)/i.test(pathname) || pathname.startsWith("/api/")) return null;
+  // Global assistant: remains visible on all UI routes, including blog pages.
+  // pathname is still supplied to the server for page-aware answers.
 
   async function sendMessage(proposed?: string) {
     const text = (proposed ?? draft).trim().slice(0, 1200);
