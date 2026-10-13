@@ -245,6 +245,6 @@ export const landingPageKnowledge = [
   "Simulateur ROI : le visiteur peut estimer l'intérêt de la disponibilité téléphonique et le coût des appels manqués selon ses hypothèses ; ce sont des estimations, pas des économies garanties.",
   "Sections de la page : démonstration téléphonique (#test-ia), pourquoi choisir AlloClient, exemples produit, mise en place, capacités (#capacites), secteurs (#secteurs), estimation des gains (#roi), prix (#tarifs) et questions fréquentes (#faq).",
   "Intégrations visibles : Shopify, WooCommerce et PrestaShop. Les accès commandes/produits/pages restent soumis aux permissions et connecteurs en place.",
-  "Choix du service : /choisir permet de sélectionner Standard téléphonique IA ou Prospection commerciale. Onboarding : /onboarding. Essai dans le navigateur : /demo. Comparaison des forfaits : /#tarifs. Blog : /blog/ (l'assistant flottant ne s'affiche pas dans les pages blog, mais peut conseiller avec leurs contenus).",
+  "Choix du service : /choisir permet de sélectionner Standard téléphonique IA ou Prospection commerciale. Onboarding : /onboarding. Essai dans le navigateur : /demo. Comparaison des forfaits : /#tarifs. Blog : /blog/ (le conseiller IA flottant est disponible sur toutes les pages, y compris les guides du blog).",
   "IMPORTANT : les montants de forfait, quotas d'appels et conditions tarifaires proviennent UNIQUEMENT du catalogue de tarification actuel transmis séparément, jamais des anciens textes éditoriaux présents dans des archives de blog.",
 ].join("\n");
