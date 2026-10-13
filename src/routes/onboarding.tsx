@@ -217,6 +217,11 @@ function AuthenticatedOnboardingPage() {
       });
       if (!saved.ok) {
         toast.error(saved.message);
+        if ("sessionExpired" in saved && saved.sessionExpired) {
+          const { supabase } = await import("@/integrations/supabase/client");
+          await supabase.auth.signOut();
+          return void navigate({ to: "/auth", search: { next: "/onboarding" }, replace: true });
+        }
         return setStep("boutique");
       }
       window.sessionStorage.removeItem("alloclient:onboarding-site");
