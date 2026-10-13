@@ -371,6 +371,64 @@ export const Route = createFileRoute("/api/public/voice-events")({
               }
             }
 
+            // When Olivia verbally promises a demo without a matching booking,
+            // escalate to a human instead of silently treating the call as successful.
+            // Do not create a meeting here: the transcript can mishear emails/dates.
+            if (
+              ["cold_prospecting", "public_prospecting"].includes(event.call_purpose ?? "") &&
+              event.prospect_id &&
+              !event.service_outcome?.answering_machine
+            ) {
+              try {
+                const { data: assistantMessages, error: transcriptError } = await supabaseAdmin
+                  .from("call_messages")
+                  .select("content")
+                  .eq("call_sid", event.call_id)
+                  .eq("role", "assistant")
+                  .order("created_at", { ascending: false })
+                  .limit(50);
+
+                if (!transcriptError) {
+                  const confirmedSpeech = (assistantMessages ?? []).some((message) =>
+                    /(?:d[eé]mo(?:nstration)?|rendez[\s-]?vous).{0,85}(?:confirm[eé]e?|r[eé]serv[eé]e?)/i
+                      .test(String(message.content ?? "")),
+                  );
+
+                  if (confirmedSpeech) {
+                    const { data: actualBookings, error: bookingCheckError } = await supabaseAdmin
+                      .from("public_demo_meetings")
+                      .select("id")
+                      .eq("call_id", event.call_id)
+                      .eq("status", "confirmed")
+                      .limit(1);
+                    if (!bookingCheckError && !actualBookings?.length) {
+                      const followUp = "ACTION HUMAINE : Olivia a annoncé une démo confirmée, mais aucune réservation n'a été créée. Vérifier le créneau et l'e-mail avant de recontacter le prospect.";
+                      await supabaseAdmin.from("sales_prospects")
+                        .update({ last_action: followUp, updated_at: new Date().toISOString() })
+                        .eq("id", event.prospect_id);
+                      await supabaseAdmin.from("voice_learning_events").insert({
+                        business_id: event.business_id ?? null,
+                        call_id: event.call_id,
+                        call_purpose: event.call_purpose ?? null,
+                        prospect_id: event.prospect_id,
+                        event_type: "demo_booking_mismatch",
+                        payload: {
+                          booked: false,
+                          claimed_confirmed: true,
+                          action: "manual_follow_up_required",
+                        },
+                      });
+                      console.error("[voice-events] Olivia confirmed a demo without a booking", event.call_id);
+                    }
+                  }
+                }
+              } catch (auditError) {
+                // Never lose the original call_ended event if its audit fails.
+                console.error("[voice-events] demo mismatch audit failed",
+                  auditError instanceof Error ? auditError.message : "unknown");
+              }
+            }
+
             await supabaseAdmin.from("voice_learning_events").insert({
               business_id: event.business_id ?? null,
               call_id: event.call_id,
