@@ -398,11 +398,19 @@ async function executeTool(db: any, input: any, args: any) {
     }
     if (error) throw error;
 
+    let crmUpdated = !input.prospect_id;
     if (input.prospect_id) {
-      await db
+      const { error: crmError } = await db
         .from("sales_prospects")
-        .update({ status: "demo_planifiee", funnel: "demo_planifiee" })
+        .update({
+          status: "demo_planifiee",
+          funnel_stage: "demo_planifiee",
+          last_action: "Démo confirmée avec Ben le " + scheduled.toISOString(),
+          updated_at: new Date().toISOString(),
+        })
         .eq("id", input.prospect_id);
+      crmUpdated = !crmError;
+      if (crmError) console.error("[sales-demo] meeting saved but CRM update failed", crmError.message);
     }
 
     const when = new Intl.DateTimeFormat("fr-FR", {
@@ -440,6 +448,7 @@ async function executeTool(db: any, input: any, args: any) {
       email: args.email,
       email_sent: emailResult.ok,
       email_error: emailResult.ok ? null : emailResult.error,
+      crm_updated: crmUpdated,
       message: emailResult.ok
         ? "Rendez-vous confirmé avec Ben et e-mail de confirmation envoyé."
         : "Rendez-vous confirmé avec Ben, mais l'e-mail de confirmation n'a pas pu être envoyé.",
@@ -454,8 +463,30 @@ async function executeTool(db: any, input: any, args: any) {
       callback_requested: "plus_tard",
       other: "contacte",
     };
-    const mapped = outcomeMap[String((args as { outcome?: unknown }).outcome)] ?? "contacte";
-    const { error } = await db.from("sales_prospects").update({ status: mapped, funnel: mapped }).eq("id", input.prospect_id);
+    const outcome = String((args as { outcome?: unknown }).outcome);
+    const mapped = outcomeMap[outcome] ?? "contacte";
+    if (outcome === "appointment_booked") {
+      // A verbal promise or a status tool cannot confirm a meeting.
+      // Only a successful request_sales_demo entry in the agenda can.
+      const { data: bookings, error: bookingError } = await db
+        .from("public_demo_meetings")
+        .select("id")
+        .eq("prospect_id", input.prospect_id)
+        .eq("call_id", input.call_id)
+        .eq("status", "confirmed")
+        .limit(1);
+      if (bookingError) throw bookingError;
+      if (!bookings?.length) {
+        return {
+          success: false,
+          booking_not_found: true,
+          message: "Aucune réservation confirmée : utilisez d'abord get_sales_calendar_availability et request_sales_demo. Ne promettez ni rendez-vous ni e-mail.",
+        };
+      }
+    }
+    const { error } = await db.from("sales_prospects")
+      .update({ status: mapped, funnel_stage: mapped, updated_at: new Date().toISOString() })
+      .eq("id", input.prospect_id);
     if (error) throw error;
     return { success: true, status: mapped };
   }
@@ -503,11 +534,13 @@ export const Route = createFileRoute("/api/public/telephony/tools")({
           const db = supabaseAdmin as any;
           try {
             const result = await executeTool(db, input, args);
-            void recordLearning(db, input, args, result, true);
+            // Await the trace in a serverless handler; otherwise a response may
+            // finish before the tool outcome is persisted for diagnosis.
+            await recordLearning(db, input, args, result, result?.success !== false);
             return Response.json({ ok: true, result });
           } catch (error) {
             console.error("[voice-tool] execution failed", input.call_purpose, input.tool, error);
-            void recordLearning(db, input, args, { error: "execution_failed" }, false);
+            await recordLearning(db, input, args, { error: "execution_failed" }, false);
             return Response.json({ error: "Outil indisponible ou action non confirmée" }, { status: 503 });
           }
         } catch {
