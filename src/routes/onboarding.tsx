@@ -119,6 +119,9 @@ function AuthenticatedOnboardingPage() {
   const verifyCheckout = useServerFn(verifyCheckoutSession);
   const [step, setStep] = useState<Step>("boutique");
   const [url, setUrl] = useState("");
+  const [noSite, setNoSite] = useState(false);
+  const [manualCompany, setManualCompany] = useState("");
+  const [manualActivity, setManualActivity] = useState("");
   const [profile, setProfile] = useState<SiteProfile | null>(null);
   const [progress, setProgress] = useState("");
   const [plan, setPlan] = useState<"essentiel" | "boutique" | "volume">("boutique");
@@ -231,6 +234,61 @@ function AuthenticatedOnboardingPage() {
       setStep("boutique");
     } finally {
       window.clearInterval(timer);
+    }
+  };
+
+  const continueManually = async () => {
+    const company = manualCompany.trim();
+    const activity = manualActivity.trim();
+    if (company.length < 2) {
+      toast.error("Indiquez le nom de votre entreprise.");
+      return;
+    }
+    const manualProfile: SiteProfile = {
+      url: "",
+      companyName: company,
+      agentName: "Léa",
+      sector: activity || "Activité à préciser",
+      tagline: activity,
+      greeting: professionalGreetingForClient(company, "Léa"),
+      returnPolicy: "",
+      phone: "",
+      email: "",
+      capabilities: [
+        "Répondre aux questions fréquentes de vos clients",
+        "Prendre les messages et les demandes de rappel",
+        "Transférer les appels importants vers un conseiller",
+      ],
+      intents: [],
+      knowledge: activity
+        ? [{ question: "Que proposez-vous ?", answer: activity }]
+        : [],
+    };
+    setProfile(manualProfile);
+    setBusy(true);
+    try {
+      const saved = await persistProgress({
+        data: {
+          stage: "lea",
+          siteUrl: "",
+          siteProfile: manualProfile,
+          selectedPlan: plan,
+          billingInterval: yearly ? "yearly" : "monthly",
+        },
+      });
+      if (!saved.ok) {
+        toast.error(saved.message);
+        if ("sessionExpired" in saved && saved.sessionExpired) {
+          const { supabase } = await import("@/integrations/supabase/client");
+          await supabase.auth.signOut();
+          return void navigate({ to: "/auth", search: { next: "/onboarding" }, replace: true });
+        }
+        return;
+      }
+      window.sessionStorage.removeItem("alloclient:onboarding-site");
+      setStep("lea");
+    } finally {
+      setBusy(false);
     }
   };
 
