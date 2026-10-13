@@ -26,6 +26,10 @@ export function callbackJobsUrl(base) {
   return `${base}/api/public/telephony/callback-jobs`;
 }
 
+export function salesContextUrl(base) {
+  return `${base}/api/public/telephony/sales-context`;
+}
+
 export function prospectContextUrl(base, prospectId) {
   return `${base}/api/public/telephony/prospect-context?id=${encodeURIComponent(prospectId)}`;
 }
@@ -64,6 +68,19 @@ export async function fetchTelephonyConfig(cfg, businessId) {
   if (!response.ok) throw new Error(`configuration téléphonique : HTTP ${response.status}`);
   const body = await response.json();
   return body.config;
+}
+
+export async function fetchSalesContext(cfg) {
+  const response = await fetch(salesContextUrl(cfg.alloClientUrl), {
+    headers: authHeaders(cfg),
+    signal: AbortSignal.timeout(2800),
+  });
+  if (!response.ok) throw new Error("Contexte commercial : HTTP " + response.status);
+  const payload = await response.json();
+  if (!payload?.ok || payload.version !== 1 || !Array.isArray(payload.plans)) {
+    throw new Error("Contexte commercial invalide");
+  }
+  return payload;
 }
 
 export async function fetchProspectContext(cfg, prospectId) {

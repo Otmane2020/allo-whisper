@@ -1,0 +1,74 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
+import { useQuery } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { getOliviaSalesContext, saveOliviaSalesContext } from "@/lib/olivia-sales-context.functions";
+
+export const Route = createFileRoute("/superadmin/olivia")({ component: OliviaContextPage });
+
+const FIELDS = [
+  { key: "product_summary", label: "Présentation du produit", max: 2500 },
+  { key: "features", label: "Fonctionnalités réellement disponibles", max: 4000 },
+  { key: "faq", label: "FAQ commerciale", max: 6000 },
+  { key: "objections", label: "Réponses aux objections", max: 4000 },
+  { key: "language_instructions", label: "Consignes linguistiques et de prononciation", max: 2500 },
+] as const;
+type FieldName = typeof FIELDS[number]["key"];
+type FormData = Record<FieldName, string>;
+const EMPTY: FormData = { product_summary: "", features: "", faq: "", objections: "", language_instructions: "" };
+
+function OliviaContextPage() {
+  const load = useServerFn(getOliviaSalesContext);
+  const save = useServerFn(saveOliviaSalesContext);
+  const query = useQuery({ queryKey: ["olivia-sales-context"], queryFn: () => load({ data: undefined }) });
+  const [form, setForm] = useState<FormData>(EMPTY);
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState("");
+  useEffect(() => {
+    if (query.data?.context) {
+      const d = query.data.context;
+      setForm(Object.fromEntries(FIELDS.map(({ key }) => [key, String(d[key] ?? "")])) as FormData);
+    }
+  }, [query.data?.context]);
+  const submit = async () => {
+    setSaving(true); setMessage("");
+    try {
+      await save({ data: form });
+      await query.refetch();
+      setMessage("Contexte enregistré. Il sera disponible dès le prochain appel Olivia, sans redéploiement OVH.");
+    } catch (e) { setMessage(e instanceof Error ? e.message : "Enregistrement impossible"); }
+    finally { setSaving(false); }
+  };
+  return (
+    <div className="mx-auto max-w-4xl space-y-6">
+      <header>
+        <h1 className="text-2xl font-bold">Olivia — Contexte commercial dynamique</h1>
+        <p className="mt-2 text-sm text-muted-foreground">Ces informations sont chargées par la passerelle OVH au début de chaque appel commercial. Les règles de sécurité de l'agent restent prioritaires.</p>
+        <p className="text-xs text-muted-foreground">Dernière mise à jour : {query.data?.context?.updated_at ? new Date(query.data.context.updated_at).toLocaleString("fr-FR") : "—"}</p>
+      </header>
+      {query.isLoading ? <p>Chargement…</p> : query.error ? <p className="text-destructive">Erreur de chargement : {String(query.error)}</p> : (
+        <>
+          <div className="space-y-5 rounded-xl border bg-card p-5">
+            {FIELDS.map(({ key, label, max }) => (
+              <label key={key} className="block space-y-2">
+                <span className="font-semibold">{label}</span>
+                <Textarea rows={key === "faq" ? 6 : 4} maxLength={max} value={form[key]} onChange={(e) => setForm((v) => ({ ...v, [key]: e.target.value }))} />
+                <span className="block text-right text-xs text-muted-foreground">{form[key].length} / {max}</span>
+              </label>
+            ))}
+            <div className="flex flex-wrap items-center gap-4"><Button onClick={() => void submit()} disabled={saving}>{saving ? "Enregistrement…" : "Enregistrer le contexte"}</Button><p role="status" className="text-sm">{message}</p></div>
+          </div>
+          <section className="rounded-xl border bg-card p-5">
+            <h2 className="font-bold">Tarifs officiels lus sur le site — non modifiables ici</h2>
+            <p className="text-sm text-muted-foreground">Ces prix proviennent directement du même fichier que le tableau tarifaire public. Les frais de ligne OVH sont séparés.</p>
+            <div className="mt-3 grid gap-3 sm:grid-cols-3">{query.data?.plans.map((plan: any) => (
+              <div key={plan.id} className="rounded-lg border p-3"><div className="font-semibold">{plan.name}</div><div className="text-xl font-bold">{plan.monthly_eur.toLocaleString("fr-FR")} €/mois</div><div className="text-xs">Installation : {plan.setup_eur.toLocaleString("fr-FR")} €</div><div className="mt-1 text-xs">{plan.outgoing_description}</div></div>
+            ))}</div>
+          </section>
+        </>
+      )}
+    </div>
+  );
+}

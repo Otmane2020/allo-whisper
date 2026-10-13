@@ -24,6 +24,7 @@ import {
   getProspectFunnelKpis,
 } from "@/lib/prospects.functions";
 import { FUNNEL_STAGES, PROSPECT_INTENTS } from "@/lib/prospect-funnel";
+import { getProspectCallHistory, generateProspectAiReport } from "@/lib/prospect-call-reports.functions";
 
 export const Route = createFileRoute("/superadmin/prospects")({ component: ProspectsPage });
 
@@ -400,6 +401,33 @@ function ProspectsPage() {
       setCallingId(null);
     }
   };
+  const historyLoader = useServerFn(getProspectCallHistory);
+  const generateReport = useServerFn(generateProspectAiReport);
+  const [reportTarget, setReportTarget] = useState<any>(null);
+  const [reportSelectedId, setReportSelectedId] = useState<string | null>(null);
+  const [reportBusy, setReportBusy] = useState<string | null>(null);
+  const [reportError, setReportError] = useState("");
+  const reportQuery = useQuery({
+    queryKey: ["prospect-call-history", reportTarget?.id],
+    queryFn: () => historyLoader({ data: { id: reportTarget!.id } }),
+    enabled: Boolean(reportTarget),
+    staleTime: 0,
+  });
+  const openReports = (p: any) => {
+    setReportTarget(p);
+    setReportSelectedId(null);
+    setReportError("");
+  };
+  const makeReport = async (callSid: string) => {
+    if (!reportTarget) return;
+    setReportBusy(callSid); setReportError("");
+    try {
+      await generateReport({ data: { id: reportTarget.id, callSid } });
+      await reportQuery.refetch();
+    } catch (err) {
+      setReportError(err instanceof Error ? err.message : "Génération du compte rendu impossible");
+    } finally { setReportBusy(null); }
+  };
   const prospects = query.data?.prospects ?? [];
   const callOutcomeCounts = useMemo(() => {
     return prospects.reduce<Record<string, number>>((acc, p: any) => {
@@ -684,6 +712,8 @@ function ProspectsPage() {
                   <Button size="sm" variant="outline" onClick={() => open(p)}>
                     Contexte
                   </Button>
+                    <Button size="sm" variant="outline" onClick={() => openReports(p)}>Historique</Button>
+                    <Button size="sm" variant="outline" onClick={() => openReports(p)}>CR IA</Button>
                   {p.website && (
                     <Button
                       size="sm"
@@ -732,6 +762,44 @@ function ProspectsPage() {
           </tbody>
         </table>
       </div>
+      <Dialog open={Boolean(reportTarget)} onOpenChange={(open) => { if (!open) { setReportTarget(null); setReportSelectedId(null); setReportError(""); } }}>
+        <DialogContent className="max-h-[90vh] max-w-4xl overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Historique des appels et comptes rendus IA — {reportTarget?.company_name}</DialogTitle>
+            <DialogDescription>Conversations réellement enregistrées par Olivia. Un compte rendu n'est créé qu'à partir d'une transcription existante.</DialogDescription>
+          </DialogHeader>
+          {reportQuery.isLoading && <p className="text-sm">Chargement des appels…</p>}
+          {reportQuery.error && <p role="alert" className="text-sm text-destructive">Historique indisponible : {String(reportQuery.error)}</p>}
+          {reportError && <p role="alert" className="text-sm text-destructive">{reportError}</p>}
+          {reportQuery.data?.calls.length === 0 && <p className="text-sm text-muted-foreground">Aucun appel enregistré pour ce prospect.</p>}
+          <div className="space-y-3">
+            {reportQuery.data?.calls.map((call: any) => {
+              const expanded = reportSelectedId === call.callSid || (!reportSelectedId && reportQuery.data?.calls[0]?.callSid === call.callSid);
+              return <div key={call.callSid} className="rounded-xl border p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div><p className="font-semibold">{call.startedAt ? new Date(call.startedAt).toLocaleString("fr-FR") : "Date inconnue"} · {call.status}</p>
+                    <p className="text-xs text-muted-foreground">{call.durationSeconds != null ? call.durationSeconds + " s" : "Durée non confirmée"} · {call.transcript.length} messages</p></div>
+                  <div className="flex flex-wrap gap-2">
+                    <Button size="sm" variant="outline" onClick={() => setReportSelectedId(expanded ? "__none__" : call.callSid)}>{expanded ? "Masquer" : "Voir transcription"}</Button>
+                    <Button size="sm" onClick={() => { setReportSelectedId(call.callSid); void makeReport(call.callSid); }} disabled={reportBusy !== null || call.transcript.length === 0}>
+                      {reportBusy === call.callSid ? "Génération…" : call.aiReport ? "Voir CR IA" : "Générer CR IA"}
+                    </Button>
+                  </div>
+                </div>
+                {expanded && <div className="mt-3 space-y-3">
+                  {call.technicalSummary && <p className="rounded-md bg-muted p-2 text-xs">État téléphonique : {call.technicalSummary}</p>}
+                  {call.aiReport && <section className="rounded-md border bg-muted/30 p-3"><h3 className="font-semibold">Compte rendu IA</h3><p className="mt-2 whitespace-pre-wrap text-sm">{call.aiReport}</p></section>}
+                  <section className="max-h-64 space-y-2 overflow-y-auto rounded-md border p-3">
+                    <h3 className="font-semibold">Transcription de l'appel</h3>
+                    {call.transcript.length === 0 ? <p className="text-sm text-muted-foreground">Aucune transcription disponible.</p> : call.transcript.map((line: any, index: number) =>
+                      <div key={index} className="text-sm"><strong>{line.role === "assistant" ? "Olivia" : "Prospect"} :</strong> {line.content}</div>)}
+                  </section>
+                </div>}
+              </div>;
+            })}
+          </div>
+        </DialogContent>
+      </Dialog>
       {selected && (
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4">
           <div className="max-h-[90vh] w-full max-w-2xl overflow-auto rounded-2xl bg-card p-6 shadow-xl">

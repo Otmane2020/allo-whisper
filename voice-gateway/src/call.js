@@ -13,6 +13,7 @@ import {
   downloadToFile,
   fetchCustomerContext,
   fetchTelephonyConfig,
+  fetchSalesContext,
   lookupBusiness,
   postVoiceEvent,
 } from "./alloclient.js";
@@ -450,6 +451,18 @@ export class CallSession {
       }
 
       this.metrics.mark("config_done");
+      // La source de vérité des prix et du projet est AlloClient, pas le Docker OVH.
+      // Absence d'API => aucun prix annoncé, jamais de catalogue de secours figé.
+      if (commercial) {
+        try {
+          this.config = { ...this.config, sales_context: await fetchSalesContext(this.cfg) };
+        } catch (error) {
+          this.config = { ...this.config, sales_context: null };
+          warn("Contexte commercial indisponible (tarifs interdits)", {
+            message: error?.message ?? "indisponible",
+          });
+        }
+      }
       if (this.callPurpose === "cold_prospecting" && this.prospectContext) {
         this.config = { ...this.config, prospect_context: this.prospectContext };
       }

@@ -1,0 +1,64 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { fetchSalesContext, salesContextUrl } from "../src/alloclient.js";
+import { buildAgentSettings } from "../src/agent-settings.js";
+
+const fixture = {
+  ok: true, version: 1,
+  editorial: { product_summary: "Un standard intelligent", features: "Accueil des appels", faq: "Réponses vérifiées", objections: "", language_instructions: "Questions courtes" },
+  plans: [{ name: "Essentiel", monthly_eur: 19.99, yearly_eur: 199.9, setup_eur: 79.2, outgoing_minutes_mobile_fr: 0,
+    outgoing_description: "Aucun appel sortant", recharge_description: "", ovh_optional: { billed_separately: true } }],
+};
+const config = { sales_context: fixture, prospect_context: { companyName: "Entreprise test" } };
+
+test("le contexte commercial injecte les tarifs actualisés dans les appels publics et froids", () => {
+  for (const purpose of ["public_prospecting", "cold_prospecting"]) {
+    const settings = buildAgentSettings(config, purpose);
+    const prompt = settings.agent.think.prompt;
+    assert.match(prompt, /19\.99/);
+    assert.match(prompt, /79\.2/);
+    assert.match(prompt, /Entreprise test|Un standard intelligent/);
+    assert.doesNotMatch(prompt, /neuf euros quatre-vingt-dix-neuf|cinquante-neuf euros quatre-vingt-dix-neuf/);
+    assert.doesNotMatch(prompt, /« clian »|Allô Clian/);
+  }
+});
+
+test("si l'API des prix échoue, l'agent ne connaît aucun ancien tarif", () => {
+  for (const purpose of ["public_prospecting", "cold_prospecting"]) {
+    const prompt = buildAgentSettings({ sales_context: null }, purpose).agent.think.prompt;
+    assert.match(prompt, /TARIFS INDISPONIBLES/);
+    assert.doesNotMatch(prompt, /19\.99|39\.99|69\.99|9\.99|29\.99|59\.99/);
+  }
+});
+
+test("le standard client conserve son prompt et ne dépend pas des prix commerciaux", () => {
+  const prompt = buildAgentSettings({ company_name: "Entreprise cliente", agent_settings: { agentName: "Léa" } }, "standard").agent.think.prompt;
+  assert.match(prompt, /Entreprise cliente/);
+  assert.doesNotMatch(prompt, /TARIFS INDISPONIBLES/);
+});
+
+test("la passerelle authentifie la lecture fraîche du contexte commercial", async () => {
+  const previous = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async (url, opts) => {
+    calls++;
+    assert.equal(url, salesContextUrl("https://alloclient.fr"));
+    assert.equal(opts.headers.Authorization, "Bearer test-secret");
+    return { ok: true, json: async () => fixture };
+  };
+  try {
+    const cfg = { alloClientUrl: "https://alloclient.fr", gatewaySecret: "test-secret" };
+    assert.equal((await fetchSalesContext(cfg)).plans[0].monthly_eur, 19.99);
+    assert.equal((await fetchSalesContext(cfg)).plans[0].monthly_eur, 19.99);
+    assert.equal(calls, 2, "aucun cache : relecture par appel");
+  } finally { globalThis.fetch = previous; }
+});
+
+test("source tarifaire canonique sur le site : pas d'anciens tarifs dans les prompts", () => {
+  const root = new URL("../../src/lib/demo-data.ts", import.meta.url);
+  const priceSource = readFileSync(root, "utf8");
+  assert.match(priceSource, /name: "Essentiel",[\s\S]{0,220}monthly: 19\.99/);
+  assert.match(priceSource, /name: "Pro",[\s\S]{0,220}monthly: 39\.99/);
+  assert.match(priceSource, /name: "Volume",[\s\S]{0,220}monthly: 69\.99/);
+});
