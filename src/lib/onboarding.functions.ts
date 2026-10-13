@@ -572,7 +572,12 @@ export const getOnboardingProgress = createServerFn({ method: "GET" })
     if (row?.site_profile) {
       const parsed = persistedSiteProfileSchema.safeParse(row.site_profile);
       if (parsed.success) {
-        recoveredProfile = { ...parsed.data, faviconUrl: parsed.data.faviconUrl ?? "" };
+        const { faviconUrl, customGreeting, ...rest } = parsed.data;
+        recoveredProfile = {
+          ...rest,
+          ...(faviconUrl ? { faviconUrl } : {}),
+          ...(customGreeting ? { customGreeting } : {}),
+        };
       }
     }
     if (!recoveredProfile) {

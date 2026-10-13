@@ -26,7 +26,7 @@ export const Route = createFileRoute("/api/public/prospection-stripe-webhook")({
         }
 
         const object = event.data?.object ?? {};
-        const metadata = object.metadata ?? {};
+        const metadata = object["metadata"] ?? {};
         if (metadata["alloclient_module"] !== "prospection") {
           return Response.json({ received: true, skipped: true });
         }
