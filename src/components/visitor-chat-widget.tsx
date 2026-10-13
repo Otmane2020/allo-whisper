@@ -2,8 +2,9 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import { ArrowUpRight, Bot, Loader2, MessageCircle, Send, Sparkles, X } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
-type ChatItem = { id: number; role: "user" | "assistant"; content: string };
-type ChatResponse = { ok: boolean; answer?: string; message?: string };
+type ArticleLink = { title: string; url: string };
+type ChatItem = { id: number; role: "user" | "assistant"; content: string; sources?: ArticleLink[] };
+type ChatResponse = { ok: boolean; answer?: string; message?: string; sources?: ArticleLink[] };
 
 const INTRO =
   "Bonjour ! 👋 Je suis le conseiller virtuel AlloClient. Je peux vous expliquer les forfaits, la téléphonie et vous aider à choisir votre agent IA. Que souhaitez-vous savoir ?";
@@ -72,6 +73,9 @@ export function VisitorChatWidget() {
         id: counter.current++,
         role: "assistant",
         content: data.answer!,
+        sources: (data.sources ?? []).filter((source) =>
+          /^\/blog\/[a-z0-9-]+$/.test(source.url) && typeof source.title === "string",
+        ).slice(0, 3),
       }]);
     } catch (error) {
       setItems((prev) => [...prev, {
@@ -131,6 +135,19 @@ export function VisitorChatWidget() {
                     : "rounded-bl-sm border border-slate-100 bg-white text-slate-800"
                 }`}>
                   {item.content}
+                  {item.role === "assistant" && item.sources?.length ? (
+                    <div className="mt-3 border-t border-slate-100 pt-2.5">
+                      <p className="text-[11px] font-semibold text-slate-500">Pour approfondir</p>
+                      <div className="mt-1.5 flex flex-col gap-1.5">
+                        {item.sources.map((source) => (
+                          <a key={source.url} href={source.url} className="flex items-start gap-1.5 text-xs font-semibold text-emerald-700 underline-offset-2 hover:underline">
+                            <ArrowUpRight className="mt-0.5 size-3 shrink-0" />
+                            <span className="line-clamp-2">{source.title}</span>
+                          </a>
+                        ))}
+                      </div>
+                    </div>
+                  ) : null}
                 </div>
               </div>
             ))}
