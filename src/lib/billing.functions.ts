@@ -8,9 +8,7 @@ const billingSchema = z.enum(["monthly", "yearly"]);
 const rechargeSchema = z.enum(["pack30", "pack100", "pack300"]);
 
 const PLAN_RECHARGE_PACK = {
-  essentiel: "pack30",
-  boutique: "pack100",
-  volume: "pack300",
+  boutique: "pack30",
 } as const;
 
 const GENERIC_ERROR = "Le paiement sécurisé est momentanément indisponible. Réessayez plus tard.";
