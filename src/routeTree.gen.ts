@@ -19,6 +19,7 @@ import { Route as DemoRouteImport } from './routes/demo'
 import { Route as MentionsLegalesRouteImport } from './routes/mentions-legales'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as ProspectionRouteImport } from './routes/prospection'
+import { Route as SitemapAutoDotxmlRouteImport } from './routes/sitemap-auto[.]xml'
 import { Route as SuperadminRouteImport } from './routes/superadmin'
 import { Route as AuthCallbackRouteImport } from './routes/auth.callback'
 import { Route as BlogIndexRouteImport } from './routes/blog.index'
@@ -51,6 +52,7 @@ import { Route as ApiPublicTwilioTestRouteImport } from './routes/api/public/twi
 import { Route as ApiPublicTwilioVoiceRouteImport } from './routes/api/public/twilio-voice'
 import { Route as ApiPublicVoiceEventsRouteImport } from './routes/api/public/voice-events'
 import { Route as SuperadminProspectsHistoryRouteImport } from './routes/superadmin.prospects.history'
+import { Route as ApiPublicHooksAutoBlogRouteImport } from './routes/api/public/hooks/auto-blog'
 import { Route as ApiPublicTelephonyCallbackJobsRouteImport } from './routes/api/public/telephony/callback-jobs'
 import { Route as ApiPublicTelephonyCustomerContextRouteImport } from './routes/api/public/telephony/customer-context'
 import { Route as ApiPublicTelephonyLookupRouteImport } from './routes/api/public/telephony/lookup'
@@ -107,6 +109,11 @@ const OnboardingRoute = OnboardingRouteImport.update({
 const ProspectionRoute = ProspectionRouteImport.update({
   id: '/prospection',
   path: '/prospection',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapAutoDotxmlRoute = SitemapAutoDotxmlRouteImport.update({
+  id: '/sitemap-auto.xml',
+  path: '/sitemap-auto.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SuperadminRoute = SuperadminRouteImport.update({
@@ -271,6 +278,11 @@ const SuperadminProspectsHistoryRoute =
     path: '/history',
     getParentRoute: () => SuperadminProspectsRoute,
   } as any)
+const ApiPublicHooksAutoBlogRoute = ApiPublicHooksAutoBlogRouteImport.update({
+  id: '/api/public/hooks/auto-blog',
+  path: '/api/public/hooks/auto-blog',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicTelephonyCallbackJobsRoute =
   ApiPublicTelephonyCallbackJobsRouteImport.update({
     id: '/api/public/telephony/callback-jobs',
@@ -324,6 +336,7 @@ export interface FileRoutesByFullPath {
   '/mentions-legales': typeof MentionsLegalesRoute
   '/onboarding': typeof OnboardingRoute
   '/prospection': typeof ProspectionRoute
+  '/sitemap-auto.xml': typeof SitemapAutoDotxmlRoute
   '/superadmin': typeof SuperadminRouteWithChildren
   '/auth/callback': typeof AuthCallbackRoute
   '/blog/$slug': typeof BlogSlugRoute
@@ -356,6 +369,7 @@ export interface FileRoutesByFullPath {
   '/api/public/twilio-voice': typeof ApiPublicTwilioVoiceRoute
   '/api/public/voice-events': typeof ApiPublicVoiceEventsRoute
   '/superadmin/prospects/history': typeof SuperadminProspectsHistoryRoute
+  '/api/public/hooks/auto-blog': typeof ApiPublicHooksAutoBlogRoute
   '/api/public/telephony/callback-jobs': typeof ApiPublicTelephonyCallbackJobsRoute
   '/api/public/telephony/customer-context': typeof ApiPublicTelephonyCustomerContextRoute
   '/api/public/telephony/lookup': typeof ApiPublicTelephonyLookupRoute
@@ -374,6 +388,7 @@ export interface FileRoutesByTo {
   '/mentions-legales': typeof MentionsLegalesRoute
   '/onboarding': typeof OnboardingRoute
   '/prospection': typeof ProspectionRoute
+  '/sitemap-auto.xml': typeof SitemapAutoDotxmlRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/dashboard/abonnement': typeof DashboardAbonnementRoute
@@ -405,6 +420,7 @@ export interface FileRoutesByTo {
   '/api/public/twilio-voice': typeof ApiPublicTwilioVoiceRoute
   '/api/public/voice-events': typeof ApiPublicVoiceEventsRoute
   '/superadmin/prospects/history': typeof SuperadminProspectsHistoryRoute
+  '/api/public/hooks/auto-blog': typeof ApiPublicHooksAutoBlogRoute
   '/api/public/telephony/callback-jobs': typeof ApiPublicTelephonyCallbackJobsRoute
   '/api/public/telephony/customer-context': typeof ApiPublicTelephonyCustomerContextRoute
   '/api/public/telephony/lookup': typeof ApiPublicTelephonyLookupRoute
@@ -425,6 +441,7 @@ export interface FileRoutesById {
   '/mentions-legales': typeof MentionsLegalesRoute
   '/onboarding': typeof OnboardingRoute
   '/prospection': typeof ProspectionRoute
+  '/sitemap-auto.xml': typeof SitemapAutoDotxmlRoute
   '/superadmin': typeof SuperadminRouteWithChildren
   '/auth/callback': typeof AuthCallbackRoute
   '/blog/$slug': typeof BlogSlugRoute
@@ -457,6 +474,7 @@ export interface FileRoutesById {
   '/api/public/twilio-voice': typeof ApiPublicTwilioVoiceRoute
   '/api/public/voice-events': typeof ApiPublicVoiceEventsRoute
   '/superadmin/prospects/history': typeof SuperadminProspectsHistoryRoute
+  '/api/public/hooks/auto-blog': typeof ApiPublicHooksAutoBlogRoute
   '/api/public/telephony/callback-jobs': typeof ApiPublicTelephonyCallbackJobsRoute
   '/api/public/telephony/customer-context': typeof ApiPublicTelephonyCustomerContextRoute
   '/api/public/telephony/lookup': typeof ApiPublicTelephonyLookupRoute
@@ -478,6 +496,7 @@ export interface FileRouteTypes {
     | '/mentions-legales'
     | '/onboarding'
     | '/prospection'
+    | '/sitemap-auto.xml'
     | '/superadmin'
     | '/auth/callback'
     | '/blog/$slug'
@@ -510,6 +529,7 @@ export interface FileRouteTypes {
     | '/api/public/twilio-voice'
     | '/api/public/voice-events'
     | '/superadmin/prospects/history'
+    | '/api/public/hooks/auto-blog'
     | '/api/public/telephony/callback-jobs'
     | '/api/public/telephony/customer-context'
     | '/api/public/telephony/lookup'
@@ -528,6 +548,7 @@ export interface FileRouteTypes {
     | '/mentions-legales'
     | '/onboarding'
     | '/prospection'
+    | '/sitemap-auto.xml'
     | '/auth/callback'
     | '/blog/$slug'
     | '/dashboard/abonnement'
@@ -559,6 +580,7 @@ export interface FileRouteTypes {
     | '/api/public/twilio-voice'
     | '/api/public/voice-events'
     | '/superadmin/prospects/history'
+    | '/api/public/hooks/auto-blog'
     | '/api/public/telephony/callback-jobs'
     | '/api/public/telephony/customer-context'
     | '/api/public/telephony/lookup'
@@ -578,6 +600,7 @@ export interface FileRouteTypes {
     | '/mentions-legales'
     | '/onboarding'
     | '/prospection'
+    | '/sitemap-auto.xml'
     | '/superadmin'
     | '/auth/callback'
     | '/blog/$slug'
@@ -610,6 +633,7 @@ export interface FileRouteTypes {
     | '/api/public/twilio-voice'
     | '/api/public/voice-events'
     | '/superadmin/prospects/history'
+    | '/api/public/hooks/auto-blog'
     | '/api/public/telephony/callback-jobs'
     | '/api/public/telephony/customer-context'
     | '/api/public/telephony/lookup'
@@ -630,6 +654,7 @@ export interface RootRouteChildren {
   MentionsLegalesRoute: typeof MentionsLegalesRoute
   OnboardingRoute: typeof OnboardingRoute
   ProspectionRoute: typeof ProspectionRoute
+  SitemapAutoDotxmlRoute: typeof SitemapAutoDotxmlRoute
   SuperadminRoute: typeof SuperadminRouteWithChildren
   BlogSlugRoute: typeof BlogSlugRoute
   BlogIndexRoute: typeof BlogIndexRoute
@@ -640,6 +665,7 @@ export interface RootRouteChildren {
   ApiPublicTwilioTestRoute: typeof ApiPublicTwilioTestRoute
   ApiPublicTwilioVoiceRoute: typeof ApiPublicTwilioVoiceRoute
   ApiPublicVoiceEventsRoute: typeof ApiPublicVoiceEventsRoute
+  ApiPublicHooksAutoBlogRoute: typeof ApiPublicHooksAutoBlogRoute
   ApiPublicTelephonyCallbackJobsRoute: typeof ApiPublicTelephonyCallbackJobsRoute
   ApiPublicTelephonyCustomerContextRoute: typeof ApiPublicTelephonyCustomerContextRoute
   ApiPublicTelephonyLookupRoute: typeof ApiPublicTelephonyLookupRoute
@@ -719,6 +745,13 @@ declare module '@tanstack/react-router' {
       path: '/prospection'
       fullPath: '/prospection'
       preLoaderRoute: typeof ProspectionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap-auto.xml': {
+      id: '/sitemap-auto.xml'
+      path: '/sitemap-auto.xml'
+      fullPath: '/sitemap-auto.xml'
+      preLoaderRoute: typeof SitemapAutoDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/superadmin': {
@@ -945,6 +978,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SuperadminProspectsHistoryRouteImport
       parentRoute: typeof SuperadminProspectsRoute
     }
+    '/api/public/hooks/auto-blog': {
+      id: '/api/public/hooks/auto-blog'
+      path: '/api/public/hooks/auto-blog'
+      fullPath: '/api/public/hooks/auto-blog'
+      preLoaderRoute: typeof ApiPublicHooksAutoBlogRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/telephony/callback-jobs': {
       id: '/api/public/telephony/callback-jobs'
       path: '/api/public/telephony/callback-jobs'
@@ -1089,6 +1129,7 @@ const rootRouteChildren: RootRouteChildren = {
   MentionsLegalesRoute: MentionsLegalesRoute,
   OnboardingRoute: OnboardingRoute,
   ProspectionRoute: ProspectionRoute,
+  SitemapAutoDotxmlRoute: SitemapAutoDotxmlRoute,
   SuperadminRoute: SuperadminRouteWithChildren,
   BlogSlugRoute: BlogSlugRoute,
   BlogIndexRoute: BlogIndexRoute,
@@ -1100,6 +1141,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicTwilioTestRoute: ApiPublicTwilioTestRoute,
   ApiPublicTwilioVoiceRoute: ApiPublicTwilioVoiceRoute,
   ApiPublicVoiceEventsRoute: ApiPublicVoiceEventsRoute,
+  ApiPublicHooksAutoBlogRoute: ApiPublicHooksAutoBlogRoute,
   ApiPublicTelephonyCallbackJobsRoute: ApiPublicTelephonyCallbackJobsRoute,
   ApiPublicTelephonyCustomerContextRoute:
     ApiPublicTelephonyCustomerContextRoute,
