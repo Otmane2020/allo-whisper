@@ -142,6 +142,59 @@ export const Route = createFileRoute("/api/public/sales-chat")({
           contextForVisitors(),
         ].join("\n\n");
 
+        if (payload.stream === true) {
+          try {
+            const upstream = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+              method: "POST",
+              signal: AbortSignal.timeout(45_000),
+              headers: {
+                Authorization: `Bearer ${key}`,
+                "Content-Type": "application/json",
+                "HTTP-Referer": "https://alloclient.fr",
+                "X-Title": "AlloClient - Conseiller IA",
+              },
+              body: JSON.stringify({
+                model: MODEL,
+                messages: [{ role: "system", content: system }, ...messages],
+                temperature: 0.35,
+                max_tokens: 650,
+                stream: true,
+                reasoning: { enabled: false },
+              }),
+            });
+            if (!upstream.ok || !upstream.body) {
+              console.error("[sales-chat] upstream status", upstream.status);
+              return respond({ ok: false, message: "Le conseiller IA ne répond pas pour le moment. Réessayez ou consultez nos tarifs." }, 502);
+            }
+            const decoder = new TextDecoder();
+            const encoder = new TextEncoder();
+            let buffer = "";
+            const textStream = upstream.body.pipeThrough(new TransformStream<Uint8Array, Uint8Array>({
+              transform(chunk, controller) {
+                buffer += decoder.decode(chunk, { stream: true });
+                const lines = buffer.split("\n");
+                buffer = lines.pop() ?? "";
+                for (const line of lines) {
+                  const trimmed = line.trim();
+                  if (!trimmed.startsWith("data:")) continue;
+                  const data = trimmed.slice(5).trim();
+                  if (data === "[DONE]") continue;
+                  try {
+                    const delta = (JSON.parse(data) as { choices?: { delta?: { content?: string } }[] }).choices?.[0]?.delta?.content;
+                    if (delta) controller.enqueue(encoder.encode(delta));
+                  } catch { /* partial or keep-alive line */ }
+                }
+              },
+            }));
+            return new Response(textStream, {
+              headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" },
+            });
+          } catch (error) {
+            console.error("[sales-chat] stream failure", error instanceof Error ? error.message : "unknown");
+            return respond({ ok: false, message: "Le conseiller IA est momentanément indisponible. Vous pouvez consulter les forfaits ou essayer la démo." }, 200);
+          }
+        }
+
         try {
           const controller = new AbortController();
           const timeout = setTimeout(() => controller.abort(), 25_000);
