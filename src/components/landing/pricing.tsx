@@ -22,9 +22,9 @@ export function Pricing() {
             <span className="rounded-2xl bg-accent px-3 py-0.5">Vous payez surtout ce que vous appelez.</span>
           </h2>
           <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-[#56635C] sm:text-lg">
-            Chaque forfait inclut la réception IA et un volume d'appels sortants vers mobiles.
-            Quand ce volume est épuisé, vous pouvez recharger manuellement ou activer la recharge
-            automatique. Aucun pack à choisir au premier paiement.
+            Trois niveaux d'émission : aucun appel sortant en Essentiel, 30 minutes mobiles
+            en Pro et appels mobiles français illimités en Volume. Les options de ligne
+            OVH, facturées séparément par l'opérateur, sont détaillées dans chaque offre.
           </p>
         </div>
 
@@ -158,6 +158,36 @@ export function Pricing() {
                   </div>
                 </div>
 
+                <div
+                  className={cn(
+                    "mt-4 rounded-2xl border p-4 text-sm",
+                    plan.highlighted
+                      ? "border-ink-foreground/15 bg-ink-foreground/[0.05]"
+                      : "border-border bg-card",
+                  )}
+                >
+                  <p className="font-semibold">
+                    Option ligne OVH {plan.ovh.offer} : +{formatEuro(plan.ovh.monthlyExVat)} HT/mois
+                  </p>
+                  <p className="mt-1 text-xs opacity-75">
+                    {formatEuro(plan.ovh.monthlyIncVat)} TTC/mois · sans engagement chez OVH
+                  </p>
+                  <p className="mt-3 text-xs leading-relaxed">
+                    <strong>Fixes :</strong> {plan.ovh.fixedCalling}
+                  </p>
+                  <p className="mt-2 text-xs leading-relaxed">
+                    <strong>Mobiles :</strong> {plan.ovh.mobileCalling}
+                  </p>
+                  <a
+                    href={plan.ovh.link}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-3 inline-flex text-xs font-semibold underline underline-offset-4"
+                  >
+                    Conditions et tarifs OVH
+                  </a>
+                </div>
+
                 <ul className="mt-6 flex flex-1 flex-col gap-3 text-sm leading-snug">
                   {plan.features.map((feature) => (
                     <li key={feature} className="flex gap-2.5">
@@ -229,9 +259,9 @@ export function Pricing() {
               <PhoneOutgoing className="h-5 w-5" />
             </span>
             <div>
-              <p className="font-semibold">Les fixes ne consomment pas le quota mobile</p>
+              <p className="font-semibold">Destinations fixes selon votre ligne OVH</p>
               <p className="mt-1 text-xs leading-relaxed text-[#56635C]">
-                Le compteur est réservé aux appels sortants vers mobiles français.
+                Fixes France sur Découverte ; fixes France, Belgique et 29 pays sur Entreprise/Entreprise+. Le forfait Essentiel ne permet pas d'émettre depuis AlloClient.
               </p>
             </div>
           </div>
@@ -240,18 +270,19 @@ export function Pricing() {
               <Zap className="h-5 w-5" />
             </span>
             <div>
-              <p className="font-semibold">Recharge automatique contrôlable</p>
+              <p className="font-semibold">30 min rechargeables en Pro</p>
               <p className="mt-1 text-xs leading-relaxed text-[#56635C]">
-                Activez-la au paiement ou gérez-la ensuite depuis votre abonnement.
+                Essentiel : pas d'émission ; Pro : recharges optionnelles ; Volume : mobiles français sans quota mensuel avec la ligne adaptée.
               </p>
             </div>
           </div>
         </div>
 
         <p className="mx-auto max-w-4xl text-center text-xs leading-relaxed text-[#68716C]">
-          Les appels internationaux et numéros spéciaux peuvent être facturés différemment par
-          l'opérateur. La réception illimitée concerne le nombre d'appels entrants traités par le
-          standard AlloClient dans le cadre d'un usage professionnel normal.
+          Les prix de ligne OVH sont distincts du forfait AlloClient, soumis aux conditions
+          tarifaires de l'opérateur et ne sont pas ajoutés automatiquement à votre paiement Stripe.
+          Les appels internationaux hors destinations incluses, numéros spéciaux et autres mobiles
+          peuvent être facturés à la minute. La réception IA illimitée est soumise à un usage professionnel normal.
         </p>
       </div>
     </section>
