@@ -125,7 +125,17 @@ export interface PricingPlan {
   reception: string;
   outgoing: string;
   recharge: string;
+  /** -1 indicates unlimited monthly outgoing mobile minutes; 0 means disabled. */
   outboundMinutes: number;
+  /** Optional OVH SIP line billed separately by the carrier. */
+  ovh: {
+    offer: string;
+    monthlyExVat: number;
+    monthlyIncVat: number;
+    fixedCalling: string;
+    mobileCalling: string;
+    link: string;
+  };
   rechargeMinutes: number;
   rechargePrice: number;
   features: string[];
@@ -1069,14 +1079,22 @@ export const plans: PricingPlan[] = [
     yearly: 199.9,
     tagline: "Pour les indépendants et petites entreprises qui veulent un standard toujours disponible.",
     reception: "Réception IA illimitée",
-    outgoing: "30 min d'appels sortants vers mobiles incluses",
-    recharge: "Puis +30 min : 8,99 € avec recharge automatique optionnelle.",
-    outboundMinutes: 30,
-    rechargeMinutes: 30,
+    outgoing: "Aucun appel sortant depuis AlloClient",
+    recharge: "Appels entrants uniquement. Passez au forfait Pro pour appeler vos clients.",
+    outboundMinutes: 0,
+    ovh: {
+      offer: "Découverte",
+      monthlyExVat: 0.99,
+      monthlyIncVat: 1.19,
+      fixedCalling: "Fixes en France : illimités côté OVH (non utilisables en émission AlloClient sur Essentiel)",
+      mobileCalling: "Mobiles et autres destinations : facturation à la minute par OVH",
+      link: "https://www.ovhcloud.com/fr/phone/voip/decouverte/",
+    },
+    rechargeMinutes: 0,
     rechargePrice: 8.99,
     features: [
       "Réception des appels 24 h/24 selon vos horaires",
-      "Appels vers fixes en France inclus selon la ligne",
+      "Ligne OVH Découverte disponible en option (fixes France)",
       "1 appel simultané",
       "Transfert humain et demandes de rappel",
       "Historique, transcriptions et résumés",
@@ -1092,11 +1110,19 @@ export const plans: PricingPlan[] = [
     yearly: 399.9,
     tagline: "Pour les entreprises qui reçoivent des appels chaque semaine et rappellent leurs clients.",
     reception: "Réception IA illimitée",
-    outgoing: "120 min d'appels sortants vers mobiles incluses",
-    recharge: "Puis +100 min : 24,99 € avec recharge automatique optionnelle.",
-    outboundMinutes: 120,
-    rechargeMinutes: 100,
-    rechargePrice: 24.99,
+    outgoing: "30 min d'appels sortants vers mobiles français incluses",
+    recharge: "Puis +30 min : 8,99 € (recharge optionnelle).",
+    outboundMinutes: 30,
+    ovh: {
+      offer: "Entreprise",
+      monthlyExVat: 4.99,
+      monthlyIncVat: 5.99,
+      fixedCalling: "Fixes France, Belgique et 29 pays : illimités côté OVH",
+      mobileCalling: "Mobiles : facturation à la minute par OVH ; 30 min IA incluses",
+      link: "https://www.ovhcloud.com/fr/phone/voip/entreprise/",
+    },
+    rechargeMinutes: 30,
+    rechargePrice: 8.99,
     features: [
       "Tout l'Essentiel",
       "2 appels simultanés",
@@ -1116,14 +1142,23 @@ export const plans: PricingPlan[] = [
     yearly: 699.9,
     tagline: "Pour les équipes avec un volume régulier, plusieurs numéros ou de la prospection.",
     reception: "Réception IA illimitée",
-    outgoing: "300 min d'appels sortants vers mobiles incluses",
-    recharge: "Puis +300 min : 64,99 € avec recharge automatique optionnelle.",
-    outboundMinutes: 300,
-    rechargeMinutes: 300,
+    outgoing: "Appels sortants vers mobiles français illimités",
+    recharge: "Pas de quota mensuel mobile AlloClient avec une ligne OVH Entreprise+ compatible.",
+    outboundMinutes: -1,
+    ovh: {
+      offer: "Entreprise+",
+      monthlyExVat: 14.99,
+      monthlyIncVat: 17.99,
+      fixedCalling: "Fixes France, Belgique et 29 pays : illimités côté OVH",
+      mobileCalling: "Mobiles en France : illimités côté OVH (conditions opérateur)",
+      link: "https://www.ovhcloud.com/fr/phone/voip/entreprise-mobile/",
+    },
+    rechargeMinutes: 0,
     rechargePrice: 64.99,
     features: [
       "Tout le forfait Pro",
       "Plusieurs équipes et plusieurs numéros",
+      "Mobiles France illimités avec l'offre OVH Entreprise+ en option",
       "Centre d'appels et prospection",
       "Connexion helpdesk, webhooks et API",
       "Accompagnement dédié et revues mensuelles",
