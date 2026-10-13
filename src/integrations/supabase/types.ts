@@ -14,6 +14,33 @@ export type Database = {
   }
   public: {
     Tables: {
+      auto_blog_posts: {
+        Row: {
+          article: Json
+          created_at: string
+          id: string
+          primary_keyword: string
+          publish_day: string
+          slug: string
+        }
+        Insert: {
+          article: Json
+          created_at?: string
+          id?: string
+          primary_keyword: string
+          publish_day: string
+          slug: string
+        }
+        Update: {
+          article?: Json
+          created_at?: string
+          id?: string
+          primary_keyword?: string
+          publish_day?: string
+          slug?: string
+        }
+        Relationships: []
+      }
       billing_plan_limits: {
         Row: {
           active: boolean
