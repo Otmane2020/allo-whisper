@@ -1091,7 +1091,7 @@ export const plans: PricingPlan[] = [
       link: "https://www.ovhcloud.com/fr/phone/voip/decouverte/",
     },
     rechargeMinutes: 0,
-    rechargePrice: 8.99,
+    rechargePrice: 0,
     features: [
       "Réception des appels 24 h/24 selon vos horaires",
       "Ligne OVH Découverte disponible en option (fixes France)",
@@ -1154,7 +1154,7 @@ export const plans: PricingPlan[] = [
       link: "https://www.ovhcloud.com/fr/phone/voip/entreprise-mobile/",
     },
     rechargeMinutes: 0,
-    rechargePrice: 64.99,
+    rechargePrice: 0,
     features: [
       "Tout le forfait Pro",
       "Plusieurs équipes et plusieurs numéros",
