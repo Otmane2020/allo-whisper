@@ -3,7 +3,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 
 const STRIPE_API = "https://api.stripe.com/v1";
 const STRIPE_API_VERSION = "2025-08-27.basil";
-const INSTALLATION_OFFER_ACTIVE = true;
+// Frais uniques de 99 € avant remise : Essentiel -20 %, Pro -50 %, Volume offerts.
 
 export class StripeNotConfiguredError extends Error {
   constructor(missing: string) {
@@ -189,21 +189,21 @@ const CATALOG: Record<
     name: "AlloClient Essentiel",
     monthly: 1999,
     yearly: 19990,
-    setup: 4900,
+    setup: 7920,
     includedMobileMinutes: 0,
   },
   boutique: {
     name: "AlloClient Pro",
     monthly: 3999,
     yearly: 39990,
-    setup: 9900,
+    setup: 4950,
     includedMobileMinutes: 30,
   },
   volume: {
     name: "AlloClient Volume",
     monthly: 6999,
     yearly: 69990,
-    setup: 14900,
+    setup: 0,
     includedMobileMinutes: -1,
   },
 };
@@ -285,9 +285,9 @@ async function catalogSetupProduct(plan: PlanId): Promise<string> {
 }
 
 async function catalogPrice(plan: PlanId, kind: BillingInterval | "setup"): Promise<string> {
-  // Le catalogue v3 sépare la réception illimitée du quota mobile sortant.
-  // Les anciens abonnements/Price Stripe restent inchangés.
-  const version = "v3";
+  // Les prix récurrents v3 sont inchangés. Les frais d’installation v4 ont
+  // de nouveaux montants : ne jamais réutiliser les anciens Price Stripe.
+  const version = kind === "setup" ? "v4" : "v3";
   const lookupKey = `alloclient_${plan}_${kind}_${version}`;
   const prices = await stripeRequest<StripeList<{ id: string }>>("/prices", {
     params: { "lookup_keys[]": lookupKey, active: true, limit: 1 },
@@ -318,7 +318,7 @@ export async function subscriptionPriceId(plan: PlanId, billing: BillingInterval
 }
 
 export async function setupPriceId(plan: PlanId): Promise<string | null> {
-  if (INSTALLATION_OFFER_ACTIVE) return null;
+  if (CATALOG[plan].setup === 0) return null;
   return catalogPrice(plan, "setup");
 }
 
