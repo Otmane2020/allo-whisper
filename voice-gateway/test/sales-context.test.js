@@ -90,3 +90,32 @@ test("Olivia vend la prise en charge autonome, les actions et les comptes rendus
   assert.match(COLD_PROSPECTING_PROMPT, /ne doit pas|ne parle jamais|jamais promettre/i);
   assert.doesNotMatch(STANDARD_PROMPT, /Tu es Olivia/);
 });
+
+test("les tarifs de ligne fournisseur ne sont pas injectés dans le prompt d'Olivia", () => {
+  const copy = structuredClone(fixture);
+  copy.plans[0].ovh_optional = {
+    plan: "Découverte",
+    monthly_ex_vat_eur: 0.99,
+    monthly_inc_vat_eur: 1.19,
+    conditions: "Frais de ligne interne",
+    billed_separately: true,
+  };
+  for (const purpose of ["public_prospecting", "cold_prospecting"]) {
+    const prompt = buildAgentSettings({ sales_context: copy }, purpose).agent.think.prompt;
+    assert.match(prompt, /19\.99/);
+    assert.doesNotMatch(prompt, /0\.99|1\.19|Découverte|monthly_inc_vat_eur|ovh_optional/i);
+    assert.match(prompt, /avant activation/);
+  }
+});
+
+test("les interfaces commerciales ne lisent pas les prix des lignes internes", () => {
+  for (const filename of [
+    "../../src/routes/api/public/sales-chat.ts",
+    "../../src/components/landing/pricing.tsx",
+    "../../src/routes/onboarding.tsx",
+    "../../src/lib/olivia-pricing.ts",
+  ]) {
+    const source = readFileSync(new URL(filename, import.meta.url), "utf8");
+    assert.doesNotMatch(source, /plan\.ovh|item\.ovh/);
+  }
+});
