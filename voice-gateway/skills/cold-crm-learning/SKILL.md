@@ -1,5 +1,6 @@
 ---
 name: cold-crm-learning
+description: "Garde une trace factuelle des besoins et prochaines étapes confirmés dans le CRM."
 purposes: cold_prospecting
 enabled: true
 priority: 35
