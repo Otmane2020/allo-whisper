@@ -735,6 +735,9 @@ function ProspectsPage() {
                     Contexte
                   </Button>
                     <Button size="sm" variant="outline" onClick={() => openReports(p)}>Appels & CR IA</Button>
+                    <Button asChild size="sm" variant="outline">
+                      <a href={"/superadmin/agenda?prospectId=" + encodeURIComponent(p.id)}>Créer une démo</a>
+                    </Button>
                     <Button size="sm" variant="outline" disabled={preparingId !== null} onClick={() => void regenerate(p)}>
                       {preparingId === p.id && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                       {preparingId === p.id ? "Préparation…" : "Préparer l’appel IA"}
@@ -858,6 +861,9 @@ function ProspectsPage() {
                 ) : <p className="mt-2 text-sm text-muted-foreground">Cliquez sur Préparer le brief pour utiliser les compétences IA sur ce prospect.</p>}
               </section>
               <div>
+                <div className="mb-3"><Button asChild size="sm" variant="outline">
+                  <a href={"/superadmin/agenda?prospectId=" + encodeURIComponent(selected.id)}>Créer un rendez-vous avec Ben</a>
+                </Button></div>
                 <h3 className="font-semibold">Site et contexte crawlé</h3>
                 <div className="mt-2 flex gap-2">
                   <Input
