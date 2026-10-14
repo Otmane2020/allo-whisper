@@ -23,8 +23,8 @@ export function Pricing() {
           </h2>
           <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-[#56635C] sm:text-lg">
             Trois niveaux d'émission : aucun appel sortant en Essentiel, 30 minutes mobiles
-            en Pro et appels mobiles français illimités en Volume. Les options de ligne
-            téléphonique, facturées séparément par l'opérateur, sont détaillées dans chaque offre.
+            en Pro et appels mobiles français illimités en Volume. Le raccordement téléphonique
+            reste distinct de votre abonnement et est présenté avant activation.
           </p>
         </div>
 
@@ -237,7 +237,7 @@ export function Pricing() {
             <div>
               <p className="font-semibold">Destinations fixes selon votre ligne téléphonique</p>
               <p className="mt-1 text-xs leading-relaxed text-[#56635C]">
-                Fixes France sur Découverte ; fixes France, Belgique et 29 pays sur Entreprise/Entreprise+. Le forfait Essentiel ne permet pas d'émettre depuis AlloClient.
+                La disponibilité vers les fixes dépend de votre ligne. Le forfait Essentiel ne permet pas d'émettre depuis AlloClient.
               </p>
             </div>
           </div>
@@ -255,10 +255,9 @@ export function Pricing() {
         </div>
 
         <p className="mx-auto max-w-4xl text-center text-xs leading-relaxed text-[#68716C]">
-          Les prix de ligne téléphonique sont distincts du forfait AlloClient, soumis aux conditions
-          tarifaires de l'opérateur et ne sont pas ajoutés automatiquement à votre paiement Stripe.
-          Les appels internationaux hors destinations incluses, numéros spéciaux et autres mobiles
-          peuvent être facturés à la minute. La réception IA illimitée est soumise à un usage professionnel normal.
+          La ligne téléphonique et ses éventuels frais ne sont pas compris dans l'abonnement AlloClient.
+          Ses conditions sont communiquées avant activation. Certaines communications peuvent être
+          facturées séparément selon les destinations et le raccordement. La réception IA illimitée est soumise à un usage professionnel normal.
         </p>
       </div>
     </section>
