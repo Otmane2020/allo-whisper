@@ -320,7 +320,7 @@ export function buildAgentSettings(config = {}, requestedPurpose = "standard", r
           language_hints: ["fr"],
           eot_threshold: 0.7,
           eager_eot_threshold: 0.45,
-          eot_timeout_ms: purpose === "cold_prospecting" ? 1500 : 2200,
+          eot_timeout_ms: purpose === "cold_prospecting" ? 1000 : 2200,
           keyterms: ["Allo Client", "standard téléphonique"],
         },
       },
@@ -332,7 +332,7 @@ export function buildAgentSettings(config = {}, requestedPurpose = "standard", r
           type: "google",
           model: "gemini-3.1-flash-lite",
           ...(["cold_prospecting", "public_prospecting"].includes(purpose)
-            ? { temperature: 0.2 }
+            ? { temperature: purpose === "cold_prospecting" ? 0.35 : 0.2 }
             : {}),
         },
         prompt: `${context.prompt}${pronunciationPrompt}\n\nCONTEXTE TEMPOREL\nDate et heure actuelles en Europe/Paris : ${new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", dateStyle: "full", timeStyle: "long" }).format(new Date())}. Pour toute action de calendrier, convertis les dates relatives données par l'appelant en date/heure ISO 8601 avec décalage horaire avant d'appeler l'outil.`,
