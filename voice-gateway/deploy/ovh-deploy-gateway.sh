@@ -20,9 +20,14 @@ STAGE=$(mktemp -d)
 tar -xzf /tmp/voice-gateway-deploy.tgz -C "$STAGE"
 rm -f /tmp/voice-gateway-deploy.tgz
 test -f "$STAGE/src/index.js" || fail "archive invalide"
+test -f "$STAGE/skills/voice-natural-turns/SKILL.md" || fail "skills absents de l’archive"
 sudo rm -rf "$APP_DIR/src.prev"
 if sudo test -d "$APP_DIR/src"; then sudo mv "$APP_DIR/src" "$APP_DIR/src.prev"; fi
 sudo cp -a "$STAGE/src" "$APP_DIR/src"
+# Les skills doivent être atomiquement disponibles avant la reconstruction Docker.
+sudo rm -rf "$APP_DIR/skills.prev"
+if sudo test -d "$APP_DIR/skills"; then sudo mv "$APP_DIR/skills" "$APP_DIR/skills.prev"; fi
+sudo cp -a "$STAGE/skills" "$APP_DIR/skills"
 for f in package.json package-lock.json Dockerfile .dockerignore; do
   sudo cp "$STAGE/$f" "$APP_DIR/$f"
 done
@@ -65,6 +70,9 @@ check "flux-general-multi" agent-settings.js
 check "eager_eot_threshold" agent-settings.js
 check "Prépare Deepgram en parallèle du pont Asterisk/RTP" call.js
 check "aura-2-agathe-fr" tts-providers.js
+# Le catalogue doit exister dans l’image finale ET être chargé par Deepgram.
+$C test -f /app/skills/cold-discovery/SKILL.md || fail "skills absents du conteneur"
+$C node --input-type=module -e 'import { VOICE_SKILLS, buildVoiceSkillsPrompt } from "/app/src/voice-skills.js"; if (VOICE_SKILLS.length < 7 || !buildVoiceSkillsPrompt("cold_prospecting").includes("cold-discovery") || !buildVoiceSkillsPrompt("standard").includes("standard-customer-resolution") || buildVoiceSkillsPrompt("standard").includes("cold-discovery")) process.exit(1);' || fail "catalogue de skills Deepgram invalide"
 
 # Le code du conteneur doit être identique octet par octet au dépôt.
 for f in $(sudo find "$APP_DIR/src" -type f -name '*.js' -printf '%P\n'); do
@@ -73,6 +81,12 @@ for f in $(sudo find "$APP_DIR/src" -type f -name '*.js' -printf '%P\n'); do
   test "$HOST_SUM" = "$CT_SUM" || fail "src/$f diffère entre le dépôt et le conteneur"
 done
 echo "OK  /app/src identique au commit $DEPLOY_SHA"
+for f in $(sudo find "$APP_DIR/skills" -type f -name "SKILL.md" -printf '%P\\n'); do
+  HOST_SUM=$(sudo sha256sum "$APP_DIR/skills/$f" | cut -d' ' -f1)
+  CT_SUM=$($C sha256sum "/app/skills/$f" | cut -d' ' -f1)
+  test "$HOST_SUM" = "$CT_SUM" || fail "skills/$f diffère entre le dépôt et le conteneur"
+done
+echo "OK  /app/skills identiques au commit $DEPLOY_SHA"
 
 # 6. Santé : ARI + vrai handshake Deepgram Voice Agent + health endpoint.
 ARI_OK=0
