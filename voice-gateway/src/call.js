@@ -1191,16 +1191,23 @@ export class CallSession {
           }));
           return;
         }
-        const requestedEmail = String(args.email || this.prospectContext?.email || "").trim().toLowerCase();
-        if (!this.salesDemoConfirmedEmail || requestedEmail !== this.salesDemoConfirmedEmail) {
-          this.dg.sendFunctionResponse(functionCallId, JSON.stringify({
-            success: false,
-            email_not_confirmed: true,
-            message: "Adresse e-mail non confirmée. Relisez une adresse exacte en entier, demandez « C'est bien ça ? » et attendez une confirmation explicite. Une correction ou « d'accord » ne suffit pas.",
-          }));
-          return;
+        // Une adresse vide explicite signifie « demande à compléter ».
+        // L'agenda enregistre alors status=requested, jamais confirmed.
+        const explicitEmail = Object.hasOwn(args, "email");
+        const requestedEmail = String(explicitEmail ? args.email : this.prospectContext?.email || "").trim().toLowerCase();
+        if (requestedEmail) {
+          if (!this.salesDemoConfirmedEmail || requestedEmail !== this.salesDemoConfirmedEmail) {
+            this.dg.sendFunctionResponse(functionCallId, JSON.stringify({
+              success: false,
+              email_not_confirmed: true,
+              message: "Adresse e-mail non confirmée. Relisez toute l'adresse exacte et attendez une réponse explicite. Après deux essais, une demande non confirmée est possible avec email vide, sans e-mail envoyé.",
+            }));
+            return;
+          }
+          args.email = this.salesDemoConfirmedEmail;
+        } else {
+          args.email = "";
         }
-        args.email = this.salesDemoConfirmedEmail;
       }
 
       const result = await executeVoiceTool(
@@ -1230,7 +1237,7 @@ export class CallSession {
             : [],
         );
       }
-      if (!failed && name === "request_sales_demo") this.salesDemoBooked = true;
+      if (!failed && name === "request_sales_demo" && result?.confirmed === true) this.salesDemoBooked = true;
       this.toolHistory.push({ name, success: !failed });
       if (this.toolHistory.length > 20) this.toolHistory.shift();
       if (failed) this.serviceOutcome.toolFailures += 1;
