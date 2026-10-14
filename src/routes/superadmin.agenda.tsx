@@ -162,6 +162,38 @@ function AgendaPage() {
       </div>
     </div>
 
+
+    <div className="flex flex-wrap items-center gap-3">
+      <Button onClick={() => { setShowForm(v => !v); setErrorMessage(""); }}>+ Créer une demande de démo</Button>
+      <span className="text-xs text-muted-foreground">Un e-mail vérifié confirme le rendez-vous ; sinon demande en attente.</span>
+    </div>
+    {errorMessage && <p role="alert" className="rounded-lg border border-red-300 p-3 text-sm text-red-700">{errorMessage}</p>}
+    {successMessage && <p role="status" className="rounded-lg border p-3 text-sm">{successMessage}</p>}
+    {showForm && (
+      <section className="rounded-xl border bg-card p-5">
+        <h2 className="text-lg font-semibold">Nouvelle demande de démonstration</h2>
+        <p className="mt-1 text-xs text-muted-foreground">Expert Ben · Heure de Paris · Lundi à vendredi, de 10 h à 15 h (dernier départ).</p>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          <label className="text-sm">Nom du contact
+            <Input className="mt-1" value={form.name} onChange={e => setForm(v => ({ ...v, name: e.target.value }))} placeholder="Prénom et nom" /></label>
+          <label className="text-sm">E-mail (à vérifier)
+            <Input className="mt-1" type="email" value={form.email} onChange={e => setForm(v => ({ ...v, email: e.target.value }))} placeholder="contact@entreprise.fr" /></label>
+          <label className="text-sm">Téléphone
+            <Input className="mt-1" type="tel" value={form.phone} onChange={e => setForm(v => ({ ...v, phone: e.target.value }))} placeholder="+33..." /></label>
+          <label className="text-sm">Activité
+            <Input className="mt-1" value={form.activity} onChange={e => setForm(v => ({ ...v, activity: e.target.value }))} placeholder="Entreprise / métier" /></label>
+          <label className="text-sm">Date et heure (Europe/Paris)
+            <Input className="mt-1" type="datetime-local" step={1800} value={form.parisSlot} onChange={e => setForm(v => ({ ...v, parisSlot: e.target.value }))} /></label>
+          <label className="text-sm">Besoin
+            <Input className="mt-1" value={form.need} onChange={e => setForm(v => ({ ...v, need: e.target.value }))} /></label>
+        </div>
+        <div className="mt-4 flex gap-2">
+          <Button disabled={saving || !form.name.trim() || !form.parisSlot || (!form.phone.trim() && !form.email.trim())} onClick={() => void createDemo()}>{saving ? "Enregistrement…" : "Enregistrer la demande"}</Button>
+          <Button variant="outline" onClick={() => setShowForm(false)}>Fermer</Button>
+        </div>
+      </section>
+    )}
+
     <section className="overflow-hidden rounded-2xl border bg-card">
       <div className="border-b px-5 py-4">
         <h2 className="font-semibold">Planning de la semaine · heure de Paris</h2>
@@ -224,13 +256,23 @@ function AgendaPage() {
           </div>
           <div className="mt-4 grid gap-2 text-sm sm:grid-cols-2">
             <p><b>Expert :</b> Ben</p>
-            <p><b>Source :</b> {m.source === "cold_prospecting" || m.source === "cold_call" ? "Prospection Olivia" : "Landing page"}</p>
+            <p><b>Source :</b> {m.source === "superadmin" ? "Création manuelle" : m.source === "cold_prospecting" || m.source === "cold_call" ? "Prospection Olivia" : "Landing page"}</p>
             <p className="sm:col-span-2"><b>Démo :</b> {(m.scheduled_at || m.preferred_date) ? parisLongFormatter.format(new Date(m.scheduled_at || m.preferred_date)) : "À planifier"}</p>
             {m.need && <p className="sm:col-span-2"><b>Besoin :</b> {m.need}</p>}
             {m.note && <p className="sm:col-span-2"><b>Note :</b> {m.note}</p>}
           </div>
+          {editingEmailId === m.id && (
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Input type="email" aria-label="Adresse e-mail vérifiée" value={correctedEmail} onChange={e => setCorrectedEmail(e.target.value)}
+                placeholder="E-mail vérifié, épelé au téléphone" className="max-w-sm" />
+              <Button size="sm" disabled={saving || !/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(correctedEmail.trim())}
+                onClick={() => void confirmEmail(m.id)}>Enregistrer et confirmer</Button>
+              <Button size="sm" variant="outline" onClick={() => setEditingEmailId(null)}>Annuler</Button>
+            </div>
+          )}
           <div className="mt-4 flex flex-wrap gap-2">
-            <Button size="sm" onClick={() => void change(m.id,"confirmed")}>Confirmer</Button>
+            <Button size="sm" variant="outline" disabled={m.status === "completed" || m.status === "cancelled"} onClick={() => { setEditingEmailId(m.id); setCorrectedEmail(m.email || ""); }}>Corriger l'e-mail</Button>
+            <Button size="sm" disabled={!m.email || m.status === "confirmed" || m.status === "completed" || m.status === "cancelled"} onClick={() => void change(m.id,"confirmed")}>Confirmer</Button>
             <Button size="sm" variant="outline" onClick={() => void change(m.id,"completed")}>Terminé</Button>
             <Button size="sm" variant="ghost" onClick={() => void change(m.id,"cancelled")}>Annuler</Button>
           </div>
