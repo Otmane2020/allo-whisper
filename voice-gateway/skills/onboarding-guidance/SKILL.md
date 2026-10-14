@@ -1,5 +1,6 @@
 ---
 name: onboarding-guidance
+description: "Accompagne l'inscription et la configuration initiale, étape par étape."
 purposes: onboarding_courtesy
 enabled: true
 priority: 35

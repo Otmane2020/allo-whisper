@@ -1,5 +1,6 @@
 ---
 name: cold-discovery
+description: "Explore les besoins concrets après un signe d'intérêt sans proposer immédiatement un lien ou un rendez-vous."
 purposes: cold_prospecting
 enabled: true
 priority: 15

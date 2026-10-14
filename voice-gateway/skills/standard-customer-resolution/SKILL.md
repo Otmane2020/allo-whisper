@@ -1,5 +1,6 @@
 ---
 name: standard-customer-resolution
+description: "Résout les demandes de service client avec les outils autorisés. Réservé au Standard."
 purposes: standard
 enabled: true
 priority: 35

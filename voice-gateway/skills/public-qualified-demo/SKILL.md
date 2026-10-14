@@ -1,5 +1,6 @@
 ---
 name: public-qualified-demo
+description: "Prend en charge les prospects qui ont demandé un rappel, sans les traiter comme des appels à froid."
 purposes: public_prospecting
 enabled: true
 priority: 35
