@@ -395,7 +395,7 @@ test("Cold reste fluide, n'invente jamais la réponse et respecte le refus", () 
   assert.match(settings.agent.think.prompt, /Ne pose pas une question comme si le prospect était déjà client/i);
   assert.match(settings.agent.think.prompt, /Refus clair/i);
   assert.match(settings.agent.think.prompt, /Refus clair : update_prospect_status not_interested puis end_call/i);
-  assert.match(settings.agent.think.prompt, /rappel précis → schedule_sales_callback/i);
+  assert.match(settings.agent.think.prompt, /rappel précis via schedule_sales_callback/i);
 });
 
 test("Standard reste générique et ne suppose jamais une boutique e-commerce", () => {
