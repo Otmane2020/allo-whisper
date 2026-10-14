@@ -11,7 +11,6 @@ import {
   Search,
   ShieldCheck,
   Sparkles,
-  Star,
   Store,
   Workflow,
 } from "lucide-react";
@@ -34,7 +33,6 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import { capabilities, faq, sectors, testimonials } from "@/lib/demo-data";
 import {
   getPublicDemoCallStatus,
   getPublicDemoInboundNumber,
@@ -62,25 +60,18 @@ function formatFrPhone(e164: string) {
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Standard téléphonique IA dès 19,99 €/mois | AlloClient" },
-      {
-        name: "description",
-        content:
-          "Standard téléphonique IA AlloClient dès 19,99 €/mois : réception des appels sans quota, transfert humain, forfaits avec minutes sortantes selon l'offre et recharge optionnelle.",
-      },
-      {
-        property: "og:title",
-        content: "Standard téléphonique IA dès 19,99 €/mois | AlloClient",
-      },
-      {
-        property: "og:description",
-        content:
-          "Testez AlloClient gratuitement puis démarrez à 19,99 €/mois. Réception sans quota d'appels entrants, formules pour les appels sortants et recharge optionnelle selon le forfait.",
-      },
-      { name: "keywords", content: "standard téléphonique IA, agent vocal IA, réception téléphonique 24/7, accueil téléphonique IA, centre d'appels IA" },
+      { title: "Standard IA autonome pour boutiques & e-commerce | AlloClient" },
+      { name: "description", content: "Automatisez vos appels clients : suivi de commandes, actions autorisées et comptes rendus. AlloClient gère les demandes éligibles et vous transmet les exceptions." },
+      { property: "og:title", content: "Standard IA autonome pour boutiques & e-commerce | AlloClient" },
+      { property: "og:description", content: "Votre IA gère les appels. Vous recevez les résultats. Actions selon les intégrations activées et les autorisations, comptes rendus et exceptions humaines." },
+      { property: "og:url", content: "https://alloclient.fr/" },
+      { name: "keywords", content: "standard téléphonique IA autonome, service client téléphonique IA, boutique physique, e-commerce, suivi de commande, automatisation appels, compte rendu appel, rendez-vous" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:title", content: "Votre IA gère les appels. Vous recevez les résultats. | AlloClient" },
+      { name: "twitter:description", content: "Service client téléphonique IA autonome pour boutiques et e-commerce : demandes éligibles, actions autorisées, comptes rendus et exceptions humaines." },
     ],
+    links: [{ rel: "canonical", href: "https://alloclient.fr/" }],
   }),
   component: LandingPage,
 });
@@ -95,31 +86,41 @@ const HERO_WAVEFORM = [
   12, 30, 23, 19, 26, 31, 22, 30, 53, 65, 72, 53, 35, 24, 52, 55, 54, 37, 24, 19, 19, 33, 40, 50,
 ];
 
+// Homepage copy stays separate from the simulated customer workspace.
 const whyAlloClient = [
-  {
-    title: "Évitez un recrutement uniquement pour décrocher",
-    description:
-      "Automatisez l'accueil et les demandes simples sans créer immédiatement un poste dédié au téléphone ni les charges fixes qui vont avec.",
-    icon: Headphones,
-  },
-  {
-    title: "Disponible 24 h/24 et 7 j/7",
-    description:
-      "Selon votre configuration, l'agent peut répondre en dehors des horaires, pendant les rendez-vous ou quand votre équipe n'est pas disponible.",
-    icon: Clock3,
-  },
-  {
-    title: "Moins d'interruptions pour votre équipe",
-    description:
-      "L'agent traite les demandes répétitives et laisse vos collaborateurs se concentrer sur les clients et les tâches qui exigent vraiment un humain.",
-    icon: Workflow,
-  },
-  {
-    title: "L'humain reste dans la boucle",
-    description:
-      "Quand une situation nécessite un conseiller, AlloClient peut transférer ou organiser la suite au lieu de prétendre tout résoudre seul.",
-    icon: ShieldCheck,
-  },
+  { title: "Évitez un recrutement dédié au téléphone", description: "Confiez les appels courants à l'IA plutôt que de créer un poste uniquement pour les gérer. Le besoin humain dépend de votre activité et des exceptions.", icon: Headphones },
+  { title: "Des demandes prises en charge de bout en bout", description: "De l'identification du besoin à sa résolution, l'agent gère les demandes éligibles selon vos règles, sans vous faire reprendre chaque échange.", icon: Workflow },
+  { title: "Des actions, pas seulement des réponses", description: "Suivi de commande, rendez-vous, demande de rappel ou ticket SAV : uniquement selon les intégrations activées et les autorisations.", icon: Check },
+  { title: "Les résultats et les exceptions, au même endroit", description: "Retrouvez le compte rendu, les actions réalisées et la suite à donner. Vous gardez la main sur les décisions sensibles, sans refaire le suivi de chaque appel.", icon: ShieldCheck },
+];
+
+const capabilities = [
+  { id: "identify", title: "Identifie la demande et le client", description: "L'agent qualifie le besoin et vérifie les informations nécessaires avant de communiquer des données de commande." },
+  { id: "order", title: "Consulte le suivi de commande", description: "Il retrouve le statut disponible dans la boutique connectée, selon les accès autorisés, sans inventer de date de livraison." },
+  { id: "catalog", title: "Répond pour votre boutique", description: "Horaires, services et catalogue synchronisé : il s'appuie sur vos informations. Une disponibilité non vérifiable n'est jamais annoncée comme certaine." },
+  { id: "actions", title: "Exécute les actions accessibles", description: "Rendez-vous, rappel ou ouverture de ticket SAV lorsque la fonction est connectée et autorisée. Sinon, la demande est transmise sans fausse confirmation." },
+  { id: "report", title: "Rend compte de l'appel", description: "Un récapitulatif exploitable distingue ce qui a été fait, les informations transmises et les actions qui restent à réaliser." },
+  { id: "exceptions", title: "Vous remonte les exceptions", description: "Réclamation sensible, décision commerciale ou donnée manquante : l'agent transmet le contexte à un humain, qui valide la suite." },
+];
+
+const sectors = [
+  { id: "boutique", name: "Boutique physique", typicalCall: "« Avez-vous ce modèle en magasin ? »", detail: "L'agent donne les horaires et consulte le catalogue lorsque synchronisé. Il vérifie la disponibilité si la donnée existe, enregistre une réservation si l'action est accessible, sinon transmet la demande ou un rappel, puis rend compte." },
+  { id: "ecommerce", name: "E-commerce", typicalCall: "« Où en est ma commande ? »", detail: "Après identification du client, l'agent consulte le suivi autorisé, qualifie le besoin SAV et crée un ticket ou un rendez-vous lorsque connecté. Le récapitulatif sépare les actions réalisées des suites à valider." },
+];
+
+const resultExamples = [
+  { id: "boutique", title: "Une demande boutique suivie", detail: "Horaires communiqués, référence catalogue retrouvée. La disponibilité n'est pas synchronisée : une demande de vérification est transmise au magasin.", next: "À faire : confirmer la disponibilité au client." },
+  { id: "commande", title: "Un suivi e-commerce expliqué", detail: "Client identifié et statut de commande consulté dans l'intégration autorisée. Les informations de suivi disponibles ont été expliquées pendant l'appel.", next: "Réalisé : informations de suivi transmises." },
+  { id: "sav", title: "Une exception SAV qualifiée", detail: "La réclamation et les informations utiles sont récapitulées. Un ticket est créé si l'intégration le permet ; une décision de remboursement n'est jamais prise par l'IA.", next: "À valider : la réponse commerciale par un humain." },
+];
+
+const faq = [
+  { id: "autonomie", question: "AlloClient gère-t-il les appels sans moi ?", answer: "Il prend en charge de bout en bout les demandes éligibles selon vos règles, les intégrations activées et les autorisations. Vous recevez un compte rendu et les suites requises. Les exceptions et décisions sensibles restent humaines : tous les dossiers ne peuvent pas être automatisés." },
+  { id: "commande", question: "Comment l'IA retrouve-t-elle une commande ?", answer: "Elle recueille la référence et vérifie les informations nécessaires pour identifier le client avant de consulter la boutique connectée. Elle ne communique que les données accessibles et ne promet pas un suivi absent de la source." },
+  { id: "actions", question: "Quelles actions peut-elle réellement effectuer ?", answer: "Selon les intégrations activées et les autorisations : consulter un suivi, prendre un rendez-vous, enregistrer une demande de rappel, ouvrir un ticket SAV ou transmettre des informations. Un connecteur affiché ne signifie pas que toutes ses actions sont actives. Une action n'est présentée comme réalisée qu'après confirmation de l'outil." },
+  { id: "limites", question: "Peut-elle rembourser ou modifier une commande ?", answer: "Non. AlloClient ne promet ni remboursement, ni annulation, ni modification directe de commande. L'agent recueille la demande et transmet le contexte à un humain pour validation et traitement." },
+  { id: "numero", question: "Faut-il changer de numéro de téléphone ?", answer: "Vous pouvez utiliser une ligne compatible ou rediriger votre numéro actuel selon les possibilités de votre opérateur. La ligne téléphonique est proposée en option et facturée séparément. Les conditions de mise en service dépendent de votre configuration." },
+  { id: "installation", question: "Comment commencer ?", answer: "Testez la démo téléphonique, préparez l'agent avec vos informations, puis vérifiez ses réponses et les actions autorisées avant activation. Les connexions disponibles et vos règles déterminent ce qu'il pourra gérer en autonomie." },
 ];
 
 const quickBenefits = [
@@ -266,14 +267,15 @@ function LandingPage() {
               </div>
 
               <h1 className="font-display text-[36px] font-extrabold leading-[1.04] tracking-[-0.035em] min-[390px]:text-[40px] sm:text-6xl lg:text-[72px] lg:leading-[1.02]">
-                Arrêtez de perdre des clients{" "}
+                Votre IA gère les appels.{" "}
                 <span className="rounded-2xl bg-accent px-3.5 py-0.5 [box-decoration-break:clone] [-webkit-box-decoration-break:clone]">
-                  quand personne ne décroche.
+                  Vous recevez les résultats.
                 </span>
               </h1>
 
               <p className="max-w-[660px] text-base leading-relaxed text-[#3E4B44] sm:text-xl">
-                AlloClient prend vos appels quand votre équipe ne peut pas répondre, peut rester disponible 24 h/24 et 7 j/7 selon votre configuration, et évite de recruter une personne uniquement pour le décroché.
+                <strong className="block font-semibold text-foreground">Standard téléphonique IA autonome pour boutiques et e-commerce</strong>
+                AlloClient prend en charge les demandes éligibles, réalise les actions autorisées et vous remet un compte rendu exploitable. Évitez un recrutement dédié au téléphone : vous vous concentrez sur les exceptions et les décisions sensibles.
               </p>
 
               <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold text-ink sm:text-base">
@@ -283,7 +285,7 @@ function LandingPage() {
               </div>
 
               <p className="max-w-[620px] text-sm leading-relaxed text-[#56635C] sm:text-base">
-                Testez-le sur votre propre téléphone maintenant : vous saurez en quelques secondes si l'expérience est assez naturelle pour vos clients.
+                Selon les intégrations activées et les autorisations. Testez la conversation sur votre propre téléphone avant de configurer votre agent.
               </p>
 
               <form
@@ -548,7 +550,7 @@ function LandingPage() {
               </div>
 
               <div className="pt-2">
-                <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#56635C] sm:text-xs">Connecté à</span>
+                <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#56635C] sm:text-xs">Connexions selon configuration</span>
                 <div className="mt-3 grid grid-cols-3 gap-2 sm:flex sm:flex-wrap sm:items-center sm:gap-3">
                   {partners.map((partner) => (
                     <div key={partner.name} className="flex min-w-0 items-center justify-center gap-2 rounded-xl border border-border bg-card px-2 py-2.5 sm:px-3">
@@ -577,7 +579,7 @@ function LandingPage() {
                       ? "AlloClient compose maintenant votre numéro"
                       : callPending
                         ? "La demande est enregistrée, mais l'appel n'est pas encore confirmé"
-                        : "Découvrez comment l'agent répond à vos clients"}
+                        : "Exemple illustratif, selon les connexions autorisées"}
                   </span>
                 </div>
                 <Badge variant={callDispatched ? "success" : "secondary"} className="gap-2">
@@ -619,11 +621,10 @@ function LandingPage() {
                   Bonjour, vous êtes bien chez votre entreprise. Comment puis-je vous aider ?
                 </div>
                 <div className="max-w-[88%] self-end rounded-tr-md rounded-[20px] bg-ink px-[18px] py-3.5 text-base leading-relaxed text-ink-foreground">
-                  Je voudrais prendre rendez-vous pour une prestation.
+                  Où en est ma commande ?
                 </div>
                 <div className="max-w-[88%] self-start rounded-tl-md rounded-[20px] bg-[#F3F1E8] px-[18px] py-3.5 text-base leading-relaxed">
-                  Bien sûr. Dites-moi simplement le type de prestation qui vous intéresse et je vais
-                  regarder la prochaine étape avec vous.
+                  Quelle est votre référence de commande ? Je vais vérifier votre identité avant de consulter le suivi disponible.
                 </div>
               </div>
 
@@ -654,12 +655,12 @@ function LandingPage() {
                   Pourquoi choisir AlloClient ?
                 </span>
                 <h2 className="mt-4 font-display text-4xl font-bold leading-[1.05] tracking-[-0.025em] sm:text-5xl">
-                  Vos appels continuent. Vos charges n'ont pas besoin d'augmenter au même rythme.
+                  Votre service client avance. Sans vous confier chaque appel.
                 </h2>
               </div>
               <div className="max-w-[440px]">
                 <p className="text-lg leading-relaxed text-ink-foreground/70">
-                  Réduisez les appels manqués et les interruptions de votre équipe sans créer immédiatement un poste uniquement pour décrocher.
+                  Ne vous contentez plus de décrocher : faites traiter les demandes courantes, exécuter les actions accessibles et remonter uniquement ce qui nécessite votre décision.
                 </p>
                 <div className="mt-5 flex flex-wrap gap-3">
                   <Button asChild className="bg-accent text-ink hover:bg-accent/90">
@@ -684,7 +685,7 @@ function LandingPage() {
             </div>
             <div className="rounded-3xl border border-accent/30 bg-accent/10 p-6 sm:flex sm:items-center sm:justify-between sm:gap-8">
               <div>
-                <p className="font-display text-2xl font-bold">Un appel manqué peut être une opportunité perdue.</p>
+                <p className="font-display text-2xl font-bold">Le téléphone n'a plus à dicter votre journée.</p>
                 <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-foreground/65">
                   AlloClient commence à 19,99 € par mois avec réception IA sans quota d'appels entrants et sans appels sortants en Essentiel. Le Pro à 39,99 € inclut 30 minutes d'appels sortants vers les mobiles français. Le Volume à 69,99 € propose des appels sortants illimités vers les mobiles français, avec une ligne téléphonique compatible en option et sous réserve des conditions opérateur.
                 </p>
@@ -694,7 +695,7 @@ function LandingPage() {
               </Button>
             </div>
             <p className="text-sm text-ink-foreground/55">
-              AlloClient complète votre organisation : il ne remplace pas les décisions, l'expertise ou les situations qui nécessitent un collaborateur.
+              Autonome sur les demandes éligibles, AlloClient remonte les exceptions avec leur contexte. Un humain valide les demandes sensibles ; l'IA ne traite pas tous les dossiers et ne remplace pas toute votre équipe.
             </p>
           </div>
         </section>
@@ -744,15 +745,14 @@ function LandingPage() {
                   Ce que l'agent fait
                 </span>
                 <h2 className="font-display text-4xl font-bold leading-[1.05] tracking-[-0.025em] sm:text-5xl">
-                  Des réponses reliées aux{" "}
+                  De la demande aux{" "}
                   <span className="rounded-2xl bg-accent px-3 py-0.5">
-                    données que vous autorisez
+                    actions et au compte rendu
                   </span>
                 </h2>
               </div>
               <p className="max-w-[420px] text-lg leading-relaxed text-[#56635C]">
-                L'agent ne remplace pas vos règles métier : il s'appuie dessus et transfère les cas
-                qui doivent rester humains.
+                Il consulte les données autorisées et agit selon les intégrations activées et les autorisations. Une action indisponible reste une demande à traiter, jamais une promesse d'exécution.
               </p>
             </div>
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -802,8 +802,8 @@ function LandingPage() {
                   Cas d'usage
                 </span>
                 <h2 className="font-display text-4xl font-bold leading-[1.05] tracking-[-0.025em] sm:text-5xl">
-                  Les appels répétitifs deviennent des{" "}
-                  <span className="rounded-2xl bg-accent px-3 py-0.5">conversations utiles</span>
+                  En boutique comme en ligne,{" "}
+                  <span className="rounded-2xl bg-accent px-3 py-0.5">des demandes qui avancent</span>
                 </h2>
               </div>
               <Button asChild>
@@ -822,7 +822,7 @@ function LandingPage() {
                   <span className="w-10 shrink-0 font-mono text-sm text-[#56635C]">
                     {String(index + 1).padStart(2, "0")}
                   </span>
-                  <div className="flex w-full flex-col gap-1.5 sm:w-[420px] sm:shrink-0">
+                  <div className="flex w-full flex-col gap-1.5 sm:w-2/5 sm:shrink-0">
                     <span className="font-mono text-xs uppercase tracking-[0.12em] text-[#56635C]">
                       {sector.name}
                     </span>
@@ -849,29 +849,54 @@ function LandingPage() {
                 Scénarios illustratifs
               </span>
               <h2 className="mt-4 font-display text-4xl font-bold tracking-[-0.025em] sm:text-5xl">
-                À quoi ressemble le résultat côté équipe
+                Ce qui est fait. Ce qui reste à décider.
               </h2>
               <p className="mt-3 text-lg text-[#56635C]">
-                Les exemples ci-dessous sont illustratifs et servent à montrer les usages possibles.
+                Exemples illustratifs de comptes rendus, et non témoignages clients ou résultats réels. Les actions dépendent de votre configuration.
               </p>
             </div>
             <div className="grid gap-5 md:grid-cols-3">
-              {testimonials.map((item) => (
+              {resultExamples.map((item) => (
                 <figure key={item.id} className="rounded-3xl border border-border bg-card p-7">
-                  <div className="flex gap-1 text-ink">
-                    {[0, 1, 2, 3, 4].map((i) => (
-                      <Star key={i} className="h-4 w-4 fill-current" />
-                    ))}
-                  </div>
-                  <blockquote className="mt-4 text-[15px] leading-relaxed">
-                    « {item.quote} »
-                  </blockquote>
-                  <p className="mt-4 font-display text-sm font-bold">{item.metric}</p>
+                  <h3 className="font-display text-xl font-bold">{item.title}</h3>
+                  <p className="mt-4 text-[15px] leading-relaxed">{item.detail}</p>
                   <figcaption className="mt-4 border-t border-border pt-4 text-xs text-[#56635C]">
-                    {item.role}
+                    {item.next}
                   </figcaption>
                 </figure>
               ))}
+            </div>
+          </div>
+        </section>
+
+        <section id="mission" className="scroll-mt-24 bg-ink py-14 text-ink-foreground sm:py-20 lg:py-24" aria-labelledby="mission-title">
+          <div className="mx-auto max-w-[1440px] px-6 sm:px-10 lg:px-20">
+            <p className="font-mono text-sm uppercase text-accent">Notre mission</p>
+            <h2 id="mission-title" className="mt-4 max-w-4xl font-display text-4xl font-bold leading-tight sm:text-5xl">
+              Vous gérez votre activité. AlloClient gère vos appels.
+            </h2>
+            <p className="mt-6 max-w-3xl text-lg leading-relaxed text-ink-foreground/75">
+              Libérer les commerçants de la charge opérationnelle du téléphone : éviter un recrutement uniquement pour les appels et supprimer le suivi manuel des demandes éligibles. Pas seulement répondre : agir, rendre compte et signaler ce qui demande une décision.
+            </p>
+            <ol className="mt-10 grid gap-6 md:grid-cols-3">
+              {[
+                ["Il répond", "Il accueille le client, identifie sa demande et recueille les informations nécessaires."],
+                ["Il agit", "Il consulte les données autorisées et exécute les actions accessibles selon les intégrations activées et les autorisations."],
+                ["Il rend compte", "Vous retrouvez le résumé, les actions réalisées et celles encore requises, sans reconstituer chaque échange."],
+              ].map(([title, detail], index) => (
+                <li key={title} className="border-t border-ink-foreground/20 pt-5">
+                  <h3 className="flex items-center gap-3 font-display text-2xl font-bold">
+                    <span>{index + 1}. {title}</span>
+                    {index < 2 ? <ArrowRight className="h-5 w-5 shrink-0 text-accent" aria-hidden="true" /> : null}
+                  </h3>
+                  <p className="mt-3 leading-relaxed text-ink-foreground/75">{detail}</p>
+                </li>
+              ))}
+            </ol>
+            <div className="mt-10 border-l-4 border-accent pl-5">
+              <p className="text-sm font-semibold text-accent">Exemple de bilan illustratif — ce ne sont pas des données réelles</p>
+              <p className="mt-3 max-w-4xl font-display text-2xl font-bold leading-relaxed">18 appels traités, 12 demandes résolues, 3 tickets créés, 2 rappels programmés, 1 décision requise.</p>
+              <p className="mt-3 max-w-3xl text-sm leading-relaxed text-ink-foreground/70">Ce scénario suppose les fonctions correspondantes activées. Un humain valide les demandes sensibles. Ni remboursement ni modification de commande ne sont promis ; les dossiers non éligibles sont remontés avec leur contexte.</p>
             </div>
           </div>
         </section>
@@ -911,16 +936,15 @@ function LandingPage() {
           <div className="mx-auto flex max-w-[1440px] flex-col gap-14 px-6 sm:px-10 lg:px-20">
             <div className="flex flex-col gap-4">
               <span className="font-mono text-[13px] uppercase tracking-[0.14em] text-[#33420A]">
-                Vous avez entendu la différence ?
+                Reprenez la main sur votre activité
               </span>
               <h2 className="max-w-[1000px] font-display text-4xl font-extrabold leading-[1.02] tracking-[-0.03em] sm:text-6xl">
-                Créez maintenant l'assistant de votre entreprise.
+                Confiez les appels courants à l'IA. Gardez les décisions qui comptent.
               </h2>
             </div>
             <div className="flex flex-col justify-between gap-8 lg:flex-row lg:items-center">
               <p className="max-w-[620px] text-lg leading-relaxed text-[#33420A]">
-                Entrez votre site pendant l'onboarding, personnalisez l'agent, puis activez votre
-                numéro quand vous êtes prêt.
+                Préparez votre agent, activez les intégrations utiles et définissez ses autorisations. AlloClient gère les demandes éligibles et vous rend compte ; vous validez les exceptions sensibles.
               </p>
               <div className="flex flex-wrap gap-3">
                 <Button asChild size="lg" className="h-[60px] px-8 text-base">
@@ -951,7 +975,7 @@ function LandingPage() {
               <span className="font-display text-2xl font-bold tracking-tight">AlloClient</span>
             </div>
             <p className="text-base leading-relaxed text-ink-foreground/70">
-              Le standard téléphonique IA relié aux données que votre entreprise autorise.
+              Le service client téléphonique IA autonome des boutiques et e-commerces : demandes éligibles, actions autorisées et comptes rendus exploitables.
             </p>
           </div>
           <nav className="grid grid-cols-2 gap-8 text-sm text-ink-foreground/85 sm:flex sm:gap-16 sm:text-base">
