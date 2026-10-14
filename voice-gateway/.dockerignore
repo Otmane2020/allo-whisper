@@ -6,6 +6,9 @@ node_modules
 test
 asterisk
 *.md
+# Les skills Markdown sont des instructions chargées par le moteur vocal.
+!skills/
+!skills/**
 .deployed_commit
 src.prev
 deploy

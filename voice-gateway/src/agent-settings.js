@@ -1,5 +1,6 @@
 import { buildSpeakConfig, SPEAK_VOICES } from "./tts-providers.js";
 import { toolsForPurpose } from "./tool-definitions.js";
+import { buildVoiceSkillsPrompt } from "./voice-skills.js";
 import { COLD_PROSPECTING_SKILL } from "./prospecting-skill.js";
 import {
   applyPronunciationFixes,
@@ -335,7 +336,7 @@ export function buildAgentSettings(config = {}, requestedPurpose = "standard", r
             ? { temperature: 0.2 }
             : {}),
         },
-        prompt: `${context.prompt}${pronunciationPrompt}\n\nCONTEXTE TEMPOREL\nDate et heure actuelles en Europe/Paris : ${new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", dateStyle: "full", timeStyle: "long" }).format(new Date())}. Pour toute action de calendrier, convertis les dates relatives données par l'appelant en date/heure ISO 8601 avec décalage horaire avant d'appeler l'outil.`,
+        prompt: `${context.prompt}${buildVoiceSkillsPrompt(purpose)}${pronunciationPrompt}\n\nCONTEXTE TEMPOREL\nDate et heure actuelles en Europe/Paris : ${new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", dateStyle: "full", timeStyle: "long" }).format(new Date())}. Pour toute action de calendrier, convertis les dates relatives données par l'appelant en date/heure ISO 8601 avec décalage horaire avant d'appeler l'outil.`,
         functions: toolsForPurpose(purpose),
       },
       // TTS natif Deepgram uniquement. Olivia commerciale utilise toujours

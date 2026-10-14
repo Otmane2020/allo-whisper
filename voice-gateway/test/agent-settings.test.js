@@ -536,7 +536,7 @@ test("Cold exige un choix explicite avant toute démo", () => {
 
 test("Cold reste court pour limiter la latence du LLM", () => {
   const settings = buildAgentSettings(config, "cold_prospecting");
-  assert.ok(settings.agent.think.prompt.length < 10000, `cold prompt: ${settings.agent.think.prompt.length}`);
+  assert.ok(settings.agent.think.prompt.length < 11000, `cold prompt (skills inclus): ${settings.agent.think.prompt.length}`);
   assert.doesNotMatch(settings.agent.think.prompt, /ACCUEIL\s*→ QUESTION SIMPLE/);
   assert.doesNotMatch(settings.agent.think.prompt, /CE SCRIPT COLD EST AUTONOME ET PRIORITAIRE/);
   assert.equal(names(settings).includes("add_prospect_note"), true);
@@ -546,7 +546,7 @@ test("Cold reste court pour limiter la latence du LLM", () => {
 
 test("Landing reste compact pour réduire la latence LLM", () => {
   const settings = buildAgentSettings(config, "public_prospecting");
-  assert.ok(settings.agent.think.prompt.length < 9000, `landing prompt: ${settings.agent.think.prompt.length}`);
+  assert.ok(settings.agent.think.prompt.length < 10500, `landing prompt (skills inclus): ${settings.agent.think.prompt.length}`);
   assert.doesNotMatch(settings.agent.think.prompt, /ACCUEIL\s*→ QUESTION SIMPLE/);
   assert.doesNotMatch(settings.agent.think.prompt, /PROSPECT INTÉRESSÉ MAIS HÉSITANT/);
   assert.doesNotMatch(settings.agent.think.prompt, /OBJECTION —/);
