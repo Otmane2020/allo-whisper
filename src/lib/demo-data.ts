@@ -129,15 +129,6 @@ export interface PricingPlan {
   recharge: string;
   /** -1 indicates unlimited monthly outgoing mobile minutes; 0 means disabled. */
   outboundMinutes: number;
-  /** Optional téléphonique SIP line billed separately by the carrier. */
-  ovh: {
-    offer: string;
-    monthlyExVat: number;
-    monthlyIncVat: number;
-    fixedCalling: string;
-    mobileCalling: string;
-    link: string;
-  };
   rechargeMinutes: number;
   rechargePrice: number;
   features: string[];
@@ -1088,14 +1079,6 @@ export const plans: PricingPlan[] = [
     outgoing: "Aucun appel sortant depuis AlloClient",
     recharge: "Appels entrants uniquement. Passez au forfait Pro pour appeler vos clients.",
     outboundMinutes: 0,
-    ovh: {
-      offer: "Découverte",
-      monthlyExVat: 0.99,
-      monthlyIncVat: 1.19,
-      fixedCalling: "Fixes en France : illimités selon les conditions de la ligne (non utilisables en émission AlloClient sur Essentiel)",
-      mobileCalling: "Mobiles et autres destinations : facturation à la minute par l’opérateur",
-      link: "/cgv",
-    },
     rechargeMinutes: 0,
     rechargePrice: 0,
     features: [
@@ -1121,14 +1104,6 @@ export const plans: PricingPlan[] = [
     outgoing: "30 min d'appels sortants vers mobiles français incluses",
     recharge: "Puis +30 min : 8,99 € (recharge optionnelle).",
     outboundMinutes: 30,
-    ovh: {
-      offer: "Entreprise",
-      monthlyExVat: 4.99,
-      monthlyIncVat: 5.99,
-      fixedCalling: "Fixes France, Belgique et 29 pays : illimités selon les conditions de la ligne",
-      mobileCalling: "Mobiles : facturation à la minute par l’opérateur ; 30 min IA incluses",
-      link: "/cgv",
-    },
     rechargeMinutes: 30,
     rechargePrice: 8.99,
     features: [
@@ -1155,14 +1130,6 @@ export const plans: PricingPlan[] = [
     outgoing: "Appels sortants vers mobiles français illimités",
     recharge: "Pas de quota mensuel mobile AlloClient avec une ligne téléphonique compatible.",
     outboundMinutes: -1,
-    ovh: {
-      offer: "Entreprise+",
-      monthlyExVat: 14.99,
-      monthlyIncVat: 17.99,
-      fixedCalling: "Fixes France, Belgique et 29 pays : illimités selon les conditions de la ligne",
-      mobileCalling: "Mobiles en France : illimités selon les conditions de la ligne (conditions opérateur)",
-      link: "/cgv",
-    },
     rechargeMinutes: 0,
     rechargePrice: 0,
     features: [
