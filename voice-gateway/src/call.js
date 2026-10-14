@@ -94,7 +94,7 @@ export function confirmedDemoEmailFromConversation({
   const emails = assistant.match(/[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+/gi) ?? [];
   if (emails.length !== 1) return null;
   const reply = normalizeIntentText(userText).replace(/[.!?]+$/g, "").trim();
-  if (!/^(oui|oui c est ca|oui exactement|oui tout a fait|c est ca|exactement|tout a fait|je confirme|c est bien ca)$/.test(reply)) {
+  if (!/^(oui|oui c est ca|oui c est bien ca|oui exactement|oui tout a fait|c est ca|exactement|tout a fait|je confirme|c est bien ca)$/.test(reply)) {
     return null;
   }
   return emails[0].toLowerCase();
@@ -134,7 +134,7 @@ export function canInferDemoPreference({
     (/\b(quel jour|quel moment|matin|apres midi|heure|disponible)\b/.test(
       normalizeIntentText(completedAssistantText),
     ) &&
-      /^(allez y|proposez moi|comme vous voulez|peu importe|je suis flexible|n importe quand|a votre convenance)$/.test(normalizeIntentText(cleanContent)))
+      /^(allez y|proposez moi|comme vous voulez|peu importe|je suis flexible|n importe quand|a votre convenance)$/.test(normalizeIntentText(cleanContent).replace(/[.]+$/g, "")))
   );
 }
 
