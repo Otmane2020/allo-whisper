@@ -47,8 +47,8 @@ test("Cold est piloté par l'intention et non par un questionnaire", () => {
   assert.match(settings.agent.think.prompt, /UNE question maximum par tour/i);
   assert.match(settings.agent.think.prompt, /UNE question maximum par tour, puis écoute/i);
   assert.match(settings.agent.think.prompt, /L'accueil automatique dit seulement/i);
-  assert.match(settings.agent.think.prompt, /Allô Client est un standard téléphonique/i);
-  assert.match(settings.agent.think.prompt, /quelles demandes aimeriez-vous lui confier \?/i);
+  assert.match(settings.agent.think.prompt, /un standard téléphonique IA/i);
+  assert.match(settings.agent.think.prompt, /vérifie si le sujet est pertinent/i);
   assert.match(settings.agent.think.prompt, /j'imagine que/i);
   assert.match(settings.agent.think.prompt, /vous devez sûrement/i);
   assert.match(settings.agent.think.prompt, /Jamais de liste, questionnaire ou monologue/i);
@@ -102,8 +102,8 @@ test("Cold exploite la fiche prospect sans réciter les notes internes", () => {
   assert.doesNotMatch(settings.agent.greeting, /Sweet Deco/);
   assert.doesNotMatch(settings.agent.greeting, /Grossiste en décoration pour professionnels/);
   assert.doesNotMatch(settings.agent.greeting, /vente en ligne/i);
-  assert.match(settings.agent.think.prompt, /Présente le produit et une seule question de découverte utile/i);
-  assert.match(settings.agent.think.prompt, /Présente le produit et une seule question de découverte utile/i);
+  assert.match(settings.agent.think.prompt, /vérifie si le sujet est pertinent/i);
+  assert.match(settings.agent.think.prompt, /vérifie si le sujet est pertinent/i);
   assert.match(settings.agent.think.prompt, /Ne dis jamais .*quand vous êtes occupé/is);
   assert.doesNotMatch(settings.agent.greeting, /appel de prospection/i);
   assert.match(settings.agent.greeting, /vingt secondes/);
@@ -553,17 +553,21 @@ test("Landing reste compact pour réduire la latence LLM", () => {
 });
 
 
-test("Olivia propose le standard téléphonique IA sans interroger sur le personnel ni les tâches répétitives", () => {
+test("Olivia qualifie la pertinence du cold call au lieu de supposer une adoption", () => {
   const cold = buildAgentSettings(config, "cold_prospecting").agent.think.prompt;
-  const introduction = cold.split("Forme :")[1]?.split("Puis écoute.")[0] ?? "";
-  assert.match(introduction, /standard téléphonique avec intelligence artificielle/);
-  assert.match(introduction, /traite les demandes possibles/);
-  assert.match(introduction, /compte rendu/);
-  assert.match(introduction, /quelles demandes aimeriez-vous lui confier/);
+  const introduction = cold.split("PREMIER TOUR APRÈS PERMISSION — OBLIGATOIRE")[1]
+    ?.split("APRÈS SA RÉPONSE")[0] ?? "";
+  assert.match(introduction, /appel de prospection à froid|COLD CALL/i);
+  assert.match(introduction, /un standard téléphonique IA/i);
+  assert.match(introduction, /pour vous ou pour vos clients/i);
+  assert.match(introduction, /le sujet est pertinent/i);
+  assert.match(introduction, /Ne demande pas au prospect ce qu'il aimerait confier/i);
+  assert.doesNotMatch(introduction, /quelles demandes aimeriez-vous lui confier \?/i);
   assert.doesNotMatch(introduction, /Ça vous intéresserait de le tester/i);
   assert.match(cold, /Ne saute pas au site ni à Ben/i);
   assert.match(cold, /Jamais site ET démo dans la même prise de parole/i);
-  assert.doesNotMatch(introduction, /qui décroche|qui répond|quelqu'un pour|tâches répétitives|secrétaire/i);
+  assert.match(cold, /Je n'ai pas compris/i);
+  assert.match(cold, /pourquoi tu appelles/i);
 
   const landing = buildAgentSettings(config, "public_prospecting").agent.think.prompt;
   assert.match(landing, /Ne demande pas qui décroche, qui gère les tâches répétitives/);
@@ -578,6 +582,25 @@ test("Olivia propose le standard téléphonique IA sans interroger sur le person
   assert.match(prepared, /N'emprunte jamais de question préparée sur les tâches répétitives/);
 });
 
+test("Le contexte crawlé oriente un échange de développeur IA sans inventer d'achat", () => {
+  const settings = buildAgentSettings({
+    ...config,
+    prospect_context: {
+      companyName: "Agence de développement IA",
+      activity: "Développement de solutions IA",
+      facts: "Site public : agents conversationnels B2B et intégrations logicielles.",
+      phonePitch: "Vos clients perdent trop d'appels, prenez un abonnement tout de suite.",
+    },
+  }, "cold_prospecting");
+  const prompt = settings.agent.think.prompt;
+  assert.match(prompt, /Développement de solutions IA/);
+  assert.match(prompt, /agents conversationnels B2B/);
+  assert.match(prompt, /la téléphonie est un sujet chez vous ou pour vos clients/i);
+  assert.match(prompt, /ni problème, ni partenariat/i);
+  assert.match(prompt, /Ne propose aucun test ni démo avant/i);
+  assert.match(prompt, /ne reformule pas uniquement/i);
+  assert.doesNotMatch(settings.agent.greeting, /développement|abonnement/i);
+});
 
 test("Cold embarque les cinq skills utiles et note seulement les faits CRM", () => {
   const settings = buildAgentSettings(config, "cold_prospecting");
@@ -585,7 +608,7 @@ test("Cold embarque les cinq skills utiles et note seulement les faits CRM", () 
   for (const label of ["SKILL 1 — PRÉPARATION", "SKILL 2 — DÉCOUVERTE", "SKILL 3 — VALEUR MÉTIER", "SKILL 4 — QUALIFICATION", "SKILL 5 — SUIVI CRM"]) {
     assert.ok(prompt.includes(label), "skill absent: " + label);
   }
-  assert.match(prompt, /premier « oui » d'intérêt/);
+  assert.match(prompt, /le premier « oui » accepte l'écoute/i);
   assert.match(prompt, /deux questions de découverte au maximum/i);
   assert.match(prompt, /appelle add_prospect_note une seule fois/);
   assert.match(prompt, /aucune supposition ou donnée sensible/i);
