@@ -1100,7 +1100,7 @@ export const plans: PricingPlan[] = [
     rechargePrice: 0,
     features: [
       "Réception des appels 24 h/24 selon vos horaires",
-      "Ligne téléphonique Découverte disponible en option (fixes France)",
+      "Numéro téléphonique à raccorder ou à activer séparément",
       "1 appel simultané",
       "Transfert humain et demandes de rappel",
       "Historique, transcriptions et résumés",
