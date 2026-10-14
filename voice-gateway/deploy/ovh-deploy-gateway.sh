@@ -57,7 +57,7 @@ check "Bonjour, Olivia d'Allô Client. Je vous prends vingt secondes ?" agent-se
 check "je peux avoir votre prénom et savoir en deux mots votre activité" agent-settings.js
 check "Évite l'interrogatoire" agent-settings.js
 check "Une seule question par tour" agent-settings.js
-check "standard téléphonique avec intelligence artificielle" prospecting-skill.js
+check "standard téléphonique autonome avec intelligence artificielle" prospecting-skill.js
 check "j'imagine que" prospecting-skill.js
 check "SKILL — PROSPECTION ADAPTATIVE" prospecting-skill.js
 check "gemini-3.1-flash-lite" agent-settings.js
