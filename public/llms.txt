@@ -1,10 +1,10 @@
 # AlloClient
 
-> AlloClient est le service client téléphonique IA autonome des boutiques physiques et e-commerces, à partir de 19,99 € par mois. Il prend en charge les demandes éligibles, effectue les actions autorisées et fournit un compte rendu exploitable.
+> AlloClient est un standard téléphonique IA autonome pour boutiques physiques et e-commerces, à partir de 19,99 € par mois. Il répond aux appels, traite les demandes éligibles, effectue les actions autorisées et fournit des comptes rendus exploitables.
 
 ## Mission et fonctionnement
 
-Vous gérez votre activité. AlloClient gère vos appels. Sa mission : libérer le commerçant de la charge opérationnelle du téléphone, éviter un recrutement uniquement pour gérer les appels et supprimer le suivi manuel des demandes éligibles, sans garantie de remplacement d'un poste.
+Notre mission : fournir un standard téléphonique IA qui répond, agit et rend compte, pour que vous puissiez gérer votre activité. Sa mission concrète : libérer le commerçant de la charge opérationnelle du téléphone, éviter un recrutement uniquement pour gérer les appels et supprimer le suivi manuel des demandes éligibles, sans garantie de remplacement d'un poste.
 
 1. Il répond : accueil, identification de la demande et vérification des informations nécessaires.
 2. Il agit : consultation des données et actions réellement accessibles selon les intégrations activées et les autorisations.

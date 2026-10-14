@@ -60,16 +60,16 @@ function formatFrPhone(e164: string) {
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Standard IA autonome pour boutiques & e-commerce | AlloClient" },
-      { name: "description", content: "Automatisez vos appels clients : suivi de commandes, actions autorisées et comptes rendus. AlloClient traite les demandes éligibles et remonte les exceptions." },
-      { property: "og:title", content: "Standard IA autonome pour boutiques & e-commerce | AlloClient" },
-      { property: "og:description", content: "Votre IA gère les appels. Vous recevez les résultats. Actions selon les intégrations activées et les autorisations, comptes rendus et exceptions humaines." },
+      { title: "Standard téléphonique IA pour boutiques et e-commerce | AlloClient" },
+      { name: "description", content: "AlloClient, standard téléphonique IA autonome pour boutiques et e-commerce : gérez vos appels, les actions autorisées et vos comptes rendus sans personnel dédié." },
+      { property: "og:title", content: "Standard téléphonique IA pour boutiques et e-commerce | AlloClient" },
+      { property: "og:description", content: "AlloClient est votre standard téléphonique IA autonome : il répond, traite les demandes éligibles, réalise les actions autorisées et vous rend compte." },
       { property: "og:url", content: "https://alloclient.fr/" },
       { name: "keywords", content: "standard téléphonique IA autonome, service client téléphonique IA, boutique physique, e-commerce, suivi de commande, automatisation appels, compte rendu appel, rendez-vous" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:title", content: "Votre IA gère les appels. Vous recevez les résultats. | AlloClient" },
-      { name: "twitter:description", content: "Service client téléphonique IA autonome pour boutiques et e-commerce : demandes éligibles, actions autorisées, comptes rendus et exceptions humaines." },
+      { name: "twitter:title", content: "Standard téléphonique IA autonome | AlloClient" },
+      { name: "twitter:description", content: "Votre standard téléphonique IA répond, agit selon les intégrations activées et vous remet des comptes rendus. Pour boutiques et e-commerce." },
     ],
     links: [{ rel: "canonical", href: "https://alloclient.fr/" }],
   }),
@@ -267,9 +267,9 @@ function LandingPage() {
               </div>
 
               <h1 className="font-display text-[36px] font-extrabold leading-[1.04] tracking-[-0.035em] min-[390px]:text-[40px] sm:text-6xl lg:text-[72px] lg:leading-[1.02]">
-                Votre IA gère les appels.{" "}
+                Votre standard téléphonique IA{" "}
                 <span className="rounded-2xl bg-accent px-3.5 py-0.5 [box-decoration-break:clone] [-webkit-box-decoration-break:clone]">
-                  Vous recevez les résultats.
+                  répond, agit et rend compte.
                 </span>
               </h1>
 
@@ -655,7 +655,7 @@ function LandingPage() {
                   Pourquoi choisir AlloClient ?
                 </span>
                 <h2 className="mt-4 font-display text-4xl font-bold leading-[1.05] tracking-[-0.025em] sm:text-5xl">
-                  Votre service client avance. Sans vous confier chaque appel.
+                  Votre standard téléphonique IA travaille. Vous recevez les résultats.
                 </h2>
               </div>
               <div className="max-w-[440px]">
@@ -873,7 +873,7 @@ function LandingPage() {
           <div className="mx-auto max-w-[1440px] px-6 sm:px-10 lg:px-20">
             <p className="font-mono text-sm uppercase text-accent">Notre mission</p>
             <h2 id="mission-title" className="mt-4 max-w-4xl font-display text-4xl font-bold leading-tight sm:text-5xl">
-              Vous gérez votre activité. AlloClient gère vos appels.
+              AlloClient : votre standard téléphonique IA, autonome au quotidien.
             </h2>
             <p className="mt-6 max-w-3xl text-lg leading-relaxed text-ink-foreground/75">
               Libérer les commerçants de la charge opérationnelle du téléphone : éviter un recrutement uniquement pour les appels et supprimer le suivi manuel des demandes éligibles. Pas seulement répondre : agir, rendre compte et signaler ce qui demande une décision.
@@ -975,7 +975,7 @@ function LandingPage() {
               <span className="font-display text-2xl font-bold tracking-tight">AlloClient</span>
             </div>
             <p className="text-base leading-relaxed text-ink-foreground/70">
-              Le service client téléphonique IA autonome des boutiques et e-commerces : demandes éligibles, actions autorisées et comptes rendus exploitables.
+              Le standard téléphonique IA autonome des boutiques et e-commerces : appels gérés, actions autorisées et comptes rendus exploitables.
             </p>
           </div>
           <nav className="grid grid-cols-2 gap-8 text-sm text-ink-foreground/85 sm:flex sm:gap-16 sm:text-base">

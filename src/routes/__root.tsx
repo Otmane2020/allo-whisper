@@ -80,18 +80,18 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "AlloClient — Appels gérés, actions et comptes rendus" },
+      { title: "AlloClient — Standard téléphonique IA autonome" },
       {
         name: "description",
         content:
-          "AlloClient automatise les demandes téléphoniques éligibles des boutiques et e-commerces : actions autorisées, comptes rendus et exceptions humaines.",
+          "AlloClient est un standard téléphonique IA autonome pour boutiques et e-commerce : appels clients gérés, actions autorisées, comptes rendus et exceptions.",
       },
       { name: "author", content: "AlloClient" },
-      { property: "og:title", content: "AlloClient — Appels gérés, actions et comptes rendus" },
+      { property: "og:title", content: "AlloClient — Standard téléphonique IA autonome" },
       {
         property: "og:description",
         content:
-          "Votre IA gère les appels éligibles, agit selon les intégrations activées et les autorisations, puis rend compte. Vous validez les décisions sensibles.",
+          "Votre standard téléphonique IA gère les appels courants, réalise les actions autorisées et rend compte. Vous validez les exceptions sensibles.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
