@@ -78,7 +78,7 @@ function clearDemoAffirmative(value) {
     "ok",
     "okay",
     "allez y",
-  ].includes(text);
+  ].includes(text) || /^oui(?: tout a fait| bien sur| je veux bien| volontiers| avec plaisir)(?: je vous remercie| s il vous plait| merci)?$/.test(text);
 }
 
 export function confirmedDemoEmailFromConversation({
@@ -88,7 +88,7 @@ export function confirmedDemoEmailFromConversation({
   // La synthèse vocale doit avoir lu UNE adresse exacte, puis demandé
   // explicitement confirmation. « OK, point » est une correction, pas un oui.
   const assistant = String(completedAssistantText);
-  if (!/\b(?:bien ça|est.ce bien|est.ce correct|vous confirmez|adresse exacte)\b/i.test(
+  if (!/\b(?:bien ca|est ce bien|est ce correct|vous confirmez|adresse exacte)\b/i.test(
     normalizeIntentText(assistant),
   )) return null;
   const emails = assistant.match(/[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+/gi) ?? [];
@@ -134,7 +134,7 @@ export function canInferDemoPreference({
     (/\b(quel jour|quel moment|matin|apres midi|heure|disponible)\b/.test(
       normalizeIntentText(completedAssistantText),
     ) &&
-      cleanContent.length > 1)
+      /^(allez y|proposez moi|comme vous voulez|peu importe|je suis flexible|n importe quand|a votre convenance)$/.test(normalizeIntentText(cleanContent)))
   );
 }
 
