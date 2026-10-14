@@ -103,7 +103,7 @@ test("les tarifs de ligne fournisseur ne sont pas injectés dans le prompt d'Oli
   for (const purpose of ["public_prospecting", "cold_prospecting"]) {
     const prompt = buildAgentSettings({ sales_context: copy }, purpose).agent.think.prompt;
     assert.match(prompt, /19\.99/);
-    assert.doesNotMatch(prompt, /0\.99|1\.19|Découverte|monthly_inc_vat_eur|ovh_optional/i);
+    assert.doesNotMatch(prompt, /0\.99|1\.19|monthly_inc_vat_eur|ovh_optional|ligne_optionnelle/i);
     assert.match(prompt, /avant activation/);
   }
 });
