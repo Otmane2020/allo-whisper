@@ -81,6 +81,36 @@ function clearDemoAffirmative(value) {
   ].includes(text);
 }
 
+export function confirmedDemoEmailFromConversation({
+  userText = "",
+  completedAssistantText = "",
+} = {}) {
+  // La synthèse vocale doit avoir lu UNE adresse exacte, puis demandé
+  // explicitement confirmation. « OK, point » est une correction, pas un oui.
+  const assistant = String(completedAssistantText);
+  if (!/\b(?:bien ça|est.ce bien|est.ce correct|vous confirmez|adresse exacte)\b/i.test(
+    normalizeIntentText(assistant),
+  )) return null;
+  const emails = assistant.match(/[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+/gi) ?? [];
+  if (emails.length !== 1) return null;
+  const reply = normalizeIntentText(userText).replace(/[.!?]+$/g, "").trim();
+  if (!/^(oui|oui c est ca|oui exactement|oui tout a fait|c est ca|exactement|tout a fait|je confirme|c est bien ca)$/.test(reply)) {
+    return null;
+  }
+  return emails[0].toLowerCase();
+}
+
+export function isSelectedVerifiedDemoSlot({
+  date,
+  offeredSlots = [],
+} = {}) {
+  const raw = String(date ?? "").trim();
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/i.test(raw)) return false;
+  const parsed = new Date(raw);
+  if (Number.isNaN(parsed.getTime()) || parsed.getTime() <= Date.now()) return false;
+  return Array.from(offeredSlots).includes(parsed.toISOString());
+}
+
 export function canAcceptDemoConsent({
   userText = "",
   completedAssistantText = "",
@@ -373,6 +403,9 @@ export class CallSession {
     this.lastUserText = "";
     this.salesDemoConsent = false;
     this.salesDemoPreferenceKnown = false;
+    this.salesDemoConfirmedEmail = null;
+    this.salesDemoOfferedSlots = new Set();
+    this.salesDemoBooked = false;
     this.publicWebsiteMentioned = false;
   }
 
@@ -895,6 +928,8 @@ export class CallSession {
           if (rejectsDemo(cleanContent)) {
             this.salesDemoConsent = false;
             this.salesDemoPreferenceKnown = false;
+            this.salesDemoConfirmedEmail = null;
+            this.salesDemoOfferedSlots.clear();
           } else if (
             canAcceptDemoConsent({
               userText: cleanContent,
@@ -913,6 +948,21 @@ export class CallSession {
           ) {
             this.salesDemoPreferenceKnown = true;
           }
+
+          // Pas d'e-mail « confirmé » sur un acquiescement vague ou une
+          // correction partielle : la personne doit confirmer l'adresse
+          // exacte relue à voix haute.
+          const confirmed = confirmedDemoEmailFromConversation({
+            userText: cleanContent,
+            completedAssistantText: this.lastCompletedAssistantText,
+          });
+          if (confirmed) this.salesDemoConfirmedEmail = confirmed;
+          else if (
+            this.salesDemoConfirmedEmail &&
+            /\b(?:correction|corriger|plutot|en fait|non c est|arobase|gmail|point com)\b/i.test(
+              normalizeIntentText(cleanContent),
+            )
+          ) this.salesDemoConfirmedEmail = null;
         }
 
         if (this.callPurpose === "cold_prospecting") {
@@ -1126,6 +1176,33 @@ export class CallSession {
         }
       }
 
+      if (
+        ["cold_prospecting", "public_prospecting"].includes(this.callPurpose) &&
+        name === "request_sales_demo"
+      ) {
+        if (!isSelectedVerifiedDemoSlot({
+          date: args.preferred_date,
+          offeredSlots: this.salesDemoOfferedSlots,
+        })) {
+          this.dg.sendFunctionResponse(functionCallId, JSON.stringify({
+            success: false,
+            slot_not_verified: true,
+            message: "Aucune réservation possible : consultez l'agenda avec get_sales_calendar_availability et demandez au prospect de choisir un créneau qui y figure. Ne confirmez ni rendez-vous ni e-mail.",
+          }));
+          return;
+        }
+        const requestedEmail = String(args.email || this.prospectContext?.email || "").trim().toLowerCase();
+        if (!this.salesDemoConfirmedEmail || requestedEmail !== this.salesDemoConfirmedEmail) {
+          this.dg.sendFunctionResponse(functionCallId, JSON.stringify({
+            success: false,
+            email_not_confirmed: true,
+            message: "Adresse e-mail non confirmée. Relisez une adresse exacte en entier, demandez « C'est bien ça ? » et attendez une confirmation explicite. Une correction ou « d'accord » ne suffit pas.",
+          }));
+          return;
+        }
+        args.email = this.salesDemoConfirmedEmail;
+      }
+
       const result = await executeVoiceTool(
         this.cfg,
         {
@@ -1140,6 +1217,20 @@ export class CallSession {
         args,
       );
       const failed = Boolean(result?.error || result?.success === false);
+      if (
+        ["cold_prospecting", "public_prospecting"].includes(this.callPurpose) &&
+        name === "get_sales_calendar_availability"
+      ) {
+        this.salesDemoOfferedSlots = new Set(
+          !failed && Array.isArray(result?.available_slots)
+            ? result.available_slots.filter((slot) => {
+                const date = new Date(slot);
+                return !Number.isNaN(date.getTime()) && date.getTime() > Date.now();
+              }).map((slot) => new Date(slot).toISOString())
+            : [],
+        );
+      }
+      if (!failed && name === "request_sales_demo") this.salesDemoBooked = true;
       this.toolHistory.push({ name, success: !failed });
       if (this.toolHistory.length > 20) this.toolHistory.shift();
       if (failed) this.serviceOutcome.toolFailures += 1;
