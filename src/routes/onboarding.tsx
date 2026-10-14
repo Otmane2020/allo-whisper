@@ -930,12 +930,12 @@ function AuthenticatedOnboardingPage() {
                   </p>
                   <p className="mt-3 text-xs font-medium text-primary">{item.outgoing}</p>
                   <div className="mt-3 space-y-1 rounded-xl bg-secondary/60 p-3 text-xs">
-                    <p className="font-semibold">
-                      Ligne téléphonique {item.ovh.offer} : +{formatEuro(item.ovh.monthlyExVat)} HT/mois
+                    <p className="font-semibold">Ligne téléphonique à activer</p>
+                    <p className="text-muted-foreground">
+                      Numéro existant ou nouveau numéro selon disponibilité.
+                      Les conditions et éventuels frais de ligne sont présentés
+                      séparément avant activation.
                     </p>
-                    <p className="text-muted-foreground">{formatEuro(item.ovh.monthlyIncVat)} TTC/mois · option distincte du paiement AlloClient</p>
-                    <p>{item.ovh.fixedCalling}</p>
-                    <p>{item.ovh.mobileCalling}</p>
                   </div>
                 </button>
               ))}
