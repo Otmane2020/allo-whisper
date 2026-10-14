@@ -364,10 +364,12 @@ async function executeTool(db: any, input: any, args: any) {
           : "Ce créneau vient d'être pris. Consultez de nouveau les disponibilités.",
       };
     }
+    // Les colonnes e-mail/téléphone/activité sont obligatoires : jamais de valeur nulle,
+    // sinon l'insertion échoue et le rendez-vous n'apparaît pas dans l'agenda.
     const row = {
       name: args.name || "Prospect Allô Client",
-      email: args.email,
-      phone: args.phone,
+      email: args.email || "",
+      phone: args.phone || "",
       activity: args.activity || "",
       preferred_date: scheduled.toISOString(),
       scheduled_at: scheduled.toISOString(),
@@ -499,12 +501,25 @@ async function executeTool(db: any, input: any, args: any) {
     return { success: true };
   }
   if (input.tool === "schedule_sales_callback") {
-    const { error } = await db.from("sales_prospects").update({ status: "plus_tard", funnel: "plus_tard", callback_at: args.callback_at, callback_note: args.note || null }).eq("id", input.prospect_id);
+    const when = parseSlot(args.callback_at);
+    const { error } = await db.from("sales_prospects").update({
+      status: "plus_tard",
+      funnel_stage: "plus_tard",
+      next_follow_up_at: when ? when.toISOString() : null,
+      last_action: "Rappel demandé" + (args.note ? " : " + String(args.note).slice(0, 300) : ""),
+      updated_at: new Date().toISOString(),
+    }).eq("id", input.prospect_id);
     if (error) throw error;
-    return { success: true, callback_at: args.callback_at };
+    return { success: true, callback_at: when ? when.toISOString() : args.callback_at };
   }
   if (input.tool === "mark_do_not_contact") {
-    const { error } = await db.from("sales_prospects").update({ status: "do_not_call", funnel: "pas_interesse", do_not_contact: true, do_not_contact_reason: args.reason || null }).eq("id", input.prospect_id);
+    const { error } = await db.from("sales_prospects").update({
+      status: "do_not_call",
+      funnel_stage: "pas_interesse",
+      do_not_contact: true,
+      last_action: "Ne plus contacter" + (args.reason ? " : " + String(args.reason).slice(0, 300) : ""),
+      updated_at: new Date().toISOString(),
+    }).eq("id", input.prospect_id);
     if (error) throw error;
     return { success: true, status: "do_not_call" };
   }
