@@ -38,9 +38,10 @@ test("Cold est piloté par l'intention et non par un questionnaire", () => {
   const settings = buildAgentSettings(config, "cold_prospecting");
   assert.equal(
     settings.agent.greeting,
-    "Bonjour, Olivia d'Allô Client. Je vous prends vingt secondes ?",
+    "Bonjour, Olivia, assistante IA chez Allô Client. Je vous prends vingt secondes ?",
   );
   assert.doesNotMatch(settings.agent.greeting, /Comment allez-vous/);
+  assert.match(settings.agent.greeting, /assistante IA chez Allô Client/);
   assert.match(settings.agent.think.prompt, /PREMIER TOUR APRÈS PERMISSION — OBLIGATOIRE/i);
   assert.match(settings.agent.think.prompt, /Le premier « oui ».*accepte d'entendre la proposition/is);
   assert.match(settings.agent.think.prompt, /OBJECTIONS COMMERCIALES/i);
@@ -49,6 +50,8 @@ test("Cold est piloté par l'intention et non par un questionnaire", () => {
   assert.match(settings.agent.think.prompt, /L'accueil automatique dit seulement/i);
   assert.match(settings.agent.think.prompt, /un standard téléphonique IA/i);
   assert.match(settings.agent.think.prompt, /vérifie si le sujet est pertinent/i);
+  assert.match(settings.agent.think.prompt, /avez déjà un standard téléphonique/i);
+  assert.match(settings.agent.think.prompt, /actions métier autorisées/i);
   assert.match(settings.agent.think.prompt, /j'imagine que/i);
   assert.match(settings.agent.think.prompt, /vous devez sûrement/i);
   assert.match(settings.agent.think.prompt, /Jamais de liste, questionnaire ou monologue/i);
@@ -98,7 +101,7 @@ test("Cold exploite la fiche prospect sans réciter les notes internes", () => {
     },
     "cold_prospecting",
   );
-  assert.match(settings.agent.greeting, /Bonjour Sophie, Olivia d'Allô Client/);
+  assert.match(settings.agent.greeting, /Bonjour Sophie, Olivia, assistante IA chez Allô Client/);
   assert.doesNotMatch(settings.agent.greeting, /Sweet Deco/);
   assert.doesNotMatch(settings.agent.greeting, /Grossiste en décoration pour professionnels/);
   assert.doesNotMatch(settings.agent.greeting, /vente en ligne/i);
