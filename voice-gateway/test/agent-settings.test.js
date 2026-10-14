@@ -143,7 +143,7 @@ test("Prospection Webify : contexte du site, existence du standard et rebonds na
   assert.match(cold.agent.think.prompt, /Aujourd'hui, vous avez déjà un standard téléphonique qui répond à vos appels clients/i);
   assert.match(cold.agent.think.prompt, /standard téléphonique IA COMPLET/i);
   assert.match(cold.agent.think.prompt, /C'est un standard classique avec des personnes qui répondent/i);
-  assert.match(cold.agent.think.prompt, /Ne l'appelle JAMAIS un répondeur/i);
+  assert.match(cold.agent.think.prompt, /Ne présente JAMAIS Allô Client comme un répondeur/i);
   assert.match(cold.agent.think.prompt, /Ignore tout pitch ou argument préparé/i);
   // L'appel entrant d'un client d'AllôClient ne doit ni vendre AllôClient ni utiliser le crawl prospect.
   const standard = buildAgentSettings(config, "standard");
