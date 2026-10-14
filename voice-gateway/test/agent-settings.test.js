@@ -20,7 +20,7 @@ test("Landing rappelle uniquement les prospects qui ont demandé à être rappel
   assert.match(settings.agent.greeting, /^Bonjour, c'est Olivia d'Allô Client/);
   assert.match(settings.agent.greeting, /demandé à être rappelé/);
   assert.match(settings.agent.think.prompt, /Ce n'est pas un cold call/);
-  assert.match(settings.agent.think.prompt, /site.*AVANT de proposer une démonstration/is);
+  assert.match(settings.agent.think.prompt, /Allô Client point fr.*AVANT de proposer une démonstration/is);
   assert.match(settings.agent.think.prompt, /PRIORITÉ ABSOLUE/i);
   assert.match(settings.agent.think.prompt, /Allô Client point fr.*AVANT de proposer une démonstration/is);
   assert.match(settings.agent.think.prompt, /Ne termine jamais l'appel juste après avoir proposé la démo/i);
@@ -101,8 +101,8 @@ test("Cold exploite la fiche prospect sans réciter les notes internes", () => {
   assert.doesNotMatch(settings.agent.greeting, /Sweet Deco/);
   assert.doesNotMatch(settings.agent.greeting, /Grossiste en décoration pour professionnels/);
   assert.doesNotMatch(settings.agent.greeting, /vente en ligne/i);
-  assert.match(settings.agent.think.prompt, /Annonce d'abord clairement le produit/i);
-  assert.match(settings.agent.think.prompt, /Annonce d'abord clairement le produit/i);
+  assert.match(settings.agent.think.prompt, /Présente d'abord le standard téléphonique/i);
+  assert.match(settings.agent.think.prompt, /Présente d'abord le standard téléphonique/i);
   assert.match(settings.agent.think.prompt, /Ne dis jamais .*quand vous êtes occupé/is);
   assert.doesNotMatch(settings.agent.greeting, /appel de prospection/i);
   assert.match(settings.agent.greeting, /vingt secondes/);
@@ -456,7 +456,7 @@ test("Landing privilégie une conversation courte plutôt qu'un interrogatoire",
   assert.match(settings.agent.think.prompt, /Oui, je vous écoute/);
   assert.match(settings.agent.think.prompt, /Si tu n'as pas compris, demande simplement de répéter\. Ne devine pas/);
   assert.match(settings.agent.think.prompt, /Ne répète jamais « Bonjour » après l'accueil initial/);
-  assert.match(settings.agent.think.prompt, /On n'a pas de service client/);
+  assert.match(settings.agent.think.prompt, /Pars de la raison pour laquelle le prospect a demandé un essai/);
   assert.match(settings.agent.think.prompt, /Ne demande pas qui décroche/);
 });
 
