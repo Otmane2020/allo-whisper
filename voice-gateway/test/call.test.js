@@ -110,6 +110,10 @@ test("un consentement de démonstration poli est accepté sans confondre un acco
     completedAssistantText: "Souhaitez-vous une démonstration avec Ben ?",
   }), true);
   assert.equal(canAcceptDemoConsent({
+    userText: "Oui, tout à fait, je vous remercie s'il vous plaît.",
+    completedAssistantText: "Souhaitez-vous une démonstration avec Ben ?",
+  }), true);
+  assert.equal(canAcceptDemoConsent({
     userText: "D'accord.",
     completedAssistantText: "Je vous explique le standard.",
   }), false);
