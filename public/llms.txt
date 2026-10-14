@@ -1,6 +1,22 @@
 # AlloClient
 
-> AlloClient est une solution d'accueil téléphonique et d'agent vocal IA pour entreprises et e-commerce, disponible à partir de 9,99 € par mois.
+> AlloClient est le service client téléphonique IA autonome des boutiques physiques et e-commerces, à partir de 19,99 € par mois. Il prend en charge les demandes éligibles, effectue les actions autorisées et fournit un compte rendu exploitable.
+
+## Mission et fonctionnement
+
+Vous gérez votre activité. AlloClient gère vos appels. Sa mission : libérer le commerçant de la charge opérationnelle du téléphone, éviter un recrutement uniquement pour gérer les appels et supprimer le suivi manuel des demandes éligibles, sans garantie de remplacement d'un poste.
+
+1. Il répond : accueil, identification de la demande et vérification des informations nécessaires.
+2. Il agit : consultation des données et actions réellement accessibles selon les intégrations activées et les autorisations.
+3. Il rend compte : récapitulatif, actions réalisées, actions encore requises et décisions sensibles à valider par un humain.
+
+## Secteurs et limites
+
+- Boutique physique : horaires, catalogue lorsque synchronisé, disponibilité uniquement si vérifiable, réservation si l'action est accessible ou transmission de la demande, rappel et compte rendu.
+- E-commerce : identification du client, suivi de commande, qualification SAV, ticket ou rendez-vous lorsque connecté, puis récapitulatif exploitable.
+- Exemples de secteurs : mobilier, électroménager, literie, pièces automobiles et commerce de détail.
+- L'autonomie concerne les demandes éligibles, pas 100 % des dossiers. Les exceptions, litiges et décisions sensibles nécessitent un humain.
+- Aucun remboursement, annulation ou modification directe de commande n'est promis. Les connecteurs et actions ne sont pas tous actifs par défaut. Une action n'est confirmée qu'après réussite de l'outil correspondant.
 
 ## Ressources principales
 
@@ -10,11 +26,13 @@
 
 ## Tarifs AlloClient
 
-- Essentiel : 9,99 € / mois, 30 minutes incluses.
-- Pro : 29,99 € / mois, 180 minutes incluses.
-- Volume : 59,99 € / mois, 450 minutes incluses.
-- Facturation mensuelle sans engagement ou annuelle avec 2 mois offerts.
-- Frais d'installation actuellement offerts.
+- Essentiel : 19,99 € / mois ; aucun appel sortant inclus.
+- Pro : 39,99 € / mois ; 30 minutes d'appels vers les mobiles français incluses.
+- Volume : 69,99 € / mois ; appels vers les mobiles français sans quota mensuel avec une ligne compatible, sous conditions opérateur.
+- Réception entrante sans quota selon un usage normal.
+- Facturation mensuelle, sans engagement.
+- Frais d'installation selon l'offre et les promotions actuelles affichées sur la page des tarifs.
+- Ligne téléphonique en option, facturée séparément.
 - Le client peut passer au forfait supérieur lorsque son volume d'appels augmente.
 
 ## Guides agent vocal IA, SEO et GEO

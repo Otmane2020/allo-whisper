@@ -26,16 +26,16 @@ export function ProductShowcase() {
       <div className="mx-auto max-w-[1440px] px-4 sm:px-8 lg:px-20">
         <div className="mx-auto max-w-3xl text-center">
           <span className="font-mono text-[12px] uppercase tracking-[0.14em] text-[#56635C]">
-            Un vrai standard, pas juste un chatbot
+            Des appels aux résultats
           </span>
           <h2 className="mt-4 font-display text-4xl font-extrabold leading-[1.03] tracking-[-0.03em] sm:text-5xl">
-            Vos appels, votre équipe et votre IA{" "}
+            Vos demandes traitées, vos actions et vos exceptions{" "}
             <span className="rounded-2xl bg-accent px-3 py-0.5">dans le même espace.</span>
           </h2>
           <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-[#56635C] sm:text-lg">
-            AlloClient répond, qualifie, prend des rendez-vous, rappelle vos clients et passe la
-            main à un humain quand c'est nécessaire.
+            AlloClient répond, agit selon les intégrations activées et les autorisations, puis rend compte. Vous ne reprenez que les demandes non éligibles et les décisions sensibles.
           </p>
+          <p className="mt-3 text-sm text-muted-foreground">Illustration du suivi des appels — noms, chiffres et situations fictifs, pas des données clients réelles.</p>
         </div>
 
         <div className="mt-12 grid items-center gap-8 lg:grid-cols-[0.78fr_1.22fr]">
@@ -80,18 +80,13 @@ export function ProductShowcase() {
                       Résumé en direct
                     </p>
                     <p className="mt-2 text-xs leading-relaxed">
-                      La cliente demande où se trouve sa commande. Olivia a retrouvé la livraison et
-                      propose l'envoi du suivi par SMS.
+                      La cliente demande où se trouve sa commande. Après vérification de son identité, Olivia consulte le statut disponible et lui explique le suivi.
                     </p>
                   </div>
 
                   <div className="mt-5 grid grid-cols-2 gap-2">
-                    <button type="button" className="h-11 rounded-2xl bg-primary text-xs font-bold text-primary-foreground">
-                      Transférer
-                    </button>
-                    <button type="button" className="h-11 rounded-2xl bg-accent text-xs font-bold text-ink">
-                      Continuer avec l'IA
-                    </button>
+                    <span className="flex min-h-11 items-center justify-center rounded-2xl bg-primary px-2 text-xs font-bold text-primary-foreground">Suivi expliqué</span>
+                    <span className="flex min-h-11 items-center justify-center rounded-2xl bg-accent px-2 text-xs font-bold text-ink">Compte rendu prêt</span>
                   </div>
                 </div>
               </div>
@@ -104,7 +99,7 @@ export function ProductShowcase() {
                 </span>
                 <div>
                   <p className="text-xs font-bold">Réception 24/7</p>
-                  <p className="text-[10px] text-[#68716C]">Aucun quota d'appels entrants</p>
+                  <p className="text-[10px] text-[#68716C]">Selon configuration · usage normal</p>
                 </div>
               </div>
             </div>
@@ -116,7 +111,7 @@ export function ProductShowcase() {
                 </span>
                 <div>
                   <p className="text-xs font-bold">RDV confirmé</p>
-                  <p className="text-[10px] text-[#68716C]">E-mail envoyé automatiquement</p>
+                  <p className="text-[10px] text-[#68716C]">Si fonction connectée et autorisée</p>
                 </div>
               </div>
             </div>
@@ -235,8 +230,8 @@ export function ProductShowcase() {
             <div className="mt-4 grid gap-3 sm:grid-cols-3">
               {[
                 ["Répond", "L'IA décroche avec votre accueil et vos règles."],
-                ["Agit", "Elle retrouve les infos, prend un RDV ou lance un rappel."],
-                ["Transfère", "Elle passe la main à votre équipe avec le contexte."],
+                ["Agit", "Elle exécute les actions accessibles et autorisées."],
+                ["Rend compte", "Elle récapitule les actions et remonte les exceptions."],
               ].map(([title, copy], index) => (
                 <div key={title} className="rounded-2xl border border-border bg-card p-4">
                   <span className="font-mono text-[10px] text-[#68716C]">0{index + 1}</span>

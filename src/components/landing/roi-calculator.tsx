@@ -98,10 +98,10 @@ export function RoiCalculator() {
         </div>
 
         <div className="grid gap-6 lg:grid-cols-[520px_minmax(0,1fr)]">
-          <div className="flex flex-col justify-between gap-6 rounded-[28px] border border-border bg-card p-8">
+          <div className="flex min-w-0 flex-col justify-between gap-6 rounded-[28px] border border-border bg-card p-5 sm:p-8">
             {fields.map((field) => (
               <div key={field.label} className="flex flex-col gap-2.5">
-                <div className="flex items-baseline justify-between">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
                   <label className="text-base font-medium">{field.label}</label>
                   <span className="shrink-0 font-mono text-base font-medium">
                     {field.suffix === "€"
@@ -121,7 +121,7 @@ export function RoiCalculator() {
             ))}
           </div>
 
-          <div className="flex flex-col justify-between gap-5 rounded-[28px] bg-ink p-9 text-ink-foreground">
+          <div className="flex min-w-0 flex-col justify-between gap-5 rounded-[28px] bg-ink p-5 text-ink-foreground sm:p-9">
             <div className="flex flex-col gap-1">
               <p className="font-mono text-[13px] uppercase tracking-[0.14em] text-ink-foreground/60">
                 Votre estimation mensuelle
@@ -129,7 +129,7 @@ export function RoiCalculator() {
               <p className="font-display text-6xl font-extrabold leading-[1.05] tracking-[-0.04em] text-accent sm:text-[80px]">
                 {euro.format(result.total)}
               </p>
-              <p className="text-lg text-ink-foreground/75">de gain net estimé chaque mois</p>
+              <p className="text-lg text-ink-foreground/75">d'impact potentiel estimé chaque mois</p>
             </div>
 
             <div className="grid grid-cols-2 gap-3">
@@ -142,12 +142,12 @@ export function RoiCalculator() {
               <Stat label="Économie sur le standard" value={euro.format(result.savings)} />
             </div>
 
-            <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
+            <div className="flex flex-wrap items-start justify-between gap-4">
               <span className="font-mono text-sm text-ink-foreground/60">
                 Coût AlloClient (forfait Pro){" "}
                 <span className="text-ink-foreground">− {euro.format(result.planCost)}</span>
               </span>
-              <div className="flex items-center gap-5">
+              <div className="flex flex-wrap items-center gap-5">
                 <span className="flex items-baseline gap-2">
                   <TrendingUp className="h-4 w-4 text-accent" />
                   <span className="font-display text-3xl font-extrabold text-accent">
@@ -174,7 +174,7 @@ export function RoiCalculator() {
           </div>
         </div>
         <p className="text-sm text-[#56635C]">
-          Estimation indicative calculée à partir des valeurs que vous saisissez.
+          Simulation illustrative à partir de vos hypothèses, pas une mesure de performance ni une économie garantie. Elle ne comprend pas la ligne optionnelle, l'installation ou les autres coûts éventuels. Les exceptions restent traitées par un humain.
         </p>
       </div>
     </section>
