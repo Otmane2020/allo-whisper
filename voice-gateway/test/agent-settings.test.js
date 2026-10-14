@@ -459,7 +459,7 @@ test("Cold donne un contexte commercial pertinent à Deepgram sans pitch récit�
   assert.match(prompt, /MOTEUR COMMERCIAL ET ARGUMENTS DE VALEUR/i);
   assert.match(prompt, /réactivité/i);
   assert.match(prompt, /comptes rendus/i);
-  assert.match(prompt, /pour une agence web/i);
+  assert.match(prompt, /Agence web :/i);
   assert.match(prompt, /Ne dévalorise jamais une secrétaire/i);
   assert.match(prompt, /faible volume/i);
   assert.match(prompt, /e-commerçant/i);
