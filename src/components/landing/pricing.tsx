@@ -158,32 +158,13 @@ export function Pricing() {
                   </div>
                 </div>
 
-                <div
-                  className={cn(
-                    "mt-4 rounded-2xl border p-4 text-sm",
-                    plan.highlighted
-                      ? "border-ink-foreground/15 bg-ink-foreground/[0.05]"
-                      : "border-border bg-card",
-                  )}
-                >
-                  <p className="font-semibold">
-                    Option ligne téléphonique {plan.ovh.offer} : +{formatEuro(plan.ovh.monthlyExVat)} HT/mois
-                  </p>
+                <div className="mt-4 rounded-2xl border p-4 text-sm">
+                  <p className="font-semibold">Ligne téléphonique</p>
                   <p className="mt-1 text-xs opacity-75">
-                    {formatEuro(plan.ovh.monthlyIncVat)} TTC/mois · sans engagement sur la ligne téléphonique
+                    Nouveau numéro ou raccordement existant, selon disponibilité.
+                    Ligne distincte de l'abonnement AlloClient, avec conditions et
+                    éventuels frais communiqués avant activation.
                   </p>
-                  <p className="mt-3 text-xs leading-relaxed">
-                    <strong>Fixes :</strong> {plan.ovh.fixedCalling}
-                  </p>
-                  <p className="mt-2 text-xs leading-relaxed">
-                    <strong>Mobiles :</strong> {plan.ovh.mobileCalling}
-                  </p>
-                  <a
-                    href="/cgv"
-                                        className="mt-3 inline-flex text-xs font-semibold underline underline-offset-4"
-                  >
-                    Conditions de la ligne
-                  </a>
                 </div>
 
                 <ul className="mt-6 flex flex-1 flex-col gap-3 text-sm leading-snug">
