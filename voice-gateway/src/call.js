@@ -828,7 +828,7 @@ export class CallSession {
         this.dg?.injectAgentMessage(
           "Excusez-moi pour ce petit silence, je suis toujours avec vous. Vous pouvez continuer.",
         );
-      }, 12000);
+      }, this.callPurpose === "cold_prospecting" ? 7000 : 12000);
       this.responseWatchdogTimer.unref?.();
     };
     this.dg.on("audio", (audio) => {
