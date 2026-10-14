@@ -318,7 +318,8 @@ async function executeTool(db: any, input: any, args: any) {
   }
 
   if (input.tool === "get_sales_calendar_availability") {
-    const requested = parseSlot(args.preferred_date) ?? new Date();
+    const candidate = parseSlot(args.preferred_date);
+    const requested = candidate && candidate.getTime() > Date.now() ? candidate : new Date();
     const { data, error } = await db.from("public_demo_meetings")
       .select("preferred_date,status")
       .in("status", ["requested", "confirmed"])
@@ -335,7 +336,7 @@ async function executeTool(db: any, input: any, args: any) {
       availability_rule: "Lundi au vendredi, 10:00–15:30 heure de Paris. Dernier départ à 15:00.",
       requested_period: requested.toISOString(),
       available_slots: candidates,
-      guaranteed: true,
+      guaranteed: false, // Créneaux proposés, pas encore réservés.
       message: candidates.length
         ? "Créneaux disponibles avec Ben. Propose-en au maximum deux, puis réserve celui choisi."
         : "Aucun créneau libre avec Ben dans les 21 prochains jours ouvrés.",
@@ -344,7 +345,8 @@ async function executeTool(db: any, input: any, args: any) {
 
   if (input.tool === "request_sales_demo") {
     const scheduled = parseSlot(args.preferred_date);
-    if (!scheduled) return { success: false, message: "Créneau invalide." };
+    if (!scheduled || scheduled.getTime() <= Date.now())
+      return { success: false, message: "Créneau passé ou invalide : aucun rendez-vous réservé." };
     if (!isBenDemoSlot(scheduled)) {
       return {
         success: false,
