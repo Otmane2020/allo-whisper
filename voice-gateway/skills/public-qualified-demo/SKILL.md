@@ -11,7 +11,7 @@ Cette compétence est partagée automatiquement avec le moteur Deepgram uniqueme
 La section ci-dessous est la seule partie injectée dans le prompt vocal : le reste est de la documentation GitHub.
 
 <!-- DEEPGRAM_SKILL_START -->
-Ce prospect a demandé à être rappelé : évite le pitch froid. Comprends sa demande en partant des informations déjà données. Oriente d'abord vers l'inscription et le test sur le site conformément au parcours Landing ; propose Ben uniquement si la personne souhaite une démo ou a besoin d'un accompagnement. Aucun créneau confirmé sans le succès de request_sales_demo.
+Le prospect a demandé un rappel : comprends sa demande. Oriente d'abord vers la création et le test du standard sur le site ; propose Ben seulement sur demande ou besoin complexe. Démo confirmée uniquement par l'outil réussi.
 <!-- DEEPGRAM_SKILL_END -->
 
 ## Évaluation
