@@ -81,7 +81,7 @@ for f in $(sudo find "$APP_DIR/src" -type f -name '*.js' -printf '%P\n'); do
   test "$HOST_SUM" = "$CT_SUM" || fail "src/$f diffère entre le dépôt et le conteneur"
 done
 echo "OK  /app/src identique au commit $DEPLOY_SHA"
-for f in $(sudo find "$APP_DIR/skills" -type f -name "SKILL.md" -printf '%P\\n'); do
+for f in $(sudo find "$APP_DIR/skills" -type f -name "SKILL.md" -printf '%P\n'); do
   HOST_SUM=$(sudo sha256sum "$APP_DIR/skills/$f" | cut -d' ' -f1)
   CT_SUM=$($C sha256sum "/app/skills/$f" | cut -d' ' -f1)
   test "$HOST_SUM" = "$CT_SUM" || fail "skills/$f diffère entre le dépôt et le conteneur"
