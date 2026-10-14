@@ -6,6 +6,7 @@ import {
   BarChart3,
   Building2,
   CalendarClock,
+  BookOpenCheck,
   Check,
   CheckCircle2,
   ChevronRight,
@@ -38,6 +39,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { LogoMark } from "@/components/logo-mark";
+import { ProspectionSkillsPanel } from "@/components/prospection-skills-panel";
 import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -79,7 +81,7 @@ export const Route = createFileRoute("/prospection")({
   component: ProspectionApp,
 });
 
-type Tab = "dashboard" | "prospects" | "campaigns" | "calls" | "tasks" | "number" | "billing" | "settings";
+type Tab = "dashboard" | "prospects" | "campaigns" | "calls" | "tasks" | "skills" | "number" | "billing" | "settings";
 type ProspectStatus = "new" | "queued" | "called" | "callback" | "qualified" | "meeting" | "won" | "lost" | "do_not_call";
 
 type Prospect = {
@@ -107,6 +109,7 @@ const nav = [
   ["campaigns", "Campagnes", Megaphone],
   ["calls", "Appels", History],
   ["tasks", "Tâches & rappels", CalendarClock],
+  ["skills", "Skills IA", BookOpenCheck],
   ["number", "Numéro & ligne", Phone],
   ["billing", "Facturation", CreditCard],
   ["settings", "Réglages IA", Settings2],
@@ -232,6 +235,7 @@ function ProspectionApp() {
           {tab === "campaigns" && <CampaignsPanel />}
           {tab === "calls" && <CallsPanel />}
           {tab === "tasks" && <TasksPanel />}
+          {tab === "skills" && <ProspectionSkillsPanel />}
           {tab === "number" && <NumberPanel current={workspaceState.number} subscription={workspaceState.subscription} workspace={workspaceState.workspace} onSaved={refreshWorkspace} />}
           {tab === "billing" && <BillingPanel />}
           {tab === "settings" && <SettingsPanel workspace={workspaceState.workspace} onSaved={refreshWorkspace} />}
