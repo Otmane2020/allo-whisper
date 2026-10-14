@@ -376,6 +376,7 @@ async function executeTool(db: any, input: any, args: any) {
     }
     // Les colonnes e-mail/téléphone/activité sont obligatoires : jamais de valeur nulle,
     // sinon l'insertion échoue et le rendez-vous n'apparaît pas dans l'agenda.
+    const emailConfirmed = Boolean(args.email);
     const row = {
       name: args.name || "Prospect Allô Client",
       email: args.email || "",
@@ -388,7 +389,7 @@ async function executeTool(db: any, input: any, args: any) {
       prospect_id: input.prospect_id ?? null,
       need: args.need || "Démonstration Allô Client",
       note: [args.note, "Expert démo : Ben"].filter(Boolean).join(" · "),
-      status: "confirmed",
+      status: emailConfirmed ? "confirmed" : "requested",
     };
 
     let data: any;
@@ -415,9 +416,9 @@ async function executeTool(db: any, input: any, args: any) {
       const { error: crmError } = await db
         .from("sales_prospects")
         .update({
-          status: "demo_planifiee",
-          funnel_stage: "demo_planifiee",
-          last_action: "Démo confirmée avec Ben le " + scheduled.toISOString(),
+          status: emailConfirmed ? "demo_planifiee" : "plus_tard",
+          funnel_stage: emailConfirmed ? "demo_planifiee" : "plus_tard",
+          last_action: (emailConfirmed ? "Démo confirmée avec Ben le " : "Demande de démo, e-mail à confirmer pour le ") + scheduled.toISOString(),
           updated_at: new Date().toISOString(),
         })
         .eq("id", input.prospect_id);
@@ -435,35 +436,47 @@ async function executeTool(db: any, input: any, args: any) {
       minute: "2-digit",
     }).format(scheduled);
 
-    const { sendEmail, emailTemplates } = await import("@/lib/email.server");
-    const mail = emailTemplates.salesDemoConfirmed(
-      args.name || "client",
-      when,
-      BEN_DEMO_EXPERT,
-    );
-    const emailResult = !args.email ? { ok: false as const, error: "email_missing" } : await sendEmail({
-      to: args.email,
-      subject: mail.subject,
-      html: mail.html,
-      label: "sales-demo-confirmed",
-      idempotencyKey: `sales-demo-${data.id}`,
-    });
+    // Une réservation déjà écrite en base ne doit pas être annoncée comme
+    // échouée si le fournisseur mail est temporairement indisponible.
+    let emailSent = false;
+    let emailError: string | null = emailConfirmed ? "send_unavailable" : "email_missing";
+    if (emailConfirmed) {
+      try {
+        const { sendEmail, emailTemplates } = await import("@/lib/email.server");
+        const mail = emailTemplates.salesDemoConfirmed(args.name || "client", when, BEN_DEMO_EXPERT);
+        const result = await sendEmail({
+          to: args.email,
+          subject: mail.subject,
+          html: mail.html,
+          label: "sales-demo-confirmed",
+          idempotencyKey: `sales-demo-${data.id}`,
+        });
+        emailSent = result.ok;
+        emailError = result.ok ? null : String(result.error ?? "send_failed");
+      } catch (e) {
+        emailError = "send_failed";
+        console.error("[sales-demo] booking saved but confirmation email failed", e);
+      }
+    }
 
     return {
       success: true,
+      confirmed: emailConfirmed,
       request: data,
       expert: BEN_DEMO_EXPERT,
       timezone: BEN_DEMO_TIMEZONE,
       duration_minutes: BEN_DEMO_SLOT_MINUTES,
-      guaranteed: true,
+      guaranteed: emailConfirmed,
       scheduled_at: scheduled.toISOString(),
       email: args.email,
-      email_sent: emailResult.ok,
-      email_error: emailResult.ok ? null : emailResult.error,
+      email_sent: emailSent,
+      email_error: emailError,
       crm_updated: crmUpdated,
-      message: emailResult.ok
-        ? "Rendez-vous confirmé avec Ben et e-mail de confirmation envoyé."
-        : "Rendez-vous confirmé avec Ben, mais l'e-mail de confirmation n'a pas pu être envoyé.",
+      message: !emailConfirmed
+        ? "Demande de démonstration enregistrée dans Rendez-vous et demandes, au statut requested. Il manque l'e-mail exact pour confirmer le rendez-vous et envoyer la confirmation. Ne dis pas que la démo est confirmée."
+        : emailSent
+          ? "Rendez-vous confirmé avec Ben et e-mail de confirmation envoyé."
+          : "Rendez-vous confirmé avec Ben, mais l'e-mail de confirmation n'a pas pu être envoyé.",
     };
   }
 
