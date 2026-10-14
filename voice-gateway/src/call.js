@@ -78,7 +78,7 @@ function clearDemoAffirmative(value) {
     "ok",
     "okay",
     "allez y",
-  ].includes(text) || /^oui(?: tout a fait| bien sur| je veux bien| volontiers| avec plaisir)(?: je vous remercie| s il vous plait| merci)?$/.test(text);
+  ].includes(text) || /^oui(?: tout a fait| bien sur| je veux bien| volontiers| avec plaisir)(?: je vous remercie| merci)?(?: s il vous plait)?$/.test(text);
 }
 
 export function confirmedDemoEmailFromConversation({
