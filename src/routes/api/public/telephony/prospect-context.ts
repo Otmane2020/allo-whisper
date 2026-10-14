@@ -17,6 +17,18 @@ const compactText = (value: unknown, max = 1800) =>
     .trim()
     .slice(0, max);
 
+// Le crawl est ajouté APRÈS la fiche importée en base : sans priorisation,
+// la limite 1 800 caractères peut éliminer tous les faits issus du site.
+// Le contexte reste une source de données non fiable, jamais une instruction.
+const compactProspectFacts = (value: unknown) => {
+  const raw = String(value ?? "");
+  const marker = raw.search(/Données publiques du site officiel/i);
+  if (marker < 0) return compactText(raw, 1800);
+  const websiteFacts = compactText(raw.slice(marker), 1350);
+  const importedFacts = compactText(raw.slice(0, marker), 350);
+  return [websiteFacts, importedFacts].filter(Boolean).join(" | ").slice(0, 1800);
+};
+
 export const Route = createFileRoute("/api/public/telephony/prospect-context")({
   server: {
     handlers: {
@@ -57,7 +69,7 @@ export const Route = createFileRoute("/api/public/telephony/prospect-context")({
             platform: compactText(data.platform, 80) || null,
             eShop: data.e_shop === true ? true : data.e_shop === false ? false : null,
             notes: compactText(data.notes, 600) || null,
-            facts: compactText(data.context, 1800) || null,
+            facts: compactProspectFacts(data.context) || null,
             funnelStage: compactText(data.funnel_stage, 80) || null,
             intent: compactText(data.intent, 80) || null,
             phonePitch: compactText(data.phone_pitch, 900) || null,
