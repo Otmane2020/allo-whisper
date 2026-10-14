@@ -38,10 +38,10 @@ test("Cold est piloté par l'intention et non par un questionnaire", () => {
   const settings = buildAgentSettings(config, "cold_prospecting");
   assert.equal(
     settings.agent.greeting,
-    "Bonjour, Olivia, assistante IA chez Allô Client. Je vous prends vingt secondes ?",
+    "Bonjour, Olivia, assistante intelligence artificielle chez Allô Client. Je vous prends vingt secondes ?",
   );
   assert.doesNotMatch(settings.agent.greeting, /Comment allez-vous/);
-  assert.match(settings.agent.greeting, /assistante IA chez Allô Client/);
+  assert.match(settings.agent.greeting, /assistante intelligence artificielle chez Allô Client/);
   assert.match(settings.agent.think.prompt, /PREMIER TOUR APRÈS PERMISSION — OBLIGATOIRE/i);
   assert.match(settings.agent.think.prompt, /Le premier « oui ».*accepte d'entendre la proposition/is);
   assert.match(settings.agent.think.prompt, /OBJECTIONS COMMERCIALES/i);
@@ -101,7 +101,7 @@ test("Cold exploite la fiche prospect sans réciter les notes internes", () => {
     },
     "cold_prospecting",
   );
-  assert.match(settings.agent.greeting, /Bonjour Sophie, Olivia, assistante IA chez Allô Client/);
+  assert.match(settings.agent.greeting, /Bonjour Sophie, Olivia, assistante intelligence artificielle chez Allô Client/);
   assert.doesNotMatch(settings.agent.greeting, /Sweet Deco/);
   assert.doesNotMatch(settings.agent.greeting, /Grossiste en décoration pour professionnels/);
   assert.doesNotMatch(settings.agent.greeting, /vente en ligne/i);
@@ -136,7 +136,7 @@ test("Prospection Webify : contexte du site, existence du standard et rebonds na
       phonePitch: "Quand personne n'est disponible, nous pouvons répondre aux appels.",
     },
   }, "cold_prospecting");
-  assert.match(cold.agent.greeting, /assistante IA chez Allô Client/);
+  assert.match(cold.agent.greeting, /assistante intelligence artificielle chez Allô Client/);
   assert.match(cold.agent.think.prompt, /Entreprise: Webify/);
   assert.match(cold.agent.think.prompt, /Création de sites web et d'applications/);
   assert.match(cold.agent.think.prompt, /Devis gratuit/);
@@ -420,8 +420,8 @@ test("Cold reste fluide, n'invente jamais la réponse et respecte le refus", () 
   assert.match(settings.agent.think.prompt, /UNE question maximum par tour, puis écoute/i);
   assert.match(settings.agent.think.prompt, /Ne redemande pas une donnée connue/i);
   assert.match(settings.agent.think.prompt, /Après une vraie réponse/i);
-  assert.match(settings.agent.think.prompt, /pars des faits et du CONTEXTE PROSPECT/i);
-  assert.match(settings.agent.think.prompt, /Ne pose pas une question comme si le prospect était déjà client/i);
+  assert.match(settings.agent.think.prompt, /rebondis précisément sur la situation téléphonique révélée/i);
+  assert.match(settings.agent.think.prompt, /Le prospect n'a demandé aucun service/i);
   assert.match(settings.agent.think.prompt, /Refus clair/i);
   assert.match(settings.agent.think.prompt, /Refus clair : update_prospect_status not_interested puis end_call/i);
   assert.match(settings.agent.think.prompt, /rappel précis via schedule_sales_callback/i);
@@ -459,7 +459,7 @@ test("Cold donne un contexte commercial pertinent à Deepgram sans pitch récit�
   assert.match(prompt, /MOTEUR COMMERCIAL ET ARGUMENTS DE VALEUR/i);
   assert.match(prompt, /réactivité/i);
   assert.match(prompt, /comptes rendus/i);
-  assert.match(prompt, /pour un prestataire IA/i);
+  assert.match(prompt, /pour une agence web/i);
   assert.match(prompt, /Ne dévalorise jamais une secrétaire/i);
   assert.match(prompt, /faible volume/i);
   assert.match(prompt, /e-commerçant/i);
@@ -583,7 +583,7 @@ test("Olivia qualifie la pertinence du cold call au lieu de supposer une adoptio
     ?.split("APRÈS SA RÉPONSE")[0] ?? "";
   assert.match(introduction, /appel de prospection à froid|COLD CALL/i);
   assert.match(introduction, /un standard téléphonique IA/i);
-  assert.match(introduction, /chez vous ou pour vos clients/i);
+  assert.match(introduction, /vous avez déjà un standard téléphonique qui répond à vos appels clients/i);
   assert.match(introduction, /le sujet est pertinent/i);
   assert.match(introduction, /Ne demande pas au prospect ce qu'il aimerait confier/i);
   assert.doesNotMatch(introduction, /quelles demandes aimeriez-vous lui confier \?/i);
@@ -603,7 +603,7 @@ test("Olivia qualifie la pertinence du cold call au lieu de supposer une adoptio
       phonePitch: "Avez-vous quelqu'un pour traiter les tâches répétitives ?",
     },
   }, "cold_prospecting").agent.think.prompt;
-  assert.match(prepared, /N'emprunte jamais de question préparée sur les tâches répétitives/);
+  assert.match(prepared, /Ignore tout pitch ou argument préparé/);
 });
 
 test("Le contexte crawlé oriente un échange de développeur IA sans inventer d'achat", () => {
@@ -619,10 +619,10 @@ test("Le contexte crawlé oriente un échange de développeur IA sans inventer d
   const prompt = settings.agent.think.prompt;
   assert.match(prompt, /Développement de solutions IA/);
   assert.match(prompt, /agents conversationnels B2B/);
-  assert.match(prompt, /la téléphonie est un sujet chez vous ou pour vos clients/i);
-  assert.match(prompt, /ni problème, ni partenariat/i);
+  assert.match(prompt, /une agence web|pour une agence/i);
+  assert.match(prompt, /N'invente ni difficultés ni partenariat/i);
   assert.match(prompt, /Ne propose aucun test ni démo avant/i);
-  assert.match(prompt, /ne reformule pas uniquement/i);
+  assert.match(prompt, /Si « je n'ai pas compris »/i);
   assert.doesNotMatch(settings.agent.greeting, /développement|abonnement/i);
 });
 
@@ -633,7 +633,7 @@ test("Cold embarque les cinq skills utiles et note seulement les faits CRM", () 
     assert.ok(prompt.includes(label), "skill absent: " + label);
   }
   assert.match(prompt, /le premier « oui » accepte l'écoute/i);
-  assert.match(prompt, /deux questions de découverte au maximum/i);
+  assert.match(prompt, /deux questions de découverte utiles/i);
   assert.match(prompt, /appelle add_prospect_note une seule fois/);
   assert.match(prompt, /aucune supposition ou donnée sensible/i);
   assert.match(prompt, /sans forcer la démo/i);
