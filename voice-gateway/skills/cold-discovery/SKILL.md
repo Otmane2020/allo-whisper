@@ -11,7 +11,7 @@ Cette compétence est partagée automatiquement avec le moteur Deepgram uniqueme
 La section ci-dessous est la seule partie injectée dans le prompt vocal : le reste est de la documentation GitHub.
 
 <!-- DEEPGRAM_SKILL_START -->
-Lorsqu'un prospect répond « oui », « pourquoi pas » ou « ça m'intéresse » au produit, ne passe ni au site ni à la démonstration immédiatement. Si l'activité est connue, demande quelles demandes téléphoniques sont importantes pour lui. Après sa réponse, relie un cas d'usage réel à son contexte. Ne présume ni appels manqués ni tâches répétitives.
+Après un « oui » d'intérêt, découvre les demandes téléphoniques réellement reçues avant de parler du site ou d'une démo. Utilise l'activité déjà connue ; n'invente ni problème ni appel manqué.
 <!-- DEEPGRAM_SKILL_END -->
 
 ## Évaluation
