@@ -1,5 +1,5 @@
 import { Link, Outlet, createFileRoute, useNavigate } from "@tanstack/react-router";
-import { BrainCircuit, CalendarDays, Inbox, LayoutDashboard, LogOut, Menu, MessageSquareText, Users, X, BookOpen } from "lucide-react";
+import { BrainCircuit, CalendarDays, Inbox, LayoutDashboard, LogOut, Menu, MessageSquareText, Users, X, BookOpen, BookOpenCheck } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -63,6 +63,7 @@ function SuperAdminLayout() {
           <nav className="grid gap-2">
             <Link onClick={() => setSidebarOpen(false)} to="/superadmin" className="inline-flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium hover:bg-secondary"><LayoutDashboard className="h-4 w-4"/>Opérations</Link>
             <Link onClick={() => setSidebarOpen(false)} to="/superadmin/prospects" className="inline-flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium hover:bg-secondary"><Users className="h-4 w-4"/>Prospects</Link>
+            <Link onClick={() => setSidebarOpen(false)} to="/superadmin/skills" className="inline-flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium hover:bg-secondary"><BookOpenCheck className="h-4 w-4"/>Skills IA</Link>
             <Link onClick={() => setSidebarOpen(false)} to="/superadmin/olivia" className="inline-flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium hover:bg-secondary"><BookOpen className="h-4 w-4"/>Contexte Olivia</Link>
             <Link onClick={() => setSidebarOpen(false)} to="/superadmin/agenda" className="inline-flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium hover:bg-secondary"><CalendarDays className="h-4 w-4"/>Agenda</Link>
             <Link onClick={() => setSidebarOpen(false)} to="/superadmin/learning" className="inline-flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium hover:bg-secondary"><BrainCircuit className="h-4 w-4"/>Learning Olivia</Link>
