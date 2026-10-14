@@ -65,6 +65,7 @@ test("Cold est piloté par l'intention et non par un questionnaire", () => {
     "get_sales_calendar_availability",
     "request_sales_demo",
     "update_prospect_status",
+    "add_prospect_note",
     "schedule_sales_callback",
     "mark_do_not_contact",
     "end_call",
@@ -535,10 +536,10 @@ test("Cold exige un choix explicite avant toute démo", () => {
 
 test("Cold reste court pour limiter la latence du LLM", () => {
   const settings = buildAgentSettings(config, "cold_prospecting");
-  assert.ok(settings.agent.think.prompt.length < 8000, `cold prompt: ${settings.agent.think.prompt.length}`);
+  assert.ok(settings.agent.think.prompt.length < 10000, `cold prompt: ${settings.agent.think.prompt.length}`);
   assert.doesNotMatch(settings.agent.think.prompt, /ACCUEIL\s*→ QUESTION SIMPLE/);
   assert.doesNotMatch(settings.agent.think.prompt, /CE SCRIPT COLD EST AUTONOME ET PRIORITAIRE/);
-  assert.equal(names(settings).includes("add_prospect_note"), false);
+  assert.equal(names(settings).includes("add_prospect_note"), true);
 });
 
 
@@ -575,4 +576,19 @@ test("Olivia propose le standard téléphonique IA sans interroger sur le person
     },
   }, "cold_prospecting").agent.think.prompt;
   assert.match(prepared, /N'emprunte jamais de question préparée sur les tâches répétitives/);
+});
+
+
+test("Cold embarque les cinq skills utiles et note seulement les faits CRM", () => {
+  const settings = buildAgentSettings(config, "cold_prospecting");
+  const prompt = settings.agent.think.prompt;
+  for (const label of ["SKILL 1 — PRÉPARATION", "SKILL 2 — DÉCOUVERTE", "SKILL 3 — VALEUR MÉTIER", "SKILL 4 — QUALIFICATION", "SKILL 5 — SUIVI CRM"]) {
+    assert.ok(prompt.includes(label), "skill absent: " + label);
+  }
+  assert.match(prompt, /premier « oui » d'intérêt/);
+  assert.match(prompt, /deux questions de découverte au maximum/i);
+  assert.match(prompt, /appelle add_prospect_note une seule fois/);
+  assert.match(prompt, /aucune supposition ou donnée sensible/i);
+  assert.match(prompt, /sans forcer la démo/i);
+  assert.deepEqual(settings.agent.think.functions.map(fn => fn.name).includes("add_prospect_note"), true);
 });
