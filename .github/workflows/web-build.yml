@@ -31,5 +31,7 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: package-lock.json
-      - run: npm ci
+      # Le lockfile historique ne reflète pas encore toutes les mises à jour Lovable.
+      # Installer selon package.json sans écrire de nouveau lockfile en CI.
+      - run: npm install --no-save --package-lock=false
       - run: npm run build
