@@ -295,6 +295,7 @@ function ProspectsPage() {
     } | null>(null),
     [callTarget, setCallTarget] = useState<any>(null),
     [callingId, setCallingId] = useState<string | null>(null),
+    [preparingId, setPreparingId] = useState<string | null>(null),
     [searchFilter, setSearchFilter] = useState(""),
     [callOutcomeFilter, setCallOutcomeFilter] = useState(""),
     [funnelFilter, setFunnelFilter] = useState(""),
@@ -366,16 +367,21 @@ function ProspectsPage() {
     }
   };
   const regenerate = async (p: any) => {
-    const r = await generate({ data: { id: p.id } });
-    if (r.ok) {
-      setSelected(r.prospect);
-      await query.refetch();
-    } else {
-      setActionResult({
-        ok: false,
-        title: "Génération impossible",
-        message: r.message,
-      });
+    if (preparingId) return;
+    setPreparingId(p.id);
+    try {
+      const r = await generate({ data: { id: p.id } });
+      if (r.ok) {
+        setSelected(r.prospect);
+        if (callTarget?.id === p.id) setCallTarget(r.prospect);
+        await query.refetch();
+      } else {
+        setActionResult({ ok: false, title: "Préparation impossible", message: r.message });
+      }
+    } catch (error) {
+      setActionResult({ ok: false, title: "Préparation impossible", message: error instanceof Error ? error.message : "Erreur pendant la préparation de l'appel." });
+    } finally {
+      setPreparingId(null);
     }
   };
   const importFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -728,8 +734,11 @@ function ProspectsPage() {
                   <Button size="sm" variant="outline" onClick={() => open(p)}>
                     Contexte
                   </Button>
-                    <Button size="sm" variant="outline" onClick={() => openReports(p)}>Historique</Button>
-                    <Button size="sm" variant="outline" onClick={() => openReports(p)}>CR IA</Button>
+                    <Button size="sm" variant="outline" onClick={() => openReports(p)}>Appels & CR IA</Button>
+                    <Button size="sm" variant="outline" disabled={preparingId !== null} onClick={() => void regenerate(p)}>
+                      {preparingId === p.id && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                      {preparingId === p.id ? "Préparation…" : "Préparer l’appel IA"}
+                    </Button>
                   {p.website && (
                     <Button
                       size="sm"
@@ -832,6 +841,22 @@ function ProspectsPage() {
               </Button>
             </div>
             <div className="mt-5 grid gap-4 text-sm">
+              <section className="rounded-xl border p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="font-semibold">Brief IA de l'appel</h3>
+                  <Button type="button" size="sm" disabled={preparingId !== null} onClick={() => void regenerate(selected)}>
+                    {preparingId === selected.id ? "Préparation…" : selected.phone_pitch ? "Actualiser le brief" : "Préparer le brief"}
+                  </Button>
+                </div>
+                {selected.phone_pitch ? (
+                  <div className="mt-3 space-y-3 text-sm">
+                    <div><p className="text-xs font-semibold text-muted-foreground">Après permission</p><p className="mt-1 whitespace-pre-wrap">{selected.phone_pitch}</p></div>
+                    {selected.argument_1 && <div><p className="text-xs font-semibold text-muted-foreground">Bénéfice à vérifier</p><p className="mt-1 whitespace-pre-wrap">{selected.argument_1}</p></div>}
+                    {selected.likely_objection && <div><p className="text-xs font-semibold text-muted-foreground">Objection éventuelle</p><p className="mt-1 whitespace-pre-wrap">{selected.likely_objection}</p></div>}
+                    {selected.objection_response && <div><p className="text-xs font-semibold text-muted-foreground">Réponse adaptée</p><p className="mt-1 whitespace-pre-wrap">{selected.objection_response}</p></div>}
+                  </div>
+                ) : <p className="mt-2 text-sm text-muted-foreground">Cliquez sur Préparer le brief pour utiliser les compétences IA sur ce prospect.</p>}
+              </section>
               <div>
                 <h3 className="font-semibold">Site et contexte crawlé</h3>
                 <div className="mt-2 flex gap-2">
@@ -1106,7 +1131,7 @@ function ProspectsPage() {
             </DialogDescription>
           </DialogHeader>
           <div className="rounded-xl border bg-muted/30 p-3 text-sm">
-            Olivia appellera ce prospect depuis le module Prospects avec le contexte commercial enregistré.
+            Olivia appliquera les compétences actives : découverte du standard, conversation naturelle, objections adaptées et suivi CRM. Le brief ne remplace pas l'écoute du prospect.
           </div>
           <DialogFooter>
             <Button
