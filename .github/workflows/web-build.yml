@@ -5,9 +5,15 @@ on:
     branches: [main]
     paths:
       - "src/**"
+      - "voice-gateway/skills/**"
       - "package.json"
       - "package-lock.json"
       - "vite.config.*"
+      - ".github/workflows/web-build.yml"
+  pull_request:
+    paths:
+      - "src/**"
+      - "voice-gateway/skills/**"
       - ".github/workflows/web-build.yml"
   workflow_dispatch:
 
