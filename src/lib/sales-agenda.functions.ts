@@ -132,6 +132,51 @@ export const createSalesDemoFromAdmin = createServerFn({ method: "POST" })
     return { ok: true as const, confirmed, emailSent, id: saved.id };
   });
 
+const completeDemoEmailInput = z.object({
+  id: z.string().uuid(),
+  email: z.string().trim().toLowerCase().email().max(200),
+});
+export const saveSalesDemoEmail = createServerFn({ method: "POST" })
+  .middleware([requireSuperAdmin])
+  .inputValidator((data: unknown) => completeDemoEmailInput.parse(data))
+  .handler(async ({ data }) => {
+    const db = supabaseAdmin as any;
+    const { data: previous, error: readError } = await db.from("public_demo_meetings")
+      .select("id,name,preferred_date,prospect_id,status,email")
+      .eq("id", data.id).single();
+    if (readError || !previous) throw new Error("Demande introuvable");
+    if (["cancelled", "completed"].includes(previous.status))
+      throw new Error("Impossible de modifier une demande annulée ou terminée");
+    const { error } = await db.from("public_demo_meetings")
+      .update({ email: data.email, status: "confirmed", updated_at: new Date().toISOString() })
+      .eq("id", data.id);
+    if (error) throw new Error("Adresse non enregistrée : " + error.message);
+    if (previous.prospect_id) {
+      await db.from("sales_prospects").update({
+        status: "demo_planifiee", funnel_stage: "demo_planifiee",
+        last_action: "Démo confirmée et e-mail vérifié",
+        updated_at: new Date().toISOString(),
+      }).eq("id", previous.prospect_id);
+    }
+    let emailSent = false;
+    try {
+      const { sendEmail, emailTemplates } = await import("@/lib/email.server");
+      const when = new Intl.DateTimeFormat("fr-FR", {
+        timeZone: "Europe/Paris", dateStyle: "full", timeStyle: "short",
+      }).format(new Date(previous.preferred_date));
+      const mail = emailTemplates.salesDemoConfirmed(previous.name || "client", when, "Ben");
+      const response = await sendEmail({
+        to: data.email, subject: mail.subject, html: mail.html,
+        label: "sales-demo-confirmed",
+        idempotencyKey: `sales-demo-email-${data.id}-${data.email}`,
+      });
+      emailSent = response.ok;
+    } catch (error) {
+      console.error("[sales-demo] email updated but delivery failed", error);
+    }
+    return { ok: true as const, emailSent };
+  });
+
 const statusInput = z.object({ id: z.string().uuid(), status: z.enum(["requested","confirmed","completed","cancelled"]) });
 export const updateSalesMeetingStatus = createServerFn({ method: "POST" })
   .middleware([requireSuperAdmin])
