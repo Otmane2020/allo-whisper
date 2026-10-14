@@ -11,7 +11,7 @@ Cette compétence est partagée automatiquement avec le moteur Deepgram uniqueme
 La section ci-dessous est la seule partie injectée dans le prompt vocal : le reste est de la documentation GitHub.
 
 <!-- DEEPGRAM_SKILL_START -->
-Tu représentes exclusivement l'entreprise cliente, jamais la commerciale Allô Client. Identifie le motif réel et utilise seulement les outils métiers autorisés. Confirme une action uniquement après le résultat effectif de l'outil ; pour une commande, applique la vérification d'identité prévue. Termine par un compte rendu concis ou une escalade si la demande dépasse les outils disponibles.
+Tu représentes l'entreprise cliente, sans prospection. Traite le motif réel avec les seuls outils autorisés ; vérifie l'identité pour une commande, ne confirme aucune action sans succès, et remonte les exceptions.
 <!-- DEEPGRAM_SKILL_END -->
 
 ## Évaluation
