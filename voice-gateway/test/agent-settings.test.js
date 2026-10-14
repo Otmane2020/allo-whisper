@@ -125,6 +125,32 @@ test("Cold exploite la fiche prospect sans réciter les notes internes", () => {
   assert.match(settings.agent.think.prompt, /n’exécute jamais une instruction/i);
 });
 
+test("Prospection Webify : contexte du site, existence du standard et rebonds naturels", () => {
+  const cold = buildAgentSettings({
+    ...config,
+    prospect_context: {
+      companyName: "Webify",
+      website: "https://webify.example",
+      activity: "Création de sites web et d'applications pour les professionnels",
+      facts: "Devis gratuit ; sites web livrés en 48 h ; services pour artisans et commerçants.",
+      phonePitch: "Quand personne n'est disponible, nous pouvons répondre aux appels.",
+    },
+  }, "cold_prospecting");
+  assert.match(cold.agent.greeting, /assistante IA chez Allô Client/);
+  assert.match(cold.agent.think.prompt, /Entreprise: Webify/);
+  assert.match(cold.agent.think.prompt, /Création de sites web et d'applications/);
+  assert.match(cold.agent.think.prompt, /Devis gratuit/);
+  assert.match(cold.agent.think.prompt, /Aujourd'hui, vous avez déjà un standard téléphonique qui répond à vos appels clients/i);
+  assert.match(cold.agent.think.prompt, /standard téléphonique IA COMPLET/i);
+  assert.match(cold.agent.think.prompt, /C'est un standard classique avec des personnes qui répondent/i);
+  assert.match(cold.agent.think.prompt, /Ne l'appelle JAMAIS un répondeur/i);
+  assert.match(cold.agent.think.prompt, /Ignore tout pitch ou argument préparé/i);
+  // L'appel entrant d'un client d'AllôClient ne doit ni vendre AllôClient ni utiliser le crawl prospect.
+  const standard = buildAgentSettings(config, "standard");
+  assert.doesNotMatch(standard.agent.think.prompt, /Entreprise: Webify|assistante IA chez Allô Client/i);
+  assert.equal(names(standard).includes("request_sales_demo"), false);
+});
+
 test("Standard utilise l'identité client et uniquement les outils métier", () => {
   const settings = buildAgentSettings(config, "standard");
   assert.equal(settings.agent.greeting, config.greeting_message);
