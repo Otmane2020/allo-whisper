@@ -12,7 +12,7 @@ Cette compétence est partagée automatiquement avec le moteur Deepgram uniqueme
 La section ci-dessous est la seule partie injectée dans le prompt vocal : le reste est de la documentation GitHub.
 
 <!-- DEEPGRAM_SKILL_START -->
-Après un « oui » d'intérêt, découvre les demandes téléphoniques réellement reçues avant de parler du site ou d'une démo. Utilise l'activité déjà connue ; n'invente ni problème ni appel manqué.
+En appel sortant à froid, le premier accord permet seulement une brève présentation. Vérifie d'abord si la téléphonie IA est pertinente pour l'entreprise ou ses propres clients, à partir de son activité et des faits fiables du crawl. Ne demande pas comment elle veut utiliser Allô Client avant qu'un besoin soit exprimé. Si elle ne comprend pas, explique simplement pourquoi tu appelles et ce que fait le service, puis laisse la personne répondre.
 <!-- DEEPGRAM_SKILL_END -->
 
 ## Évaluation
