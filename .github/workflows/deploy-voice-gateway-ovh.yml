@@ -9,6 +9,7 @@ on:
     branches: [main]
     paths:
       - "voice-gateway/src/**"
+      - "voice-gateway/skills/**"
       - "voice-gateway/test/**"
       - "voice-gateway/package.json"
       - "voice-gateway/package-lock.json"
@@ -63,7 +64,7 @@ jobs:
         run: |
           tar -czf /tmp/voice-gateway-deploy.tgz \
             -C voice-gateway \
-            src package.json package-lock.json Dockerfile .dockerignore
+            src skills package.json package-lock.json Dockerfile .dockerignore
 
       - name: Configure SSH
         env:
