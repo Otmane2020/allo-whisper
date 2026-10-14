@@ -431,7 +431,7 @@ async function executeTool(db: any, input: any, args: any) {
       when,
       BEN_DEMO_EXPERT,
     );
-    const emailResult = await sendEmail({
+    const emailResult = !args.email ? { ok: false as const, error: "email_missing" } : await sendEmail({
       to: args.email,
       subject: mail.subject,
       html: mail.html,
