@@ -80,18 +80,18 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "AlloClient — Vos clients appellent. Votre IA répond." },
+      { title: "AlloClient — Appels gérés, actions et comptes rendus" },
       {
         name: "description",
         content:
-          "AlloClient répond à vos appels 24h/24, prend les rendez-vous et transmet les urgences. Démo interactive, voix naturelles et espace client complet.",
+          "AlloClient automatise les demandes téléphoniques éligibles des boutiques et e-commerces : actions autorisées, comptes rendus et exceptions humaines.",
       },
       { name: "author", content: "AlloClient" },
-      { property: "og:title", content: "AlloClient — Vos clients appellent. Votre IA répond." },
+      { property: "og:title", content: "AlloClient — Appels gérés, actions et comptes rendus" },
       {
         property: "og:description",
         content:
-          "Standard téléphonique IA pour TPE et PME : réponse 24h/24, rendez-vous, transferts et transcriptions.",
+          "Votre IA gère les appels éligibles, agit selon les intégrations activées et les autorisations, puis rend compte. Vous validez les décisions sensibles.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
