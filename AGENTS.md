@@ -13,3 +13,4 @@
 - Every authenticated business with an assigned line can use its own operator console; never gate it by a hard-coded email.
 - Voicemail recordings live in the private `voicemail-recordings` bucket and use owner-scoped metadata, because call audio must never be public.
 - Keep carrier identifiers internal; sanitize customer-facing AI text at the output boundary (including split streaming tokens) and build voice sales context from allowlisted line fields to prevent provider branding leaks without changing telephony contracts.
+- Keep homepage editorial datasets local to the public route rather than reusing simulated workspace data, so marketing changes cannot alter the functional demo or private screens.

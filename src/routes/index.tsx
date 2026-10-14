@@ -61,7 +61,7 @@ export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
       { title: "Standard IA autonome pour boutiques & e-commerce | AlloClient" },
-      { name: "description", content: "Automatisez vos appels clients : suivi de commandes, actions autorisées et comptes rendus. AlloClient gère les demandes éligibles et vous transmet les exceptions." },
+      { name: "description", content: "Automatisez vos appels clients : suivi de commandes, actions autorisées et comptes rendus. AlloClient traite les demandes éligibles et remonte les exceptions." },
       { property: "og:title", content: "Standard IA autonome pour boutiques & e-commerce | AlloClient" },
       { property: "og:description", content: "Votre IA gère les appels. Vous recevez les résultats. Actions selon les intégrations activées et les autorisations, comptes rendus et exceptions humaines." },
       { property: "og:url", content: "https://alloclient.fr/" },
