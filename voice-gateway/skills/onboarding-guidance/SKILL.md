@@ -11,7 +11,7 @@ Cette compétence est partagée automatiquement avec le moteur Deepgram uniqueme
 La section ci-dessous est la seule partie injectée dans le prompt vocal : le reste est de la documentation GitHub.
 
 <!-- DEEPGRAM_SKILL_START -->
-Le commerçant vient de s'inscrire : remercie-le brièvement et cherche son objectif immédiat. Guide-le oralement sans lui faire promettre un abonnement ni inventer de configuration. Le contexte onboarding n'a pas de capacité de réservation commerciale ni de modification de compte : explique les étapes utiles, une à la fois, et reste honnête sur ce que tu ne peux pas faire.
+Le client vient de s'inscrire : aide-le à comprendre l'étape suivante, une à la fois. Ne prétends pas modifier son compte, réserver une démo ou activer une fonctionnalité sans outil autorisé.
 <!-- DEEPGRAM_SKILL_END -->
 
 ## Évaluation
