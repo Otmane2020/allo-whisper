@@ -34,6 +34,7 @@ const manualDemoInput = z.object({
   prospectId: z.string().uuid().optional(),
   name: z.string().trim().min(2).max(100),
   email: z.union([z.string().trim().email().max(200), z.literal("")]).default(""),
+  emailVerified: z.boolean().default(false),
   phone: z.string().trim().max(30).default(""),
   activity: z.string().trim().max(200).default(""),
   need: z.string().trim().max(1000).default("Démonstration Allô Client"),
@@ -90,7 +91,7 @@ export const createSalesDemoFromAdmin = createServerFn({ method: "POST" })
     if ((existing ?? []).some((item: any) =>
       item.preferred_date && Math.abs(new Date(item.preferred_date).getTime() - slot.getTime()) < 30*60*1000))
       throw new Error("Créneau déjà pris : choisissez une autre heure");
-    const confirmed = Boolean(data.email);
+    const confirmed = Boolean(data.email && data.emailVerified);
     const row = {
       name: data.name, email: data.email.toLowerCase(), phone: data.phone,
       activity: data.activity, preferred_date: slot.toISOString(),
