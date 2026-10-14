@@ -137,7 +137,17 @@ async function fuzzyPagesFallback(db: any, businessId: string, query: string) {
 }
 
 function parseSlot(value: unknown) {
-  const date = new Date(String(value ?? ""));
+  const raw = String(value ?? "").trim();
+  if (!raw) return null;
+  // Une heure sans fuseau prononcée au téléphone est une heure de Paris.
+  if (/^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/.test(raw)) {
+    const asUtc = new Date(raw.replace(" ", "T") + "Z");
+    if (Number.isNaN(asUtc.getTime())) return null;
+    const paris = new Date(asUtc.toLocaleString("en-US", { timeZone: "Europe/Paris" }));
+    const utc = new Date(asUtc.toLocaleString("en-US", { timeZone: "UTC" }));
+    return new Date(asUtc.getTime() - (paris.getTime() - utc.getTime()));
+  }
+  const date = new Date(raw);
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
