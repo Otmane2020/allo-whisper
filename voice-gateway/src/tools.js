@@ -40,7 +40,7 @@ export async function executeVoiceTool(
     ["public_prospecting", "cold_prospecting"].includes(purpose) &&
     name === "request_sales_demo" &&
     contactEmail &&
-    !toolArgs.email
+    !Object.prototype.hasOwnProperty.call(toolArgs, "email")
   ) {
     toolArgs.email = contactEmail;
   }

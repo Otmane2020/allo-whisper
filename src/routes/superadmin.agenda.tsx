@@ -1,8 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
+import { useEffect, useState } from "react";
+import { Input } from "@/components/ui/input";
 import { useQuery } from "@tanstack/react-query";
 import { CalendarDays, Clock3, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { listSalesAgenda, updateSalesMeetingStatus } from "@/lib/sales-agenda.functions";
+import { listSalesAgenda, updateSalesMeetingStatus, createSalesDemoFromAdmin, getSalesProspectForDemo, saveSalesDemoEmail } from "@/lib/sales-agenda.functions";
 
 export const Route = createFileRoute("/superadmin/agenda")({ component: AgendaPage });
 
@@ -68,6 +71,57 @@ function getParisWeekDays() {
 
 function AgendaPage() {
   const query = useQuery({ queryKey: ["superadmin-sales-agenda"], queryFn: () => listSalesAgenda() });
+  const createMeeting = useServerFn(createSalesDemoFromAdmin);
+  const loadProspect = useServerFn(getSalesProspectForDemo);
+  const updateEmail = useServerFn(saveSalesDemoEmail);
+  const [showForm, setShowForm] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
+  const [successMessage, setSuccessMessage] = useState("");
+  const [editingEmailId, setEditingEmailId] = useState<string | null>(null);
+  const [correctedEmail, setCorrectedEmail] = useState("");
+  const [form, setForm] = useState({
+    prospectId: "", name: "", email: "", emailVerified: false, phone: "", activity: "",
+    need: "Démonstration Allô Client", parisSlot: "",
+  });
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get("prospectId");
+    if (!id || !/^[0-9a-f-]{36}$/i.test(id)) return;
+    void loadProspect({ data: { id } }).then(p => {
+      setForm(prev => ({
+        ...prev, prospectId: p.id,
+        name: p.contact_name || p.company_name || "",
+        email: p.email || "", phone: p.phone || "", activity: p.activity || "",
+      }));
+      setShowForm(true);
+    }).catch(err => setErrorMessage(err instanceof Error ? err.message : "Prospect introuvable"));
+  }, []);
+  const createDemo = async () => {
+    if (!form.parisSlot) { setErrorMessage("Sélectionnez une date et une heure de Paris"); return; }
+    setSaving(true); setErrorMessage(""); setSuccessMessage("");
+    try {
+      const result = await createMeeting({ data: {
+        ...form, prospectId: form.prospectId || undefined,
+        email: form.email.trim().toLowerCase(),
+      } });
+      setShowForm(false);
+      setForm({ prospectId: "", name: "", email: "", emailVerified: false, phone: "", activity: "", need: "Démonstration Allô Client", parisSlot: "" });
+      setSuccessMessage(result.emailSent ? "Démo enregistrée et confirmation envoyée." : result.confirmed ? "Démo confirmée, mais e-mail non envoyé." : "Demande créée : e-mail à compléter pour la confirmer.");
+      await query.refetch();
+    } catch (err) { setErrorMessage(err instanceof Error ? err.message : "Création impossible"); }
+    finally { setSaving(false); }
+  };
+  const confirmEmail = async (id: string) => {
+    setSaving(true); setErrorMessage(""); setSuccessMessage("");
+    try {
+      const result = await updateEmail({ data: { id, email: correctedEmail.trim().toLowerCase() } });
+      setEditingEmailId(null);
+      setCorrectedEmail("");
+      setSuccessMessage(result.emailSent ? "Adresse corrigée et e-mail envoyé." : "Adresse enregistrée et démo confirmée ; l'envoi d'e-mail a échoué.");
+      await query.refetch();
+    } catch (err) { setErrorMessage(err instanceof Error ? err.message : "Mise à jour impossible"); }
+    finally { setSaving(false); }
+  };
   const meetings = query.data?.meetings ?? [];
   const weekDays = getParisWeekDays();
   const activeMeetings = meetings.filter(
@@ -87,7 +141,8 @@ function AgendaPage() {
     });
 
   const change = async (id: string, status: "requested"|"confirmed"|"completed"|"cancelled") => {
-    await updateSalesMeetingStatus({ data: { id, status } });
+    const result = await updateSalesMeetingStatus({ data: { id, status } });
+    if (!result.ok) { setErrorMessage(result.message); return; }
     await query.refetch();
   };
 
@@ -106,6 +161,41 @@ function AgendaPage() {
         <p className="mt-1 flex items-center gap-2 text-muted-foreground"><Clock3 className="h-4 w-4"/>Lun–Ven · 10:00–15:30 · créneaux 30 min</p>
       </div>
     </div>
+
+
+    <div className="flex flex-wrap items-center gap-3">
+      <Button onClick={() => { setShowForm(v => !v); setErrorMessage(""); }}>+ Créer une demande de démo</Button>
+      <span className="text-xs text-muted-foreground">Un e-mail vérifié confirme le rendez-vous ; sinon demande en attente.</span>
+    </div>
+    {errorMessage && <p role="alert" className="rounded-lg border border-red-300 p-3 text-sm text-red-700">{errorMessage}</p>}
+    {successMessage && <p role="status" className="rounded-lg border p-3 text-sm">{successMessage}</p>}
+    {showForm && (
+      <section className="rounded-xl border bg-card p-5">
+        <h2 className="text-lg font-semibold">Nouvelle demande de démonstration</h2>
+        <p className="mt-1 text-xs text-muted-foreground">Expert Ben · Heure de Paris · Lundi à vendredi, de 10 h à 15 h (dernier départ).</p>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          <label className="text-sm">Nom du contact
+            <Input className="mt-1" value={form.name} onChange={e => setForm(v => ({ ...v, name: e.target.value }))} placeholder="Prénom et nom" /></label>
+          <label className="text-sm">E-mail (à vérifier)
+            <Input className="mt-1" type="email" value={form.email} onChange={e => setForm(v => ({ ...v, email: e.target.value }))} placeholder="contact@entreprise.fr" /></label>
+          <label className="text-sm">Téléphone
+            <Input className="mt-1" type="tel" value={form.phone} onChange={e => setForm(v => ({ ...v, phone: e.target.value }))} placeholder="+33..." /></label>
+          <label className="text-sm">Activité
+            <Input className="mt-1" value={form.activity} onChange={e => setForm(v => ({ ...v, activity: e.target.value }))} placeholder="Entreprise / métier" /></label>
+          <label className="text-sm">Date et heure (Europe/Paris)
+            <Input className="mt-1" type="datetime-local" step={1800} value={form.parisSlot} onChange={e => setForm(v => ({ ...v, parisSlot: e.target.value }))} /></label>
+          <label className="text-sm">Besoin
+            <Input className="mt-1" value={form.need} onChange={e => setForm(v => ({ ...v, need: e.target.value }))} /></label>
+        </div>
+        <label className="mt-4 flex items-center gap-2 text-sm"><input type="checkbox" checked={form.emailVerified} onChange={e => setForm(v => ({ ...v, emailVerified: e.target.checked }))} disabled={!form.email.trim()} />
+          Adresse e-mail relue et confirmée par le prospect (sinon demande en attente)
+        </label>
+        <div className="mt-4 flex gap-2">
+          <Button disabled={saving || !form.name.trim() || !form.parisSlot || (!form.phone.trim() && !form.email.trim())} onClick={() => void createDemo()}>{saving ? "Enregistrement…" : "Enregistrer la demande"}</Button>
+          <Button variant="outline" onClick={() => setShowForm(false)}>Fermer</Button>
+        </div>
+      </section>
+    )}
 
     <section className="overflow-hidden rounded-2xl border bg-card">
       <div className="border-b px-5 py-4">
@@ -169,13 +259,23 @@ function AgendaPage() {
           </div>
           <div className="mt-4 grid gap-2 text-sm sm:grid-cols-2">
             <p><b>Expert :</b> Ben</p>
-            <p><b>Source :</b> {m.source === "cold_prospecting" || m.source === "cold_call" ? "Prospection Olivia" : "Landing page"}</p>
+            <p><b>Source :</b> {m.source === "superadmin" ? "Création manuelle" : m.source === "cold_prospecting" || m.source === "cold_call" ? "Prospection Olivia" : "Landing page"}</p>
             <p className="sm:col-span-2"><b>Démo :</b> {(m.scheduled_at || m.preferred_date) ? parisLongFormatter.format(new Date(m.scheduled_at || m.preferred_date)) : "À planifier"}</p>
             {m.need && <p className="sm:col-span-2"><b>Besoin :</b> {m.need}</p>}
             {m.note && <p className="sm:col-span-2"><b>Note :</b> {m.note}</p>}
           </div>
+          {editingEmailId === m.id && (
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Input type="email" aria-label="Adresse e-mail vérifiée" value={correctedEmail} onChange={e => setCorrectedEmail(e.target.value)}
+                placeholder="E-mail vérifié, épelé au téléphone" className="max-w-sm" />
+              <Button size="sm" disabled={saving || !correctedEmail.includes("@") || !correctedEmail.includes(".")}
+                onClick={() => void confirmEmail(m.id)}>Enregistrer et confirmer</Button>
+              <Button size="sm" variant="outline" onClick={() => setEditingEmailId(null)}>Annuler</Button>
+            </div>
+          )}
           <div className="mt-4 flex flex-wrap gap-2">
-            <Button size="sm" onClick={() => void change(m.id,"confirmed")}>Confirmer</Button>
+            <Button size="sm" variant="outline" disabled={m.status === "completed" || m.status === "cancelled"} onClick={() => { setEditingEmailId(m.id); setCorrectedEmail(m.email || ""); }}>Corriger l'e-mail</Button>
+            <Button size="sm" disabled={!m.email || m.status === "confirmed" || m.status === "completed" || m.status === "cancelled"} onClick={() => void change(m.id,"confirmed")}>Confirmer</Button>
             <Button size="sm" variant="outline" onClick={() => void change(m.id,"completed")}>Terminé</Button>
             <Button size="sm" variant="ghost" onClick={() => void change(m.id,"cancelled")}>Annuler</Button>
           </div>
