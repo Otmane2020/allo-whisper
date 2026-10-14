@@ -82,7 +82,10 @@ export const listLiveCalls = createServerFn({ method: "POST" })
         if (eventError) throw eventError;
         for (const event of eventRows ?? []) {
           if (reportsByCall.has(event.call_id)) continue;
-          const outcome = event.payload?.service_outcome;
+          const payload = event.payload;
+          const outcome = payload && typeof payload === "object" && !Array.isArray(payload)
+            ? payload["service_outcome"]
+            : null;
           if (outcome && typeof outcome === "object" && !Array.isArray(outcome)) {
             reportsByCall.set(event.call_id, outcome as StoredCallOutcome);
           }
