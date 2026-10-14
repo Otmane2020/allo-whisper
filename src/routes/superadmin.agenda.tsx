@@ -265,7 +265,7 @@ function AgendaPage() {
             <div className="mt-3 flex flex-wrap gap-2">
               <Input type="email" aria-label="Adresse e-mail vérifiée" value={correctedEmail} onChange={e => setCorrectedEmail(e.target.value)}
                 placeholder="E-mail vérifié, épelé au téléphone" className="max-w-sm" />
-              <Button size="sm" disabled={saving || !/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(correctedEmail.trim())}
+              <Button size="sm" disabled={saving || !correctedEmail.includes("@") || !correctedEmail.includes(".")}
                 onClick={() => void confirmEmail(m.id)}>Enregistrer et confirmer</Button>
               <Button size="sm" variant="outline" onClick={() => setEditingEmailId(null)}>Annuler</Button>
             </div>
