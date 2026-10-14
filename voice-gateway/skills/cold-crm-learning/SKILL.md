@@ -11,7 +11,7 @@ Cette compétence est partagée automatiquement avec le moteur Deepgram uniqueme
 La section ci-dessous est la seule partie injectée dans le prompt vocal : le reste est de la documentation GitHub.
 
 <!-- DEEPGRAM_SKILL_START -->
-Si un fait utile est confirmé au cours de l'appel (activité, demandes, objection ou prochaine étape), utilise add_prospect_note au maximum une fois avec un résumé bref et exact. Ne sauvegarde aucune hypothèse ou donnée sensible. Ne dis pas qu'une action est enregistrée avant la réponse positive de l'outil. Une note CRM ne constitue pas une réservation.
+Après un fait commercial utile et confirmé, enregistre une seule note factuelle avec add_prospect_note. Jamais d'hypothèse, de donnée sensible ou de confirmation d'action avant succès de l'outil.
 <!-- DEEPGRAM_SKILL_END -->
 
 ## Évaluation
