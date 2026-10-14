@@ -129,7 +129,7 @@ export function RoiCalculator() {
               <p className="font-display text-6xl font-extrabold leading-[1.05] tracking-[-0.04em] text-accent sm:text-[80px]">
                 {euro.format(result.total)}
               </p>
-              <p className="text-lg text-ink-foreground/75">de gain net estimé chaque mois</p>
+              <p className="text-lg text-ink-foreground/75">d'impact potentiel estimé chaque mois</p>
             </div>
 
             <div className="grid grid-cols-2 gap-3">
@@ -174,7 +174,7 @@ export function RoiCalculator() {
           </div>
         </div>
         <p className="text-sm text-[#56635C]">
-          Estimation indicative calculée à partir des valeurs que vous saisissez.
+          Simulation illustrative à partir de vos hypothèses, pas une mesure de performance ni une économie garantie. Elle ne comprend pas la ligne optionnelle, l'installation ou les autres coûts éventuels. Les exceptions restent traitées par un humain.
         </p>
       </div>
     </section>
