@@ -58,7 +58,7 @@ for f in agent-settings prospecting-skill call config tool-definitions mulaw-spe
   $C node --check "/app/src/$f.js" || fail "syntaxe invalide /app/src/$f.js"
 done
 check() { $C grep -q "$1" "/app/src/$2" || fail "absent du conteneur: '$1' dans $2"; echo "OK  $2: $1"; }
-check "Je vous prends vingt secondes ?" agent-settings.js
+check "assistante IA chez Allô Client. Je vous prends vingt secondes ?" agent-settings.js
 check "je peux avoir votre prénom et savoir en deux mots votre activité" agent-settings.js
 check "Évite l'interrogatoire" agent-settings.js
 check "Une seule question par tour" agent-settings.js
@@ -70,6 +70,10 @@ check "flux-general-multi" agent-settings.js
 check "eager_eot_threshold" agent-settings.js
 check "Prépare Deepgram en parallèle du pont Asterisk/RTP" call.js
 check "aura-2-agathe-fr" tts-providers.js
+# Contrôle sémantique réel : la synthèse prononce « intelligence artificielle »
+# et le calendrier accepte une demande en attente sans adresse e-mail comprise.
+$C node --input-type=module -e 'import { buildAgentSettings } from "/app/src/agent-settings.js"; const a = buildAgentSettings({}, "cold_prospecting").agent; const t = a.think.functions.find(f => f.name === "request_sales_demo"); if (!a.greeting.includes("assistante intelligence artificielle") || !t || t.parameters.required.includes("email") || !t.parameters.required.includes("preferred_date")) process.exit(1);' || fail "règles Olivia / réservation démo non validées dans le conteneur"
+
 # Le catalogue doit exister dans l’image finale ET être chargé par Deepgram.
 $C test -f /app/skills/cold-discovery/SKILL.md || fail "skills absents du conteneur"
 $C node --input-type=module -e 'import { VOICE_SKILLS, buildVoiceSkillsPrompt } from "/app/src/voice-skills.js"; if (VOICE_SKILLS.length < 7 || !buildVoiceSkillsPrompt("cold_prospecting").includes("cold-discovery") || !buildVoiceSkillsPrompt("standard").includes("standard-customer-resolution") || buildVoiceSkillsPrompt("standard").includes("cold-discovery")) process.exit(1);' || fail "catalogue de skills Deepgram invalide"
