@@ -64,7 +64,7 @@ const schemas = {
   request_sales_demo: z.object({
     name: z.string().trim().min(1).max(100).optional().default("Prospect Allô Client"),
     // Tolérant : le modèle vocal envoie parfois une date sans fuseau ou un numéro formaté.
-    email: z.string().trim().email().max(200).optional().or(z.literal("")).default(""),
+    email: z.preprocess((v) => typeof v === "string" ? v.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+(arobase|at)\s+/g, "@").replace(/\s+(point|dot)\s+/g, ".").replace(/\s+tiret\s+/g, "-").replace(/\s+underscore\s+/g, "_").replace(/\s+/g, "").replace(/\.+$/, "") : v, z.string().email().max(200).optional().or(z.literal("")).default("")),
     phone: z.string().trim().max(30).optional().default("").transform((v) => v.replace(/[^\d+]/g, "")),
     activity: optionalText(200),
     preferred_date: z.string().trim().min(3).max(100),
