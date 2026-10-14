@@ -13,12 +13,7 @@ export function oliviaSalesPlans() {
     recharge_description: plan.recharge,
     recharge_minutes: plan.rechargeMinutes,
     recharge_eur: plan.rechargePrice,
-    ovh_optional: {
-      plan: plan.ovh.offer,
-      monthly_ex_vat_eur: plan.ovh.monthlyExVat,
-      monthly_inc_vat_eur: plan.ovh.monthlyIncVat,
-      conditions: [plan.ovh.fixedCalling, plan.ovh.mobileCalling].join(" "),
-      billed_separately: true,
-    },
+    // La ligne est un prérequis de raccordement, pas un forfait fournisseur à vendre.
+    line_connection: "Ligne téléphonique compatible à activer ou à raccorder séparément. Conditions communiquées avant activation.",
   }));
 }
