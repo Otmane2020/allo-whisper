@@ -185,3 +185,32 @@ test("Olivia peut sauvegarder une note CRM sur un prospect identifié", async ()
     globalThis.fetch = originalFetch;
   }
 });
+
+test("une adresse e-mail explicitement inconnue n'est jamais remplacée par celle de la fiche", async () => {
+  const originalFetch = globalThis.fetch;
+  const payloads = [];
+  globalThis.fetch = async (_url, init) => {
+    payloads.push(JSON.parse(init.body));
+    return { ok: true, json: async () => ({ result: { success: true, confirmed: false } }) };
+  };
+  try {
+    const context = {
+      callId: "call-email",
+      prospectId: "11111111-1111-4111-8111-111111111111",
+      callPurpose: "cold_prospecting",
+      contactEmail: "ancienne-adresse@example.fr",
+      contactNumber: "+33612345678",
+    };
+    await executeVoiceTool(cfg, context, "request_sales_demo", {
+      email: "", preferred_date: "2026-10-19T10:00:00+02:00",
+    });
+    assert.equal(payloads[0].arguments.email, "");
+    assert.equal(payloads[0].arguments.phone, context.contactNumber);
+    await executeVoiceTool(cfg, context, "request_sales_demo", {
+      preferred_date: "2026-10-19T10:30:00+02:00",
+    });
+    assert.equal(payloads[1].arguments.email, context.contactEmail);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
