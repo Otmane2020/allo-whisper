@@ -1,5 +1,6 @@
 ---
 name: objection-response
+description: "Répond aux objections avec précision, sans pression commerciale et en respectant les refus."
 purposes: cold_prospecting, public_prospecting
 enabled: true
 priority: 25
