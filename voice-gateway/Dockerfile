@@ -13,6 +13,8 @@ RUN npm ci --omit=dev
 ARG BUILD_COMMIT=unknown
 ENV BUILD_COMMIT=$BUILD_COMMIT
 COPY src ./src
+# Compétences sélectionnées par le chargeur de skills pour tous les agents vocaux.
+COPY skills ./skills
 RUN mkdir -p /sounds
 
 ENV NODE_ENV=production
