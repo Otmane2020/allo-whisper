@@ -310,6 +310,43 @@ test("la démo exige un consentement explicite avant le calendrier", () => {
   assert.equal(session.salesDemoPreferenceKnown, false);
 });
 
+test("adresse incertaine : l'agenda conserve une demande en attente sans fausse confirmation", async () => {
+  const originalFetch = globalThis.fetch;
+  const replies = [];
+  let forwarded;
+  const slot = new Date(Date.now() + 86400_000).toISOString();
+  const session = new CallSession({
+    ari: {},
+    cfg: { alloClientUrl: "https://alloclient.fr", gatewaySecret: "test" },
+    rtp: {},
+    channel: { id: "pending-demo", caller: { number: "0600000000" } },
+    calledNumber: "0185099115",
+    callPurpose: "cold_prospecting",
+    prospectId: "prospect-1",
+    prospectContext: { email: "unverified@exemple.fr" },
+    state: {},
+  });
+  session.dg = { sendFunctionResponse: (_id, payload) => replies.push(JSON.parse(payload)) };
+  session.salesDemoConsent = true;
+  session.salesDemoPreferenceKnown = true;
+  session.salesDemoOfferedSlots = new Set([slot]);
+  globalThis.fetch = async (_url, options) => {
+    forwarded = JSON.parse(options.body);
+    return {
+      ok: true,
+      json: async () => ({ result: { success: true, confirmed: false, email_sent: false, request: { status: "requested" } } }),
+    };
+  };
+  try {
+    await session.runBusinessTool("request_sales_demo", "request-pending", { preferred_date: slot, email: "" });
+    assert.equal(forwarded.arguments.email, "", "ne remplace pas une adresse vide par un e-mail CRM non validé");
+    assert.equal(replies.at(-1).confirmed, false);
+    assert.equal(session.salesDemoBooked, false);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test("mulawWav produit un WAV téléphonique G.711 valide", () => {
   const wav = mulawWav(Buffer.alloc(8000, 255));
   assert.equal(wav.subarray(0, 4).toString(), "RIFF");
