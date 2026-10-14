@@ -5,6 +5,8 @@ import {
   CallSession,
   buildProspectVoicemailMessage,
   canAcceptDemoConsent,
+  confirmedDemoEmailFromConversation,
+  isSelectedVerifiedDemoSlot,
   canEndPublicProspecting,
   canInferDemoPreference,
   detectProspectVoicemailText,
@@ -99,6 +101,81 @@ test("une réponse flexible lance les disponibilités seulement après une quest
     }),
     false,
   );
+});
+
+
+test("un consentement de démonstration poli est accepté sans confondre un accord commercial", () => {
+  assert.equal(canAcceptDemoConsent({
+    userText: "Oui, tout à fait, je vous remercie.",
+    completedAssistantText: "Souhaitez-vous une démonstration avec Ben ?",
+  }), true);
+  assert.equal(canAcceptDemoConsent({
+    userText: "Oui, tout à fait, je vous remercie s'il vous plaît.",
+    completedAssistantText: "Souhaitez-vous une démonstration avec Ben ?",
+  }), true);
+  assert.equal(canAcceptDemoConsent({
+    userText: "D'accord.",
+    completedAssistantText: "Je vous explique le standard.",
+  }), false);
+  assert.equal(canInferDemoPreference({
+    userText: "D'accord.",
+    completedAssistantText: "Quel jour pour la démonstration ?",
+    hasConsent: true,
+  }), false);
+  assert.equal(canInferDemoPreference({
+    userText: "Demain onze heures peut-être.",
+    completedAssistantText: "Quel jour pour la démonstration ?",
+    hasConsent: true,
+  }), true);
+});
+
+test("la réservation exige une confirmation de l'adresse exacte, jamais un fragment", () => {
+  const completedAssistantText = "Je note : benyahya@gmail.com. C'est bien ça ?";
+  assert.equal(confirmedDemoEmailFromConversation({
+    userText: "Oui, c'est bien ça.",
+    completedAssistantText,
+  }), "benyahya@gmail.com");
+  for (const response of ["Ok, point.", "D'accord.", "at Gmail point com.", "Non, c'est mon prénom puis un point."]) {
+    assert.equal(confirmedDemoEmailFromConversation({
+      userText: response,
+      completedAssistantText,
+    }), null, "ne pas confirmer une adresse corrigée ou ambiguë : " + response);
+  }
+  assert.equal(confirmedDemoEmailFromConversation({
+    userText: "Oui.",
+    completedAssistantText: "Je note benyahya@gmail.com.",
+  }), null, "l'adresse doit avoir été explicitement relue et soumise à confirmation");
+});
+
+test("le créneau réservé doit correspondre à un horaire futur réellement proposé par l'agenda", () => {
+  const chosen = new Date(Date.now() + 86400_000).toISOString();
+  const another = new Date(Date.now() + 2 * 86400_000).toISOString();
+  const offeredSlots = new Set([chosen]);
+  assert.equal(isSelectedVerifiedDemoSlot({ date: chosen, offeredSlots }), true);
+  assert.equal(isSelectedVerifiedDemoSlot({ date: another, offeredSlots }), false);
+  assert.equal(isSelectedVerifiedDemoSlot({ date: chosen, offeredSlots: [] }), false);
+  assert.equal(isSelectedVerifiedDemoSlot({ date: "2026-10-15T11:00", offeredSlots }), false);
+  assert.equal(isSelectedVerifiedDemoSlot({ date: "2020-10-15T11:00:00+02:00", offeredSlots }), false);
+});
+
+test("le gateway bloque une réservation sans créneau vérifié et sans confirmation d'e-mail", async () => {
+  const replies = [];
+  const session = new CallSession({
+    ari: {}, cfg: {}, rtp: {}, channel: { id: "demo-guard", caller: { number: "0600000000" } },
+    calledNumber: "0185099115", callPurpose: "cold_prospecting", prospectId: "prospect-1",
+    state: { activeCalls: 0 },
+  });
+  session.dg = { sendFunctionResponse: (_id, payload) => replies.push(JSON.parse(payload)) };
+  session.salesDemoConsent = true;
+  session.salesDemoPreferenceKnown = true;
+  const slot = new Date(Date.now() + 86400_000).toISOString();
+  const args = { preferred_date: slot, email: "benyahya@gmail.com" };
+  await session.runBusinessTool("request_sales_demo", "missing-slot", args);
+  assert.equal(replies.at(-1).slot_not_verified, true);
+  session.salesDemoOfferedSlots = new Set([slot]);
+  await session.runBusinessTool("request_sales_demo", "missing-email", args);
+  assert.equal(replies.at(-1).email_not_confirmed, true);
+  assert.equal(session.salesDemoBooked, false);
 });
 
 test("failToFallback transfère vers le numéro de secours configuré", async () => {
