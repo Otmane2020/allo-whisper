@@ -1,9 +1,9 @@
 # AlloClient — feuille de route
 
 ## Repositionnement du 14 octobre 2026
-- [ ] Réécrire l'accueil et ajouter la mission : appels, actions autorisées, comptes rendus et exceptions humaines.
-- [ ] Actualiser les métadonnées publiques, le lien de mission et llms.txt sans changer les tarifs ni le fonctionnement.
-- [ ] Vérifier les textes, la démo inchangée et l'affichage desktop/mobile.
+- [x] Réécrire l'accueil et ajouter la mission : appels, actions autorisées, comptes rendus et exceptions humaines.
+- [x] Actualiser les métadonnées publiques, le lien de mission et llms.txt sans changer les tarifs ni le fonctionnement.
+- [x] Vérifier les textes, les contrôles de démo inchangés et l'affichage desktop/mobile : 4 tests réussis, compilation automatique OK, 5 largeurs sans débordement ; aucun appel réel déclenché.
 
 ## Marque blanche AlloClient
 - [x] Retirer les mentions du fournisseur des écrans et des réponses IA, préserver les appels, puis vérifier.
