@@ -60,19 +60,20 @@ const schemas = {
   find_recent_orders: z.object({ identity: z.string().min(3).max(200) }),
   create_callback_request: z.object({ name: z.string().min(1).max(100), phone: z.string().regex(/^\+\d{10,14}$/), reason: z.string().min(1).max(1000) }),
   create_customer_appointment: z.object({ name: z.string().min(1).max(100), phone: z.string().regex(/^\+\d{10,14}$/), email: optionalText(200), preferred_date: z.string().min(3).max(100), reason: z.string().min(1).max(1000) }),
-  get_sales_calendar_availability: z.object({ preferred_date: z.string().datetime({ offset: true }).optional().default("") }),
+  get_sales_calendar_availability: z.object({ preferred_date: z.string().max(100).optional().default("") }),
   request_sales_demo: z.object({
     name: z.string().trim().min(1).max(100).optional().default("Prospect Allô Client"),
-    email: z.string().trim().email().max(200),
-    phone: z.string().regex(/^\+\d{10,14}$/),
+    // Tolérant : le modèle vocal envoie parfois une date sans fuseau ou un numéro formaté.
+    email: z.string().trim().email().max(200).optional().or(z.literal("")).default(""),
+    phone: z.string().trim().max(30).optional().default("").transform((v) => v.replace(/[^\d+]/g, "")),
     activity: optionalText(200),
-    preferred_date: z.string().datetime({ offset: true }),
+    preferred_date: z.string().trim().min(3).max(100),
     need: z.string().trim().min(1).max(1000).optional().default("Démonstration Allô Client"),
     note: optionalText(1000),
   }),
   update_prospect_status: z.object({ outcome: z.enum(["appointment_booked", "not_interested", "callback_requested", "other"]) }),
   add_prospect_note: z.object({ note: z.string().min(1).max(2000) }),
-  schedule_sales_callback: z.object({ callback_at: z.string().datetime({ offset: true }), note: optionalText(1000) }),
+  schedule_sales_callback: z.object({ callback_at: z.string().trim().min(3).max(100), note: optionalText(1000) }),
   mark_do_not_contact: z.object({ reason: optionalText(1000) }),
 } satisfies Record<z.infer<typeof remoteToolSchema>, z.ZodTypeAny>;
 
