@@ -317,7 +317,7 @@ test("les trois contextes utilisent Flux v2 multilingue avec fin de tour basse l
     assert.equal(settings.agent.listen.provider.eager_eot_threshold, 0.45);
     assert.equal(
       settings.agent.listen.provider.eot_timeout_ms,
-      purpose === "cold_prospecting" ? 1500 : 2200,
+      purpose === "cold_prospecting" ? 1000 : 2200,
     );
     assert.deepEqual(settings.agent.listen.provider.keyterms, ["Allo Client", "standard téléphonique"]);
     assert.equal(settings.agent.language, undefined);
@@ -466,7 +466,8 @@ test("Deepgram Voice Agent utilise Gemini 3.1 Flash Lite managé sans endpoint e
     const settings = buildAgentSettings(config, purpose);
     assert.equal(settings.agent.think.provider.type, "google");
     assert.equal(settings.agent.think.provider.model, "gemini-3.1-flash-lite");
-    if (["cold_prospecting", "public_prospecting"].includes(purpose)) assert.equal(settings.agent.think.provider.temperature, 0.2);
+    if (purpose === "cold_prospecting") assert.equal(settings.agent.think.provider.temperature, 0.35);
+    else if (purpose === "public_prospecting") assert.equal(settings.agent.think.provider.temperature, 0.2);
     else assert.equal(settings.agent.think.provider.temperature, undefined);
     assert.equal(settings.agent.think.endpoint, undefined);
     assert.equal(settings.agent.think.context_length, undefined);
@@ -496,7 +497,7 @@ test("Cold garde Aura FR native côté Deepgram et reprend la parole plus vite q
   const landing = buildAgentSettings(config, "public_prospecting");
   assert.equal(cold.agent.speak.provider.speed, undefined);
   assert.equal(landing.agent.speak.provider.speed, undefined);
-  assert.equal(cold.agent.listen.provider.eot_timeout_ms, 1500);
+  assert.equal(cold.agent.listen.provider.eot_timeout_ms, 1000);
   assert.equal(landing.agent.listen.provider.eot_timeout_ms, 2200);
 });
 
