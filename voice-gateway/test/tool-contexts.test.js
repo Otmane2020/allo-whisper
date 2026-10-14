@@ -157,3 +157,32 @@ test("le Cold n'expose plus la prise de note CRM pendant la conversation", async
     globalThis.fetch = originalFetch;
   }
 });
+
+
+test("Olivia peut sauvegarder une note CRM sur un prospect identifié", async () => {
+  const originalFetch = globalThis.fetch;
+  let payload;
+  globalThis.fetch = async (_url, init) => {
+    payload = JSON.parse(init.body);
+    return { ok: true, json: async () => ({ result: { success: true } }) };
+  };
+  try {
+    const saved = await executeVoiceTool(
+      cfg,
+      { callId: "call-olivia", prospectId: "11111111-1111-4111-8111-111111111111", callPurpose: "cold_prospecting" },
+      "add_prospect_note",
+      { note: "Intérêt confirmé : veut traiter les demandes de rendez-vous." },
+    );
+    assert.equal(saved.success, true);
+    assert.equal(payload.tool, "add_prospect_note");
+    assert.equal(payload.prospect_id, "11111111-1111-4111-8111-111111111111");
+    assert.match(payload.arguments.note, /rendez-vous/);
+    const publicResult = await executeVoiceTool(
+      cfg, { callId: "call-public", callPurpose: "public_prospecting" },
+      "add_prospect_note", { note: "Interdit" },
+    );
+    assert.match(publicResult.error, /indisponible/);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
