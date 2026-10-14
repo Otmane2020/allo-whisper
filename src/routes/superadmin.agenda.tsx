@@ -81,7 +81,7 @@ function AgendaPage() {
   const [editingEmailId, setEditingEmailId] = useState<string | null>(null);
   const [correctedEmail, setCorrectedEmail] = useState("");
   const [form, setForm] = useState({
-    prospectId: "", name: "", email: "", phone: "", activity: "",
+    prospectId: "", name: "", email: "", emailVerified: false, phone: "", activity: "",
     need: "Démonstration Allô Client", parisSlot: "",
   });
   useEffect(() => {
@@ -105,7 +105,7 @@ function AgendaPage() {
         email: form.email.trim().toLowerCase(),
       } });
       setShowForm(false);
-      setForm({ prospectId: "", name: "", email: "", phone: "", activity: "", need: "Démonstration Allô Client", parisSlot: "" });
+      setForm({ prospectId: "", name: "", email: "", emailVerified: false, phone: "", activity: "", need: "Démonstration Allô Client", parisSlot: "" });
       setSuccessMessage(result.emailSent ? "Démo enregistrée et confirmation envoyée." : result.confirmed ? "Démo confirmée, mais e-mail non envoyé." : "Demande créée : e-mail à compléter pour la confirmer.");
       await query.refetch();
     } catch (err) { setErrorMessage(err instanceof Error ? err.message : "Création impossible"); }
@@ -187,6 +187,9 @@ function AgendaPage() {
           <label className="text-sm">Besoin
             <Input className="mt-1" value={form.need} onChange={e => setForm(v => ({ ...v, need: e.target.value }))} /></label>
         </div>
+        <label className="mt-4 flex items-center gap-2 text-sm"><input type="checkbox" checked={form.emailVerified} onChange={e => setForm(v => ({ ...v, emailVerified: e.target.checked }))} disabled={!form.email.trim()} />
+          Adresse e-mail relue et confirmée par le prospect (sinon demande en attente)
+        </label>
         <div className="mt-4 flex gap-2">
           <Button disabled={saving || !form.name.trim() || !form.parisSlot || (!form.phone.trim() && !form.email.trim())} onClick={() => void createDemo()}>{saving ? "Enregistrement…" : "Enregistrer la demande"}</Button>
           <Button variant="outline" onClick={() => setShowForm(false)}>Fermer</Button>
