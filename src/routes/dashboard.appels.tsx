@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import { CallReportCard } from "@/components/dashboard/call-report-card";
 import { listLiveCalls } from "@/lib/calls.functions";
 
 export const Route = createFileRoute("/dashboard/appels")({
@@ -155,6 +156,7 @@ function CallsPage() {
                 <p className="mt-1 text-sm text-muted-foreground">
                   {selected.from} · {formatDate(selected.startedAt)} · {formatDuration(selected.durationSeconds)}
                 </p>
+                <CallReportCard report={selected.report} />
                 {selected.voicemail ? (
                   <div className="mt-4 rounded-xl border bg-secondary/30 p-3">
                     <div className="mb-2 flex items-center gap-2 text-sm font-medium"><Mic2 className="h-4 w-4" /> Message vocal · {formatDuration(selected.voicemail.durationSeconds)}</div>

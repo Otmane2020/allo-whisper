@@ -22,6 +22,7 @@ import { listLiveCalls } from "@/lib/calls.functions";
 import { getGatewayStatus, requestTestCall } from "@/lib/gateway.functions";
 import { getLineActivationState } from "@/lib/telephony.functions";
 import { LineActivationPanel } from "@/components/dashboard/line-activation-panel";
+import { CallReportCard } from "@/components/dashboard/call-report-card";
 
 
 export const Route = createFileRoute("/dashboard/telephone")({
@@ -265,7 +266,7 @@ function PhonePage() {
             <div>
               <h2 className="font-display text-xl font-semibold">Historique des appels</h2>
               <p className="mt-1 text-sm text-muted-foreground">
-                Les transcriptions sont repliées par défaut pour garder la page lisible.
+                Le compte rendu est disponible après chaque appel terminé. Les transcriptions restent repliées.
               </p>
             </div>
             <Button
@@ -307,6 +308,8 @@ function PhonePage() {
                       {cleanEncoding(row.summary)}
                     </p>
                   ) : null}
+
+                  <CallReportCard report={row.report} />
 
                   {row.transcript.length > 0 ? (
                     <details className="mt-4 rounded-xl border bg-secondary/35">
