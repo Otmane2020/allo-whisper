@@ -1,5 +1,6 @@
 ---
 name: voice-natural-turns
+description: "Parle naturellement, respecte les tours de parole et laisse chaque prospect terminer sa réponse."
 purposes: cold_prospecting, public_prospecting, standard, onboarding_courtesy
 enabled: true
 priority: 5
