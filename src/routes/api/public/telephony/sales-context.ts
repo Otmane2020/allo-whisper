@@ -3,6 +3,11 @@ import { validGatewaySecret } from "@/lib/voice-tool-validation";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { oliviaSalesPlans } from "@/lib/olivia-pricing";
 
+const customerEditorial = (value: unknown) => String(value ?? "")
+  .split(/\n+/)
+  .filter((line) => !/\bovh(?:cloud)?\b|offre\s+découverte|offre\s+entreprise\+?|ligne.{0,60}\d+[,.]\d{2}\s*€|(?:tarif|prix|coût)\s+(?:de la\s+)?ligne/i.test(line))
+  .join("\n");
+
 export const Route = createFileRoute("/api/public/telephony/sales-context")({
   server: {
     handlers: {
@@ -26,11 +31,11 @@ export const Route = createFileRoute("/api/public/telephony/sales-context")({
           product: { name: "AlloClient", spokenName: "Allô Client", site: "https://alloclient.fr", pricingPath: "/#tarifs" },
           plans: oliviaSalesPlans(),
           editorial: {
-            product_summary: data.product_summary,
-            features: data.features,
-            faq: data.faq,
-            objections: data.objections,
-            language_instructions: data.language_instructions,
+            product_summary: customerEditorial(data.product_summary),
+            features: customerEditorial(data.features),
+            faq: customerEditorial(data.faq),
+            objections: customerEditorial(data.objections),
+            language_instructions: customerEditorial(data.language_instructions),
           },
         }, { headers: { "Cache-Control": "no-store, private" } });
       },
