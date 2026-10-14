@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fetchSalesContext, salesContextUrl } from "../src/alloclient.js";
-import { buildAgentSettings } from "../src/agent-settings.js";
+import { buildAgentSettings, PUBLIC_PROSPECTING_PROMPT, COLD_PROSPECTING_PROMPT, STANDARD_PROMPT } from "../src/agent-settings.js";
 
 const fixture = {
   ok: true, version: 1,
@@ -73,4 +73,20 @@ test("source tarifaire canonique sur le site : pas d'anciens tarifs dans les pro
   assert.match(priceSource, /name: "Essentiel",[\s\S]{0,220}monthly: 19\.99/);
   assert.match(priceSource, /name: "Pro",[\s\S]{0,220}monthly: 39\.99/);
   assert.match(priceSource, /name: "Volume",[\s\S]{0,220}monthly: 69\.99/);
+});
+
+
+test("Olivia vend la prise en charge autonome, les actions et les comptes rendus (pas un renvoi vers la secrétaire)", () => {
+  for (const prompt of [PUBLIC_PROSPECTING_PROMPT, COLD_PROSPECTING_PROMPT]) {
+    assert.match(prompt, /demandes courantes/i);
+    assert.match(prompt, /actions/i);
+    assert.match(prompt, /comptes rendus?/i);
+    assert.match(prompt, /secrétaire/i);
+    assert.doesNotMatch(prompt, /Allo Client travaille avec elle/i);
+    assert.doesNotMatch(prompt, /complément quand l'équipe est occupée/i);
+  }
+  assert.match(PUBLIC_PROSPECTING_PROMPT, /intégrations activées/i);
+  assert.match(PUBLIC_PROSPECTING_PROMPT, /validation humaine/i);
+  assert.match(COLD_PROSPECTING_PROMPT, /ne doit pas|ne parle jamais|jamais promettre/i);
+  assert.doesNotMatch(STANDARD_PROMPT, /Tu es Olivia/);
 });
