@@ -45,7 +45,7 @@ test("Cold est piloté par l'intention et non par un questionnaire", () => {
   assert.match(settings.agent.think.prompt, /Le premier « oui ».*accepte d'entendre la proposition/is);
   assert.match(settings.agent.think.prompt, /OBJECTIONS COMMERCIALES/i);
   assert.match(settings.agent.think.prompt, /une seule question par tour/i);
-  assert.match(settings.agent.think.prompt, /une seule question par tour, puis tu écoutes/ii);
+  assert.match(settings.agent.think.prompt, /une seule question par tour, puis tu écoutes/i);
   assert.match(settings.agent.think.prompt, /L'accueil automatique dit seulement/i);
   assert.match(settings.agent.think.prompt, /Allô Client, c'est votre standard téléphonique/i);
   assert.match(settings.agent.think.prompt, /qui décroche le téléphone aujourd'hui \?/i);
@@ -146,7 +146,7 @@ test("Standard utilise l'identité client et uniquement les outils métier", () 
   assert.match(settings.agent.think.prompt, /missing_phone=true/);
   assert.match(settings.agent.think.prompt, /Ne suppose jamais que l'entreprise possède une boutique/);
   assert.match(settings.agent.think.prompt, /RYTHME VOCAL — MÊME NATUREL QU'OLIVIA/i);
-  assert.match(settings.agent.think.prompt, /une seule question par tour/ii);
+  assert.match(settings.agent.think.prompt, /une seule question par tour/i);
   assert.match(settings.agent.think.prompt, /ensuite SILENCE et écoute/i);
   assert.match(settings.agent.think.prompt, /Si l'appelant parle réellement d'une commande/);
   assert.match(settings.agent.think.prompt, /DEMANDE de rendez-vous/);
@@ -387,7 +387,7 @@ test("Landing ne promet jamais un rappel simple non supporté", () => {
 test("Cold reste fluide, n'invente jamais la réponse et respecte le refus", () => {
   const settings = buildAgentSettings(config, "cold_prospecting");
   assert.match(settings.agent.greeting, /Je vous prends vingt secondes/i);
-  assert.match(settings.agent.think.prompt, /une seule question par tour, puis tu écoutes/ii);
+  assert.match(settings.agent.think.prompt, /une seule question par tour, puis tu écoutes/i);
   assert.match(settings.agent.think.prompt, /Ne redemande pas une donnée connue/i);
   assert.match(settings.agent.think.prompt, /Après une vraie réponse/i);
   assert.match(settings.agent.think.prompt, /pars des faits et du CONTEXTE PROSPECT/i);
