@@ -1,8 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
+import { useEffect, useState } from "react";
+import { Input } from "@/components/ui/input";
 import { useQuery } from "@tanstack/react-query";
 import { CalendarDays, Clock3, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { listSalesAgenda, updateSalesMeetingStatus } from "@/lib/sales-agenda.functions";
+import { listSalesAgenda, updateSalesMeetingStatus, createSalesDemoFromAdmin, getSalesProspectForDemo, saveSalesDemoEmail } from "@/lib/sales-agenda.functions";
 
 export const Route = createFileRoute("/superadmin/agenda")({ component: AgendaPage });
 
@@ -68,6 +71,57 @@ function getParisWeekDays() {
 
 function AgendaPage() {
   const query = useQuery({ queryKey: ["superadmin-sales-agenda"], queryFn: () => listSalesAgenda() });
+  const createMeeting = useServerFn(createSalesDemoFromAdmin);
+  const loadProspect = useServerFn(getSalesProspectForDemo);
+  const updateEmail = useServerFn(saveSalesDemoEmail);
+  const [showForm, setShowForm] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
+  const [successMessage, setSuccessMessage] = useState("");
+  const [editingEmailId, setEditingEmailId] = useState<string | null>(null);
+  const [correctedEmail, setCorrectedEmail] = useState("");
+  const [form, setForm] = useState({
+    prospectId: "", name: "", email: "", phone: "", activity: "",
+    need: "Démonstration Allô Client", parisSlot: "",
+  });
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get("prospectId");
+    if (!id || !/^[0-9a-f-]{36}$/i.test(id)) return;
+    void loadProspect({ data: { id } }).then(p => {
+      setForm(prev => ({
+        ...prev, prospectId: p.id,
+        name: p.contact_name || p.company_name || "",
+        email: p.email || "", phone: p.phone || "", activity: p.activity || "",
+      }));
+      setShowForm(true);
+    }).catch(err => setErrorMessage(err instanceof Error ? err.message : "Prospect introuvable"));
+  }, []);
+  const createDemo = async () => {
+    if (!form.parisSlot) { setErrorMessage("Sélectionnez une date et une heure de Paris"); return; }
+    setSaving(true); setErrorMessage(""); setSuccessMessage("");
+    try {
+      const result = await createMeeting({ data: {
+        ...form, prospectId: form.prospectId || undefined,
+        email: form.email.trim().toLowerCase(),
+      } });
+      setShowForm(false);
+      setForm({ prospectId: "", name: "", email: "", phone: "", activity: "", need: "Démonstration Allô Client", parisSlot: "" });
+      setSuccessMessage(result.emailSent ? "Démo enregistrée et confirmation envoyée." : result.confirmed ? "Démo confirmée, mais e-mail non envoyé." : "Demande créée : e-mail à compléter pour la confirmer.");
+      await query.refetch();
+    } catch (err) { setErrorMessage(err instanceof Error ? err.message : "Création impossible"); }
+    finally { setSaving(false); }
+  };
+  const confirmEmail = async (id: string) => {
+    setSaving(true); setErrorMessage(""); setSuccessMessage("");
+    try {
+      const result = await updateEmail({ data: { id, email: correctedEmail.trim().toLowerCase() } });
+      setEditingEmailId(null);
+      setCorrectedEmail("");
+      setSuccessMessage(result.emailSent ? "Adresse corrigée et e-mail envoyé." : "Adresse enregistrée et démo confirmée ; l'envoi d'e-mail a échoué.");
+      await query.refetch();
+    } catch (err) { setErrorMessage(err instanceof Error ? err.message : "Mise à jour impossible"); }
+    finally { setSaving(false); }
+  };
   const meetings = query.data?.meetings ?? [];
   const weekDays = getParisWeekDays();
   const activeMeetings = meetings.filter(
@@ -87,7 +141,8 @@ function AgendaPage() {
     });
 
   const change = async (id: string, status: "requested"|"confirmed"|"completed"|"cancelled") => {
-    await updateSalesMeetingStatus({ data: { id, status } });
+    const result = await updateSalesMeetingStatus({ data: { id, status } });
+    if (!result.ok) { setErrorMessage(result.message); return; }
     await query.refetch();
   };
 
