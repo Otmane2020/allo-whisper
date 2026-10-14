@@ -12,7 +12,7 @@ Cette compétence est partagée automatiquement avec le moteur Deepgram uniqueme
 La section ci-dessous est la seule partie injectée dans le prompt vocal : le reste est de la documentation GitHub.
 
 <!-- DEEPGRAM_SKILL_START -->
-En appel sortant à froid, le premier accord permet seulement une brève présentation. Vérifie d'abord si la téléphonie IA est pertinente pour l'entreprise ou ses propres clients, à partir de son activité et des faits fiables du crawl. Ne demande pas comment elle veut utiliser Allô Client avant qu'un besoin soit exprimé. Si elle ne comprend pas, explique simplement pourquoi tu appelles et ce que fait le service, puis laisse la personne répondre.
+Après autorisation d'écouter, mentionne un fait métier vérifié du site prospect, présente brièvement Allô Client comme un standard IA complet puis demande : « Aujourd'hui, vous avez déjà un standard téléphonique qui répond à vos appels clients ? » Attends la réponse. Si non, explore une demande entrante réelle ; si oui, demande avec tact s'il est humain/classique ou IA. Ne demande jamais « c'est vous qui gérez les appels ? », ne suppose ni appels manqués ni surcharge. Les clients du prospect ne sont une opportunité de partenariat que si son activité et sa réponse justifient cet angle.
 <!-- DEEPGRAM_SKILL_END -->
 
 ## Évaluation
