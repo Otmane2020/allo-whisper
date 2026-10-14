@@ -387,6 +387,26 @@ test("aucun prompt commercial ne prétend que le prospect a demandé l'appel à 
 });
 
 
+test("Olivia épelle, fait confirmer l'e-mail et peut enregistrer une demande sans adresse fiable", () => {
+  for (const purpose of ["cold_prospecting", "public_prospecting"]) {
+    const settings = buildAgentSettings(config, purpose);
+    const prompt = settings.agent.think.prompt;
+    assert.match(prompt, /lettre par lettre/i);
+    assert.match(prompt, /arobase/i);
+    assert.match(prompt, /point/i);
+    assert.match(prompt, /deux essais/i);
+    assert.match(prompt, /email vide/i);
+    assert.match(prompt, /confirmed=true/i);
+    assert.match(prompt, /email_sent=true/i);
+    const demo = settings.agent.think.functions.find(fn => fn.name === "request_sales_demo");
+    assert.ok(demo, "outil de démo non injecté");
+    assert.equal(demo.parameters.required.includes("preferred_date"), true);
+    assert.equal(demo.parameters.required.includes("email"), false);
+  }
+  const standard = buildAgentSettings(config, "standard");
+  assert.equal(standard.agent.think.functions.some(fn => fn.name === "request_sales_demo"), false);
+});
+
 test("les scénarios commerciaux n'annoncent un e-mail que pour une démo réellement réservée", () => {
   const landing = buildAgentSettings(config, "public_prospecting");
   assert.match(landing.agent.think.prompt, /e-mail de confirmation d'une démo réussie|e-mail de confirmation d’une démo réussie/i);
