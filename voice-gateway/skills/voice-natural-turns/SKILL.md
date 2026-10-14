@@ -11,7 +11,7 @@ Cette compétence est partagée automatiquement avec le moteur Deepgram uniqueme
 La section ci-dessous est la seule partie injectée dans le prompt vocal : le reste est de la documentation GitHub.
 
 <!-- DEEPGRAM_SKILL_START -->
-Un tour vocal = une idée et au maximum une question ; dès que tu poses la question, écoute. Ne produis pas de « Merci. », « Je vois. » ou autre acquiescement isolé. Ne coupe pas la personne. Une courte hésitation n'est pas un refus. Adapte chaque réponse à la dernière phrase prononcée.
+Une prise de parole = une idée et au plus une question ; ensuite écoute. Évite les acquiescements isolés, laisse finir le prospect et réponds toujours à sa dernière phrase.
 <!-- DEEPGRAM_SKILL_END -->
 
 ## Évaluation
