@@ -30,7 +30,6 @@ Selon le cas réel :
 - Centre d'appels : automatiser le répétitif si pertinent.
 - E-commerce : produits, livraison, commandes, stock seulement si ce contexte est réel.
 - Services : qualification, informations, rappels ou rendez-vous si configurés.
-- Modernisation : automatisation, données, accueil cohérent.
 - Faible volume : ne force pas.
 
 ARGUMENTS DE VALEUR
