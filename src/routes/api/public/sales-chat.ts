@@ -44,7 +44,7 @@ function contextForVisitors() {
     `Forfait ${plan.name} : ${plan.monthly.toFixed(2)} €/mois en paiement mensuel, ${plan.yearly.toFixed(2)} €/an en annuel (équivalent ${(plan.yearly / 12).toFixed(2)} €/mois, deux mois offerts).`,
     `Frais d'installation à la première souscription : base ${plan.setupBase.toFixed(2)} €, remise ${plan.setupDiscountPercent} %, net ${plan.setup.toFixed(2)} €.`,
     `Réception : ${plan.reception}. Appels sortants : ${plan.outgoing}.`,
-    `Option de ligne séparée téléphonique ${plan.ovh.offer} : ${plan.ovh.monthlyExVat.toFixed(2)} € HT/mois, ${plan.ovh.monthlyIncVat.toFixed(2)} € TTC/mois. Fixes : ${plan.ovh.fixedCalling}. Mobiles : ${plan.ovh.mobileCalling}. Contrat de ligne distinct, conditions et facturation opérateur applicables.`,
+    "Ligne téléphonique compatible nécessaire ; le raccordement et ses éventuels frais sont distincts de l'abonnement. Conditions communiquées avant activation.",
     `Recharge : ${plan.recharge}.`,
     `Fonctionnalités : ${plan.features.join("; ")}.`,
   ].join("\n")).join("\n\n");
