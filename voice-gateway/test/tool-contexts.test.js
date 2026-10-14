@@ -140,18 +140,18 @@ test("le Standard signale missing_phone sans appeler l'API distante", async () =
 });
 
 
-test("le Cold n'expose plus la prise de note CRM pendant la conversation", async () => {
+test("la prise de note CRM cold reste interdite dans le parcours Landing", async () => {
   const originalFetch = globalThis.fetch;
   let called = false;
   globalThis.fetch = async () => { called = true; };
   try {
     const result = await executeVoiceTool(
       cfg,
-      { businessId: null, callId: "call-note", prospectId: "11111111-1111-4111-8111-111111111111", callPurpose: "cold_prospecting" },
+      { businessId: null, callId: "call-note", callPurpose: "public_prospecting" },
       "add_prospect_note",
       { note: "inutile" },
     );
-    assert.match(result.error, /contexte/);
+    assert.match(result.error, /indisponible/);
     assert.equal(called, false);
   } finally {
     globalThis.fetch = originalFetch;
