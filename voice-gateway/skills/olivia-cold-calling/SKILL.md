@@ -13,14 +13,14 @@ La source de vérité **en production** est `voice-gateway/src/prospecting-skill
 
 1. **Permission de vingt secondes** : l'accueil automatique sollicite l'accord d'écouter. Un premier « oui » est une simple permission.
 2. **Pitch de quinze à vingt secondes** : standard téléphonique avec IA + résultat concret, puis une seule question courte.
-3. **Un « oui » d'intérêt** : une ou deux questions de découverte adaptées à l'activité déjà connue ; ni URL, ni démo automatique.
+3. **Découverte de l'existant** : après le premier accord, fait métier vérifié + standard IA complet + « Avez-vous déjà un standard téléphonique qui répond à vos appels clients ? ». Puis une seule question adaptée à la réponse, sans questionnaire.
 4. **Valeur contextualisée** : un seul exemple de demande traitable, sous réserve des connexions et autorisations effectivement en place.
 5. **Prochaine étape adaptée** : démo avec Ben si souhaitée et accord explicite, test sur le site si la personne veut avancer seule, rappel uniquement à la demande.
 6. **Compte rendu CRM utile** : `add_prospect_note` après un fait confirmé (besoin, activité, objection, suite), avec `prospect_id` ; ne noter ni suppositions ni données sensibles.
 
 ## Garde-fous
 
-- Ne jamais poser une question réflexe sur « qui décroche », une secrétaire ou des « tâches répétitives ». Ne jamais inventer un appel manqué.
+- Ne jamais poser une question réflexe sur « qui décroche », « c'est vous qui gérez les appels ? », une secrétaire ou des « tâches répétitives ». Il est permis de demander si l'entreprise a déjà un standard téléphonique. Ne jamais inventer un appel manqué.
 - Ne jamais confirmer un rendez-vous, un e-mail ou un rappel avant le succès de l'outil.
 - Refus : `update_prospect_status` ; opposition au démarchage : `mark_do_not_contact` immédiatement. Prospection uniquement vers les contacts autorisés selon les règles applicables.
 - Une question maximum par tour vocal. Après la question, laisser réellement répondre, sans reposer une question dans le même tour.
