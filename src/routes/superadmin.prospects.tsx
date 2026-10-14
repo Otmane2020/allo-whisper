@@ -366,13 +366,13 @@ function ProspectsPage() {
       setCrawlingId(null);
     }
   };
-  const regenerate = async (p: any) => {
+  const regenerate = async (p: any, showDetails = true) => {
     if (preparingId) return;
     setPreparingId(p.id);
     try {
       const r = await generate({ data: { id: p.id } });
       if (r.ok) {
-        setSelected(r.prospect);
+        if (showDetails) open(r.prospect);
         if (callTarget?.id === p.id) setCallTarget(r.prospect);
         await query.refetch();
       } else {
@@ -1130,8 +1130,18 @@ function ProspectsPage() {
               ) : null}
             </DialogDescription>
           </DialogHeader>
-          <div className="rounded-xl border bg-muted/30 p-3 text-sm">
-            Olivia appliquera les compétences actives : découverte du standard, conversation naturelle, objections adaptées et suivi CRM. Le brief ne remplace pas l'écoute du prospect.
+          <div className="space-y-3 rounded-xl border bg-muted/30 p-3 text-sm">
+            <p>Olivia appliquera les compétences actives : découverte du standard, conversation naturelle, objections adaptées et suivi CRM.</p>
+            {callTarget?.phone_pitch ? (
+              <div className="border-t pt-3">
+                <p className="mb-1 text-xs font-semibold">Brief préparé (indicatif, non récité)</p>
+                <p className="whitespace-pre-wrap text-xs">{callTarget.phone_pitch}</p>
+              </div>
+            ) : <p className="text-xs text-muted-foreground">Aucun brief préparé : l'agent adapte toujours l'appel au contexte disponible.</p>}
+            {callTarget && <Button type="button" size="sm" variant="outline" disabled={Boolean(preparingId) || Boolean(callingId)}
+              onClick={() => void regenerate(callTarget, false)}>
+              {preparingId === callTarget.id ? "Préparation…" : callTarget.phone_pitch ? "Actualiser le brief" : "Préparer cet appel avec l’IA"}
+            </Button>}
           </div>
           <DialogFooter>
             <Button
@@ -1141,7 +1151,7 @@ function ProspectsPage() {
             >
               Annuler
             </Button>
-            <Button disabled={Boolean(callingId)} onClick={() => void launchCall()}>
+            <Button disabled={Boolean(callingId) || Boolean(preparingId)} onClick={() => void launchCall()}>
               {callingId && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               {callingId ? "Lancement…" : "Lancer l’appel"}
             </Button>
