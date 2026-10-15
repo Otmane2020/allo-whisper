@@ -220,8 +220,54 @@ export const generateProspectPitch = createServerFn({ method: "POST" })
       return { ok: false as const, message: readError?.message || "Prospect introuvable" };
     if (prospect.do_not_contact || prospect.status === "do_not_call")
       return { ok: false as const, message: "Ce prospect ne doit plus être contacté." };
+    // Un ancien brief déjà enregistré peut être réparé immédiatement, même si
+    // DeepSeek est lent, indisponible ou non configuré sur le serveur.
+    // Le bouton « Actualiser » ne doit jamais laisser l'objection obsolète
+    // « en complément / sans remplacer votre équipe » inchangée.
+    const previousBrief = {
+      phone_pitch: String(prospect.phone_pitch || ""),
+      argument_1: String(prospect.argument_1 || ""),
+      argument_2: String(prospect.argument_2 || ""),
+      followup_sms: String(prospect.followup_sms || ""),
+      email_subject: String(prospect.email_subject || ""),
+      email_body: String(prospect.email_body || ""),
+      likely_objection: String(prospect.likely_objection || ""),
+      objection_response: String(prospect.objection_response || ""),
+    };
+    // Seuls les briefs existants sont réparés ici ; une nouvelle préparation
+    // suit le processus IA normal.
+    if (previousBrief.phone_pitch.trim()) {
+      const existingSector: OliviaSector =
+        /restaurant|brasserie|pizzeria|bistrot|traiteur|restauration/i.test(prospect.activity || "")
+          ? "restaurant"
+          : /\bbar\b|pub|cocktail|café|nightclub/i.test(prospect.activity || "")
+            ? "bar"
+            : /agence|développ|developp|création de site|informatique|logiciel|application|consultant/i.test(prospect.activity || "")
+              ? "services numériques"
+              : prospect.e_shop === true
+                ? "e-commerce"
+                : "autre activité";
+      const corrected = enforceOliviaPositioning(previousBrief, existingSector);
+      const changedEntries = Object.entries(corrected).filter(([field, value]) =>
+        value !== previousBrief[field as keyof typeof previousBrief],
+      );
+      if (changedEntries.length) {
+        const { data: repaired, error: saveError } = await supabaseAdmin
+          .from("sales_prospects")
+          .update({ ...Object.fromEntries(changedEntries), updated_at: new Date().toISOString() })
+          .eq("id", data.id)
+          .select("*")
+          .single();
+        if (saveError) return { ok: false as const, message: "Enregistrement du brief corrigé impossible : " + saveError.message };
+        return {
+          ok: true as const,
+          prospect: repaired,
+          notice: "Ancien brief corrigé et enregistré. Cliquez à nouveau pour générer un argumentaire entièrement nouveau avec l'IA.",
+        };
+      }
+    }
     const key = process.env["DEEPSEEK_API_KEY"];
-    if (!key) return { ok: false as const, message: "DEEPSEEK_API_KEY n'est pas configurée." };
+    if (!key) return { ok: false as const, message: "DeepSeek n'est pas configuré : le brief existant est déjà à jour, mais une nouvelle génération nécessite la clé DEEPSEEK_API_KEY." };
     // Les skills réellement activés alimentent l'action « Préparer l'appel ».
     // La bibliothèque n'est pas une simple vitrine ; elle influence les briefs.
     const { readVoiceSkillsCatalog } = await import("@/lib/voice-skills-catalog.server");
