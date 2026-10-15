@@ -1,6 +1,11 @@
 name: Validate AlloClient Voice Skills
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - "voice-gateway/**"
+      - ".github/workflows/test-voice-skills.yml"
   pull_request:
     paths:
       - "voice-gateway/skills/**"
