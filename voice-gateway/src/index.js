@@ -431,8 +431,8 @@ const originate = async ({
       }
     }
 
-    if (!brief?.companyName) {
-      throw new Error("Contexte prospect indisponible : appel cold annulé");
+    if (brief?.id !== prospectId || !brief?.companyName) {
+      throw new Error("Contexte absent ou ID incohérent : appel cold annulé avant composition");
     }
 
     prospectBriefs.set(prospectId, brief);
