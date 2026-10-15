@@ -497,6 +497,8 @@ function ProspectsPage() {
     searchFilter || callOutcomeFilter || funnelFilter || intentFilter || sortFilter !== "recent",
   );
   const organizedContext = parseProspectContext(selected?.context || selected?.notes);
+  const callTargetContext = parseProspectContext(callTarget?.context || callTarget?.notes);
+  const legacyCallPitch = /vous avez déjà un standard téléphonique qui répond à vos appels clients|possédez.vous déjà un standard téléphonique/i.test(String(callTarget?.phone_pitch || ""));
   return (
     <div>
       <h1 className="font-display text-2xl font-bold">Prospects commerciaux</h1>
@@ -1121,7 +1123,7 @@ function ProspectsPage() {
           if (!open && !callingId) setCallTarget(null);
         }}
       >
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="max-h-[88vh] overflow-y-auto sm:max-w-lg">
           <DialogHeader>
             <div className="mb-2 flex h-11 w-11 items-center justify-center rounded-full bg-primary/10 text-primary">
               <PhoneCall className="h-5 w-5" />
@@ -1137,16 +1139,41 @@ function ProspectsPage() {
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3 rounded-xl border bg-muted/30 p-3 text-sm">
-            <p>Olivia appliquera les compétences actives : découverte du standard, conversation naturelle, objections adaptées et suivi CRM.</p>
-            {callTarget?.phone_pitch ? (
-              <div className="border-t pt-3">
-                <p className="mb-1 text-xs font-semibold">Brief préparé (indicatif, non récité)</p>
+            <p className="text-xs text-muted-foreground">Olivia utilise les compétences commerciales communes, puis personnalise la conversation avec la fiche unique de ce prospect.</p>
+            {callTarget && (
+              <section className="space-y-2 border-t pt-3">
+                <p className="font-semibold">Contexte de {callTarget.company_name}</p>
+                <p><span className="text-muted-foreground">Activité : </span>{callTarget.activity || "Non renseignée"}</p>
+                {callTarget.website && <p className="break-all text-xs"><span className="text-muted-foreground">Site : </span>{callTarget.website}</p>}
+                <p className="text-xs text-muted-foreground">
+                  {callTargetContext.sources.length > 0
+                    ? "Sources : site officiel analysé, complété par la fiche CRM."
+                    : "Sources : fiche CRM uniquement. Aucun contenu du site vérifié."}
+                </p>
+                {callTargetContext.summary && (
+                  <p className="rounded-md border bg-background p-2 text-xs">{callTargetContext.summary.slice(0, 360)}</p>
+                )}
+                {callTargetContext.signals.length > 0 && (
+                  <p className="text-xs"><span className="text-muted-foreground">Points d’attention : </span>{callTargetContext.signals.slice(0, 3).join(" · ")}</p>
+                )}
+              </section>
+            )}
+            {callTarget?.phone_pitch && !legacyCallPitch ? (
+              <div className="space-y-2 border-t pt-3">
+                <p className="text-xs font-semibold">Brief IA personnalisé (indicatif, non récité)</p>
                 <p className="whitespace-pre-wrap text-xs">{callTarget.phone_pitch}</p>
+                {callTarget.argument_1 && <p className="text-xs"><span className="font-semibold">Argument métier : </span>{callTarget.argument_1}</p>}
+                {callTarget.likely_objection && <p className="text-xs"><span className="font-semibold">Objection possible : </span>{callTarget.likely_objection}</p>}
+                {callTarget.objection_response && <p className="text-xs"><span className="font-semibold">Réponse préparée : </span>{callTarget.objection_response}</p>}
               </div>
-            ) : <p className="text-xs text-muted-foreground">Aucun brief préparé : l'agent adapte toujours l'appel au contexte disponible.</p>}
+            ) : (
+              <p className="border-t pt-3 text-xs text-muted-foreground">
+                {legacyCallPitch ? "L’ancien brief repose sur une question générique. Actualisez-le pour personnaliser l’approche." : "Aucun brief IA préparé. Actualisez pour générer une approche adaptée à cette entreprise."}
+              </p>
+            )}
             {callTarget && <Button type="button" size="sm" variant="outline" disabled={Boolean(preparingId) || Boolean(callingId)}
               onClick={() => void regenerate(callTarget, false)}>
-              {preparingId === callTarget.id ? "Préparation…" : callTarget.phone_pitch ? "Actualiser le brief" : "Préparer cet appel avec l’IA"}
+              {preparingId === callTarget.id ? "Préparation…" : "Actualiser le brief"}
             </Button>}
           </div>
           <DialogFooter>
