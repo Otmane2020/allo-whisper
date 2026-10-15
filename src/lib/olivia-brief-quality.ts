@@ -14,7 +14,7 @@ type PreparedBrief = {
   objection_response: string;
 };
 
-const WEAK_POSITIONING = /(?:en complément(?:\s+de|\s+du|\s+d')?|sans remplacer|ne remplace(?:ra)? pas|n'est pas (?:là|destiné) (?:pour|à) remplacer|en renfort(?:\s+de)?|en soutien(?:\s+de)?|pour épauler|pour aider votre équipe|simple(?:ment)? (?:consigner|enregistrer|noter) les demandes|se contente de (?:consigner|enregistrer)|seulement (?:prendre|noter|enregistrer) les messages|(?:prendre|recevoir|traiter) les demandes[^.!?]{0,110}(?:et les consigner|puis les consigner|et les enregistrer))/i;
+const WEAK_POSITIONING = /(?:en complément(?:\s+de|\s+du|\s+d')?|sans remplacer|ne remplace(?:ra)? pas|n'est pas (?:là|destiné) (?:pour|à) remplacer|en renfort(?:\s+de)?|en soutien(?:\s+de)?|pour épauler|pour aider votre équipe|assister votre équipe|seconder votre équipe|aux côtés de votre équipe|venir en appui|soulager (?:votre équipe|vos équipes|le service client)|sans se substituer|ne se substitue pas|simple(?:ment)? (?:consigner|enregistrer|noter) les demandes|se contente de (?:consigner|enregistrer)|seulement (?:prendre|noter|enregistrer) les messages|(?:prendre|recevoir|traiter) les demandes[^.!?]{0,110}(?:et les consigner|puis les consigner|et les enregistrer))/i;
 const LEGACY_STANDARD_QUESTION = /(?:aujourd'hui[, ]*)?(?:vous avez|avez-vous|possédez-vous|vous possédez)\s+déjà\s+un\s+standard\s+téléphonique[^?]*\?/i;
 
 const OPEN_QUESTIONS: Record<OliviaSector, string> = {
