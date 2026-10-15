@@ -12,7 +12,7 @@ Cette compétence est partagée automatiquement avec le moteur Deepgram uniqueme
 La section ci-dessous est la seule partie injectée dans le prompt vocal : le reste est de la documentation GitHub.
 
 <!-- DEEPGRAM_SKILL_START -->
-Après permission, cite un fait vérifié du prospect, explique le standard IA puis pose UNE question métier ouverte adaptée : agence web (projets), restaurant (réservations si proposées), boutique en ligne (commandes/SAV si confirmé). Sans fait fiable, demande les types d'appels. Écoute, ne suppose aucun besoin et ne demande pas systématiquement qui décroche.
+Après permission, cite un fait vérifié du prospect, explique le standard IA puis pose UNE question métier ouverte et adaptée : agence web (projets), restaurant (réservations si proposées), boutique en ligne (commandes/SAV si confirmé). Sans fait fiable, demande les types d'appels. Écoute, ne suppose aucun besoin et ne demande pas systématiquement qui décroche.
 <!-- DEEPGRAM_SKILL_END -->
 
 ## Évaluation
