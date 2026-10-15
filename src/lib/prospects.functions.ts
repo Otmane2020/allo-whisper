@@ -217,6 +217,8 @@ export const generateProspectPitch = createServerFn({ method: "POST" })
       .single();
     if (readError || !prospect)
       return { ok: false as const, message: readError?.message || "Prospect introuvable" };
+    if (prospect.do_not_contact || prospect.status === "do_not_call")
+      return { ok: false as const, message: "Ce prospect ne doit plus être contacté." };
     const key = process.env["DEEPSEEK_API_KEY"];
     if (!key) return { ok: false as const, message: "DEEPSEEK_API_KEY n'est pas configurée." };
     // Les skills réellement activés alimentent l'action « Préparer l'appel ».
@@ -226,11 +228,32 @@ export const generateProspectPitch = createServerFn({ method: "POST" })
       .filter((skill) => skill.enabled && skill.purposes.includes("cold_prospecting"))
       .map((skill) => skill.instructions)
       .join("\n");
+    // L'approche doit être adaptée à l'activité de CETTE fiche, jamais à un script global.
+    const activity = String(prospect.activity || "").toLowerCase();
+    const sector = /restaurant|brasserie|pizzeria|bistrot|traiteur|restauration/.test(activity)
+      ? "restaurant"
+      : /\\bbar\\b|pub|cocktail|café|cafe|nightclub/.test(activity)
+        ? "bar"
+        : /agence|développ|developp|création de site|creation de site|informatique|logiciel|application|consultant/.test(activity)
+          ? "services numériques"
+          : prospect.e_shop === true
+            ? "e-commerce"
+            : "autre activité";
+    const sectorGuidance: Record<string, string> = {
+      restaurant: "Explorer naturellement le traitement des demandes de réservation, d'horaires ou de groupes, uniquement si pertinent pour l'établissement ; ne prétends pas que la réservation est disponible chez lui.",
+      bar: "Explorer les appels portant sur les horaires, réservations, soirées ou privatisations seulement si l'activité ou le site les confirme.",
+      "services numériques": "Explorer les appels de nouveaux projets, demandes de devis et suivis de projet ; ne déduis jamais un volume d'appels.",
+      "e-commerce": "Explorer commandes, suivi de livraison ou SAV, uniquement si la vente en ligne est confirmée. Ne promets pas d'intégration non activée.",
+      "autre activité": "Partir de l'activité réellement connue puis d'une question ouverte sur les demandes téléphoniques ; aucune hypothèse sectorielle.",
+    };
     const system = [
       "Tu prépares un commercial B2B d'Allô Client pour un appel sortant non sollicité, sans jamais supposer un problème chez le prospect.",
       "Allô Client est un standard téléphonique IA complet qui répond, converse, traite les demandes autorisées dans les outils connectés et produit des comptes rendus : pas seulement une permanence en cas d'absence.",
       "Le début de l'appel est géré séparément : ne répète jamais le bonjour ni la demande de permission.",
-      "Le champ phone_pitch représente le premier tour APRÈS permission : un fait métier vérifié, une courte présentation d'Allô Client, puis UNE question sur l'existence d'un standard téléphonique répondant aux appels clients. Maximum 320 caractères.",
+      "Le champ phone_pitch est le premier tour APRÈS permission : un fait métier fiable si connu, une présentation très brève d'Allô Client, puis UNE question OUVERTE et naturelle adaptée à l'activité de CE prospect. Maximum 320 caractères.",
+      "N'impose JAMAIS la même question sur l'existence d'un standard à tous les secteurs. Choisis un angle unique utile à l'entreprise, sans supposer de problème. Exemples de questions, à adapter et non réciter : agence web — Quand un client appelle pour un nouveau projet, comment recueillez-vous sa demande ? ; restaurant — Comment gérez-vous aujourd'hui les demandes téléphoniques de réservation ou de renseignements, si ce service existe ? ; boutique en ligne — Comment sont orientés vos appels de suivi de commande ?.",
+      "Le secteur déterminé à partir de la fiche est indicatif et n'établit aucun fait. Si le contexte ne le confirme pas, ne prétends jamais que l'établissement propose réservations, livraison ou maintenance.",
+      sectorGuidance[sector],
       "Si le secteur du prospect est inconnu, ne prétends pas avoir consulté son site. Si le site a été consulté, cite seulement des faits vérifiables. Aucun volume d'appels, problème, économie ou partenariat supposé.",
       "argument_1 et argument_2 : deux adaptations facultatives aux réponses réelles du prospect, jamais des affirmations de difficultés. likely_objection et objection_response : une objection plausible et une réponse sans insistance.",
       "followup_sms, email_subject et email_body : propositions de textes uniquement, jamais la promesse qu'ils seront envoyés.",
@@ -246,6 +269,12 @@ export const generateProspectPitch = createServerFn({ method: "POST" })
       site: prospect.website,
       plateforme: prospect.platform,
       contexte: prospect.context,
+      notes_internes: prospect.notes,
+      boutique_en_ligne_confirmee: prospect.e_shop === true,
+      secteur_indicatif: sector,
+      stade_commercial: prospect.funnel_stage,
+      objection_precedente: prospect.objection_received,
+      derniere_action: prospect.last_action,
     });
     try {
       const response = await fetch("https://api.deepseek.com/chat/completions", {
