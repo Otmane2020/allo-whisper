@@ -24,6 +24,7 @@ import {
   getProspectFunnelKpis,
 } from "@/lib/prospects.functions";
 import { FUNNEL_STAGES, PROSPECT_INTENTS } from "@/lib/prospect-funnel";
+import { hasWeakOliviaPositioning } from "@/lib/olivia-brief-quality";
 import { getProspectCallHistory, generateProspectAiReport } from "@/lib/prospect-call-reports.functions";
 
 export const Route = createFileRoute("/superadmin/prospects")({ component: ProspectsPage });
@@ -263,6 +264,15 @@ function parseProspectContext(value?: string | null) {
   };
 }
 
+function hasOutdatedOliviaBrief(prospect: any): boolean {
+  if (!prospect?.phone_pitch) return false;
+  const legacyQuestion = /vous avez déjà un standard téléphonique qui répond à vos appels clients|possédez.vous déjà un standard téléphonique/i;
+  return legacyQuestion.test(String(prospect.phone_pitch)) ||
+    ["phone_pitch", "argument_1", "argument_2", "objection_response"].some((key) =>
+      hasWeakOliviaPositioning(String(prospect[key] ?? "")),
+    );
+}
+
 function ProspectsPage() {
   const load = useServerFn(listSalesProspects),
     create = useServerFn(createSalesProspect),
@@ -498,7 +508,8 @@ function ProspectsPage() {
   );
   const organizedContext = parseProspectContext(selected?.context || selected?.notes);
   const callTargetContext = parseProspectContext(callTarget?.context || callTarget?.notes);
-  const legacyCallPitch = /vous avez déjà un standard téléphonique qui répond à vos appels clients|possédez.vous déjà un standard téléphonique/i.test(String(callTarget?.phone_pitch || ""));
+  const outdatedSelectedBrief = hasOutdatedOliviaBrief(selected);
+  const outdatedCallBrief = hasOutdatedOliviaBrief(callTarget);
   return (
     <div>
       <h1 className="font-display text-2xl font-bold">Prospects commerciaux</h1>
@@ -853,10 +864,15 @@ function ProspectsPage() {
                     {preparingId === selected.id ? "Préparation…" : selected.phone_pitch ? "Actualiser le brief" : "Préparer le brief"}
                   </Button>
                 </div>
-                {selected.phone_pitch ? (
+                {outdatedSelectedBrief && (
+                  <p className="mt-3 rounded-md border border-amber-300/50 bg-amber-50/50 p-3 text-sm text-amber-900 dark:bg-amber-950/20 dark:text-amber-200">
+                    Ancien brief obsolète : il présente Allô Client comme un simple renfort. Olivia ne reprend plus ce discours. Cliquez sur « Actualiser le brief » pour créer une version centrée sur l'autonomie du standard.
+                  </p>
+                )}
+                {selected.phone_pitch && !outdatedSelectedBrief ? (
                   <div className="mt-3 space-y-3 text-sm">
                     <div><p className="text-xs font-semibold text-muted-foreground">Après permission</p><p className="mt-1 whitespace-pre-wrap">{selected.phone_pitch}</p></div>
-                    {selected.argument_1 && <div><p className="text-xs font-semibold text-muted-foreground">Bénéfice à vérifier</p><p className="mt-1 whitespace-pre-wrap">{selected.argument_1}</p></div>}
+                    {selected.argument_1 && <div><p className="text-xs font-semibold text-muted-foreground">Valeur métier à confirmer</p><p className="mt-1 whitespace-pre-wrap">{selected.argument_1}</p></div>}
                     {selected.likely_objection && <div><p className="text-xs font-semibold text-muted-foreground">Objection éventuelle</p><p className="mt-1 whitespace-pre-wrap">{selected.likely_objection}</p></div>}
                     {selected.objection_response && <div><p className="text-xs font-semibold text-muted-foreground">Réponse adaptée</p><p className="mt-1 whitespace-pre-wrap">{selected.objection_response}</p></div>}
                   </div>
@@ -1158,7 +1174,7 @@ function ProspectsPage() {
                 )}
               </section>
             )}
-            {callTarget?.phone_pitch && !legacyCallPitch ? (
+            {callTarget?.phone_pitch && !outdatedCallBrief ? (
               <div className="space-y-2 border-t pt-3">
                 <p className="text-xs font-semibold">Brief IA personnalisé (indicatif, non récité)</p>
                 <p className="whitespace-pre-wrap text-xs">{callTarget.phone_pitch}</p>
@@ -1168,7 +1184,7 @@ function ProspectsPage() {
               </div>
             ) : (
               <p className="border-t pt-3 text-xs text-muted-foreground">
-                {legacyCallPitch ? "L’ancien brief repose sur une question générique. Actualisez-le pour personnaliser l’approche." : "Aucun brief IA préparé. Actualisez pour générer une approche adaptée à cette entreprise."}
+                {outdatedCallBrief ? "Ancien brief obsolète : il ne reflète pas le standard IA autonome. Actualisez-le avant de lancer l’appel." : "Aucun brief IA préparé. Actualisez pour générer une approche adaptée à cette entreprise."}
               </p>
             )}
             {callTarget && <Button type="button" size="sm" variant="outline" disabled={Boolean(preparingId) || Boolean(callingId)}
