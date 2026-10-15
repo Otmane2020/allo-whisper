@@ -42,7 +42,7 @@ export function hasWeakOliviaPositioning(value: string): boolean {
 }
 
 export function enforceOliviaPositioning<T extends PreparedBrief>(draft: T, sector: OliviaSector): T {
-  const result = { ...draft };
+  const result: PreparedBrief = { ...draft };
   const value = VALUE_PROPOSITIONS[sector];
 
   if (hasWeakOliviaPositioning(result.phone_pitch)) {
@@ -65,5 +65,5 @@ export function enforceOliviaPositioning<T extends PreparedBrief>(draft: T, sect
   if (hasWeakOliviaPositioning(result.email_body)) {
     result.email_body = "Bonjour,\n\nAllô Client prend en charge les demandes téléphoniques éligibles, répond aux clients et réalise les actions autorisées par les outils connectés. Vous recevez ensuite le résultat et les exceptions dans un compte rendu.\n\nPlus d'informations sur alloclient.fr.";
   }
-  return result;
+  return result as T;
 }
