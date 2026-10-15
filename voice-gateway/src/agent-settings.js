@@ -521,7 +521,7 @@ function buildColdProspectBrief(prospect) {
   // mais ne doivent plus imposer leur question générique à la conversation.
   const pitch = String(prospect.phonePitch ?? "");
   const genericPitch = /vous avez déjà un standard téléphonique qui répond à vos appels clients|possédez.vous déjà un standard téléphonique/i.test(pitch);
-  const weakCopy = /en complément|sans remplacer|ne remplace(?:ra)? pas|en renfort|en soutien|pour épauler|pour aider votre équipe|se contente de (?:consigner|enregistrer)|simplement consigner/i;
+  const weakCopy = /en complément|sans remplacer|ne remplace(?:ra)? pas|en renfort|en soutien|pour épauler|pour aider votre équipe|se contente de (?:consigner|enregistrer)|simplement consigner|(?:prendre|recevoir|traiter) les demandes[^.!?]{0,110}(?:et les consigner|puis les consigner|et les enregistrer)|seconder votre équipe|assister votre équipe|sans se substituer|venir en appui/i;
   if (!genericPitch && !weakCopy.test(pitch)) add("PRÉSENTATION PRÉPARÉE (indicative)", pitch, 900);
   if (!weakCopy.test(String(prospect.argument1 ?? ""))) add("ARGUMENT 1", prospect.argument1, 600);
   if (!weakCopy.test(String(prospect.argument2 ?? ""))) add("ARGUMENT 2", prospect.argument2, 600);
