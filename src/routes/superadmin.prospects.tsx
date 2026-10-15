@@ -306,6 +306,7 @@ function ProspectsPage() {
     [callTarget, setCallTarget] = useState<any>(null),
     [callingId, setCallingId] = useState<string | null>(null),
     [preparingId, setPreparingId] = useState<string | null>(null),
+    [briefFeedback, setBriefFeedback] = useState<{ id: string; ok: boolean; message: string } | null>(null),
     [searchFilter, setSearchFilter] = useState(""),
     [callOutcomeFilter, setCallOutcomeFilter] = useState(""),
     [funnelFilter, setFunnelFilter] = useState(""),
@@ -320,6 +321,7 @@ function ProspectsPage() {
     setSelected(p);
     setNote(p.notes || "");
     setWebsiteDraft(p.website || "");
+    setBriefFeedback(null);
   };
   const add = async () => {
     if (!companyName.trim()) return;
@@ -377,19 +379,36 @@ function ProspectsPage() {
     }
   };
   const regenerate = async (p: any, showDetails = true) => {
-    if (preparingId) return;
+    if (!p?.id || preparingId) return;
     setPreparingId(p.id);
+    setBriefFeedback(null);
     try {
       const r = await generate({ data: { id: p.id } });
-      if (r.ok) {
-        if (showDetails) open(r.prospect);
+      if (r.ok && r.prospect) {
+        // Mise à jour directe : un refetch CRM ne doit pas masquer la réussite.
+        if (showDetails) {
+          setSelected(r.prospect);
+          setNote(r.prospect.notes || "");
+          setWebsiteDraft(r.prospect.website || "");
+        }
         if (callTarget?.id === p.id) setCallTarget(r.prospect);
-        await query.refetch();
+        const notice = "notice" in r && typeof r.notice === "string"
+          ? r.notice
+          : "Brief IA actualisé et enregistré pour ce prospect.";
+        setBriefFeedback({ id: p.id, ok: true, message: notice });
+        void query.refetch().catch(() => undefined);
       } else {
-        setActionResult({ ok: false, title: "Préparation impossible", message: r.message });
+        const message = "message" in r && typeof r.message === "string"
+          ? r.message
+          : "Le serveur n'a pas retourné de brief mis à jour.";
+        setBriefFeedback({ id: p.id, ok: false, message });
       }
     } catch (error) {
-      setActionResult({ ok: false, title: "Préparation impossible", message: error instanceof Error ? error.message : "Erreur pendant la préparation de l'appel." });
+      setBriefFeedback({
+        id: p.id,
+        ok: false,
+        message: error instanceof Error ? error.message : "Erreur pendant la préparation de l'appel.",
+      });
     } finally {
       setPreparingId(null);
     }
@@ -864,6 +883,11 @@ function ProspectsPage() {
                     {preparingId === selected.id ? "Préparation…" : selected.phone_pitch ? "Actualiser le brief" : "Préparer le brief"}
                   </Button>
                 </div>
+                {briefFeedback?.id === selected.id && (
+                  <p role="status" aria-live="polite" className={`mt-3 rounded-md border p-3 text-sm ${briefFeedback.ok ? "border-emerald-300/60 bg-emerald-50/50 text-emerald-900 dark:bg-emerald-950/20 dark:text-emerald-200" : "border-red-300/60 bg-red-50/50 text-red-900 dark:bg-red-950/20 dark:text-red-200"}`}>
+                    {briefFeedback.ok ? "✓ " : "Erreur : "}{briefFeedback.message}
+                  </p>
+                )}
                 {outdatedSelectedBrief && (
                   <p className="mt-3 rounded-md border border-amber-300/50 bg-amber-50/50 p-3 text-sm text-amber-900 dark:bg-amber-950/20 dark:text-amber-200">
                     Ancien brief obsolète : il présente Allô Client comme un simple renfort. Olivia ne reprend plus ce discours. Cliquez sur « Actualiser le brief » pour créer une version centrée sur l'autonomie du standard.
