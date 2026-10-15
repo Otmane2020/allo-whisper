@@ -307,6 +307,19 @@ export const generateProspectPitch = createServerFn({ method: "POST" })
       });
       // Ne jamais laisser le LLM écrire des colonnes arbitraires en base.
       const generated = pitchSchema.parse(JSON.parse(payload.choices?.[0]?.message?.content || "{}"));
+      // Un LLM peut malgré les consignes reprendre l'ancien script universel.
+      // Remplacer uniquement cette question par une découverte métier prudente.
+      const genericStandardQuestion = /(?:aujourd'hui[, ]*)?(?:vous avez|avez-vous|possédez-vous|vous possédez)\\s+déjà\\s+un\\s+standard\\s+téléphonique[^?]*\\?/i;
+      if (genericStandardQuestion.test(generated.phone_pitch)) {
+        const questions: Record<string, string> = {
+          restaurant: "Comment traitez-vous aujourd'hui les demandes de renseignements reçues par téléphone ?",
+          bar: "Quelles demandes vos clients vous adressent-ils habituellement par téléphone ?",
+          "services numériques": "Comment recueillez-vous actuellement les demandes téléphoniques de nouveaux projets ?",
+          "e-commerce": "Comment orientez-vous les demandes téléphoniques de suivi de commande ?",
+          "autre activité": "Comment traitez-vous aujourd'hui les demandes reçues par téléphone ?",
+        };
+        generated.phone_pitch = generated.phone_pitch.replace(genericStandardQuestion, questions[sector]);
+      }
       const { data: row, error } = await supabaseAdmin
         .from("sales_prospects")
         .update({ ...generated, updated_at: new Date().toISOString() })
