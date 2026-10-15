@@ -232,7 +232,7 @@ export const generateProspectPitch = createServerFn({ method: "POST" })
     const activity = String(prospect.activity || "").toLowerCase();
     const sector = /restaurant|brasserie|pizzeria|bistrot|traiteur|restauration/.test(activity)
       ? "restaurant"
-      : /\\bbar\\b|pub|cocktail|café|cafe|nightclub/.test(activity)
+      : /\bbar\b|pub|cocktail|café|cafe|nightclub/.test(activity)
         ? "bar"
         : /agence|développ|developp|création de site|creation de site|informatique|logiciel|application|consultant/.test(activity)
           ? "services numériques"
