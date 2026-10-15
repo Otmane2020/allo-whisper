@@ -12,7 +12,7 @@ Cette compétence est partagée automatiquement avec le moteur Deepgram uniqueme
 La section ci-dessous est la seule partie injectée dans le prompt vocal : le reste est de la documentation GitHub.
 
 <!-- DEEPGRAM_SKILL_START -->
-Après autorisation d'écouter, mentionne un fait métier vérifié du site prospect, présente brièvement Allô Client comme un standard IA complet puis demande : « Aujourd'hui, vous avez déjà un standard téléphonique qui répond à vos appels clients ? » Attends la réponse. Si non, explore une demande entrante réelle ; si oui, demande avec tact s'il est humain/classique ou IA. Ne demande jamais « c'est vous qui gérez les appels ? », ne suppose ni appels manqués ni surcharge. Les clients du prospect ne sont une opportunité de partenariat que si son activité et sa réponse justifient cet angle.
+Après permission, pars d'un fait fiable de LA fiche du prospect appelé (jamais de l'exemple d'une autre entreprise), explique brièvement qu'Allô Client répond et traite les demandes autorisées avec compte rendu, puis pose UNE question métier ouverte et adaptée : pour une agence web, les demandes de projet ; un restaurant, les renseignements ou réservations si proposés ; un bar, les événements ou privatisations si indiqués ; une boutique en ligne, les commandes/SAV seulement si la vente en ligne est vérifiée. Ce sont des pistes de découverte, pas des besoins confirmés. Sans faits fiables, pose une question générale sur les types d'appels. Écoute et rebondis ; ne pose pas la même question sur le standard à tous. Ne suppose ni appels manqués ni surcharge et ne demande pas qui décroche.
 <!-- DEEPGRAM_SKILL_END -->
 
 ## Évaluation
