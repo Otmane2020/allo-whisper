@@ -1,6 +1,7 @@
 import { execFile } from "node:child_process";
 import { mkdir } from "node:fs/promises";
 import { normalizePhone } from "./phone.js";
+import { isValidColdProspectContext } from "./prospect-context.js";
 import { isBusinessOpen } from "./hours.js";
 import { executeVoiceTool } from "./tools.js";
 import { createMulawTempoState, flushMulawTempo, tempoMulaw } from "./mulaw-speed.js";
@@ -429,6 +430,17 @@ export class CallSession {
     this.state.activeCalls += 1;
     this.reserved = true;
     try {
+      // Dernier garde-fou : un appel froid ne démarre jamais sans fiche correspondant
+      // exactement à l'identifiant CRM transmis lors de sa préparation.
+      if (this.callPurpose === "cold_prospecting" &&
+          !isValidColdProspectContext(this.prospectId, this.prospectContext)) {
+        warn("Appel prospect bloqué : contexte absent ou incohérent", {
+          call: callId,
+          prospect_id: this.prospectId,
+        });
+        await this.end("contexte_prospect_invalide");
+        return;
+      }
       // 1. Identification de l'entreprise selon le numéro OVH composé.
       const commercial = ["public_prospecting", "cold_prospecting"].includes(this.callPurpose);
       if (!commercial && !this.businessId)
