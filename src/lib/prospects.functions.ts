@@ -309,7 +309,7 @@ export const generateProspectPitch = createServerFn({ method: "POST" })
       const generated = pitchSchema.parse(JSON.parse(payload.choices?.[0]?.message?.content || "{}"));
       // Un LLM peut malgré les consignes reprendre l'ancien script universel.
       // Remplacer uniquement cette question par une découverte métier prudente.
-      const genericStandardQuestion = /(?:aujourd'hui[, ]*)?(?:vous avez|avez-vous|possédez-vous|vous possédez)\\s+déjà\\s+un\\s+standard\\s+téléphonique[^?]*\\?/i;
+      const genericStandardQuestion = /(?:aujourd'hui[, ]*)?(?:vous avez|avez-vous|possédez-vous|vous possédez)\s+déjà\s+un\s+standard\s+téléphonique[^?]*\?/i;
       if (genericStandardQuestion.test(generated.phone_pitch)) {
         const questions: Record<string, string> = {
           restaurant: "Comment traitez-vous aujourd'hui les demandes de renseignements reçues par téléphone ?",
