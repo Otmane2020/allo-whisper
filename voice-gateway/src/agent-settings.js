@@ -363,8 +363,8 @@ function buildContext({ purpose, config, company, agentName }) {
       const prospect = config.prospect_context;
       const contactName = cleanLabel(prospect?.contactName, "", 120);
       const greeting = contactName
-        ? `Bonjour ${contactName}, Olivia, assistante IA chez Allô Client. Je vous prends vingt secondes ?`
-        : "Bonjour, Olivia, assistante IA chez Allô Client. Je vous prends vingt secondes ?";
+        ? `Bonjour ${contactName}, Olivia, assistante commerciale IA chez Allô Client. Je vous appelle au sujet de vos appels clients. Je vous prends vingt secondes ?`
+        : "Bonjour, Olivia, assistante commerciale IA chez Allô Client. Je vous appelle au sujet de vos appels clients. Je vous prends vingt secondes ?";
       return {
         greeting,
         prompt: COLD_PROSPECTING_PROMPT + buildSalesContextBrief(config.sales_context) + buildColdProspectBrief(prospect),
