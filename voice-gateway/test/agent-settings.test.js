@@ -140,7 +140,7 @@ test("Prospection Webify : contexte du site, existence du standard et rebonds na
   assert.match(cold.agent.think.prompt, /Entreprise: Webify/);
   assert.match(cold.agent.think.prompt, /Création de sites web et d'applications/);
   assert.match(cold.agent.think.prompt, /Devis gratuit/);
-  assert.match(cold.agent.think.prompt, /Aujourd'hui, question ouverte, courte et adaptée au métier/i);
+  assert.match(cold.agent.think.prompt, /question ouverte, courte et adaptée au métier/i);
   assert.match(cold.agent.think.prompt, /standard téléphonique IA COMPLET/i);
   assert.match(cold.agent.think.prompt, /C'est un standard classique avec des personnes qui répondent/i);
   assert.match(cold.agent.think.prompt, /Ne présente JAMAIS Allô Client comme un répondeur/i);
@@ -475,7 +475,7 @@ test("Landing vend d'abord l'application avant de proposer une démo", () => {
 test("Cold donne un contexte commercial pertinent à Deepgram sans pitch récité", () => {
   const prompt = buildAgentSettings(config, "cold_prospecting").agent.think.prompt;
   assert.match(prompt, /ne récites jamais un script/i);
-  assert.match(prompt, /assistante commerciale IA.*directe, naturelle et brève/i);
+  assert.match(prompt, /commerciale téléphonique.*directe, naturelle et brève/is);
   assert.match(prompt, /MOTEUR COMMERCIAL ET ARGUMENTS DE VALEUR/i);
   assert.match(prompt, /réactivité/i);
   assert.match(prompt, /comptes rendus/i);
