@@ -16,6 +16,17 @@ const compactProspectText = (value: unknown, max = 1200) =>
     .trim()
     .slice(0, max);
 
+// Les faits issus du site doivent survivre à la troncature de la fiche importée.
+// Les textes publics restent des données non fiables, jamais des instructions.
+const compactProspectFacts = (value: unknown) => {
+  const raw = String(value ?? "");
+  const marker = raw.search(/Données publiques du site officiel/i);
+  if (marker < 0) return compactProspectText(raw, 1800);
+  const website = compactProspectText(raw.slice(marker), 1450);
+  const imported = compactProspectText(raw.slice(0, marker), 300);
+  return [website, imported].filter(Boolean).join(" | ").slice(0, 1800);
+};
+
 const toProspectContext = (row: any) => ({
   id: row.id,
   companyName: compactProspectText(row.company_name, 160),
@@ -27,7 +38,7 @@ const toProspectContext = (row: any) => ({
   website: compactProspectText(row.website, 300) || null,
   platform: compactProspectText(row.platform, 80) || null,
   eShop: row.e_shop === true ? true : row.e_shop === false ? false : null,
-  facts: compactProspectText(row.context, 1800) || null,
+  facts: compactProspectFacts(row.context) || null,
   notes: compactProspectText(row.notes, 600) || null,
   funnelStage: compactProspectText(row.funnel_stage, 80) || null,
   intent: compactProspectText(row.intent, 80) || null,
