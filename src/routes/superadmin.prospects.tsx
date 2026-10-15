@@ -1,7 +1,7 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { CheckCircle2, Filter, Loader2, PhoneCall, RotateCcw, Search, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -317,6 +317,20 @@ function ProspectsPage() {
       title: string;
       message: string;
     } | null>(null);
+  // Synchroniser une fiche ouverte avec les données fraîches du CRM :
+  // une mise à jour serveur ne doit jamais laisser un ancien brief figé à l'écran.
+  useEffect(() => {
+    const refreshed = query.data?.prospects;
+    if (!Array.isArray(refreshed)) return;
+    const newer = (current: any) => {
+      if (!current?.id) return current;
+      const row = refreshed.find((item: any) => item.id === current.id);
+      return row && String(row.updated_at) !== String(current.updated_at) ? row : current;
+    };
+    setSelected(newer);
+    setCallTarget(newer);
+  }, [query.data]);
+
   const open = (p: any) => {
     setSelected(p);
     setNote(p.notes || "");
