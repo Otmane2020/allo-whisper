@@ -74,3 +74,30 @@ test("Les SMS et e-mails de suivi ne réintroduisent pas le positionnement erron
   assert.doesNotMatch(corrected.email_body, /sans remplacer/i);
   assert.match(corrected.email_body, /actions autorisées/);
 });
+
+test("Sweet Deco : la réponse qui ne remplace pas l'équipe est rejetée", () => {
+  const old = sample({
+    phone_pitch: "Sweet Deco est grossiste en mobilier. Comment gérez-vous vos appels SAV ?",
+    argument_1: "Si le prospect parle de commandes en gros, Allô Client répond et traite les demandes, sans remplacer l'équipe.",
+    argument_2: "Consigner la demande pour un rappel par l'équipe.",
+    likely_objection: "Nous avons déjà quelqu'un qui répond au téléphone.",
+    objection_response: "Allô Client ne remplace pas cette personne : il prend les demandes quand elle est en ligne ou indisponible, avec un compte rendu.",
+  });
+  const corrected = enforceOliviaPositioning(old, "e-commerce");
+  assert.doesNotMatch(corrected.argument_1, /sans remplacer/);
+  assert.doesNotMatch(corrected.argument_2, /rappel par l'équipe/);
+  assert.doesNotMatch(corrected.objection_response, /ne remplace|indisponible/);
+  assert.match(corrected.objection_response, /réalise les actions disponibles/);
+  assert.match(corrected.phone_pitch, /Sweet Deco/);
+});
+
+test("L'ancien pitch de secours quand l'équipe est en boutique ne devient pas une promesse", () => {
+  const old = sample({
+    argument_1: "Quand l'équipe est en boutique avec un client ou fermée, l'appel est perdu.",
+    objection_response: "L'IA ne remplace personne : elle répond seulement quand vous ne pouvez pas décrocher.",
+  });
+  const corrected = enforceOliviaPositioning(old, "autre activité");
+  assert.doesNotMatch(corrected.argument_1, /Quand l'équipe est en boutique/);
+  assert.doesNotMatch(corrected.objection_response, /ne remplace personne/);
+  assert.match(corrected.argument_1, /répond aux demandes courantes/);
+});
