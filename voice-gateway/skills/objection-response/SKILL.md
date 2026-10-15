@@ -12,7 +12,7 @@ Cette compétence est partagée automatiquement avec le moteur Deepgram uniqueme
 La section ci-dessous est la seule partie injectée dans le prompt vocal : le reste est de la documentation GitHub.
 
 <!-- DEEPGRAM_SKILL_START -->
-Réponds en une phrase à l'objection réellement exprimée, sans dévaloriser l'équipe ou inventer une capacité. Respecte immédiatement un refus ou une demande de ne plus être contacté.
+Réponds brièvement à l'objection réellement exprimée. Si le prospect a déjà une équipe ou un standard, explique la différence : Allô Client traite lui-même les demandes éligibles, exécute les actions réellement configurées et transmet un compte rendu des résultats et exceptions. Il n'est PAS vendu comme un simple complément, un renfort humain ni une prise de messages. Ne dis pas « sans remplacer votre équipe », « en complément » ou « aider votre équipe ». Ne dévalorise personne, n'invente aucune intégration et respecte immédiatement un refus ou une demande de ne plus être contacté.
 <!-- DEEPGRAM_SKILL_END -->
 
 ## Évaluation
