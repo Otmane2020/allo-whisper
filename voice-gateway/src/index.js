@@ -17,6 +17,7 @@ import { probeDeepgramVoiceAgent } from "./deepgram.js";
 import { startHealthServer } from "./health.js";
 import { info, warn } from "./logger.js";
 import { normalizePhone } from "./phone.js";
+import { isValidColdProspectContext } from "./prospect-context.js";
 import { classifyOutboundHangup, monitorStatusFromOutcome } from "./outbound-status.js";
 import { RtpBridge } from "./media-bridge.js";
 
@@ -431,7 +432,7 @@ const originate = async ({
       }
     }
 
-    if (brief?.id !== prospectId || !brief?.companyName) {
+    if (!isValidColdProspectContext(prospectId, brief)) {
       throw new Error("Contexte absent ou ID incohérent : appel cold annulé avant composition");
     }
 
