@@ -4,10 +4,10 @@
   "private": true,
   "description": "Passerelle vocale AlloClient : OVH SIP -> Asterisk -> Deepgram Voice Agent -> AlloClient",
   "type": "module",
-  "engines": { "node": ">=20" },
+  "engines": { "node": ">=22" },
   "scripts": {
     "start": "node src/index.js",
-    "test": "node --test test/*.test.js"
+    "test": "node --experimental-strip-types --test test/*.test.js"
   },
   "dependencies": {
     "ws": "^8.18.0"
