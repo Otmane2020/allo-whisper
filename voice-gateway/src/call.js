@@ -1526,20 +1526,24 @@ export class CallSession {
     });
     this.state.lastCall = { id: this.channelId, at: new Date().toISOString() };
     if (this.callPurpose === "cold_prospecting" && this.prospectId) {
-      const type = this.answeringMachineDetected
-        ? "voicemail"
-        : this.serviceOutcome.transferred
-          ? "transferred"
-          : "answered";
+      const type = reason === "contexte_prospect_invalide"
+        ? "failed"
+        : this.answeringMachineDetected
+          ? "voicemail"
+          : this.serviceOutcome.transferred
+            ? "transferred"
+            : "answered";
       this.state.prospectOutcomes?.set?.(this.prospectId, {
         type,
         messageLeft: Boolean(this.voicemailMessageLeft),
         message:
-          type === "transferred"
-            ? "Appel transféré."
-            : type === "answered"
-              ? "Appel répondu et terminé."
-              : undefined,
+          type === "failed"
+            ? "Appel annulé : contexte prospect absent ou incohérent."
+            : type === "transferred"
+              ? "Appel transféré."
+              : type === "answered"
+                ? "Appel répondu et terminé."
+                : undefined,
         at: Date.now(),
       });
     }
