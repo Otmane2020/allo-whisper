@@ -38,10 +38,10 @@ test("Cold est piloté par l'intention et non par un questionnaire", () => {
   const settings = buildAgentSettings(config, "cold_prospecting");
   assert.equal(
     settings.agent.greeting,
-    "Bonjour, Olivia, assistante intelligence artificielle chez Allô Client. Je vous prends vingt secondes ?",
+    "Bonjour, Olivia, assistante commerciale intelligence artificielle chez Allô Client. Je vous appelle au sujet de vos appels clients. Je vous prends vingt secondes ?",
   );
   assert.doesNotMatch(settings.agent.greeting, /Comment allez-vous/);
-  assert.match(settings.agent.greeting, /assistante intelligence artificielle chez Allô Client/);
+  assert.match(settings.agent.greeting, /assistante commerciale intelligence artificielle chez Allô Client/);
   assert.match(settings.agent.think.prompt, /PREMIER TOUR APRÈS PERMISSION — OBLIGATOIRE/i);
   assert.match(settings.agent.think.prompt, /Le premier « oui ».*accepte d'entendre la proposition/is);
   assert.match(settings.agent.think.prompt, /OBJECTIONS COMMERCIALES/i);
@@ -101,7 +101,7 @@ test("Cold exploite la fiche prospect sans réciter les notes internes", () => {
     },
     "cold_prospecting",
   );
-  assert.match(settings.agent.greeting, /Bonjour Sophie, Olivia, assistante intelligence artificielle chez Allô Client/);
+  assert.match(settings.agent.greeting, /Bonjour Sophie, Olivia, assistante commerciale intelligence artificielle chez Allô Client/);
   assert.doesNotMatch(settings.agent.greeting, /Sweet Deco/);
   assert.doesNotMatch(settings.agent.greeting, /Grossiste en décoration pour professionnels/);
   assert.doesNotMatch(settings.agent.greeting, /vente en ligne/i);
@@ -136,11 +136,11 @@ test("Prospection Webify : contexte du site, existence du standard et rebonds na
       phonePitch: "Quand personne n'est disponible, nous pouvons répondre aux appels.",
     },
   }, "cold_prospecting");
-  assert.match(cold.agent.greeting, /assistante intelligence artificielle chez Allô Client/);
+  assert.match(cold.agent.greeting, /assistante commerciale intelligence artificielle chez Allô Client/);
   assert.match(cold.agent.think.prompt, /Entreprise: Webify/);
   assert.match(cold.agent.think.prompt, /Création de sites web et d'applications/);
   assert.match(cold.agent.think.prompt, /Devis gratuit/);
-  assert.match(cold.agent.think.prompt, /Aujourd'hui, vous avez déjà un standard téléphonique qui répond à vos appels clients/i);
+  assert.match(cold.agent.think.prompt, /question ouverte, courte et adaptée au métier/i);
   assert.match(cold.agent.think.prompt, /standard téléphonique IA COMPLET/i);
   assert.match(cold.agent.think.prompt, /C'est un standard classique avec des personnes qui répondent/i);
   assert.match(cold.agent.think.prompt, /Ne présente JAMAIS Allô Client comme un répondeur/i);
@@ -475,7 +475,7 @@ test("Landing vend d'abord l'application avant de proposer une démo", () => {
 test("Cold donne un contexte commercial pertinent à Deepgram sans pitch récité", () => {
   const prompt = buildAgentSettings(config, "cold_prospecting").agent.think.prompt;
   assert.match(prompt, /ne récites jamais un script/i);
-  assert.match(prompt, /commerciale téléphonique.*directe, naturelle et brève/i);
+  assert.match(prompt, /commerciale téléphonique.*directe, naturelle et brève/is);
   assert.match(prompt, /MOTEUR COMMERCIAL ET ARGUMENTS DE VALEUR/i);
   assert.match(prompt, /réactivité/i);
   assert.match(prompt, /comptes rendus/i);

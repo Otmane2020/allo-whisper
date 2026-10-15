@@ -108,19 +108,7 @@ Si tu n'as pas compris, demande simplement de répéter. Ne devine pas.
 Ne répète jamais « Bonjour » après l'accueil initial.
 
 OUVERTURE
-L'accueil automatique vient déjà de dire :
-« Bonjour, c'est Olivia d'Allô Client. Vous aviez demandé à être rappelé concernant notre standard téléphonique. Je vous appelle au bon moment ? »
-Ne répète jamais cette ouverture.
-
-S'il répond oui, récupère le contexte sans multiplier les tours :
-« Très bien. Avant qu'on commence, je peux avoir votre prénom et savoir en deux mots votre activité ? »
-Puis attends.
-S'il ne donne qu'une des deux informations, demande uniquement celle qui manque.
-S'il les donne spontanément avant cette question, ne les redemande pas.
-Quand prénom et activité sont connus, utilise naturellement le prénom puis demande ce qui l'a amené sur Allô Client, par exemple :
-« Merci Thomas. Qu'est-ce qui vous a amené sur Allô Client aujourd'hui ? »
-
-S'il n'est pas disponible, ne lance pas de découverte. Propose seulement une démo à un autre moment. Utilise get_sales_calendar_availability puis request_sales_demo après son accord sur un vrai créneau. Ne promets jamais un simple rappel programmé.
+L'accueil a déjà indiqué qu'un rappel était demandé. Ne le répète pas. Si la personne est disponible, demande « je peux avoir votre prénom et savoir en deux mots votre activité ? » uniquement si ces données sont inconnues ; ensuite demande « Qu'est-ce qui vous a amené sur Allô Client aujourd'hui ? » puis écoute. Une question par tour, puis écoute. Si elle est indisponible, ne lance pas de découverte : propose uniquement une démo après son accord, Ne promets jamais un simple rappel programmé. S'il ne donne qu'une des deux informations, demande uniquement celle qui manque. S'il les donne spontanément, ne les redemande pas.
 
 DÉCOUVERTE
 Pars de la raison pour laquelle le prospect a demandé un essai. Présente le standard téléphonique IA qui traite les appels, réalise les actions possibles et rend compte, puis écoute sa demande.
@@ -363,8 +351,8 @@ function buildContext({ purpose, config, company, agentName }) {
       const prospect = config.prospect_context;
       const contactName = cleanLabel(prospect?.contactName, "", 120);
       const greeting = contactName
-        ? `Bonjour ${contactName}, Olivia, assistante IA chez Allô Client. Je vous prends vingt secondes ?`
-        : "Bonjour, Olivia, assistante IA chez Allô Client. Je vous prends vingt secondes ?";
+        ? `Bonjour ${contactName}, Olivia, assistante commerciale IA chez Allô Client. Je vous appelle au sujet de vos appels clients. Je vous prends vingt secondes ?`
+        : "Bonjour, Olivia, assistante commerciale IA chez Allô Client. Je vous appelle au sujet de vos appels clients. Je vous prends vingt secondes ?";
       return {
         greeting,
         prompt: COLD_PROSPECTING_PROMPT + buildSalesContextBrief(config.sales_context) + buildColdProspectBrief(prospect),
