@@ -296,8 +296,11 @@ async function executeTool(db: any, input: any, args: any) {
   if (input.tool === "add_order_note") {
     if (input.call_purpose !== "standard")
       return { success: false, saved: false, message: "Action interdite hors standard client." };
-    const { appendVerifiedVoiceOrderNote } = await import("@/lib/voice-order-notes.server");
-    return appendVerifiedVoiceOrderNote(db, input, args);
+    const [{ appendVerifiedVoiceOrderNote }, { shopifyGraphql }] = await Promise.all([
+      import("@/lib/voice-order-notes.server"),
+      import("@/lib/stores.functions"),
+    ]);
+    return appendVerifiedVoiceOrderNote(db, input, args, shopifyGraphql);
   }
 
   if (STANDARD_TOOLS.has(input.tool)) {
