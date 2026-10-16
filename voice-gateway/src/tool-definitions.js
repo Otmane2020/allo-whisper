@@ -12,6 +12,12 @@ const DEFINITIONS = {
   get_product: tool("get_product", "Lit la fiche réelle d'un produit.", { product_id: string() }, ["product_id"]),
   check_stock: tool("check_stock", "Vérifie le stock connu. null signifie inconnu.", { product_id: string() }, ["product_id"]),
   get_order_status: tool("get_order_status", "Consulte une commande après vérification de l'identité. Pour les commandes synchronisées, utilise l'e-mail utilisé lors de la commande. La référence est un identifiant littéral, jamais une date.", { order_number: string("Référence exacte confirmée par l'appelant, sans conversion en date."), identity: string("E-mail utilisé lors de la commande, confirmé par l'appelant.") }, ["order_number", "identity"]),
+  add_order_note: tool("add_order_note", "Ajoute une note INTERNE dans la commande de la boutique connectée, uniquement sur demande explicite et après accord oral. Exige référence + e-mail vérifiés. Si écriture désactivée, plateforme incompatible ou retour non confirmé, ne prétends jamais que la note est enregistrée.", {
+    order_number: string("Référence exacte de la commande, confirmée par l'appelant."),
+    identity: string("E-mail de la commande, fourni par l'appelant pour vérification."),
+    note: string("Texte interne exact dicté et confirmé par l'appelant. Pas de promesse d'action."),
+    confirmed: { type: "boolean", description: "true UNIQUEMENT après confirmation explicite du texte et de la commande par le client." },
+  }, ["order_number", "identity", "note", "confirmed"], { defer_until_eot: true }),
   find_recent_orders: tool("find_recent_orders", "Retrouve au maximum trois commandes récentes après vérification par l'e-mail utilisé lors de la commande. À utiliser quand l'appelant n'a pas sa référence.", { identity: string("E-mail utilisé lors de la commande, confirmé par l'appelant.") }, ["identity"]),
   create_callback_request: tool("create_callback_request", "Enregistre une demande de rappel client sans garantir d'horaire. Le numéro de l'appelant est injecté automatiquement par le gateway lorsqu'il est disponible ; ne demander un autre numéro que si nécessaire.", { name: string(), phone: string("Numéro alternatif uniquement si nécessaire ; sinon le gateway utilise le numéro de l'appelant."), reason: string() }, ["name", "reason"], { defer_until_eot: true }),
   create_customer_appointment: tool("create_customer_appointment", "Enregistre une demande de rendez-vous dans l'agenda de l'entreprise cliente. Le numéro de l'appelant est injecté automatiquement par le gateway lorsqu'il est disponible.", { name: string(), phone: string("Numéro alternatif uniquement si nécessaire ; sinon le gateway utilise le numéro de l'appelant."), email: string(), preferred_date: string(), reason: string() }, ["name", "preferred_date", "reason"], { defer_until_eot: true }),
@@ -28,7 +34,7 @@ const DEFINITIONS = {
 export const TOOL_NAMES = {
   public_prospecting: ["get_sales_calendar_availability", "request_sales_demo", "end_call"],
   cold_prospecting: ["get_sales_calendar_availability", "request_sales_demo", "update_prospect_status", "add_prospect_note", "schedule_sales_callback", "mark_do_not_contact", "end_call"],
-  standard: ["search_pages", "search_catalog", "get_product", "check_stock", "get_order_status", "find_recent_orders", "create_callback_request", "create_customer_appointment", "transfer_to_human", "end_call"],
+  standard: ["search_pages", "search_catalog", "get_product", "check_stock", "get_order_status", "find_recent_orders", "add_order_note", "create_callback_request", "create_customer_appointment", "transfer_to_human", "end_call"],
   onboarding_courtesy: ["end_call"],
 };
 
