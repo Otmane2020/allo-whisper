@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { productRows, plainPage, SYNC_QUERIES } from "../src/lib/store-sync-data.ts";
+import { productRows, plainPage, SYNC_QUERIES, SYNC_PRODUCTS_SAFE_QUERY } from "../src/lib/store-sync-data.ts";
 test("real variant prices and options are retained; unknown stock stays null", () => {
   const rows = productRows(
     [
@@ -21,7 +21,22 @@ test("real variant prices and options are retained; unknown stock stays null", (
   assert.equal(rows[0].stock, null);
   assert.equal(rows[0].attributes.Couleur, "Bleu");
 });
-test("no invented prices, no draft or archived products", () => {
+test("un stock suivi et une référence SKU sont exploitables, sinon la quantité reste inconnue", () => {
+  const rows = productRows([
+    { id: "v1", sku: "CHAIR-BLUE", inventoryQuantity: 9, inventoryItem: { tracked: true }, product: { title: "Chaise", status: "ACTIVE" } },
+    { id: "v2", sku: "CHAIR-WHITE", inventoryQuantity: 2, inventoryItem: { tracked: false }, product: { title: "Chaise", status: "ACTIVE" } },
+    { id: "v3", inventoryQuantity: 0, inventoryItem: { tracked: true }, inventoryPolicy: "CONTINUE", product: { title: "Chaise", status: "ACTIVE" } },
+  ], "shop", "EUR");
+  assert.equal(rows[0].stock, 9);
+  assert.equal(rows[0].attributes["Référence SKU"], "CHAIR-BLUE");
+  assert.equal(rows[1].stock, null);
+  assert.equal(rows[2].stock, 0);
+  assert.match(rows[2].attributes["Commande sans stock"], /possible/);
+  assert.match(SYNC_QUERIES.products, /inventoryItem \{ tracked \}/);
+  assert.doesNotMatch(SYNC_PRODUCTS_SAFE_QUERY, /inventoryItem/);
+});
+
+test("no invented prices, no draft or archived products", () {
   assert.equal(
     productRows(
       [{ id: "1", price: null, product: { title: "A", status: "ACTIVE" } }],
