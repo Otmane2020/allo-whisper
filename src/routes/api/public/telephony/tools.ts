@@ -10,6 +10,9 @@ const buckets = new Map<string, { at: number; count: number }>();
 const STANDARD_TOOLS = new Set(["search_pages", "search_catalog", "get_product", "check_stock", "get_order_status", "create_callback_request"]);
 
 async function recordLearning(db: any, input: any, args: unknown, result: unknown, success: boolean) {
+  const safeArgs = input.tool === "add_order_note"
+    ? { order_number: String((args as any)?.order_number ?? "").slice(0, 100), note_redacted: true }
+    : args;
   await db.from("voice_learning_events").insert({
     call_id: input.call_id,
     business_id: input.business_id === SALES_BUSINESS_SENTINEL ? null : input.business_id,
@@ -17,7 +20,7 @@ async function recordLearning(db: any, input: any, args: unknown, result: unknow
     call_purpose: input.call_purpose,
     event_type: "tool_call",
     tool_name: input.tool,
-    payload: { arguments: args, result },
+    payload: { arguments: safeArgs, result },
     outcome: success ? "success" : "failure",
   }).then(() => null, () => null);
 }
@@ -288,6 +291,16 @@ async function executeTool(db: any, input: any, args: any) {
     if (error) throw error;
     if (Array.isArray(data) && data.length > 0) return data;
     return fuzzyCatalogFallback(db, input.business_id, String(args.query ?? ""));
+  }
+
+  if (input.tool === "add_order_note") {
+    if (input.call_purpose !== "standard")
+      return { success: false, saved: false, message: "Action interdite hors standard client." };
+    const [{ appendVerifiedVoiceOrderNote }, { shopifyGraphql }] = await Promise.all([
+      import("@/lib/voice-order-notes.server"),
+      import("@/lib/stores.functions"),
+    ]);
+    return appendVerifiedVoiceOrderNote(db, input, args, shopifyGraphql);
   }
 
   if (STANDARD_TOOLS.has(input.tool)) {

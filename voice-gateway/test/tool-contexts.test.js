@@ -214,3 +214,32 @@ test("une adresse e-mail explicitement inconnue n'est jamais remplacée par cell
     globalThis.fetch = originalFetch;
   }
 });
+
+test("note de commande : seul le Standard peut appeler le backend après confirmation", async () => {
+  const oldFetch = globalThis.fetch;
+  const posted = [];
+  globalThis.fetch = async (_url, init) => {
+    posted.push(JSON.parse(init.body));
+    return { ok: true, json: async () => ({ result: { success: true, saved: true } }) };
+  };
+  try {
+    const verified = await executeVoiceTool(
+      cfg,
+      { businessId: "business-1", callId: "call-42", callPurpose: "standard" },
+      "add_order_note",
+      { order_number: "#1042", identity: "client@example.com", note: "Merci de rappeler", confirmed: true },
+    );
+    assert.equal(verified.saved, true);
+    assert.equal(posted[0].tool, "add_order_note");
+    assert.equal(posted[0].arguments.confirmed, true);
+    assert.equal(posted[0].arguments.identity, "client@example.com");
+    for (const purpose of ["cold_prospecting", "public_prospecting"]) {
+      const blocked = await executeVoiceTool(cfg,
+        { businessId: null, callId: "call-42", prospectId: "11111111-1111-4111-8111-111111111111", callPurpose: purpose },
+        "add_order_note", { order_number: "#1042", identity: "client@example.com", note: "Interdit", confirmed: true },
+      );
+      assert.match(blocked.error, /indisponible/);
+    }
+    assert.equal(posted.length, 1);
+  } finally { globalThis.fetch = oldFetch; }
+});
