@@ -3,7 +3,7 @@ export const SYNC_QUERIES = {
     shop { currencyCode }
     productVariants(first: 100, after: $after) {
       pageInfo { hasNextPage endCursor }
-      nodes { id title price inventoryQuantity selectedOptions { name value }
+      nodes { id title sku price inventoryQuantity inventoryItem { tracked } inventoryPolicy selectedOptions { name value }
         product { title productType description status } }
     }
   }`,
@@ -20,6 +20,8 @@ export const SYNC_QUERIES = {
     }
   }`,
 };
+export const SYNC_PRODUCTS_SAFE_QUERY = SYNC_QUERIES.products
+  .replace("inventoryItem { tracked } ", "");
 export type SyncResource = keyof typeof SYNC_QUERIES;
 export function plainPage(value: unknown) {
   return String(value ?? "")
@@ -32,7 +34,9 @@ export function plainPage(value: unknown) {
     .slice(0, 12000);
 }
 type ProductVariantNode = {
-  id: string; title?: string; price?: string | number | null;
+  id: string; title?: string; sku?: string | null; price?: string | number | null;
+  inventoryQuantity?: number | null; inventoryItem?: { tracked?: boolean | null } | null;
+  inventoryPolicy?: string | null;
   selectedOptions?: { name: string; value: string }[];
   product?: { title: string; productType?: string; description?: string; status?: string };
 };
@@ -49,10 +53,11 @@ export function productRows(nodes: ProductVariantNode[], storeId: string, curren
       category: String(v.product.productType ?? "").slice(0, 100),
       description: plainPage(v.product.description).slice(0, 4000),
       attributes: Object.fromEntries(
-        (v.selectedOptions ?? []).map((o) => [
+        [...(v.selectedOptions ?? []).map((o) => [
           String(o.name).slice(0, 60),
           String(o.value).slice(0, 200),
-        ]),
+        ]), ...(v.sku ? [["Référence SKU", String(v.sku).slice(0, 100)]] : []),
+         ...(v.inventoryPolicy === "CONTINUE" ? [["Commande sans stock", "possible selon conditions boutique"]] : [])],
       ),
       price:
         v.price !== null &&
@@ -63,6 +68,7 @@ export function productRows(nodes: ProductVariantNode[], storeId: string, curren
           : null,
       currency,
       // A quantity alone is not proof that inventory tracking is enabled. Do not invent stock.
-      stock: null,
+      stock: v.inventoryItem?.tracked === true && Number.isInteger(v.inventoryQuantity)
+        && (v.inventoryQuantity ?? -1) >= 0 ? Number(v.inventoryQuantity) : null,
     }));
 }
