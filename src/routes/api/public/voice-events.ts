@@ -429,7 +429,7 @@ export const Route = createFileRoute("/api/public/voice-events")({
               }
             }
 
-            await supabaseAdmin.from("voice_learning_events").insert({
+            const { error: reportEventError } = await supabaseAdmin.from("voice_learning_events").insert({
               business_id: event.business_id ?? null,
               call_id: event.call_id,
               call_purpose: event.call_purpose ?? null,
@@ -442,6 +442,20 @@ export const Route = createFileRoute("/api/public/voice-events")({
                 service_outcome: event.service_outcome ?? null,
               },
             });
+
+            if (reportEventError) throw reportEventError;
+            // Only the customer's own Standard calls may be mailed to their admins.
+            // Prospection Olivia and other businesses are strictly excluded.
+            if (event.call_purpose === "standard" && completedCall?.business_id) {
+              try {
+                const { enqueueCallReportMail } = await import("@/lib/call-report-mail.server");
+                await enqueueCallReportMail(completedCall.business_id, event.call_id);
+              } catch (mailError) {
+                // An e-mail failure must never lose the confirmed call-end event.
+                console.warn("[voice-events] compte rendu e-mail en attente",
+                  mailError instanceof Error ? mailError.message : "indisponible");
+              }
+            }
           } else if (event.event === "message") {
             const { error } = await supabaseAdmin.from("call_messages").insert({
               call_sid: event.call_id,
