@@ -462,15 +462,12 @@ function buildStandardBusinessBrief({ agentName, company, agentSettings, busines
       : null,
     customer_history: customerContext
       ? {
-          recent_calls: Array.isArray(customerContext.recentCalls)
-            ? customerContext.recentCalls.slice(0, 3)
-            : [],
-          recent_callbacks: Array.isArray(customerContext.recentCallbacks)
-            ? customerContext.recentCallbacks.slice(0, 3)
-            : [],
-          recent_appointments: Array.isArray(customerContext.recentAppointments)
-            ? customerContext.recentAppointments.slice(0, 3)
-            : [],
+          // Le numéro appelant n'est pas une preuve d'identité : aucune ancienne note ni résumé privé ici.
+          recent_call_count: Array.isArray(customerContext.recentCalls) ? customerContext.recentCalls.length : 0,
+          recent_callback_count: Array.isArray(customerContext.recentCallbacks) ? customerContext.recentCallbacks.length : 0,
+          recent_appointment_count: Array.isArray(customerContext.recentAppointments) ? customerContext.recentAppointments.length : 0,
+          latest_contact_at: customerContext.recentCalls?.[0]?.at ?? null,
+          identity_verified: false,
         }
       : null,
   };
