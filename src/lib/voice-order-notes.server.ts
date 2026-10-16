@@ -1,11 +1,11 @@
 import { createHash } from "node:crypto";
-import { shopifyGraphql } from "@/lib/stores.functions";
 
 // Une note vocale ne doit jamais être écrite sur la seule base du numéro appelant.
 const hashEmail = (email: string) => createHash("sha256").update(email.trim().toLowerCase()).digest("hex");
 const normalizeReference = (value: unknown) => String(value ?? "").trim().replace(/^#/, "").toLowerCase();
 const safeComment = (value: unknown) => String(value ?? "").replace(/[\x00-\x1f\x7f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 1000);
 
+type ShopifyGraphql = (store: any, query: string, variables: Record<string, unknown>) => Promise<Record<string, unknown>>;
 type VoiceNoteInput = { business_id: string; call_id: string };
 type VoiceNoteArgs = { order_number: string; identity_hash: string; note: string; confirmed: boolean };
 
@@ -49,7 +49,7 @@ async function woocommerceNote(store: Store, reference: string, emailHash: strin
   return { success: true, saved: true, location: "woocommerce", message: "Note interne ajoutée à la commande WooCommerce." };
 }
 
-async function shopifyNote(store: Store, reference: string, emailHash: string, note: string, callId: string) {
+async function shopifyNote(store: Store, reference: string, emailHash: string, note: string, callId: string, shopifyGraphql: ShopifyGraphql) {
   const search = 'name:"' + reference.replace(/["\\]/g, "") + '"';
   const found = await shopifyGraphql(store, 'query($search: String!) { orders(first: 10, query: $search) { nodes { id name email note } } }', { search });
   const nodes = (found.orders as { nodes?: Array<{ id: string; name: string; email: string | null; note: string | null }> } | undefined)?.nodes ?? [];
@@ -74,7 +74,7 @@ async function shopifyNote(store: Store, reference: string, emailHash: string, n
   return { success: true, saved: true, location: "shopify", message: "Note interne ajoutée à la commande Shopify." };
 }
 
-export async function appendVerifiedVoiceOrderNote(db: any, input: VoiceNoteInput, args: VoiceNoteArgs) {
+export async function appendVerifiedVoiceOrderNote(db: any, input: VoiceNoteInput, args: VoiceNoteArgs, shopifyGraphql: ShopifyGraphql) {
   if (args.confirmed !== true) return denied("Demandez l'accord explicite de l'appelant avant toute écriture.");
   const note = safeComment(args.note);
   const reference = String(args.order_number ?? "").trim();
@@ -107,7 +107,7 @@ export async function appendVerifiedVoiceOrderNote(db: any, input: VoiceNoteInpu
 
   try {
     if (store.platform === "shopify")
-      return await shopifyNote(store as Store, orders[0].reference, args.identity_hash, note, input.call_id);
+      return await shopifyNote(store as Store, orders[0].reference, args.identity_hash, note, input.call_id, shopifyGraphql);
     if (store.platform === "woocommerce")
       return await woocommerceNote(store as Store, orders[0].reference, args.identity_hash, note);
     return denied("Cette plateforme ne permet pas encore l'ajout sécurisé de notes par le standard.");
