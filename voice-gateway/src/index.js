@@ -374,7 +374,7 @@ const pollCallReportMails = async () => {
   reportMailInFlight = true;
   try {
     const response = await fetch(
-      cfg.alloClientUrl.replace(/\\/$/, "") + "/api/public/telephony/report-mails",
+      cfg.alloClientUrl.replace(/\/$/, "") + "/api/public/telephony/report-mails",
       {
         method: "POST",
         headers: { Authorization: "Bearer " + cfg.gatewaySecret },
