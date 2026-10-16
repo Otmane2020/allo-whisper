@@ -94,7 +94,7 @@ function htmlTable(rows: CallMailRow[]): string {
     const date = dateTimeFormatter.format(new Date(row.started_at));
     const needsAttention = row.report.needsAttention || row.report.actionsFailed.length > 0;
     const status = row.report.availability === "ready" ? row.report.outcome
-      : excerpt(row.summary, 180) || "Compte rendu partiel";
+      : "Compte rendu partiel — " + (excerpt(row.summary, 180) || "détails non disponibles");
     const actions = row.report.actionsDone.join(" · ") || "Aucune action confirmée";
     const problems = needsAttention ? row.report.nextSteps.concat(row.report.actionsFailed).join(" · ") : "—";
     const callUrl = htmlEscape(linkForCall(row.call_sid));
