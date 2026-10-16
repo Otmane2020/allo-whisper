@@ -5,52 +5,76 @@ import { fetchSalesContext, salesContextUrl } from "../src/alloclient.js";
 import { buildAgentSettings, PUBLIC_PROSPECTING_PROMPT, COLD_PROSPECTING_PROMPT, STANDARD_PROMPT } from "../src/agent-settings.js";
 
 const fixture = {
-  ok: true, version: 1,
-  editorial: { product_summary: "Un standard intelligent", features: "Accueil des appels", faq: "Réponses vérifiées", objections: "", language_instructions: "Questions courtes" },
-  plans: [{ name: "Essentiel", monthly_eur: 19.99, yearly_eur: 199.9, setup_eur: 79.2, outgoing_minutes_mobile_fr: 0,
-    outgoing_description: "Aucun appel sortant", recharge_description: "", ovh_optional: { billed_separately: true } }],
+  ok: true,
+  version: 2,
+  pricing: { mode: "personalized_quote", from_monthly_eur: 9.99, final_price_requires_quote: true },
+  editorial: {
+    product_summary: "Un standard intelligent",
+    features: "Accueil des appels",
+    faq: "Réponses vérifiées",
+    objections: "",
+    language_instructions: "Questions courtes",
+  },
 };
 const config = { sales_context: fixture, prospect_context: { companyName: "Entreprise test" } };
+const commercialPurposes = ["public_prospecting", "cold_prospecting"];
 
-test("le contexte commercial injecte les tarifs actualisés dans les appels publics et froids", () => {
-  for (const purpose of ["public_prospecting", "cold_prospecting"]) {
-    const settings = buildAgentSettings(config, purpose);
-    const prompt = settings.agent.think.prompt;
-    assert.match(prompt, /19\.99/);
-    assert.match(prompt, /79\.2/);
+test("Olivia reçoit uniquement le prix d'appel et le positionnement sur devis", () => {
+  for (const purpose of commercialPurposes) {
+    const prompt = buildAgentSettings(config, purpose).agent.think.prompt;
+    assert.match(prompt, /à partir de 9,99 € par mois/i);
+    assert.match(prompt, /TARIFICATION SUR DEVIS/i);
+    assert.match(prompt, /petit (?:commerce|commerçant)/i);
     assert.match(prompt, /Entreprise test|Un standard intelligent/);
-    assert.doesNotMatch(prompt, /neuf euros quatre-vingt-dix-neuf|cinquante-neuf euros quatre-vingt-dix-neuf/);
-    assert.doesNotMatch(prompt, /« clian »|Allô Clian/);
+    assert.doesNotMatch(prompt, /prix_mensuel_eur|installation_eur|minutes_sortantes_mobiles_fr|tarifs":\[/i);
+    assert.doesNotMatch(prompt, /19[.,]99|39[.,]99|69[.,]99|79[.,]2|neuf euros quatre-vingt-dix-neuf/i);
+    assert.doesNotMatch(prompt, /Allô Clian/);
   }
 });
 
-test("si l'API des prix échoue, l'agent ne connaît aucun ancien tarif", () => {
-  for (const purpose of ["public_prospecting", "cold_prospecting"]) {
+test("même une ancienne grille reçue du réseau ne peut fuiter dans le prompt", () => {
+  const old = {
+    ...fixture,
+    version: 1,
+    plans: [{ name: "Pro", monthly_eur: 39.99, setup_eur: 79.2, ovh_optional: { conditions: "OVH" } }],
+  };
+  for (const purpose of commercialPurposes) {
+    const prompt = buildAgentSettings({ sales_context: old }, purpose).agent.think.prompt;
+    assert.match(prompt, /TARIFS INDISPONIBLES/);
+    assert.match(prompt, /9,99 €/);
+    assert.doesNotMatch(prompt, /39[.,]99|79[.,]2|OVH/i);
+  }
+});
+
+test("les anciennes références chiffrées stockées dans la FAQ sont supprimées", () => {
+  const dirty = structuredClone(fixture);
+  dirty.editorial.faq = "Comment fonctionne Allô Client ? Il gère les appels.\nLe forfait Pro coûte 39,99 € par mois.\nUne action configurée permet de traiter une demande.";
+  dirty.editorial.objections = "Installation 79,20 €.\nSeuls les besoins autorisés sont traités.";
+  dirty.editorial.product_summary = "Produit Allô Client pour les entreprises.";
+  dirty.editorial.features = "Standard OVHcloud pour les appels.\nTransfert à un humain si configuré.";
+  for (const purpose of commercialPurposes) {
+    const prompt = buildAgentSettings({ sales_context: dirty }, purpose).agent.think.prompt;
+    assert.doesNotMatch(prompt, /39[.,]99|79[.,]20|OVHcloud/i);
+    assert.match(prompt, /Une action configurée|Seuls les besoins autorisés/);
+  }
+});
+
+test("en absence d'API, aucun ancien prix mais la promesse marketing reste disponible", () => {
+  for (const purpose of commercialPurposes) {
     const prompt = buildAgentSettings({ sales_context: null }, purpose).agent.think.prompt;
     assert.match(prompt, /TARIFS INDISPONIBLES/);
-    assert.doesNotMatch(prompt, /19\.99|39\.99|69\.99|9\.99|29\.99|59\.99/);
+    assert.match(prompt, /9,99 € par mois/);
+    assert.doesNotMatch(prompt, /19[.,]99|39[.,]99|69[.,]99/);
   }
 });
 
-test("le standard client conserve son prompt et ne dépend pas des prix commerciaux", () => {
+test("le standard client est totalement isolé du prix commercial d'Olivia", () => {
   const prompt = buildAgentSettings({ company_name: "Entreprise cliente", agent_settings: { agentName: "Léa" } }, "standard").agent.think.prompt;
   assert.match(prompt, /Entreprise cliente/);
-  assert.doesNotMatch(prompt, /TARIFS INDISPONIBLES/);
+  assert.doesNotMatch(prompt, /TARIFS INDISPONIBLES|9,99 € par mois/);
 });
 
-test("Olivia ne reçoit ni marque ni lien fournisseur dans le contexte commercial", () => {
-  const sales = structuredClone(fixture);
-  sales.editorial.product_summary = "Standard OVHcloud";
-  sales.plans[0].ovh_optional = { billed_separately: true, conditions: "OVH", url: "https://www.ovhcloud.com/fr/phone/" };
-  for (const purpose of ["public_prospecting", "cold_prospecting"]) {
-    const prompt = buildAgentSettings({ sales_context: sales }, purpose).agent.think.prompt;
-    assert.doesNotMatch(prompt, /\bovh\b|ovhcloud|ligne_ovh/i);
-    assert.match(prompt, /19\.99/);
-    assert.match(prompt, /MARQUE BLANCHE|Marque blanche/);
-  }
-});
-
-test("la passerelle authentifie la lecture fraîche du contexte commercial", async () => {
+test("la passerelle authentifie et rafraîchit le contexte de devis à chaque appel", async () => {
   const previous = globalThis.fetch;
   let calls = 0;
   globalThis.fetch = async (url, opts) => {
@@ -61,22 +85,33 @@ test("la passerelle authentifie la lecture fraîche du contexte commercial", asy
   };
   try {
     const cfg = { alloClientUrl: "https://alloclient.fr", gatewaySecret: "test-secret" };
-    assert.equal((await fetchSalesContext(cfg)).plans[0].monthly_eur, 19.99);
-    assert.equal((await fetchSalesContext(cfg)).plans[0].monthly_eur, 19.99);
+    assert.equal((await fetchSalesContext(cfg)).pricing.mode, "personalized_quote");
+    assert.equal((await fetchSalesContext(cfg)).pricing.from_monthly_eur, 9.99);
     assert.equal(calls, 2, "aucun cache : relecture par appel");
   } finally { globalThis.fetch = previous; }
 });
 
-test("source tarifaire canonique sur le site : pas d'anciens tarifs dans les prompts", () => {
-  const root = new URL("../../src/lib/demo-data.ts", import.meta.url);
-  const priceSource = readFileSync(root, "utf8");
-  assert.match(priceSource, /name: "Essentiel",[\s\S]{0,220}monthly: 19\.99/);
-  assert.match(priceSource, /name: "Pro",[\s\S]{0,220}monthly: 39\.99/);
-  assert.match(priceSource, /name: "Volume",[\s\S]{0,220}monthly: 69\.99/);
+test("la passerelle rejette les anciens payloads tarifaires v1", async () => {
+  const previous = globalThis.fetch;
+  globalThis.fetch = async () => ({ ok: true, json: async () => ({ ok: true, version: 1, plans: [{ monthly_eur: 19.99 }] }) });
+  try {
+    await assert.rejects(fetchSalesContext({ alloClientUrl: "https://alloclient.fr", gatewaySecret: "test" }), /invalide/);
+  } finally { globalThis.fetch = previous; }
 });
 
+test("l'API ne transmet plus de catalogue tarifaire, l'accroche site passe sur devis", () => {
+  const route = readFileSync(new URL("../../src/routes/api/public/telephony/sales-context.ts", import.meta.url), "utf8");
+  const pricing = readFileSync(new URL("../../src/components/landing/pricing.tsx", import.meta.url), "utf8");
+  assert.match(route, /version: 2/);
+  assert.match(route, /pricing: oliviaQuotePricing\(\)/);
+  assert.doesNotMatch(route, /plans: oliviaSalesPlans\(\)/);
+  assert.match(pricing, /À partir de/);
+  assert.match(pricing, /9,99 €/);
+  assert.match(pricing, /devis/i);
+  assert.doesNotMatch(pricing, /plans\.map|annuel · 2 mois offerts/i);
+});
 
-test("Olivia vend la prise en charge autonome, les actions et les comptes rendus (pas un renvoi vers la secrétaire)", () => {
+test("Olivia vend la prise en charge autonome, les actions et les comptes rendus", () => {
   for (const prompt of [PUBLIC_PROSPECTING_PROMPT, COLD_PROSPECTING_PROMPT]) {
     assert.match(prompt, /demandes courantes/i);
     assert.match(prompt, /actions/i);
