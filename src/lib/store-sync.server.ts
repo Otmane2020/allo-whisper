@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { shopifyGraphql, type StoreRow } from "@/lib/stores.functions";
-import { plainPage, productRows, SYNC_QUERIES, type SyncResource } from "@/lib/store-sync-data";
+import { plainPage, productRows, SYNC_QUERIES, SYNC_PRODUCTS_SAFE_QUERY, type SyncResource } from "@/lib/store-sync-data";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "@/integrations/supabase/types";
 
@@ -59,9 +59,19 @@ export async function runStoreSyncBatch(id?: string) {
       cursor: string | null = null,
       more = false;
     if (allowed) {
-      const result = await shopifyGraphql(store as StoreRow, SYNC_QUERIES[state.phase], {
-        after: state.cursor_value,
-      });
+      let result: Record<string, unknown>;
+      try {
+        result = await shopifyGraphql(store as StoreRow, SYNC_QUERIES[state.phase], {
+          after: state.cursor_value,
+        });
+      } catch (cause) {
+        // Sans scope read_inventory, continuer à synchroniser les produits sans prétendre connaître le stock.
+        const reason = cause instanceof Error ? cause.message : "";
+        if (state.phase !== "products" || !/inventoryitem|read_inventory|access denied|permission/i.test(reason)) throw cause;
+        result = await shopifyGraphql(store as StoreRow, SYNC_PRODUCTS_SAFE_QUERY, {
+          after: state.cursor_value,
+        });
+      }
       const connection = result[state.phase === "products" ? "productVariants" : state.phase] as
         | { pageInfo?: { endCursor?: string | null; hasNextPage?: boolean }; nodes?: unknown[] }
         | undefined;
