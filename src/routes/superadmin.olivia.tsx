@@ -72,11 +72,16 @@ function OliviaContextPage() {
             <div className="flex flex-wrap items-center gap-4"><Button onClick={() => void submit()} disabled={saving}>{saving ? "Enregistrement…" : "Enregistrer le contexte"}</Button><p role="status" className="text-sm">{message}</p></div>
           </div>
           <section className="rounded-xl border bg-card p-5">
-            <h2 className="font-bold">Tarifs officiels lus sur le site — non modifiables ici</h2>
-            <p className="text-sm text-muted-foreground">Ces prix proviennent directement du même fichier que le tableau tarifaire public. Les frais de ligne téléphonique sont séparés.</p>
-            <div className="mt-3 grid gap-3 sm:grid-cols-3">{query.data?.plans.map((plan: any) => (
-              <div key={plan.id} className="rounded-lg border p-3"><div className="font-semibold">{plan.name}</div><div className="text-xl font-bold">{plan.monthly_eur.toLocaleString("fr-FR")} €/mois</div><div className="text-xs">Installation : {plan.setup_eur.toLocaleString("fr-FR")} €</div><div className="mt-1 text-xs">{plan.outgoing_description}</div></div>
-            ))}</div>
+            <h2 className="font-bold">Tarification personnalisée — contexte vocal d'Olivia</h2>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Olivia ne reçoit plus de grilles de forfaits, frais d'installation, minutes ou coûts opérateur.
+              Elle n'indique le prix d'appel que si le prospect lui pose la question.
+            </p>
+            <p className="mt-3 text-2xl font-bold">À partir de {query.data?.pricing?.from_monthly_eur?.toLocaleString("fr-FR") ?? "9,99"} € / mois</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Devis adapté après qualification : volume des appels, fonctionnalités, intégrations, langues et transferts.
+              Les anciens prix éventuels de vos FAQ sauvegardées sont filtrés avant tout appel.
+            </p>
           </section>
         </>
       )}

@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSuperAdmin } from "@/integrations/supabase/superadmin-middleware";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import { oliviaSalesPlans } from "@/lib/olivia-pricing";
+import { oliviaQuotePricing } from "@/lib/olivia-pricing";
 
 const fields = z.object({
   product_summary: z.string().trim().max(2500),
@@ -19,7 +19,7 @@ export const getOliviaSalesContext = createServerFn({ method: "POST" })
   .handler(async () => {
     const { data, error } = await db().select("*").eq("id", 1).single();
     if (error) throw new Error("Contexte Olivia indisponible : " + error.message);
-    return { context: data, plans: oliviaSalesPlans() };
+    return { context: data, pricing: oliviaQuotePricing() };
   });
 
 export const saveOliviaSalesContext = createServerFn({ method: "POST" })

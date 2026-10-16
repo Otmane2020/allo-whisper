@@ -1,24 +1,26 @@
-import { plans } from "@/lib/demo-data";
+/**
+ * Tarification commerciale d'AlloClient.
+ * Le moteur de prospection ne reçoit jamais les grilles Stripe ni les frais opérateur.
+ * Le montant d'appel est indicatif : seul le devis signé fixe les conditions.
+ */
+export const OLIVIA_MARKETING_FROM_EUR = 9.99;
 
-/** Une seule source de vérité : exactement les offres rendues par la landing page. */
-export function oliviaSalesPlans() {
-  return plans.map((plan) => ({
-    id: plan.id,
-    name: plan.name,
-    monthly_eur: plan.monthly,
-    yearly_eur: plan.yearly,
-    setup_eur: plan.setup,
-    outgoing_minutes_mobile_fr: plan.outboundMinutes,
-    outgoing_description: plan.outgoing,
-    recharge_description: plan.recharge,
-    recharge_minutes: plan.rechargeMinutes,
-    recharge_eur: plan.rechargePrice,
-    ovh_optional: {
-      plan: plan.ovh.offer,
-      monthly_ex_vat_eur: plan.ovh.monthlyExVat,
-      monthly_inc_vat_eur: plan.ovh.monthlyIncVat,
-      conditions: [plan.ovh.fixedCalling, plan.ovh.mobileCalling].join(" "),
-      billed_separately: true,
-    },
-  }));
+export function oliviaQuotePricing() {
+  return {
+    mode: "personalized_quote" as const,
+    from_monthly_eur: OLIVIA_MARKETING_FROM_EUR,
+    final_price_requires_quote: true,
+    criteria: ["volume d'appels", "fonctionnalités", "intégrations", "langues", "transferts", "complexité"],
+  };
+}
+
+const PRICING_MENTION = /\b(?:tarifs?|prix|co[uû]ts?|forfaits?|abonnements?|mensuali(?:té|sation)|frais|installation offerte|ht|ttc)\b|(?:\d[\d\s]*(?:[.,]\d{1,2})?\s*(?:€|euros?|eur\b))|\b\d{1,5}[.,]\d{2}\b/i;
+
+/** Ne transfère pas les anciennes promesses de prix cachées dans les FAQ sauvegardées. */
+export function safeOliviaEditorial(value: unknown, maxLength = 2500): string {
+  return String(value ?? "")
+    .split(/\r?\n|(?<=[.!?])\s+(?=[A-ZÀ-ÿ0-9])/)
+    .filter((sentence) => !PRICING_MENTION.test(sentence))
+    .join("\n")
+    .slice(0, maxLength);
 }
