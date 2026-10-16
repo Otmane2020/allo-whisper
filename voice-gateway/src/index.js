@@ -364,6 +364,38 @@ void checkDeepgram().then(() => heartbeat());
 setInterval(() => void heartbeat(), cfg.heartbeatSeconds * 1000);
 setInterval(() => void checkDeepgram(), 5 * 60 * 1000);
 
+ 
+// La passerelle OVH reste active même lorsque l'application web est serverless.
+// Elle déclenche les notifications par appel et le digest quotidien, sans
+// disposer d'aucune liste d'adresses ou de donnée client dans le VPS.
+let reportMailInFlight = false;
+const pollCallReportMails = async () => {
+  if (reportMailInFlight || !cfg.gatewaySecret || !cfg.alloClientUrl) return;
+  reportMailInFlight = true;
+  try {
+    const response = await fetch(
+      cfg.alloClientUrl.replace(/\\/$/, "") + "/api/public/telephony/report-mails",
+      {
+        method: "POST",
+        headers: { Authorization: "Bearer " + cfg.gatewaySecret },
+        signal: AbortSignal.timeout(45000),
+      },
+    );
+    if (!response.ok) throw new Error("HTTP " + response.status);
+    const result = await response.json();
+    if (result.failed > 0) warn("Envois de CR reportés", { failed: result.failed });
+  } catch (cause) {
+    warn("Notification CR en attente", {
+      message: cause instanceof Error ? cause.message : "non disponible",
+    });
+  } finally {
+    reportMailInFlight = false;
+  }
+};
+setTimeout(() => void pollCallReportMails(), 12000);
+setInterval(() => void pollCallReportMails(), 60000);
+
+
 // Réglage « Standard IA » : synchronisé toutes les 10 s vers le dialplan.
 const syncAiReception = async () => {
   if (!ari.connected) return;
