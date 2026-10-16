@@ -11,6 +11,7 @@ on:
       - "voice-gateway/skills/**"
       - "voice-gateway/src/voice-skills.js"
       - "voice-gateway/src/agent-settings.js"
+      - "voice-gateway/src/index.js"
       - "voice-gateway/src/tool-definitions.js"
       - "voice-gateway/src/tools.js"
       - "voice-gateway/test/**"
