@@ -36,7 +36,7 @@ test("un stock suivi et une référence SKU sont exploitables, sinon la quantit�
   assert.doesNotMatch(SYNC_PRODUCTS_SAFE_QUERY, /inventoryItem/);
 });
 
-test("no invented prices, no draft or archived products", () {
+test("no invented prices, no draft or archived products", () => {
   assert.equal(
     productRows(
       [{ id: "1", price: null, product: { title: "A", status: "ACTIVE" } }],
