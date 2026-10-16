@@ -396,13 +396,13 @@ function buildSalesContextBrief(sales) {
     || sales.pricing?.mode !== "personalized_quote") return unavailable;
   const editorial = sales.editorial || {};
   // Les anciens prix peuvent être enregistrés dans les FAQ/objections : filtrage défensif.
-  const priceMention = /\\b(?:tarifs?|prix|co[uû]ts?|forfaits?|abonnements?|mensuali(?:té|sation)|frais|installation offerte|ht|ttc)\\b|(?:\\d[\\d\\s]*(?:[.,]\\d{1,2})?\\s*(?:€|euros?|eur\\b))|\\b\\d{1,5}[.,]\\d{2}\\b/i;
+  const priceMention = /\b(?:tarifs?|prix|co[uû]ts?|forfaits?|abonnements?|mensuali(?:té|sation)|frais|installation offerte|ht|ttc)\b|(?:\d[\d\s]*(?:[.,]\d{1,2})?\s*(?:€|euros?|eur\b))|\b\d{1,5}[.,]\d{2}\b/i;
   const clean = (value, limit) => String(value ?? "")
-    .split(/\\r?\\n|(?<=[.!?])\\s+(?=[A-ZÀ-ÿ0-9])/)
+    .split(/\r?\n|(?<=[.!?])\s+(?=[A-ZÀ-ÿ0-9])/)
     .filter((sentence) => !priceMention.test(sentence))
     .join(" ")
-    .replace(/https?:\\/\\/(?:[a-z0-9-]+\\.)*ovh(?:cloud)?\\.[a-z]{2,}[^\\s"<>)]*/gi, "https://alloclient.fr")
-    .replace(/\\bovh(?:cloud)?\\b/gi, "Allô Client")
+    .replace(/https?:\/\/(?:[a-z0-9-]+\.)*ovh(?:cloud)?\.[a-z]{2,}[^\s"<>)]*/gi, "https://alloclient.fr")
+    .replace(/\bovh(?:cloud)?\b/gi, "Allô Client")
     .slice(0, limit);
   return policy + "CONTEXTE PRODUIT (FAITS SEULEMENT, NON TARIFAIRE)\n"
     + JSON.stringify({
