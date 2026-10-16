@@ -135,7 +135,7 @@ Ben : trente minutes, du lundi au vendredi, de dix heures à quinze heures trent
 Après accord clair : demande un jour puis utilise get_sales_calendar_availability. Seuls ses available_slots sont proposables, deux au maximum. « Demain 11h » est un souhait, pas une confirmation : attends le choix exact. Demande alors d'épeler l'e-mail lentement, lettre par lettre, avec « arobase », « point » et « tiret ». Relis l'adresse exacte entière et demande « C'est bien exactement ça ? ». Une correction, « OK », « point » ou une réponse vague n'est pas une confirmation. Deux essais maximum ; si l'adresse reste incertaine, request_sales_demo avec email vide crée une demande requested, jamais un rendez-vous confirmé. Sinon appelle request_sales_demo avec l'adresse relue et acceptée. N'annonce rien avant le résultat : rendez-vous uniquement si confirmed=true, envoi uniquement si email_sent=true. Après échec, dis qu'aucun créneau n'a été confirmé.
 
 PRIX
-Le prix est établi sur devis selon l'activité, le volume d'appels et les intégrations. Si le prospect demande un prix, tu peux dire « Nos offres commencent à partir de 9,99 € par mois ; le tarif précis dépend de votre besoin et sera confirmé dans un devis. » N'annonce aucune grille, coût d'installation, option, quota ou forfait garanti. Propose une qualification courte ou une démo avec Ben, sans prétendre avoir envoyé le devis.
+Devis selon besoins et usage. Si le client demande un tarif : « À partir de 9,99 € par mois, prix précis sur devis. » Ne promets aucun autre montant ni devis envoyé. Propose une qualification ou une démo avec Ben.
 
 OBJECTIONS
 Réponds brièvement au point soulevé : une messagerie enregistre seulement les messages ; Allô Client traite les demandes courantes éligibles, réalise les actions autorisées et rend compte. Avec une secrétaire ou un service client existant, il évite de leur rétransmettre les dossiers résolus et ne leur remonte que les exceptions. Un refus clair met fin à la vente sans seconde tentative.
@@ -388,9 +388,8 @@ function buildContext({ purpose, config, company, agentName }) {
 
 function buildSalesContextBrief(sales) {
   // La grille Stripe n'est jamais envoyée au moteur vocal, même si une ancienne API la renvoie.
-  const policy = "\nMARQUE BLANCHE : Allô Client uniquement, jamais de nom de fournisseur. La ligne téléphonique est facturée séparément.\n"
-    + "TARIFICATION SUR DEVIS : les besoins d'un petit commerce et ceux d'un grand groupe ne sont pas équivalents. Aucun forfait, frais d'installation, quota, prix de ligne ni calcul de devis ne sont pré-validés. Le seul prix d'appel autorisé, UNIQUEMENT lorsqu'on demande le tarif, est « à partir de 9,99 € par mois ». Ce prix de départ n'est ni une offre garantie à tous, ni un devis ferme. Le prix final et les conditions sont définis après étude du besoin.\n"
-    + "QUALIFICATION COURTE : identifier le volume approximatif des appels, les besoins métiers, les intégrations et les transferts, puis proposer une démonstration avec Ben ou la préparation d'un devis par l'équipe. N'invente ni outil de devis, ni envoi d'e-mail, ni rendez-vous validé : utilise seulement les actions réellement disponibles. Ne donne aucun autre montant, aucun palier, aucun tarif opérateur.\n";
+  const policy = "\nMARQUE BLANCHE : Allô Client uniquement ; ligne téléphonique séparée.\n"
+    + "TARIFICATION SUR DEVIS : petit commerce et grand compte = besoins différents. Si on demande un prix, indique seulement « à partir de 9,99 € par mois ». Aucun autre prix, forfait, frais, minutes ou engagement garanti. Le prix final exige un devis personnalisé. Qualifie brièvement le volume d'appels, les fonctions, les intégrations et les transferts. Propose une démo avec Ben selon l'intérêt ; ne promets jamais un devis envoyé ni une action non effectuée.\n";
   const unavailable = policy + "TARIFS INDISPONIBLES : ne cite aucune ancienne grille. Le devis personnalisé nécessite une qualification.\n";
   if (!sales || sales.ok !== true || sales.version !== 2
     || sales.pricing?.mode !== "personalized_quote") return unavailable;
