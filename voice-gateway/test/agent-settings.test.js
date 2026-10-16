@@ -287,7 +287,8 @@ test("Standard utilise l'historique client sans le confondre avec une identité 
     "standard",
   );
   assert.match(settings.agent.think.prompt, /customer_history/);
-  assert.match(settings.agent.think.prompt, /suivi de commande/);
+  assert.match(settings.agent.think.prompt, /recent_call_count/);
+  assert.doesNotMatch(settings.agent.think.prompt, /Demande : suivi de commande|Commande bloquée/);
   assert.match(settings.agent.think.prompt, /éviter de faire répéter/i);
   assert.match(settings.agent.think.prompt, /le numéro de téléphone ne prouve jamais l'identité/i);
 });
