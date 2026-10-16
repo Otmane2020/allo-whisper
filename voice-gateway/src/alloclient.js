@@ -77,7 +77,7 @@ export async function fetchSalesContext(cfg) {
   });
   if (!response.ok) throw new Error("Contexte commercial : HTTP " + response.status);
   const payload = await response.json();
-  if (!payload?.ok || payload.version !== 1 || !Array.isArray(payload.plans)) {
+  if (!payload?.ok || payload.version !== 2 || payload.pricing?.mode !== "personalized_quote") {
     throw new Error("Contexte commercial invalide");
   }
   return payload;
