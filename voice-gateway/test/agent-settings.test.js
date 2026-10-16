@@ -163,6 +163,7 @@ test("Standard utilise l'identité client et uniquement les outils métier", () 
     "check_stock",
     "get_order_status",
     "find_recent_orders",
+    "add_order_note",
     "create_callback_request",
     "create_customer_appointment",
     "transfer_to_human",
@@ -259,6 +260,9 @@ test("Standard traite commandes, produits et stock en priorité", () => {
   assert.match(settings.agent.think.prompt, /PRIORITÉ PRODUITS ET STOCK/);
   assert.match(settings.agent.think.prompt, /search_catalog avec les mots exacts/i);
   assert.match(settings.agent.think.prompt, /check_stock sur le produit identifié/i);
+  assert.match(settings.agent.think.prompt, /add_order_note/i);
+  assert.match(settings.agent.think.prompt, /note interne/i);
+  assert.match(settings.agent.think.prompt, /un oui explicite/i);
 
   const orderTool = settings.agent.think.functions.find((item) => item.name === "get_order_status");
   assert.match(orderTool.description, /e-mail utilisé lors de la commande/i);
