@@ -57,7 +57,7 @@ export async function executeVoiceTool(
     };
   }
 
-  const timeout = AbortSignal.timeout(7000);
+  const timeout = AbortSignal.timeout(name === "add_order_note" ? 22000 : 7000);
   const response = await fetch(`${cfg.alloClientUrl}/api/public/telephony/tools`, {
     method: "POST",
     signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
