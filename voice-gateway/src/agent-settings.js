@@ -388,7 +388,7 @@ function buildContext({ purpose, config, company, agentName }) {
 
 function buildSalesContextBrief(sales) {
   // La grille Stripe n'est jamais envoyée au moteur vocal, même si une ancienne API la renvoie.
-  const policy = "\nMARQUE BLANCHE : Allô Client uniquement ; ligne téléphonique séparée.\n"
+  const policy = "\nMARQUE BLANCHE : Allô Client uniquement.\n"
     + "TARIFICATION SUR DEVIS : petit commerce et grand compte = besoins différents. Si on demande un prix, indique seulement « à partir de 9,99 € par mois ». Aucun autre prix, forfait, frais, minutes ou engagement garanti. Le prix final exige un devis personnalisé. Qualifie brièvement le volume d'appels, les fonctions, les intégrations et les transferts. Propose une démo avec Ben selon l'intérêt ; ne promets jamais un devis envoyé ni une action non effectuée.\n";
   const unavailable = policy + "TARIFS INDISPONIBLES : ne cite aucune ancienne grille. Le devis personnalisé nécessite une qualification.\n";
   if (!sales || sales.ok !== true || sales.version !== 2
