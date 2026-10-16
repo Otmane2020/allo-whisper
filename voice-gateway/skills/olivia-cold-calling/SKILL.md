@@ -15,7 +15,7 @@ La source de vérité **en production** est `voice-gateway/src/prospecting-skill
 2. **Pitch de quinze à vingt secondes** : standard téléphonique avec IA + résultat concret, puis une seule question courte.
 3. **Découverte contextualisée** : après le premier accord, fait métier vérifié de la fiche du prospect + standard IA complet + une question ouverte spécifique au secteur (appels de projets, renseignements/réservations, événements, commandes/SAV si activité vérifiée). Ne jamais imposer la même question « Avez-vous déjà un standard ? » à toutes les entreprises ; une seule question par tour, puis écoute.
 4. **Valeur contextualisée** : un seul exemple de demande traitable, sous réserve des connexions et autorisations effectivement en place.
-5. **Objection concrète** : répondre d'abord aux questions Shopify, sécurité, délai ou concurrence sans garantie inventée ; prix uniquement issus de `sales_context`. « Envoyez-moi un créneau » conduit à l'agenda, pas au site.\n6. **Prochaine étape adaptée** : démo avec Ben si souhaitée et accord explicite, test sur le site si la personne veut avancer seule, rappel uniquement à la demande.
+5. **Objection concrète** : répondre d'abord aux questions Shopify, sécurité, délai ou concurrence sans garantie inventée ; prix d'appel uniquement « à partir de 9,99 € par mois » si le prospect le demande, puis devis personnalisé. « Envoyez-moi un créneau » conduit à l'agenda, pas au site.\n6. **Prochaine étape adaptée** : démo avec Ben si souhaitée et accord explicite, test sur le site si la personne veut avancer seule, rappel uniquement à la demande.
 7. **Compte rendu CRM utile** : `add_prospect_note` après un fait confirmé (besoin, activité, objection, suite), avec `prospect_id` ; ne noter ni suppositions ni données sensibles.
 
 ## Garde-fous
@@ -24,7 +24,7 @@ La source de vérité **en production** est `voice-gateway/src/prospecting-skill
 - Ne jamais confirmer un rendez-vous, un e-mail ou un rappel avant le succès de l'outil.
 - Refus explicite : une seule clôture, jamais de seconde question de rappel ; `update_prospect_status` ; opposition au démarchage : `mark_do_not_contact` immédiatement. Prospection uniquement vers les contacts autorisés selon les règles applicables.
 - Une question maximum par tour vocal. Après la question, laisser réellement répondre, sans reposer une question dans le même tour.
-- Seuls les montants de `sales_context` à jour peuvent être prononcés.
+- Ne transmettre aucun catalogue de forfaits ni les frais opérateur au moteur. Olivia ne cite spontanément aucun prix. Sur question explicite : « à partir de 9,99 € par mois », puis qualification et devis personnalisé selon le besoin.
 
 ## Sources d'inspiration (principes adaptés, pas de code copié)
 
