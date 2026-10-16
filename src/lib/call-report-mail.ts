@@ -1,4 +1,4 @@
-import { buildCallReport, type CallReport, type StoredCallOutcome } from "@/lib/call-report";
+import { buildCallReport, type CallReport, type StoredCallOutcome } from "./call-report.ts";
 
 export type CallMailMode = "off" | "per_call" | "daily";
 export type CallMailSettings = {
