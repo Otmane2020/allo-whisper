@@ -2,7 +2,7 @@ import { Link, createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
-import { CheckCircle2, Filter, Loader2, PhoneCall, RotateCcw, Search, XCircle } from "lucide-react";
+import { CheckCircle2, Filter, Headphones, Loader2, PhoneCall, RotateCcw, Search, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -20,12 +20,12 @@ import {
   enrichSalesProspect,
   generateProspectPitch,
   importProspectsCsv,
-  callSalesProspect,
   getProspectFunnelKpis,
 } from "@/lib/prospects.functions";
 import { FUNNEL_STAGES, PROSPECT_INTENTS } from "@/lib/prospect-funnel";
 import { hasWeakOliviaPositioning } from "@/lib/olivia-brief-quality";
 import { getProspectCallHistory, generateProspectAiReport } from "@/lib/prospect-call-reports.functions";
+import { ProspectLiveMonitorDialog } from "@/components/prospects/live-monitor-dialog";
 
 export const Route = createFileRoute("/superadmin/prospects")({ component: ProspectsPage });
 
@@ -280,7 +280,6 @@ function ProspectsPage() {
     enrich = useServerFn(enrichSalesProspect),
     generate = useServerFn(generateProspectPitch),
     importCsv = useServerFn(importProspectsCsv),
-    callProspect = useServerFn(callSalesProspect),
     loadKpis = useServerFn(getProspectFunnelKpis);
   const query = useQuery({
     queryKey: ["sales-prospects"],
@@ -303,8 +302,7 @@ function ProspectsPage() {
       title: string;
       message: string;
     } | null>(null),
-    [callTarget, setCallTarget] = useState<any>(null),
-    [callingId, setCallingId] = useState<string | null>(null),
+    [liveTarget, setLiveTarget] = useState<any>(null),
     [preparingId, setPreparingId] = useState<string | null>(null),
     [briefFeedback, setBriefFeedback] = useState<{ id: string; ok: boolean; message: string } | null>(null),
     [searchFilter, setSearchFilter] = useState(""),
@@ -328,7 +326,7 @@ function ProspectsPage() {
       return row && String(row.updated_at) !== String(current.updated_at) ? row : current;
     };
     setSelected(newer);
-    setCallTarget(newer);
+    setLiveTarget(newer);
   }, [query.data]);
 
   const open = (p: any) => {
@@ -405,7 +403,7 @@ function ProspectsPage() {
           setNote(r.prospect.notes || "");
           setWebsiteDraft(r.prospect.website || "");
         }
-        if (callTarget?.id === p.id) setCallTarget(r.prospect);
+        if (liveTarget?.id === p.id) setLiveTarget(r.prospect);
         const notice = "notice" in r && typeof r.notice === "string"
           ? r.notice
           : "Brief IA actualisé et enregistré pour ce prospect.";
@@ -440,30 +438,6 @@ function ProspectsPage() {
       await query.refetch();
     } else {
       setActionResult({ ok: false, title: "Import impossible", message: r.message });
-    }
-  };
-  const launchCall = async () => {
-    if (!callTarget) return;
-    const p = callTarget;
-    setCallingId(p.id);
-    try {
-      const r = await callProspect({ data: { id: p.id } });
-      setCallTarget(null);
-      setActionResult({
-        ok: r.ok,
-        title: r.ok ? "Appel lancé" : "Appel non lancé",
-        message: r.message,
-      });
-      if (r.ok) await query.refetch();
-    } catch {
-      setCallTarget(null);
-      setActionResult({
-        ok: false,
-        title: "Appel non lancé",
-        message: "Une erreur inattendue s'est produite pendant le lancement de l'appel.",
-      });
-    } finally {
-      setCallingId(null);
     }
   };
   const historyLoader = useServerFn(getProspectCallHistory);
@@ -540,9 +514,7 @@ function ProspectsPage() {
     searchFilter || callOutcomeFilter || funnelFilter || intentFilter || sortFilter !== "recent",
   );
   const organizedContext = parseProspectContext(selected?.context || selected?.notes);
-  const callTargetContext = parseProspectContext(callTarget?.context || callTarget?.notes);
   const outdatedSelectedBrief = hasOutdatedOliviaBrief(selected);
-  const outdatedCallBrief = hasOutdatedOliviaBrief(callTarget);
   return (
     <div>
       <h1 className="font-display text-2xl font-bold">Prospects commerciaux</h1>
@@ -801,10 +773,10 @@ function ProspectsPage() {
                   )}
                   <Button
                     size="sm"
-                    disabled={!p.phone || p.status === "do_not_call" || p.do_not_contact}
-                    onClick={() => setCallTarget(p)}
+                    disabled={!p.phone || p.status === "do_not_call" || p.do_not_contact || Boolean(liveTarget)}
+                    onClick={() => setLiveTarget(p)}
                   >
-                    Appeler avec l’IA
+                    <Headphones className="mr-2 h-4 w-4" /> Appeler Olivia + écouter
                   </Button>
                   {p.phone && p.status !== "do_not_call" && !p.do_not_contact ? (
                     <Button asChild size="sm" variant="outline">
@@ -1171,80 +1143,11 @@ function ProspectsPage() {
           </div>
         </div>
       )}
-      <Dialog
-        open={Boolean(callTarget)}
-        onOpenChange={(open) => {
-          if (!open && !callingId) setCallTarget(null);
-        }}
-      >
-        <DialogContent className="max-h-[88vh] overflow-y-auto sm:max-w-lg">
-          <DialogHeader>
-            <div className="mb-2 flex h-11 w-11 items-center justify-center rounded-full bg-primary/10 text-primary">
-              <PhoneCall className="h-5 w-5" />
-            </div>
-            <DialogTitle>Lancer l’appel</DialogTitle>
-            <DialogDescription>
-              {callTarget ? (
-                <>
-                  Confirmer l’appel vers <span className="font-semibold text-foreground">{callTarget.company_name}</span>
-                  {" "}au <span className="font-semibold text-foreground">{callTarget.phone}</span>.
-                </>
-              ) : null}
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-3 rounded-xl border bg-muted/30 p-3 text-sm">
-            <p className="text-xs text-muted-foreground">Olivia utilise les compétences commerciales communes, puis personnalise la conversation avec la fiche unique de ce prospect.</p>
-            {callTarget && (
-              <section className="space-y-2 border-t pt-3">
-                <p className="font-semibold">Contexte de {callTarget.company_name}</p>
-                <p><span className="text-muted-foreground">Activité : </span>{callTarget.activity || "Non renseignée"}</p>
-                {callTarget.website && <p className="break-all text-xs"><span className="text-muted-foreground">Site : </span>{callTarget.website}</p>}
-                <p className="text-xs text-muted-foreground">
-                  {callTargetContext.sources.length > 0
-                    ? "Sources : site officiel analysé, complété par la fiche CRM."
-                    : "Sources : fiche CRM uniquement. Aucun contenu du site vérifié."}
-                </p>
-                {callTargetContext.summary && (
-                  <p className="rounded-md border bg-background p-2 text-xs">{callTargetContext.summary.slice(0, 360)}</p>
-                )}
-                {callTargetContext.signals.length > 0 && (
-                  <p className="text-xs"><span className="text-muted-foreground">Points d’attention : </span>{callTargetContext.signals.slice(0, 3).join(" · ")}</p>
-                )}
-              </section>
-            )}
-            {callTarget?.phone_pitch && !outdatedCallBrief ? (
-              <div className="space-y-2 border-t pt-3">
-                <p className="text-xs font-semibold">Brief IA personnalisé (indicatif, non récité)</p>
-                <p className="whitespace-pre-wrap text-xs">{callTarget.phone_pitch}</p>
-                {callTarget.argument_1 && <p className="text-xs"><span className="font-semibold">Argument métier : </span>{callTarget.argument_1}</p>}
-                {callTarget.likely_objection && <p className="text-xs"><span className="font-semibold">Objection possible : </span>{callTarget.likely_objection}</p>}
-                {callTarget.objection_response && <p className="text-xs"><span className="font-semibold">Réponse préparée : </span>{callTarget.objection_response}</p>}
-              </div>
-            ) : (
-              <p className="border-t pt-3 text-xs text-muted-foreground">
-                {outdatedCallBrief ? "Ancien brief obsolète : il ne reflète pas le standard IA autonome. Actualisez-le avant de lancer l’appel." : "Aucun brief IA préparé. Actualisez pour générer une approche adaptée à cette entreprise."}
-              </p>
-            )}
-            {callTarget && <Button type="button" size="sm" variant="outline" disabled={Boolean(preparingId) || Boolean(callingId)}
-              onClick={() => void regenerate(callTarget, false)}>
-              {preparingId === callTarget.id ? "Préparation…" : "Actualiser le brief"}
-            </Button>}
-          </div>
-          <DialogFooter>
-            <Button
-              variant="outline"
-              disabled={Boolean(callingId)}
-              onClick={() => setCallTarget(null)}
-            >
-              Annuler
-            </Button>
-            <Button disabled={Boolean(callingId) || Boolean(preparingId)} onClick={() => void launchCall()}>
-              {callingId && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              {callingId ? "Lancement…" : "Lancer l’appel"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <ProspectLiveMonitorDialog
+        prospect={liveTarget}
+        onClose={() => setLiveTarget(null)}
+        onCallStarted={() => { void query.refetch(); }}
+      />
 
       <Dialog open={Boolean(actionResult)} onOpenChange={(open) => !open && setActionResult(null)}>
         <DialogContent className="sm:max-w-md">
