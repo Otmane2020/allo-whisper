@@ -211,6 +211,9 @@ export function ProspectLiveMonitorDialog({
             pcConfig: { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] },
             rtcAnswerConstraints: { offerToReceiveAudio: true, offerToReceiveVideo: false },
           });
+          // JsSIP creates the RTCPeerConnection during answer() for incoming calls.
+          // Attach here as well as on "peerconnection", so the first remote track is not missed.
+          attachAudio();
         } catch {
           if (isCurrent()) {
             setStage("error");
