@@ -69,10 +69,12 @@ export function ProspectLiveMonitorDialog({
   const runRef = useRef(0);
   const busyRef = useRef(false);
   const receivedAudioRef = useRef(false);
+  const audioPlayingRef = useRef(false);
 
   const stopListening = useCallback(() => {
     runRef.current += 1;
     busyRef.current = false;
+    audioPlayingRef.current = false;
     if (pollingRef.current !== null) window.clearTimeout(pollingRef.current);
     pollingRef.current = null;
     try { sipSessionRef.current?.terminate?.(); } catch { /* connection already closed */ }
@@ -92,6 +94,7 @@ export function ProspectLiveMonitorDialog({
       setAudioBlocked(false);
       setCallStarted(false);
       receivedAudioRef.current = false;
+      audioPlayingRef.current = false;
     }
     return () => stopListening();
   }, [prospect?.id, stopListening]);
@@ -109,6 +112,7 @@ export function ProspectLiveMonitorDialog({
     setMessage("");
     setAudioBlocked(false);
     receivedAudioRef.current = false;
+    audioPlayingRef.current = false;
 
     const isCurrent = () => runRef.current === run;
     try {
@@ -156,9 +160,16 @@ export function ProspectLiveMonitorDialog({
           player.muted = false;
           player.volume = 1;
           void player.play().then(() => {
-            if (isCurrent()) setAudioBlocked(false);
+            if (isCurrent()) {
+              audioPlayingRef.current = true;
+              setAudioBlocked(false);
+              setStage("connected");
+              setMessage("Vous écoutez Olivia et le prospect, sans pouvoir intervenir.");
+            }
           }).catch(() => {
             if (isCurrent()) {
+              audioPlayingRef.current = false;
+              setStage("ringing");
               setAudioBlocked(true);
               setMessage("Le navigateur a bloqué le son. Cliquez sur « Activer le son ».");
             }
@@ -178,8 +189,8 @@ export function ProspectLiveMonitorDialog({
         session.on?.("confirmed", () => {
           if (!isCurrent()) return;
           try { session.mute?.({ audio: true }); } catch {}
-          setStage("connected");
-          setMessage(receivedAudioRef.current ? "Vous écoutez Olivia et le prospect, sans pouvoir intervenir." : "Connexion audio en cours…");
+          setStage(audioPlayingRef.current ? "connected" : "ringing");
+          setMessage(audioPlayingRef.current ? "Vous écoutez Olivia et le prospect, sans pouvoir intervenir." : "Connexion du flux audio WebRTC en cours…");
         });
         session.on?.("ended", () => {
           if (isCurrent()) {
@@ -250,8 +261,8 @@ export function ProspectLiveMonitorDialog({
         if (status === "dialing") setStage("dialing");
         else if (status === "ringing") setStage("ringing");
         else if (status === "connected") {
-          // The gateway has bridged the listener, but sound only exists once WebRTC receives its track.
-          setStage("connected");
+          // Only the browser successfully playing an audio track counts as connected.
+          setStage(audioPlayingRef.current ? "connected" : "ringing");
         } else if (status === "voicemail") setStage("voicemail");
         else if (["answered", "transferred", "ended", "phone_off", "unreachable", "busy", "rejected", "no_answer"].includes(status)) {
           setStage("ended");
@@ -288,8 +299,10 @@ export function ProspectLiveMonitorDialog({
     const audio = audioRef.current;
     if (!audio) return;
     void audio.play().then(() => {
+      audioPlayingRef.current = true;
+      setStage("connected");
       setAudioBlocked(false);
-      setMessage("Son activé.");
+      setMessage("Vous écoutez Olivia et le prospect, sans pouvoir intervenir.");
     }).catch(() => setMessage("Le navigateur bloque toujours le son. Vérifiez les autorisations audio."));
   };
 
