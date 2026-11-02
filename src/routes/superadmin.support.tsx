@@ -17,7 +17,7 @@ function SupportAdminPage() {
   async function send(){if(!selected||!text.trim())return; const r=await reply({data:{ticketId:selected,message:text}}); r.ok?toast.success(r.message):toast.error(r.message); if(r.ok){setText("");await refresh();}}
   async function close(){if(!selected)return; const r=await setStatus({data:{ticketId:selected,status:"closed"}}); r.ok?toast.success(r.message):toast.error(r.message); await refresh();}
   return <div>
-    <div className="mb-6 flex items-center gap-3"><TicketCheck className="h-6 w-6"/><div><h1 className="text-2xl font-bold">Support & messagerie</h1><p className="text-sm text-muted-foreground">Boîte de réception, messages envoyés et tickets clients.</p></div></div>
+    <div className="mb-6 flex items-center gap-3"><TicketCheck className="h-6 w-6"/><div><h1 className="text-2xl font-bold">Tickets support</h1><p className="text-sm text-muted-foreground">Demandes clients et suivi des réponses du support.</p></div></div>
     <div className="grid min-h-[620px] overflow-hidden rounded-3xl border bg-card lg:grid-cols-[340px_1fr]">
       <aside className="border-r"><div className="flex gap-2 border-b p-4 text-sm font-semibold"><Inbox className="h-4 w-4"/> Réception <span className="ml-auto">{data.tickets.length}</span></div>
         <div className="max-h-[570px] overflow-auto">{data.tickets.map((t:any)=><button key={t.id} onClick={()=>setSelected(t.id)} className={`block w-full border-b p-4 text-left hover:bg-secondary/50 ${selected===t.id?"bg-secondary":""}`}><div className="truncate font-semibold">{t.subject}</div><div className="mt-1 truncate text-xs text-muted-foreground">{t.requester_name||t.requester_email}</div><div className="mt-2 text-[11px] uppercase">{t.status}</div></button>)}</div>

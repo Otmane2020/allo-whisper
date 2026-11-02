@@ -1,19 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
-
 import { LegalLayout } from "@/components/legal-layout";
 
 export const Route = createFileRoute("/mentions-legales")({
   head: () => ({
     meta: [
       { title: "Mentions légales — AlloClient" },
-      {
-        name: "description",
-        content: "Éditeur, hébergement, propriété intellectuelle et contact du service AlloClient, SAV téléphonique IA.",
-      },
+      { name: "description", content: "Informations légales sur AlloClient, une solution proposée sous la marque Evolvia." },
       { property: "og:title", content: "Mentions légales — AlloClient" },
-      { property: "og:description", content: "Informations légales du service AlloClient." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: LegalPage,
@@ -21,42 +14,49 @@ export const Route = createFileRoute("/mentions-legales")({
 
 function LegalPage() {
   return (
-    <LegalLayout title="Mentions légales" updated="25 septembre 2026">
+    <LegalLayout title="Mentions légales" updated="2 novembre 2026">
       <h2>Éditeur du service</h2>
       <p>
-        Le service AlloClient est édité par <strong>CallCenterAI Ltd</strong>.
+        <strong>AlloClient</strong> est une solution commercialisée sous le nom commercial <strong>Evolvia</strong>.
         <br />
-        Adresse : Suite 4, Piccadilly House, Manchester, M1 1AB, United Kingdom.
+        Forme juridique : entreprise individuelle (EI).
         <br />
-        E-mail : <a href="mailto:contact@alloclient.fr">contact@alloclient.fr</a>
+        Immatriculation : RCS Bobigny n° <strong>131 872 616</strong>.
+        <br />
+        Adresse de l'établissement : 5 rue Frantz Fanon, 93100 Montreuil, France.
+        <br />
+        Contact : <a href="mailto:contact@alloclient.fr">contact@alloclient.fr</a>.
       </p>
 
-      <h2>Directeur de la publication</h2>
-      <p>Le représentant légal de CallCenterAI Ltd.</p>
-
-      <h2>Contact</h2>
+      <h2>Publication</h2>
       <p>
-        Toute demande relative au service AlloClient peut être adressée par e-mail à{" "}
-        <a href="mailto:contact@alloclient.fr">contact@alloclient.fr</a>.
+        La direction de la publication est assurée par l'exploitant de l'entreprise individuelle Evolvia.
       </p>
 
       <h2>Hébergement</h2>
       <p>
-        Les informations relatives aux prestataires d'hébergement et aux régions de traitement utilisées par le service
-        sont communiquées conformément aux obligations applicables.
+        Les coordonnées d'identification de l'hébergeur technique (dénomination, adresse et téléphone)
+        doivent être complétées après confirmation du prestataire qui héberge le domaine public AlloClient.
       </p>
 
       <h2>Propriété intellectuelle</h2>
       <p>
-        L'ensemble des éléments du site (marque, textes, interfaces, illustrations, code) est protégé. Toute
-        reproduction ou représentation, totale ou partielle, sans autorisation écrite préalable est interdite.
+        Les contenus originaux, visuels, éléments graphiques et interfaces AlloClient sont protégés par
+        les droits de propriété intellectuelle applicables. Toute reproduction sans autorisation est interdite,
+        sous réserve des exceptions prévues par la loi.
       </p>
 
       <h2>Responsabilité</h2>
       <p>
-        Les réponses formulées par l'agent téléphonique s'appuient sur les données transmises par la boutique connectée.
-        L'exploitant de la boutique reste responsable de l'exactitude de son catalogue, de ses commandes et de ses
-        conditions de vente.
+        Les informations générées par les agents téléphoniques IA dépendent des instructions et des
+        données mises à disposition par le client. Les décisions sensibles restent sous contrôle humain.
+      </p>
+
+      <h2>Protection des données</h2>
+      <p>
+        Pour consulter les traitements de données et exercer vos droits, reportez-vous à la
+        <a href="/confidentialite"> politique de confidentialité</a> ou contactez
+        <a href="mailto:contact@alloclient.fr"> contact@alloclient.fr</a>.
       </p>
     </LegalLayout>
   );

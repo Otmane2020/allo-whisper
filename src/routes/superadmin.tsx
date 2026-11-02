@@ -1,5 +1,5 @@
 import { Link, Outlet, createFileRoute, useNavigate } from "@tanstack/react-router";
-import { BrainCircuit, CalendarDays, Inbox, LayoutDashboard, LogOut, Menu, MessageSquareText, Users, X, BookOpen } from "lucide-react";
+import { BrainCircuit, CalendarDays, Inbox, LayoutDashboard, LogOut, Menu, MessageSquareText, Users, X, BookOpen, Mail } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -67,7 +67,8 @@ function SuperAdminLayout() {
             <Link onClick={() => setSidebarOpen(false)} to="/superadmin/agenda" className="inline-flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium hover:bg-secondary"><CalendarDays className="h-4 w-4"/>Agenda</Link>
             <Link onClick={() => setSidebarOpen(false)} to="/superadmin/learning" className="inline-flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium hover:bg-secondary"><BrainCircuit className="h-4 w-4"/>Learning Olivia</Link>
             <Link onClick={() => setSidebarOpen(false)} to="/superadmin/history" className="inline-flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium hover:bg-secondary"><MessageSquareText className="h-4 w-4"/>Historique conversations</Link>
-            <Link onClick={() => setSidebarOpen(false)} to="/superadmin/support" className="inline-flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium hover:bg-secondary"><Inbox className="h-4 w-4"/>Support & messagerie</Link>
+            <Link onClick={() => setSidebarOpen(false)} to="/superadmin/emails" className="inline-flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium hover:bg-secondary"><Mail className="h-4 w-4"/>Emails</Link>
+            <Link onClick={() => setSidebarOpen(false)} to="/superadmin/support" className="inline-flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium hover:bg-secondary"><Inbox className="h-4 w-4"/>Tickets support</Link>
           </nav>
         </aside>
         <main className="min-w-0 flex-1 px-4 py-8 sm:px-6"><Outlet /></main>

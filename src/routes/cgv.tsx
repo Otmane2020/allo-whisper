@@ -22,7 +22,7 @@ export const Route = createFileRoute("/cgv")({
 
 function TermsPage() {
   return (
-    <LegalLayout title="Conditions générales de vente" updated="25 septembre 2026">
+    <LegalLayout title="Conditions générales de vente" updated="2 novembre 2026">
       <h2>Objet</h2>
       <p>
         Les présentes conditions encadrent l'accès au service AlloClient : un agent téléphonique assisté par
@@ -31,9 +31,9 @@ function TermsPage() {
 
       <h2>Éditeur et cocontractant</h2>
       <p>
-        Le service AlloClient est édité et commercialisé par <strong>CallCenterAI Ltd</strong>.
+        Le service AlloClient est édité et commercialisé par <strong>AlloClient</strong>, une solution proposée sous le nom commercial <strong>Evolvia</strong> (entreprise individuelle, RCS Bobigny 131 872 616).
         <br />
-        Adresse : Suite 4, Piccadilly House, Manchester, M1 1AB, United Kingdom.
+        Adresse : 5 rue Frantz Fanon, 93100 Montreuil, France.
         <br />
         E-mail : <a href="mailto:contact@alloclient.fr">contact@alloclient.fr</a>
       </p>
@@ -66,7 +66,7 @@ function TermsPage() {
 
       <h2>Responsabilité</h2>
       <p>
-        CallCenterAI Ltd ne peut être tenue responsable des informations erronées provenant de la boutique ni des
+        L'éditeur d'AlloClient ne peut être tenu responsable des informations erronées provenant de la boutique ni des
         conséquences commerciales d'un appel. Les cas sensibles peuvent être transférés à l'interlocuteur humain
         configuré par le client lorsque ce transfert est disponible.
       </p>

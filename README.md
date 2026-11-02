@@ -49,3 +49,15 @@ Pour notifier chaque **vrai email entrant** reçu par Resend :
 L'endpoint `/api/public/resend-webhook` valide le corps brut et la signature Svix (`svix-id`, `svix-timestamp`, `svix-signature`) avant toute action. Il récupère le corps via l'API Receiving de Resend puis envoie une notification avec une clé d'idempotence fondée sur l'identifiant du message pour limiter les doublons lors des tentatives répétées. Les erreurs temporaires renvoient un code 503 pour que Resend puisse retenter.
 
 **Attention :** un webhook Resend ne surveille **pas** automatiquement une boîte Gmail ou une boîte hébergée chez un autre fournisseur : seuls les messages effectivement reçus par Resend déclenchent `email.received`. Ne pas déposer de vraie clé Resend dans le fichier `.env` suivi par Git.
+
+### Messagerie superadmin (Outlook-like)
+
+Dans \`/superadmin/emails\`, l'administrateur peut consulter les nouveaux emails réellement reçus par Resend, rechercher dans les messages, lire et archiver, répondre et envoyer des emails avec son domaine vérifié. Les emails envoyés depuis cet écran sont archivés dans « Envoyés ». Le volet « Tickets support » reste séparé.
+
+La migration \`supabase/migrations/20261102134600_admin_email_mailbox.sql\` crée \`admin_emails\`, protégée par RLS sans aucune policy pour les utilisateurs publics ou authentifiés. Les opérations sont toutes réalisées dans des fonctions serveur protégées par \`requireSuperAdmin\`. Le webhook \`email.received\` enregistre dans cette table puis tente d'envoyer l'alerte administrateur Gmail ; un même \`provider_email_id\` ne peut être inséré deux fois. Un problème temporaire renvoie HTTP 503 afin de permettre la relance Resend.
+
+Le bouton « Importer Resend » charge jusqu'aux 30 emails reçus les plus récents, utile pour récupérer ceux antérieurs à l'activation du webhook. Pour contrôler le dispositif, envoyer un email réel à l'adresse entrante Resend, vérifier l'apparition dans /superadmin/emails et la réception de la notification dans \`ADMIN_NOTIFICATION_EMAIL\`. La synchronisation manuelle ne déclenche volontairement pas de fausses notifications pour les anciens messages.
+
+Les variables \`RESEND_API_KEY\`, \`RESEND_FROM_EMAIL\`, \`RESEND_WEBHOOK_SECRET\` et \`ADMIN_NOTIFICATION_EMAIL\` doivent être configurées sur le serveur de production. Ne jamais exposer \`RESEND_API_KEY\` côté client.
+
+**Note légale :** les pages « Mentions légales » et « CGV » utilisent désormais le nom commercial Evolvia et les données RCS du Kbis fourni. L'identité civile de l'entrepreneur individuel et les coordonnées complètes de l'hébergeur doivent encore être complétées pour la conformité réglementaire ; l'absence du nom personnel est un choix de présentation demandé mais ne vaut pas conformité juridique.

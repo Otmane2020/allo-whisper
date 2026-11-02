@@ -7,6 +7,8 @@ export type ResendReceivedEvent = {
     from: string;
     to: string[];
     subject: string;
+    message_id?: string;
+    created_at?: string;
     attachments?: unknown[];
   };
 };

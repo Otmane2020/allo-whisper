@@ -12,6 +12,7 @@ type EmailInput = {
   subject: string;
   html: string;
   replyTo?: string;
+  headers?: Record<string, string>;
   label?: string;
   idempotencyKey?: string;
 };
@@ -51,6 +52,7 @@ export async function sendEmail(input: EmailInput) {
           subject: input.subject,
           html: input.html,
           text: htmlToText(input.html),
+          ...(input.headers ? { headers: input.headers } : {}),
           ...(input.replyTo ? { reply_to: input.replyTo } : {}),
         }),
       });
