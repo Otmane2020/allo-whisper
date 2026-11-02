@@ -1,7 +1,7 @@
 import { EmailAPIError, sendLovableEmail } from "@lovable.dev/email-js";
 
 /** Toutes les demandes clients (contact, support, activation de ligne, démo) sont acheminées ici. */
-export const SUPPORT_FORWARD_TO = "oben.rockman@gmail.com";
+export const SUPPORT_FORWARD_TO = process.env["ADMIN_NOTIFICATION_EMAIL"]?.trim() || "benyahya.otmane@gmail.com";
 
 const SITE_NAME = "AlloClient";
 const SENDER_DOMAIN = "notify.alloclient.fr";
@@ -31,8 +31,41 @@ function htmlToText(html: string) {
     .trim();
 }
 
-/** Envoi transactionnel via l'infrastructure e-mail gérée (domaine notify.alloclient.fr). */
+/** Resend prioritaire si configuré ; sinon conserve l'envoi Lovable existant. */
 export async function sendEmail(input: EmailInput) {
+  const resendKey = process.env["RESEND_API_KEY"]?.trim();
+  if (resendKey) {
+    const fromEmail = process.env["RESEND_FROM_EMAIL"]?.trim();
+    if (!fromEmail) return { ok: false as const, error: "RESEND_FROM_EMAIL missing" };
+    try {
+      const response = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: {
+          Authorization: "Bearer " + resendKey,
+          "Content-Type": "application/json",
+          ...(input.idempotencyKey ? { "Idempotency-Key": input.idempotencyKey } : {}),
+        },
+        body: JSON.stringify({
+          from: SITE_NAME + " <" + fromEmail + ">",
+          to: Array.isArray(input.to) ? input.to : [input.to],
+          subject: input.subject,
+          html: input.html,
+          text: htmlToText(input.html),
+          ...(input.replyTo ? { reply_to: input.replyTo } : {}),
+        }),
+      });
+      if (!response.ok) {
+        console.error("[email/resend] send failed", response.status);
+        return { ok: false as const, error: "Resend HTTP " + response.status };
+      }
+      const result = (await response.json()) as { id?: string };
+      return { ok: true as const, id: result.id ?? null };
+    } catch (error) {
+      console.error("[email/resend] send failed", error instanceof Error ? error.message : "unknown");
+      return { ok: false as const, error: "Resend unavailable" };
+    }
+  }
+
   const apiKey = process.env["LOVABLE_API_KEY"];
   if (!apiKey) return { ok: false as const, error: "LOVABLE_API_KEY missing" };
 
