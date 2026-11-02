@@ -472,7 +472,7 @@ test("Landing collecte prénom et activité en un seul tour oral pour éviter le
 
 test("Landing vend d'abord l'application avant de proposer une démo", () => {
   const settings = buildAgentSettings(config, "public_prospecting");
-  assert.match(settings.agent.think.prompt, /oriente vers Allô Client point fr pour créer et tester son standard/i);
+  assert.match(settings.agent.think.prompt, /oriente vers Allô Client point fr pour préparer son standard et demander un devis/i);
   assert.match(settings.agent.think.prompt, /Ben n'est qu'un second recours/i);
   assert.match(settings.agent.think.prompt, /évite « pouvez-vous me donner »/i);
 });
