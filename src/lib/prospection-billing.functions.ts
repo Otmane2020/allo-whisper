@@ -29,6 +29,10 @@ export const createProspectionCheckout = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => z.object({ plan: planSchema }).parse(input))
   .handler(async ({ data, context }) => {
+    // Les nouveaux contrats Prospection nécessitent également un devis accepté.
+    if (process.env["ENABLE_LEGACY_NEW_CHECKOUT"] !== "1") {
+      return { ok: false as const, url: "", message: "Prospection : demandez un devis personnalisé avant toute mise en service." };
+    }
     const stripe = await import("@/lib/stripe.server");
     if (!stripe.isStripeConfigured()) return { ok: false as const, url: "", message: "Stripe n'est pas configuré." };
 

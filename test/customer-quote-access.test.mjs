@@ -47,3 +47,12 @@ test("la demande de devis et les tickets support restent disponibles avant appro
     assert.match(read("../src/lib/" + file), /requireSupabaseAuth/);
   }
 });
+
+test("les anciennes souscriptions Stripe ne permettent pas de contourner le devis", () => {
+  const standard = read("../src/lib/billing.functions.ts");
+  const prospecting = read("../src/lib/prospection-billing.functions.ts");
+  assert.match(standard, /ENABLE_LEGACY_NEW_CHECKOUT/);
+  assert.match(standard, /uniquement sur devis personnalisé validé/);
+  assert.match(prospecting, /ENABLE_LEGACY_NEW_CHECKOUT/);
+  assert.match(prospecting, /demandez un devis personnalisé/);
+});

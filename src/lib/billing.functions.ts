@@ -155,6 +155,10 @@ export const createCheckoutSession = createServerFn({ method: "POST" })
       .parse(input),
   )
   .handler(async ({ data, context }) => {
+    // Nouvelle souscription : proposition personnalisée obligatoire. Aucun checkout direct.
+    if (process.env["ENABLE_LEGACY_NEW_CHECKOUT"] !== "1") {
+      return { ok: false as const, clientSecret: "", publishableKey: "", message: "La mise en service se fait uniquement sur devis personnalisé validé par notre équipe." };
+    }
     const stripe = await import("@/lib/stripe.server");
     if (!stripe.isStripeConfigured()) {
       return {
