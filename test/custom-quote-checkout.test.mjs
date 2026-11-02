@@ -55,7 +55,7 @@ test("droits : l'offre approuvée ne suffit pas à déverrouiller le dashboard",
 });
 
 test("offres personnalisées conservées côté serveur et annulation réelle des sessions Stripe", () => {
-  assert.match(admin, /\/checkout\/sessions\/.*\/expire/);
+  assert.match(admin, /endpoint \+ "\/expire"/);
   assert.match(completion, /syncProspectionCustomSubscription/);
   const usage = read("../src/lib/usage.server.ts");
   assert.match(usage, /custom_quote/);

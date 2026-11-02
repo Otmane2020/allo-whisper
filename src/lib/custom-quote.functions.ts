@@ -75,6 +75,28 @@ export const createCustomQuoteCheckout = createServerFn({ method: "POST" })
       return { ok: false as const, message: "Pour un paiement unique, incluez les frais dans le montant de l'offre.", url: "" };
     }
 
+    // Éviter de vendre un deuxième abonnement à un client déjà sous contrat actif.
+    const activeStatuses = ["active", "trialing", "past_due"];
+    if (data.module === "standard") {
+      const { data: sub, error: subError } = await db.from("subscriptions").select("status")
+        .eq("user_id", data.userId).maybeSingle();
+      if (subError) return { ok: false as const, message: "Impossible de vérifier le contrat existant.", url: "" };
+      if (activeStatuses.includes(sub?.status)) return {
+        ok: false as const, message: "Un abonnement Standard existe déjà : ne créez pas un second Checkout.", url: "",
+      };
+    } else {
+      const { data: workspace, error: workspaceError } = await db.from("prospection_workspaces")
+        .select("id").eq("owner_id", data.userId).maybeSingle();
+      if (workspaceError || !workspace) return {
+        ok: false as const, message: "Espace Prospection introuvable.", url: "",
+      };
+      const { data: sub, error: subError } = await db.from("prospection_subscriptions")
+        .select("status").eq("workspace_id", workspace.id).maybeSingle();
+      if (subError) return { ok: false as const, message: "Impossible de vérifier le contrat Prospection.", url: "" };
+      if (activeStatuses.includes(sub?.status)) return {
+        ok: false as const, message: "Un contrat Prospection est déjà actif.", url: "",
+      };
+    }
     const { data: openOffers, error: pendingError } = await db.from("custom_quote_offers")
       .select("id").eq("user_id", data.userId).eq("module", data.module).eq("status", "sent").limit(1);
     if (pendingError) return { ok: false as const, message: "Impossible de vérifier les offres ouvertes.", url: "" };
