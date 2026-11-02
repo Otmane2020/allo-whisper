@@ -122,6 +122,6 @@ test("Olivia vend la prise en charge autonome, les actions et les comptes rendus
   }
   assert.match(PUBLIC_PROSPECTING_PROMPT, /intégrations activées/i);
   assert.match(PUBLIC_PROSPECTING_PROMPT, /validation humaine/i);
-  assert.match(COLD_PROSPECTING_PROMPT, /ne doit pas|ne parle jamais|jamais promettre/i);
+  assert.match(COLD_PROSPECTING_PROMPT, /ne doit pas|ne parle jamais|jamais promettre|ne promets pas/i);
   assert.doesNotMatch(STANDARD_PROMPT, /Tu es Olivia/);
 });
