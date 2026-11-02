@@ -6,6 +6,8 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { listAdminQuotes, updateAdminQuoteStatus, listAdminProspectionQuotes, updateAdminProspectionQuoteStatus } from "@/lib/quote.functions";
+import { listCustomQuoteOffers } from "@/lib/custom-quote.functions";
+import { CustomOfferEditor } from "@/components/superadmin/custom-offer-editor";
 
 export const Route = createFileRoute("/superadmin/devis")({
   head: () => ({ meta: [{ title: "Demandes de devis — AlloClient" }, { name: "robots", content: "noindex,nofollow" }] }),
@@ -13,7 +15,7 @@ export const Route = createFileRoute("/superadmin/devis")({
 });
 
 const labels: Record<string, string> = {
-  new: "Nouveau", reviewing: "En étude", quoted: "Devis envoyé",
+  new: "Nouveau", reviewing: "En étude", approved: "Approuvé", quoted: "Checkout envoyé",
   accepted: "Accepté", closed: "Clôturé",
 };
 const volumes: Record<string, string> = {
@@ -22,6 +24,8 @@ const volumes: Record<string, string> = {
 };
 function QuotesPage() {
   const load = useServerFn(listAdminQuotes);
+  const loadOffers = useServerFn(listCustomQuoteOffers);
+  const offersQuery = useQuery({ queryKey: ["superadmin-custom-quote-offers"], queryFn: () => loadOffers({}), refetchInterval: 20000 });
   const update = useServerFn(updateAdminQuoteStatus);
   const loadProspection = useServerFn(listAdminProspectionQuotes);
   const updateProspection = useServerFn(updateAdminProspectionQuoteStatus);
@@ -30,13 +34,16 @@ function QuotesPage() {
     queryKey: ["superadmin-quotes"], queryFn: () => load({}), refetchInterval: 30000,
   });
   const quotes = data?.ok ? data.quotes : [];
+  const offerFor = (module: "standard" | "prospection", userId: string) =>
+    offersQuery.data?.offers?.find((offer) => offer.module === module && offer.user_id === userId);
+  const reloadAll = async () => { await Promise.all([refetch(), prospection.refetch(), offersQuery.refetch()]); };
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="flex items-center gap-2 text-sm font-semibold text-primary"><ClipboardList className="h-4 w-4" /> Relation commerciale</p>
           <h1 className="mt-2 font-display text-3xl font-bold">Demandes de devis</h1>
-          <p className="mt-2 text-sm text-muted-foreground">Demandes issues de l'onboarding, sans tarification publique ni paiement automatique.</p>
+          <p className="mt-2 text-sm text-muted-foreground">Approuvez une demande, configurez son offre Stripe personnalisée, puis suivez son Checkout et son règlement.</p>
         </div>
         <Button variant="outline" onClick={() => void refetch()} disabled={isFetching}><RefreshCw className="mr-2 h-4 w-4" /> Actualiser</Button>
       </div>
@@ -62,19 +69,23 @@ function QuotesPage() {
                   </p>
                   {quote.website && <p className="mt-2 text-xs text-muted-foreground">{quote.website}</p>}
                 </div>
-                <label className="text-xs font-medium text-muted-foreground">Suivi du dossier
-                  <select className="mt-1 block rounded-lg border bg-background px-3 py-2 text-sm" value={quote.status}
-                    onChange={async (event) => {
-                      const result = await update({ data: {
-                        businessId: quote.business_id,
-                        status: event.target.value as "new" | "reviewing" | "quoted" | "accepted" | "closed",
-                      } });
-                      result.ok ? toast.success(result.message) : toast.error(result.message);
-                      if (result.ok) await refetch();
-                    }}>
-                    {Object.entries(labels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-                  </select>
-                </label>
+                <div className="text-xs font-medium text-muted-foreground">Suivi du dossier
+                  {["quoted", "accepted", "closed"].includes(quote.status) ? (
+                    <p className="mt-1 rounded-lg border bg-secondary/40 px-3 py-2 text-sm">{labels[quote.status]}</p>
+                  ) : (
+                    <select className="mt-1 block rounded-lg border bg-background px-3 py-2 text-sm" value={quote.status}
+                      onChange={async (event) => {
+                        const result = await update({ data: {
+                          businessId: quote.business_id,
+                          status: event.target.value as "new" | "reviewing" | "approved" | "closed",
+                        } });
+                        result.ok ? toast.success(result.message) : toast.error(result.message);
+                        if (result.ok) await reloadAll();
+                      }}>
+                      {(["new", "reviewing", "approved", "closed"] as const).map(key => <option key={key} value={key}>{labels[key]}</option>)}
+                    </select>
+                  )}
+                </div>
               </div>
               <div className="mt-4 flex flex-wrap gap-4 text-sm">
                 <a className="flex items-center gap-1 text-primary hover:underline" href={"mailto:" + quote.contact_email}><Mail className="h-4 w-4" /> {quote.contact_email}</a>
@@ -92,6 +103,8 @@ function QuotesPage() {
                   <p className="mt-2 whitespace-pre-wrap">{quote.comments || "Aucune précision."}</p>
                 </div>
               </div>
+              <CustomOfferEditor module="standard" userId={quote.business_id} companyName={quote.company_name}
+                status={quote.status} offer={offerFor("standard", quote.business_id)} refresh={reloadAll} />
             </article>
           ))}
         </div>
@@ -116,19 +129,23 @@ function QuotesPage() {
                   <Mail className="h-4 w-4" /> {quote.contact_email}
                 </a>
               </div>
-              <select aria-label="Statut du devis Prospection" className="rounded-lg border bg-background px-3 py-2 text-sm" value={quote.status}
-                onChange={async (e) => {
-                  const result = await updateProspection({ data: {
-                    userId: quote.user_id,
-                    status: e.target.value as "new" | "reviewing" | "quoted" | "accepted" | "closed",
-                  } });
-                  if (result.ok) { toast.success(result.message); await prospection.refetch(); }
-                  else toast.error(result.message);
-                }}>
-                {Object.entries(labels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-              </select>
+              {["quoted", "accepted", "closed"].includes(quote.status)
+                ? <span className="rounded-lg border bg-secondary/40 px-3 py-2 text-sm">{labels[quote.status]}</span>
+                : <select aria-label="Statut du devis Prospection" className="rounded-lg border bg-background px-3 py-2 text-sm" value={quote.status}
+                    onChange={async (e) => {
+                      const result = await updateProspection({ data: {
+                        userId: quote.user_id,
+                        status: e.target.value as "new" | "reviewing" | "approved" | "closed",
+                      } });
+                      if (result.ok) { toast.success(result.message); await reloadAll(); }
+                      else toast.error(result.message);
+                    }}>
+                    {(["new", "reviewing", "approved", "closed"] as const).map(key => <option key={key} value={key}>{labels[key]}</option>)}
+                  </select>}
             </div>
             <p className="mt-4 whitespace-pre-wrap rounded-xl bg-secondary/40 p-4 text-sm">{quote.needs}</p>
+            <CustomOfferEditor module="prospection" userId={quote.user_id} companyName={quote.company_name}
+              status={quote.status} offer={offerFor("prospection", quote.user_id)} refresh={reloadAll} />
           </article>
         ))}
       </section>

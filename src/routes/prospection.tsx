@@ -67,6 +67,7 @@ import {
 import { getProspectionBilling } from "@/lib/prospection-billing.functions";
 import { submitProspectionQuote } from "@/lib/quote.functions";
 import { getCustomerAccess } from "@/lib/customer-access.functions";
+import { PendingOfferPanel } from "@/components/dashboard/pending-offer-panel";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/prospection")({
@@ -174,7 +175,8 @@ function ProspectionApp() {
           <h1 className="mt-3 font-display text-3xl font-bold">Votre espace sera ouvert après validation du devis</h1>
           <p className="mt-3 max-w-2xl text-sm text-slate-600">Vous pouvez transmettre ou préciser votre demande ci-dessous. Les campagnes, appels, contacts et outils de prospection restent désactivés avant acceptation par notre équipe.</p>
         </div>
-        <BillingPanel workspace={workspaceState.workspace} />
+        <div className="rounded-2xl border bg-white p-6"><PendingOfferPanel module="prospection" /></div>
+        {access.data.prospectionStatus !== "quoted" && <BillingPanel workspace={workspaceState.workspace} />}
         <Button variant="outline" onClick={async () => { await supabase.auth.signOut(); void navigate({ to: "/auth" }); }}>Se déconnecter</Button>
       </div>
     </div>

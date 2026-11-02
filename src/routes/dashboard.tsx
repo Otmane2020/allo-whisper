@@ -18,6 +18,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, ClipboardCheck, Loader2, ShieldCheck } from "lucide-react";
 import { getCustomerAccess } from "@/lib/customer-access.functions";
+import { PendingOfferPanel } from "@/components/dashboard/pending-offer-panel";
 
 import { Button } from "@/components/ui/button";
 import { LogoMark } from "@/components/logo-mark";
@@ -308,6 +309,7 @@ function QuotePendingDashboard({ status, userEmail, onSignOut }: {
               {status ? "Voir ou modifier ma demande" : "Demander mon devis"} <ArrowRight className="ml-2 h-4 w-4" />
             </Link></Button>
           </div>
+          <PendingOfferPanel module="standard" />
           <div className="mt-8 flex items-start gap-3 rounded-2xl border bg-secondary/30 p-4">
             <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
             <div>

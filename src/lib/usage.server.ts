@@ -164,9 +164,21 @@ export async function loadBusinessUsageWithClient(
   const quotaExempt = profileResult.data?.is_superadmin === true;
   const active = quotaExempt || ACTIVE_STATUSES.has(subscription?.status ?? "");
   const plan = subscription?.plan ?? null;
-  const includedMinutes = active ? planLimit(plan) : 0;
-  const unlimitedOutgoing = active && (quotaExempt || plan === "volume");
-  const outboundAllowed = active && (quotaExempt || plan === "volume" || plan === "boutique");
+  let customIncluded = 0;
+  let customUnlimited = false;
+  if (active && plan === "custom_quote") {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: offer, error } = await (supabaseAdmin as any).from("custom_quote_offers")
+      .select("included_minutes,unlimited_outgoing").eq("user_id", businessId)
+      .eq("module", "standard").eq("status", "paid").order("paid_at", { ascending: false })
+      .limit(1).maybeSingle();
+    if (error || !offer) throw new Error("custom_quote_usage_unavailable");
+    customIncluded = Math.max(0, Number(offer.included_minutes) || 0);
+    customUnlimited = offer.unlimited_outgoing === true;
+  }
+  const includedMinutes = active ? plan === "custom_quote" ? customIncluded : planLimit(plan) : 0;
+  const unlimitedOutgoing = active && (quotaExempt || plan === "volume" || customUnlimited);
+  const outboundAllowed = active && (quotaExempt || plan === "volume" || plan === "boutique" || (plan === "custom_quote" && (customIncluded > 0 || customUnlimited)));
 
   const { data: calls, error: callsError } = await supabase
     .from("calls")

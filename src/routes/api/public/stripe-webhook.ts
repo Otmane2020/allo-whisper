@@ -120,6 +120,11 @@ async function handleEvent(stripe: StripeModule, event: StripeEvent): Promise<vo
     case "checkout.session.completed":
     case "checkout.session.async_payment_succeeded": {
       const session = event.data.object as unknown as import("@/lib/stripe.server").StripeCheckoutSession;
+      if (session.metadata?.["kind"] === "custom_quote") {
+        const { completeCustomQuoteSession } = await import("@/lib/custom-quote.server");
+        await completeCustomQuoteSession(session);
+        return;
+      }
       if (session.metadata?.["kind"] === "usage_recharge") {
         await persistUsageRecharge(stripe, session);
         return;
@@ -136,6 +141,11 @@ async function handleEvent(stripe: StripeModule, event: StripeEvent): Promise<vo
     case "customer.subscription.updated":
     case "customer.subscription.deleted": {
       const subscription = event.data.object as unknown as stripeSubscriptionLike;
+      if (subscription.metadata?.["custom_offer_id"] && subscription.metadata?.["alloclient_module"] === "prospection") {
+        const { syncProspectionCustomSubscription } = await import("@/lib/custom-quote.server");
+        await syncProspectionCustomSubscription(subscription, event.type);
+        return;
+      }
       const userId = await userIdForSubscription(stripe, subscription);
       if (!userId) return;
       const row = stripe.subscriptionToRow(subscription, userId);

@@ -7,14 +7,15 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
  */
 export async function readCustomerAccess(userId: string) {
   const db = supabaseAdmin as any;
-  const [profile, subscription, quote, proQuote, proWorkspace] = await Promise.all([
+  const [profile, subscription, quote, proQuote, proWorkspace, offers] = await Promise.all([
     db.from("profiles").select("is_superadmin").eq("id", userId).maybeSingle(),
     db.from("subscriptions").select("status").eq("user_id", userId).maybeSingle(),
     db.from("onboarding_quote_requests").select("status").eq("business_id", userId).maybeSingle(),
     db.from("prospection_quote_requests").select("status").eq("user_id", userId).maybeSingle(),
     db.from("prospection_workspaces").select("id").eq("owner_id", userId).maybeSingle(),
+    db.from("custom_quote_offers").select("module,id").eq("user_id", userId).limit(20),
   ]);
-  for (const result of [profile, subscription, quote, proQuote, proWorkspace]) {
+  for (const result of [profile, subscription, quote, proQuote, proWorkspace, offers]) {
     if (result.error) {
       console.error("[access] access verification failed", result.error.code);
       throw new Error("Impossible de vérifier les droits d'accès. Réessayez.");
@@ -30,8 +31,8 @@ export async function readCustomerAccess(userId: string) {
     existingProspection = ["active", "trialing", "past_due"].includes(res.data?.status ?? "");
   }
   return {
-    standardEnabled: admin || existing || quote.data?.status === "accepted",
-    prospectionEnabled: admin || existingProspection || proQuote.data?.status === "accepted",
+    standardEnabled: admin || existing || (quote.data?.status === "accepted" && !offers.data?.some((o: { module: string }) => o.module === "standard")),
+    prospectionEnabled: admin || existingProspection || (proQuote.data?.status === "accepted" && !offers.data?.some((o: { module: string }) => o.module === "prospection")),
     standardStatus: quote.data?.status ?? null,
     prospectionStatus: proQuote.data?.status ?? null,
     hasExistingContract: existing,

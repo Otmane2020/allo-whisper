@@ -38,6 +38,9 @@ export const submitOnboardingQuote = createServerFn({ method: "POST" })
     const { data: previous, error: lookupError } = await db.from("onboarding_quote_requests")
       .select("notified_at,status").eq("business_id", context.userId).maybeSingle();
     if (lookupError) return { ok: false as const, message: "Impossible de vérifier votre demande de devis." };
+    if (previous && ["quoted", "accepted"].includes(previous.status)) {
+      return { ok: false as const, message: "Une offre est déjà envoyée ou réglée. Contactez notre équipe pour modifier votre dossier." };
+    }
     const now = new Date().toISOString();
     const { error } = await db.from("onboarding_quote_requests").upsert({
       business_id: context.userId,
@@ -52,7 +55,8 @@ export const submitOnboardingQuote = createServerFn({ method: "POST" })
       needs: data.needs,
       comments: data.comments,
       updated_at: now,
-      ...(previous ? {} : { created_at: now, status: "new" }),
+      status: "new",
+      ...(previous ? {} : { created_at: now }),
     }, { onConflict: "business_id" });
     if (error) {
       console.error("[quotes] save failed", error.code);
@@ -121,14 +125,15 @@ export const updateAdminQuoteStatus = createServerFn({ method: "POST" })
   .middleware([requireSuperAdmin])
   .inputValidator((input: unknown) => z.object({
     businessId: z.string().uuid(),
-    status: z.enum(["new","reviewing","quoted","accepted","closed"]),
+    status: z.enum(["new","reviewing","approved","closed"]),
   }).parse(input))
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { error } = await (supabaseAdmin as any).from("onboarding_quote_requests")
+    const { data: updated, error } = await (supabaseAdmin as any).from("onboarding_quote_requests")
       .update({ status: data.status, updated_at: new Date().toISOString() })
-      .eq("business_id", data.businessId);
-    return { ok: !error, message: error ? "Mise à jour impossible." : "Statut mis à jour." };
+      .eq("business_id", data.businessId).in("status", ["new", "reviewing", "approved"])
+      .select("status").maybeSingle();
+    return { ok: !error && !!updated, message: error || !updated ? "Statut verrouillé : une offre a peut-être déjà été envoyée ou payée." : "Statut mis à jour." };
   });
 
 
@@ -148,12 +153,19 @@ export const submitProspectionQuote = createServerFn({ method: "POST" })
     const { data: prior, error: readError } = await db.from("prospection_quote_requests")
       .select("notified_at").eq("user_id", context.userId).maybeSingle();
     if (readError) return { ok: false as const, message: "Demande indisponible." };
+    const { data: priorStatus, error: priorStatusError } = await db.from("prospection_quote_requests")
+      .select("status").eq("user_id", context.userId).maybeSingle();
+    if (priorStatusError) return { ok: false as const, message: "Demande indisponible." };
+    if (["quoted", "accepted"].includes(priorStatus?.status)) return {
+      ok: false as const, message: "Offre déjà envoyée ou réglée. Contactez notre équipe pour la modifier.",
+    };
     const { error } = await db.from("prospection_quote_requests").upsert({
       user_id: context.userId,
       company_name: data.companyName,
       contact_email: data.contactEmail,
       estimated_calls: data.estimatedCalls,
       needs: data.needs,
+      status: "new",
       updated_at: new Date().toISOString(),
     }, { onConflict: "user_id" });
     if (error) return { ok: false as const, message: "Impossible d'enregistrer le devis Prospection." };
@@ -192,12 +204,13 @@ export const updateAdminProspectionQuoteStatus = createServerFn({ method: "POST"
   .middleware([requireSuperAdmin])
   .inputValidator((input: unknown) => z.object({
     userId: z.string().uuid(),
-    status: z.enum(["new","reviewing","quoted","accepted","closed"]),
+    status: z.enum(["new","reviewing","approved","closed"]),
   }).parse(input))
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { error } = await (supabaseAdmin as any).from("prospection_quote_requests")
+    const { data: updated, error } = await (supabaseAdmin as any).from("prospection_quote_requests")
       .update({ status: data.status, updated_at: new Date().toISOString() })
-      .eq("user_id", data.userId);
-    return { ok: !error, message: error ? "Modification impossible." : "Statut mis à jour." };
+      .eq("user_id", data.userId).in("status", ["new", "reviewing", "approved"])
+      .select("status").maybeSingle();
+    return { ok: !error && !!updated, message: error || !updated ? "Offre en cours ou déjà réglée : modification impossible." : "Statut mis à jour." };
   });

@@ -25,6 +25,19 @@ export const Route = createFileRoute("/api/public/prospection-stripe-webhook")({
           return new Response("Invalid payload", { status: 400 });
         }
 
+        if (["checkout.session.completed", "checkout.session.async_payment_succeeded"].includes(event.type) &&
+          event.data?.object?.metadata?.kind === "custom_quote") {
+          const { completeCustomQuoteSession } = await import("@/lib/custom-quote.server");
+          await completeCustomQuoteSession(event.data.object as import("@/lib/stripe.server").StripeCheckoutSession);
+          return Response.json({ received: true });
+        }
+        if (event.type.startsWith("customer.subscription.") &&
+          event.data?.object?.metadata?.custom_offer_id &&
+          event.data?.object?.metadata?.alloclient_module === "prospection") {
+          const { syncProspectionCustomSubscription } = await import("@/lib/custom-quote.server");
+          await syncProspectionCustomSubscription(event.data.object as import("@/lib/stripe.server").StripeSubscription, event.type);
+          return Response.json({ received: true });
+        }
         const object = event.data?.object ?? {};
         const metadata = object["metadata"] ?? {};
         if (metadata["alloclient_module"] !== "prospection") {
