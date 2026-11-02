@@ -68,6 +68,7 @@ function SuperAdminLayout() {
             <Link onClick={() => setSidebarOpen(false)} to="/superadmin/learning" className="inline-flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium hover:bg-secondary"><BrainCircuit className="h-4 w-4"/>Learning Olivia</Link>
             <Link onClick={() => setSidebarOpen(false)} to="/superadmin/history" className="inline-flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium hover:bg-secondary"><MessageSquareText className="h-4 w-4"/>Historique conversations</Link>
             <Link onClick={() => setSidebarOpen(false)} to="/superadmin/emails" className="inline-flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium hover:bg-secondary"><Mail className="h-4 w-4"/>Emails</Link>
+            <Link onClick={() => setSidebarOpen(false)} to="/superadmin/devis" className="inline-flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium hover:bg-secondary"><Inbox className="h-4 w-4" />Demandes de devis</Link>
             <Link onClick={() => setSidebarOpen(false)} to="/superadmin/support" className="inline-flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium hover:bg-secondary"><Inbox className="h-4 w-4"/>Tickets support</Link>
           </nav>
         </aside>

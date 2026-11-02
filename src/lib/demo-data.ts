@@ -1032,7 +1032,7 @@ export const advantages: Advantage[] = [
     id: "a5",
     title: "Tarification transparente",
     description:
-      "Frais d'installation affichés, abonnement clair, minutes incluses et montée de forfait transparente.",
+      "Devis personnalisé, conditions précisées avant engagement et accompagnement à la mise en service.",
   },
   {
     id: "a6",
@@ -1070,7 +1070,7 @@ export const steps = [
     id: 3,
     title: "Choisissez votre numéro et activez",
     description:
-      "Sélectionnez la zone du numéro et le forfait. Les connexions Shopify, WooCommerce ou PrestaShop se règlent ensuite dans votre espace.",
+      "Demandez un devis, puis choisissez le raccordement du numéro. Les connexions se règlent ensuite dans votre espace.",
   },
 ] as const;
 
@@ -1119,7 +1119,7 @@ export const plans: PricingPlan[] = [
     tagline: "Pour les entreprises qui reçoivent des appels chaque semaine et rappellent leurs clients.",
     reception: "Réception IA illimitée",
     outgoing: "30 min d'appels sortants vers mobiles français incluses",
-    recharge: "Puis +30 min : 8,99 € (recharge optionnelle).",
+    recharge: "Recharges complémentaires selon les conditions de votre contrat personnalisé.",
     outboundMinutes: 30,
     ovh: {
       offer: "Entreprise",

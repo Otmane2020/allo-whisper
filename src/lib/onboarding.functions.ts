@@ -62,14 +62,10 @@ export function professionalGreeting(companyName: string, agentName = "", contex
   const company = cleanCompanyName(companyName);
   const name = agentName.trim();
   const introduction = name
-    ? `Je suis ${name}, votre assistante virtuelle.`
-    : "Je suis votre assistante virtuelle.";
-  const furnitureMarketplace =
-    /(?:meubles?.{0,30}occasion|annonces?.{0,30}meubles?|achat et vente de meubles|acheter et vendre vos meubles)/i.test(context);
-  const help = furnitureMarketplace
-    ? "Je peux vous accompagner pour acheter un meuble, déposer une annonce ou obtenir des informations."
-    : "Je suis à votre disposition pour répondre à vos questions et vous accompagner.";
-  return `Bonjour et bienvenue chez ${company}. ${introduction} ${help} Comment puis-je vous aider aujourd'hui ?`;
+    ? `Je suis ${name}, votre conseillère du service client.`
+    : "Je suis votre conseiller du service client.";
+  // Information nécessaire dès le premier échange (AI Act, art. 50).
+  return `Bonjour et bienvenue chez ${company}. ${introduction} Vous échangez avec un assistant utilisant l'intelligence artificielle. Comment puis-je vous aider aujourd'hui ?`;
 }
 
 function extractFavicon(html: string, baseUrl: URL): string {
@@ -390,6 +386,8 @@ export const analyzeWebsite = createServerFn({ method: "POST" })
 export type OnboardingStage =
   | "boutique"
   | "lea"
+  | "devis"
+  | "devis_envoye"
   | "forfait"
   | "paiement"
   | "ligne"
@@ -408,6 +406,8 @@ export interface OnboardingProgress {
 const onboardingStageSchema = z.enum([
   "boutique",
   "lea",
+  "devis",
+  "devis_envoye",
   "forfait",
   "paiement",
   "ligne",

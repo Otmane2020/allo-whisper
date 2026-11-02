@@ -63,7 +63,8 @@ import {
   updateProspectionProspect,
   updateProspectionProspectStatus,
 } from "@/lib/prospection.functions";
-import { createProspectionCheckout, getProspectionBilling } from "@/lib/prospection-billing.functions";
+import { getProspectionBilling } from "@/lib/prospection-billing.functions";
+import { submitProspectionQuote } from "@/lib/quote.functions";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/prospection")({
@@ -108,7 +109,7 @@ const nav = [
   ["calls", "Appels", History],
   ["tasks", "Tâches & rappels", CalendarClock],
   ["number", "Numéro & ligne", Phone],
-  ["billing", "Facturation", CreditCard],
+  ["billing", "Offre & devis", CreditCard],
   ["settings", "Réglages IA", Settings2],
 ] as const;
 
@@ -233,7 +234,7 @@ function ProspectionApp() {
           {tab === "calls" && <CallsPanel />}
           {tab === "tasks" && <TasksPanel />}
           {tab === "number" && <NumberPanel current={workspaceState.number} subscription={workspaceState.subscription} workspace={workspaceState.workspace} onSaved={refreshWorkspace} />}
-          {tab === "billing" && <BillingPanel />}
+          {tab === "billing" && <BillingPanel workspace={workspaceState.workspace} />}
           {tab === "settings" && <SettingsPanel workspace={workspaceState.workspace} onSaved={refreshWorkspace} />}
         </div>
       </main>
@@ -623,15 +624,90 @@ function NumberPanel({ current, subscription, workspace, onSaved }: { current: a
   return <div className="space-y-5"><div><p className="text-sm font-semibold text-slate-500">Téléphonie sortante</p><h2 className="font-display text-3xl font-bold">Numéro & raccordement téléphonique</h2><p className="mt-1 max-w-3xl text-sm text-slate-500">Cette ligne appartient uniquement au produit Prospection. Elle n’écrase jamais la configuration de votre Standard téléphonique.</p></div><div className="grid gap-4 xl:grid-cols-[1.3fr_.7fr]"><div className="space-y-4"><div className="grid gap-4 md:grid-cols-2"><button onClick={() => setMode("new_number")} className={cn("rounded-2xl border bg-white p-5 text-left", mode === "new_number" && "border-slate-950 ring-2 ring-slate-950/10")}><Phone className="h-6 w-6" /><h3 className="mt-4 font-display text-lg font-bold">Nouveau numéro AlloClient</h3><p className="mt-2 text-sm text-slate-500">Un numéro dédié est provisionné pour les campagnes sortantes.</p></button><button onClick={() => setMode("existing_number")} className={cn("rounded-2xl border bg-white p-5 text-left", mode === "existing_number" && "border-slate-950 ring-2 ring-slate-950/10")}><Building2 className="h-6 w-6" /><h3 className="mt-4 font-display text-lg font-bold">Garder mon numéro</h3><p className="mt-2 text-sm text-slate-500">Votre numéro reste public et se raccorde à la passerelle AlloClient.</p></button></div><div className="rounded-2xl border bg-white p-5"><div className="grid gap-4 md:grid-cols-2"><label className="text-sm font-semibold">Préfixe souhaité<select className="mt-2 h-10 w-full rounded-xl border px-3" value={prefix} onChange={(e) => setPrefix(e.target.value)}>{["01", "02", "03", "04", "05", "09"].map((x) => <option key={x}>{x}</option>)}</select></label>{mode === "existing_number" && <Field label="Votre numéro actuel" value={number} onChange={setNumber} placeholder="01 23 45 67 89" />}</div>{mode === "existing_number" && <div className="mt-4 rounded-xl bg-blue-50 p-4 text-sm text-blue-900"><b>Raccordement téléphonique :</b> après validation, configurez la redirection de la ligne concernée vers la passerelle fournie dans cet espace. Ne modifiez pas la ligne utilisée par le Standard.</div>}<Button className="mt-4" onClick={async () => { try { await fn({ data: { mode, prefix: prefix as any, currentNumber: number } }); toast.success("Demande de ligne Prospection enregistrée"); await onSaved(); } catch (e) { toast.error((e as Error).message); } }}>Enregistrer la demande</Button></div>{current && <div className="rounded-2xl border bg-white p-5"><div className="flex items-center justify-between"><div><p className="text-sm text-slate-500">État de la ligne</p><p className="mt-1 font-semibold">{current.status}</p></div><span className={cn("h-3 w-3 rounded-full", ["active", "ready", "provisioned"].includes(current.status) ? "bg-emerald-500" : "bg-amber-400")} /></div>{current.public_number && <p className="mt-3 font-mono text-2xl font-bold">{current.public_number}</p>}</div>}</div><aside className="rounded-2xl bg-slate-950 p-5 text-white"><p className="text-xs font-bold uppercase tracking-wide text-emerald-300">Checklist activation</p><h3 className="mt-2 font-display text-lg font-bold">Prêt à prospecter ?</h3><div className="mt-5 space-y-3">{checklist.map(([label, ok]) => <div key={label} className="flex items-center gap-3"><span className={cn("grid h-6 w-6 place-items-center rounded-full", ok ? "bg-emerald-400 text-slate-950" : "bg-white/10 text-white/40")}>{ok ? <Check className="h-3.5 w-3.5" /> : <span className="text-xs">·</span>}</span><span className={cn("text-sm", ok ? "text-white" : "text-white/50")}>{label}</span></div>)}</div></aside></div></div>;
 }
 
-function BillingPanel() {
-  const checkout = useServerFn(createProspectionCheckout);
+function BillingPanel({ workspace }: { workspace: any }) {
+  const sendQuote = useServerFn(submitProspectionQuote);
   const billing = useServerFn(getProspectionBilling);
+  const { user } = useAuth();
   const [state, setState] = useState<any>(null);
-  const [busy, setBusy] = useState("");
-  useEffect(() => { void billing().then(setState).catch(() => {}); }, []);
-  const plans = [{ id: "start", name: "Start", price: 99, minutes: 500 }, { id: "growth", name: "Growth", price: 199, minutes: 1500 }, { id: "scale", name: "Scale", price: 399, minutes: 4000 }] as const;
-  const usagePct = state?.included_minutes ? Math.min(100, Math.round(((state.used_minutes || 0) / state.included_minutes) * 100)) : 0;
-  return <div className="space-y-5"><div><p className="text-sm font-semibold text-slate-500">Abonnement séparé</p><h2 className="font-display text-3xl font-bold">Facturation Prospection</h2><p className="mt-2 max-w-2xl text-sm text-slate-500">Le produit Prospection utilise son propre abonnement, ses propres minutes et son propre webhook Stripe. Aucun impact sur le Standard.</p></div>{state && <div className="rounded-2xl border bg-white p-5"><div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"><div><p className="text-sm font-semibold text-slate-500">Plan actuel</p><p className="font-display text-xl font-bold">{state.plan || "Aucun plan"} <span className="ml-2 text-sm font-medium text-slate-400">· {state.status}</span></p></div><div className="min-w-[280px]"><div className="flex justify-between text-xs text-slate-500"><span>{state.used_minutes || 0} min utilisées</span><span>{Math.max(0, (state.included_minutes || 0) - (state.used_minutes || 0))} min restantes</span></div><div className="mt-2 h-2.5 overflow-hidden rounded-full bg-slate-100"><div className={cn("h-full rounded-full", usagePct > 85 ? "bg-amber-500" : "bg-emerald-500")} style={{ width: `${usagePct}%` }} /></div></div></div></div>}<div className="grid gap-4 lg:grid-cols-3">{plans.map((p) => <div key={p.id} className="rounded-2xl border bg-white p-5 shadow-sm"><p className="text-sm font-semibold text-slate-500">Prospection {p.name}</p><div className="mt-3"><span className="text-4xl font-extrabold">{p.price} €</span><span className="text-slate-500">/mois</span></div><p className="mt-3 text-sm text-slate-600">{p.minutes.toLocaleString("fr-FR")} minutes de prospection incluses</p><ul className="mt-5 space-y-2 text-sm text-slate-600"><li>✓ CRM prospects et pipeline</li><li>✓ Campagnes IA sortantes</li><li>✓ Historique, transcription et qualification</li><li>✓ Numéro/raccordement téléphonique dédié</li></ul><Button className="mt-6 w-full" disabled={!!busy} onClick={async () => { setBusy(p.id); const r = await checkout({ data: { plan: p.id } }); setBusy(""); if (r.ok) window.location.assign(r.url); else toast.error(r.message); }}>{busy === p.id ? "Ouverture…" : "Choisir ce forfait"}</Button></div>)}</div></div>;
+  const [busy, setBusy] = useState(false);
+  const [sent, setSent] = useState(false);
+  const [form, setForm] = useState({
+    companyName: workspace?.company_name || "",
+    contactEmail: user?.email || "",
+    estimatedCalls: "a-definir",
+    needs: "Qualification de prospects et prise de rendez-vous par téléphone",
+  });
+  useEffect(() => { void billing().then(setState).catch(() => {}); }, [billing]);
+  const usagePct = state?.included_minutes
+    ? Math.min(100, Math.round(((state.used_minutes || 0) / state.included_minutes) * 100)) : 0;
+  return (
+    <div className="space-y-5">
+      <div><p className="text-sm font-semibold text-slate-500">Proposition personnalisée</p>
+        <h2 className="font-display text-3xl font-bold">Votre offre Prospection</h2>
+        <p className="mt-2 max-w-2xl text-sm text-slate-500">
+          Nous dimensionnons les campagnes, volumes d'appels et intégrations selon vos objectifs.
+          Une proposition détaillée vous est communiquée avant tout engagement.
+        </p>
+      </div>
+      {state?.status && <div className="rounded-2xl border bg-white p-5">
+        <p className="text-sm font-semibold">Contrat existant · {state.status}</p>
+        <p className="mt-1 text-sm text-slate-500">Vos conditions contractuelles existantes restent applicables.</p>
+        {state.included_minutes > 0 && <div className="mt-4">
+          <div className="flex justify-between text-xs text-slate-500">
+            <span>{state.used_minutes || 0} min utilisées</span><span>{Math.max(0, (state.included_minutes || 0) - (state.used_minutes || 0))} min restantes</span>
+          </div>
+          <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-slate-100">
+            <div className={cn("h-full rounded-full", usagePct > 85 ? "bg-amber-500" : "bg-emerald-500")} style={{ width: usagePct + "%" }} />
+          </div>
+        </div>}
+      </div>}
+      <form className="max-w-3xl space-y-4 rounded-2xl border bg-white p-6 shadow-sm"
+        onSubmit={async (event) => {
+          event.preventDefault();
+          if (busy) return;
+          setBusy(true);
+          try {
+            const r = await sendQuote({ data: {
+              ...form,
+              estimatedCalls: form.estimatedCalls as "moins-de-100" | "100-500" | "500-2000" | "plus-de-2000" | "a-definir",
+            } });
+            if (r.ok) { setSent(true); toast.success(r.message); }
+            else toast.error(r.message);
+          } catch { toast.error("Impossible d'envoyer la demande."); }
+          finally { setBusy(false); }
+        }}>
+        <h3 className="font-display text-xl font-bold">Demander un devis Prospection</h3>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label className="text-sm font-medium">Entreprise
+            <Input className="mt-2" required maxLength={150} value={form.companyName}
+              onChange={(e) => setForm({ ...form, companyName: e.target.value })} />
+          </label>
+          <label className="text-sm font-medium">Votre email
+            <Input className="mt-2" type="email" required maxLength={200} value={form.contactEmail}
+              onChange={(e) => setForm({ ...form, contactEmail: e.target.value })} />
+          </label>
+        </div>
+        <label className="block text-sm font-medium">Volume d'appels estimé par mois
+          <select className="mt-2 h-11 w-full rounded-xl border bg-background px-3"
+            value={form.estimatedCalls} onChange={(e) => setForm({ ...form, estimatedCalls: e.target.value })}>
+            <option value="a-definir">À définir ensemble</option>
+            <option value="moins-de-100">Moins de 100</option>
+            <option value="100-500">100 à 500</option>
+            <option value="500-2000">500 à 2 000</option>
+            <option value="plus-de-2000">Plus de 2 000</option>
+          </select>
+        </label>
+        <label className="block text-sm font-medium">Objectifs et intégrations
+          <textarea className="mt-2 min-h-28 w-full rounded-xl border p-3 text-sm" required minLength={4} maxLength={2000}
+            value={form.needs} onChange={(e) => setForm({ ...form, needs: e.target.value })}
+            placeholder="Qualification, rendez-vous, CRM, relances…" />
+        </label>
+        {sent && <p className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">Demande enregistrée. Notre équipe vous recontactera.</p>}
+        <Button disabled={busy} type="submit">{busy ? "Enregistrement…" : "Envoyer ma demande de devis"}</Button>
+        <p className="text-xs text-slate-500">Sans paiement ni engagement à ce stade.</p>
+      </form>
+    </div>
+  );
 }
 
 function SettingsPanel({ workspace, onSaved }: { workspace: any; onSaved: () => Promise<void> }) {

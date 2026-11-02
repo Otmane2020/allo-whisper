@@ -1,14 +1,14 @@
 /**
  * Tarification commerciale d'AlloClient.
  * Le moteur de prospection ne reçoit jamais les grilles Stripe ni les frais opérateur.
- * Le montant d'appel est indicatif : seul le devis signé fixe les conditions.
+ * Aucun montant ni prix d'appel ne doit être affiché ou annoncé : devis uniquement.
  */
-export const OLIVIA_MARKETING_FROM_EUR = 9.99;
+export const OLIVIA_MARKETING_FROM_EUR: null = null;
 
 export function oliviaQuotePricing() {
   return {
     mode: "personalized_quote" as const,
-    from_monthly_eur: OLIVIA_MARKETING_FROM_EUR,
+    from_monthly_eur: null,
     final_price_requires_quote: true,
     criteria: ["volume d'appels", "fonctionnalités", "intégrations", "langues", "transferts", "complexité"],
   };

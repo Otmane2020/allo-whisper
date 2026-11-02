@@ -244,11 +244,11 @@ function LandingPage() {
       <div className="border-b border-ink/10 bg-accent text-ink">
         <div className="mx-auto flex min-h-10 max-w-[1440px] flex-wrap items-center justify-center gap-x-2 gap-y-1 px-4 py-2 text-center text-sm font-semibold sm:px-10">
           <Sparkles className="h-4 w-4 shrink-0" />
-          <span>Offre de lancement : frais d'installation offerts</span>
+          <span>Votre standard téléphonique, configuré sur mesure</span>
           <span className="hidden text-ink/55 sm:inline">·</span>
-          <span className="font-normal">jusqu'à 99 € économisés</span>
+          <span className="font-normal">Devis personnalisé</span>
           <a href="#tarifs" className="ml-1 underline underline-offset-4">
-            Voir l'offre
+            Demander un devis
           </a>
         </div>
       </div>
@@ -280,8 +280,8 @@ function LandingPage() {
 
               <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold text-ink sm:text-base">
                 <span>✓ Réception IA sans quota d'appels entrants</span>
-                <span>✓ Dès 19,99 €/mois · options d'appels sortants selon le forfait</span>
-                <span>✓ Recharge automatique optionnelle · sans engagement</span>
+                <span>✓ Proposition adaptée à votre volume et à vos besoins</span>
+                <span>✓ Aucun paiement lors de la demande de devis</span>
               </div>
 
               <p className="max-w-[620px] text-sm leading-relaxed text-[#56635C] sm:text-base">
@@ -667,7 +667,7 @@ function LandingPage() {
                     <a href="#test-ia">Tester maintenant</a>
                   </Button>
                   <Button asChild variant="outline" className="border-ink-foreground/30 bg-transparent text-ink-foreground hover:bg-ink-foreground/10">
-                    <a href="#tarifs">Voir les tarifs</a>
+                    <a href="#tarifs">Demander un devis</a>
                   </Button>
                 </div>
               </div>
@@ -687,7 +687,7 @@ function LandingPage() {
               <div>
                 <p className="font-display text-2xl font-bold">Le téléphone n'a plus à dicter votre journée.</p>
                 <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-foreground/65">
-                  AlloClient commence à 19,99 € par mois avec réception IA sans quota d'appels entrants et sans appels sortants en Essentiel. Le Pro à 39,99 € inclut 30 minutes d'appels sortants vers les mobiles français. Le Volume à 69,99 € propose des appels sortants illimités vers les mobiles français, avec une ligne téléphonique compatible en option et sous réserve des conditions opérateur.
+                  Le volume d'appels, les services à automatiser et les raccordements nécessaires déterminent votre proposition personnalisée. Nous étudions chaque demande avant de présenter un devis et un calendrier de mise en service.
                 </p>
               </div>
               <Button asChild size="lg" className="mt-5 shrink-0 bg-accent text-ink hover:bg-accent/90 sm:mt-0">
@@ -993,7 +993,7 @@ function LandingPage() {
                 Fonctions
               </a>
               <a href="#tarifs" className="inline-flex h-11 items-center hover:text-ink-foreground">
-                Tarifs
+                Devis
               </a>
             </div>
             <div className="flex flex-col gap-1">
