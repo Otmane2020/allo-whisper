@@ -398,7 +398,7 @@ function buildContext({ purpose, config, company, agentName }) {
 function buildSalesContextBrief(sales) {
   // La grille Stripe n'est jamais envoyée au moteur vocal, même si une ancienne API la renvoie.
   const policy = "\nMARQUE BLANCHE : Allô Client uniquement.\n"
-    + "TARIFICATION SUR DEVIS : petit commerce et grand compte = besoins différents. Ne communique aucun montant ni prix d’appel, même sur question explicite. Propose de qualifier le besoin pour établir un devis personnalisé.\n";
+    + "TARIFICATION SUR DEVIS : petit commerce ou grand compte, prix uniquement sur devis. Ne cite aucun montant.\n";
   const unavailable = policy + "TARIFS INDISPONIBLES : ne cite aucune ancienne grille. Le devis personnalisé nécessite une qualification.\n";
   if (!sales || sales.ok !== true || sales.version !== 2
     || sales.pricing?.mode !== "personalized_quote") return unavailable;

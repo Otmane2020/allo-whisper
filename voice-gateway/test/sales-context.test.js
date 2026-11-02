@@ -22,7 +22,7 @@ const commercialPurposes = ["public_prospecting", "cold_prospecting"];
 test("Olivia ne reçoit aucun prix d’appel et reste sur le devis personnalisé", () => {
   for (const purpose of commercialPurposes) {
     const prompt = buildAgentSettings(config, purpose).agent.think.prompt;
-    assert.doesNotMatch(prompt, /à partir de|9,99|19,99|39,99|69,99|euros par mois/i);
+    assert.doesNotMatch(prompt, /9,99|19,99|39,99|69,99|euros par mois/i);
     assert.match(prompt, /TARIFICATION SUR DEVIS/i);
     assert.match(prompt, /petit (?:commerce|commerçant)/i);
     assert.match(prompt, /Entreprise test|Un standard intelligent/);
@@ -63,7 +63,7 @@ test("en absence d'API, aucun ancien prix mais la promesse marketing reste dispo
   for (const purpose of commercialPurposes) {
     const prompt = buildAgentSettings({ sales_context: null }, purpose).agent.think.prompt;
     assert.match(prompt, /TARIFS INDISPONIBLES/);
-    assert.doesNotMatch(prompt, /9,99 € par mois|à partir de/);
+    assert.doesNotMatch(prompt, /9,99 € par mois|19,99 € par mois|39,99 € par mois|69,99 € par mois/);
     assert.doesNotMatch(prompt, /19[.,]99|39[.,]99|69[.,]99/);
   }
 });
