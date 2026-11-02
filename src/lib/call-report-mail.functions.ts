@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireApprovedStandard } from "@/integrations/supabase/customer-access-middleware";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { type CallMailMode } from "@/lib/call-report-mail";
 
@@ -35,7 +35,7 @@ export async function reportRecipients(businessId: string, additional: string[])
 }
 
 export const getCallReportMailSettings = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireApprovedStandard])
   .handler(async ({ context }) => {
     const [{ data: saved, error }, { data: deliveries }] = await Promise.all([
       db.from("call_report_mail_settings").select("mode,recipients,daily_hour")
@@ -60,7 +60,7 @@ export const getCallReportMailSettings = createServerFn({ method: "POST" })
   });
 
 export const saveCallReportMailSettings = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireApprovedStandard])
   .inputValidator((data: unknown) => inputSchema.parse(data))
   .handler(async ({ data, context }) => {
     const primary = await ownerEmail(context.userId);
@@ -82,7 +82,7 @@ export const saveCallReportMailSettings = createServerFn({ method: "POST" })
   });
 
 export const sendTestCallReportMail = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireApprovedStandard])
   .handler(async ({ context }) => {
     const { data: settings, error } = await db.from("call_report_mail_settings")
       .select("recipients").eq("business_id", context.userId).maybeSingle();

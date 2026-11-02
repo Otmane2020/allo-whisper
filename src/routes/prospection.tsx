@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import {
   AlertTriangle,
   BarChart3,
@@ -65,6 +66,7 @@ import {
 } from "@/lib/prospection.functions";
 import { getProspectionBilling } from "@/lib/prospection-billing.functions";
 import { submitProspectionQuote } from "@/lib/quote.functions";
+import { getCustomerAccess } from "@/lib/customer-access.functions";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/prospection")({
@@ -132,6 +134,8 @@ function ProspectionApp() {
   const { session, user, loading } = useAuth();
   const loadWorkspace = useServerFn(getProspectionWorkspace);
   const saveWorkspace = useServerFn(saveProspectionWorkspace);
+  const loadAccess = useServerFn(getCustomerAccess);
+  const access = useQuery({ queryKey: ["customer-access", user?.id], queryFn: () => loadAccess({}), enabled: Boolean(session), refetchInterval: 30000 });
   const [tab, setTab] = useState<Tab>("dashboard");
   const [workspaceState, setWorkspaceState] = useState<any>(null);
   const [loadingWorkspace, setLoadingWorkspace] = useState(true);
@@ -158,6 +162,23 @@ function ProspectionApp() {
   if (!workspaceState?.workspace) {
     return <ProspectionOnboarding onDone={refreshWorkspace} saveWorkspace={saveWorkspace} />;
   }
+
+  if (access.isPending) return <div className="grid min-h-screen place-items-center bg-slate-50 text-sm text-slate-500">Vérification de votre dossier Prospection…</div>;
+  if (!access.data || access.isError) return <div className="mx-auto max-w-xl p-8 text-sm text-slate-600">Impossible de vérifier votre accès. Actualisez la page.</div>;
+  if (!access.data.prospectionEnabled) return (
+    <div className="min-h-screen bg-slate-50 px-4 py-8 sm:py-14">
+      <div className="mx-auto max-w-4xl space-y-6">
+        <Link to="/" className="inline-flex items-center gap-3 font-display text-xl font-bold"><LogoMark className="h-9 w-9" /> AlloClient</Link>
+        <div className="rounded-3xl border bg-white p-6 sm:p-8">
+          <p className="text-xs font-semibold uppercase tracking-widest text-emerald-700">Prospection · Accès réservé</p>
+          <h1 className="mt-3 font-display text-3xl font-bold">Votre espace sera ouvert après validation du devis</h1>
+          <p className="mt-3 max-w-2xl text-sm text-slate-600">Vous pouvez transmettre ou préciser votre demande ci-dessous. Les campagnes, appels, contacts et outils de prospection restent désactivés avant acceptation par notre équipe.</p>
+        </div>
+        <BillingPanel workspace={workspaceState.workspace} />
+        <Button variant="outline" onClick={async () => { await supabase.auth.signOut(); void navigate({ to: "/auth" }); }}>Se déconnecter</Button>
+      </div>
+    </div>
+  );
 
   return (
     <div className="min-h-screen bg-[#f5f6f8] lg:flex">

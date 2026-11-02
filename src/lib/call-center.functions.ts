@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireApprovedStandard } from "@/integrations/supabase/customer-access-middleware";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { shopifyGraphql, type StoreRow } from "@/lib/stores.functions";
 
@@ -64,7 +64,7 @@ function callContactFromRow(row: any, ownNumber: string | null): CallCenterConta
 }
 
 export const listCallCenterContacts = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireApprovedStandard])
   .handler(async ({ context }) => {
     const db = context.supabase as any;
     const [contactsResult, callsResult, lineResult] = await Promise.all([
@@ -131,7 +131,7 @@ const contactInput = z.object({
 });
 
 export const saveCallCenterContact = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireApprovedStandard])
   .inputValidator((data) => contactInput.parse(data))
   .handler(async ({ data, context }) => {
     const phone = normalizePhone(data.phone);
@@ -164,7 +164,7 @@ export const saveCallCenterContact = createServerFn({ method: "POST" })
   });
 
 export const deleteCallCenterContact = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireApprovedStandard])
   .inputValidator((data) => z.object({ id: z.string().uuid() }).parse(data))
   .handler(async ({ data, context }) => {
     const db = context.supabase as any;
@@ -255,7 +255,7 @@ async function importWooContacts(store: StoreRow) {
 }
 
 export const importCallCenterContactsFromStores = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireApprovedStandard])
   .handler(async ({ context }) => {
     const admin = supabaseAdmin as any;
     const { data: stores, error } = await admin
@@ -317,7 +317,7 @@ export const importCallCenterContactsFromStores = createServerFn({ method: "POST
   });
 
 export const getOperatorSipConfig = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireApprovedStandard])
   .handler(async ({ context }) => {
     const gatewayUrl = (
       process.env["VOICE_GATEWAY_URL"] || "http://51.178.17.236:3000"
@@ -437,7 +437,7 @@ export const getOperatorSipConfig = createServerFn({ method: "POST" })
   });
 
 export const requestProspectLiveMonitor = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireApprovedStandard])
   .inputValidator((data) => z.object({ prospectId: z.string().uuid().optional() }).parse(data ?? {}))
   .handler(async ({ data }) => {
     const gatewayUrl = (
@@ -515,7 +515,7 @@ export const requestProspectLiveMonitor = createServerFn({ method: "POST" })
   });
 
 export const prepareOperatorHoldAudio = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireApprovedStandard])
   .handler(async ({ context }) => {
     const gatewayUrl = (
       process.env["VOICE_GATEWAY_URL"] || "http://51.178.17.236:3000"
@@ -596,7 +596,7 @@ const operatorCallEvent = z.object({
 });
 
 export const recordOperatorCallEvent = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireApprovedStandard])
   .inputValidator((data) => operatorCallEvent.parse(data))
   .handler(async ({ data, context }) => {
     const admin = supabaseAdmin as any;
@@ -679,7 +679,7 @@ export const recordOperatorCallEvent = createServerFn({ method: "POST" })
 // Réception IA : activée → l'agent IA décroche ; désactivée → le poste
 // opérateur sonne (l'IA ne reprend que si personne ne répond).
 export const getAiReception = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireApprovedStandard])
   .handler(async ({ context }) => {
     const { data } = await context.supabase
       .from("telephony_configs")
@@ -690,7 +690,7 @@ export const getAiReception = createServerFn({ method: "POST" })
   });
 
 export const setAiReception = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireApprovedStandard])
   .inputValidator((data) => z.object({ enabled: z.boolean() }).parse(data))
   .handler(async ({ data, context }) => {
     const { error } = await context.supabase

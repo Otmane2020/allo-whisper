@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireApprovedStandard } from "@/integrations/supabase/customer-access-middleware";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 
 export type GatewayHeartbeat = {
@@ -23,7 +23,7 @@ export type GatewayDiagnostic = { label: string; ok: boolean | null; detail: str
  * diagnostic détaillé des prérequis.
  */
 export const getGatewayStatus = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireApprovedStandard])
   .handler(async ({ context }) => {
     const { supabase, userId } = context;
 
@@ -489,7 +489,7 @@ export const getPublicDemoCallStatus = createServerFn({ method: "POST" })
  * d'un appel entrant classique : l'agent IA accueille et converse.
  */
 export const requestTestCall = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireApprovedStandard])
   .inputValidator((data) => z.object({ phone: z.string().min(6).max(20) }).parse(data))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
@@ -549,7 +549,7 @@ export const requestTestCall = createServerFn({ method: "POST" })
  * persona d'accueil dédiée plutôt que l'agent SAV habituel.
  */
 export const requestOnboardingCourtesyCall = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireApprovedStandard])
   .inputValidator((data) => z.object({ phone: z.string().min(6).max(20) }).parse(data))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
@@ -612,7 +612,7 @@ export const requestOnboardingCourtesyCall = createServerFn({ method: "POST" })
  * quitte jamais le serveur.
  */
 export const testDeepgramVoice = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireApprovedStandard])
   .inputValidator((data) =>
     z
       .object({

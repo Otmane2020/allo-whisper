@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireApprovedProspection } from "@/integrations/supabase/customer-access-middleware";
 import type { Json } from "@/integrations/supabase/types";
 
 const PROSPECT_STATUSES = [
@@ -125,7 +126,7 @@ export const saveProspectionWorkspace = createServerFn({ method: "POST" })
   });
 
 export const getProspectionDashboard = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireApprovedProspection])
   .handler(async ({ context }) => {
     const workspace = await requireWorkspace(context.supabase, context.userId);
     const since30 = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
@@ -218,7 +219,7 @@ export const getProspectionDashboard = createServerFn({ method: "GET" })
   });
 
 export const listProspectionProspects = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireApprovedProspection])
   .handler(async ({ context }) => {
     const workspace = await requireWorkspace(context.supabase, context.userId);
     const { data, error } = await context.supabase
@@ -233,7 +234,7 @@ export const listProspectionProspects = createServerFn({ method: "GET" })
   });
 
 export const getProspectionProspectDetail = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireApprovedProspection])
   .inputValidator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const workspace = await requireWorkspace(context.supabase, context.userId);
@@ -253,7 +254,7 @@ export const getProspectionProspectDetail = createServerFn({ method: "GET" })
   });
 
 export const addProspectionProspect = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireApprovedProspection])
   .inputValidator((input: unknown) => prospectInput.parse(input))
   .handler(async ({ data, context }) => {
     const workspace = await requireWorkspace(context.supabase, context.userId);
@@ -296,7 +297,7 @@ export const addProspectionProspect = createServerFn({ method: "POST" })
   });
 
 export const updateProspectionProspect = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireApprovedProspection])
   .inputValidator((input: unknown) => z.object({
     id: z.string().uuid(),
     companyName: z.string().trim().min(1),
@@ -341,7 +342,7 @@ export const updateProspectionProspect = createServerFn({ method: "POST" })
   });
 
 export const importProspectionProspects = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireApprovedProspection])
   .inputValidator((input: unknown) => z.object({
     rows: z.array(prospectInput).min(1).max(2000),
     fileName: z.string().trim().max(255).optional().default("import.csv"),
@@ -436,7 +437,7 @@ export const importProspectionProspects = createServerFn({ method: "POST" })
   });
 
 export const listProspectionImports = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireApprovedProspection])
   .handler(async ({ context }) => {
     const workspace = await requireWorkspace(context.supabase, context.userId);
     const { data, error } = await context.supabase
@@ -450,7 +451,7 @@ export const listProspectionImports = createServerFn({ method: "GET" })
   });
 
 export const updateProspectionProspectStatus = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireApprovedProspection])
   .inputValidator((input: unknown) => z.object({ id: z.string().uuid(), status: prospectStatusSchema }).parse(input))
   .handler(async ({ data, context }) => {
     const workspace = await requireWorkspace(context.supabase, context.userId);
@@ -470,7 +471,7 @@ export const updateProspectionProspectStatus = createServerFn({ method: "POST" }
   });
 
 export const bulkUpdateProspectionProspects = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireApprovedProspection])
   .inputValidator((input: unknown) => z.object({
     ids: z.array(z.string().uuid()).min(1).max(500),
     action: z.discriminatedUnion("type", [
@@ -506,7 +507,7 @@ export const bulkUpdateProspectionProspects = createServerFn({ method: "POST" })
   });
 
 export const addProspectionNote = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireApprovedProspection])
   .inputValidator((input: unknown) => z.object({ prospectId: z.string().uuid(), note: z.string().trim().min(1).max(5000) }).parse(input))
   .handler(async ({ data, context }) => {
     const workspace = await requireWorkspace(context.supabase, context.userId);
@@ -520,7 +521,7 @@ export const addProspectionNote = createServerFn({ method: "POST" })
   });
 
 export const listProspectionTasks = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireApprovedProspection])
   .handler(async ({ context }) => {
     const workspace = await requireWorkspace(context.supabase, context.userId);
     const { data, error } = await context.supabase
@@ -534,7 +535,7 @@ export const listProspectionTasks = createServerFn({ method: "GET" })
   });
 
 export const saveProspectionTask = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireApprovedProspection])
   .inputValidator((input: unknown) => z.object({
     id: z.string().uuid().optional(),
     prospectId: z.string().uuid().nullable().optional(),
@@ -579,7 +580,7 @@ export const saveProspectionTask = createServerFn({ method: "POST" })
   });
 
 export const completeProspectionTask = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireApprovedProspection])
   .inputValidator((input: unknown) => z.object({ id: z.string().uuid(), completed: z.boolean().default(true) }).parse(input))
   .handler(async ({ data, context }) => {
     const workspace = await requireWorkspace(context.supabase, context.userId);
@@ -593,7 +594,7 @@ export const completeProspectionTask = createServerFn({ method: "POST" })
   });
 
 export const listProspectionCampaigns = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireApprovedProspection])
   .handler(async ({ context }) => {
     const workspace = await requireWorkspace(context.supabase, context.userId);
     const { data, error } = await context.supabase.from("prospection_campaigns").select("*").eq("workspace_id", workspace.id).order("created_at", { ascending: false });
@@ -602,7 +603,7 @@ export const listProspectionCampaigns = createServerFn({ method: "GET" })
   });
 
 export const saveProspectionCampaign = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireApprovedProspection])
   .inputValidator((input: unknown) => z.object({
     id: z.string().uuid().optional(),
     name: z.string().trim().min(2),
@@ -645,7 +646,7 @@ export const saveProspectionCampaign = createServerFn({ method: "POST" })
   });
 
 export const updateProspectionCampaignStatus = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireApprovedProspection])
   .inputValidator((input: unknown) => z.object({ id: z.string().uuid(), status: z.enum(["draft", "scheduled", "active", "paused", "completed"]) }).parse(input))
   .handler(async ({ data, context }) => {
     const workspace = await requireWorkspace(context.supabase, context.userId);
@@ -663,7 +664,7 @@ export const updateProspectionCampaignStatus = createServerFn({ method: "POST" }
   });
 
 export const setProspectionCampaignAudience = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireApprovedProspection])
   .inputValidator((input: unknown) => z.object({ campaignId: z.string().uuid(), prospectIds: z.array(z.string().uuid()).min(1).max(2000) }).parse(input))
   .handler(async ({ data, context }) => {
     const workspace = await requireWorkspace(context.supabase, context.userId);
@@ -684,7 +685,7 @@ export const setProspectionCampaignAudience = createServerFn({ method: "POST" })
   });
 
 export const listProspectionCalls = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireApprovedProspection])
   .handler(async ({ context }) => {
     const workspace = await requireWorkspace(context.supabase, context.userId);
     const { data, error } = await context.supabase
@@ -698,7 +699,7 @@ export const listProspectionCalls = createServerFn({ method: "GET" })
   });
 
 export const requestProspectionNumber = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireApprovedProspection])
   .inputValidator((input: unknown) => z.object({
     mode: z.enum(["new_number", "existing_number"]),
     prefix: z.enum(["01", "02", "03", "04", "05", "09"]).default("01"),

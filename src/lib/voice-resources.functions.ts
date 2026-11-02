@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { createHash } from "node:crypto";
 import { z } from "zod";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireApprovedStandard } from "@/integrations/supabase/customer-access-middleware";
 const resources = z
   .object({
     products: z
@@ -40,7 +40,7 @@ const resources = z
   .strict()
   .refine((data) => JSON.stringify(data).length <= 500000, "Import trop volumineux");
 export const importVoiceResources = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireApprovedStandard])
   .inputValidator((input: unknown) => resources.parse(input))
   .handler(async ({ data, context }) => {
     const orders = data.orders.map(({ identity, ...rest }) => ({

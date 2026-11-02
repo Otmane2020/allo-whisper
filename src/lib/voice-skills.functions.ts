@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireApprovedProspection } from "@/integrations/supabase/customer-access-middleware";
 import { requireSuperAdmin } from "@/integrations/supabase/superadmin-middleware";
 
 export type VoiceSkillSummary = {
@@ -29,7 +29,7 @@ export const listSuperadminSkills = createServerFn({ method: "GET" })
  * les comptes Standard seuls ne peuvent pas utiliser cet endpoint.
  */
 export const listProspectionSkills = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireApprovedProspection])
   .handler(async ({ context }) => {
     const { data: workspace, error } = await context.supabase
       .from("prospection_workspaces")

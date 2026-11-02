@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireApprovedStandard } from "@/integrations/supabase/customer-access-middleware";
 import { buildCallReport, type CallReport, type StoredCallOutcome } from "@/lib/call-report";
 
 export type LiveCall = {
@@ -22,7 +22,7 @@ export type LiveCall = {
  * (ligne téléphonique -> passerelle vocale -> moteur vocal -> webhook AlloClient).
  */
 export const listLiveCalls = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireApprovedStandard])
   .handler(async ({ context }) => {
     const { data: rows, error } = await context.supabase
       .from("calls")

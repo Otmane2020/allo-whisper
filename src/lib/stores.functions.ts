@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireApprovedStandard } from "@/integrations/supabase/customer-access-middleware";
 import { shopifyAuthError } from "@/lib/shopify-auth-errors";
 
 export type StorePlatform = "shopify" | "woocommerce" | "prestashop";
@@ -253,7 +253,7 @@ async function readResource(
 }
 
 export const listStores = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireApprovedStandard])
   .handler(async ({ context }) => {
     // Store credentials are intentionally revoked from authenticated users.
     // Read the safe projection through a SECURITY DEFINER RPC instead of requiring
@@ -281,7 +281,7 @@ export const listStores = createServerFn({ method: "GET" })
   });
 
 export const saveStore = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireApprovedStandard])
   .inputValidator((input: unknown) =>
     z
       .object({
@@ -331,7 +331,7 @@ export const saveStore = createServerFn({ method: "POST" })
   });
 
 export const deleteStore = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireApprovedStandard])
   .inputValidator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
@@ -341,7 +341,7 @@ export const deleteStore = createServerFn({ method: "POST" })
   });
 
 export const testStore = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireApprovedStandard])
   .inputValidator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
@@ -387,7 +387,7 @@ export const testStore = createServerFn({ method: "POST" })
   });
 
 export const readStoreResource = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireApprovedStandard])
   .inputValidator((input: unknown) =>
     z
       .object({
@@ -434,7 +434,7 @@ export const readStoreResource = createServerFn({ method: "POST" })
  * PrestaShop : non pris en charge (webservice en lecture).
  */
 export const addOrderComment = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireApprovedStandard])
   .inputValidator((input: unknown) =>
     z
       .object({

@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireApprovedStandard } from "@/integrations/supabase/customer-access-middleware";
 
 export type AnswerMode = "always" | "overflow" | "off_hours";
 
@@ -152,7 +152,7 @@ function toConfig(row: Row): TelephonyConfig {
 }
 
 export const getTelephonyConfig = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireApprovedStandard])
   .handler(async ({ context }) => {
     const { data, error } = await context.supabase
       .from("telephony_configs")
@@ -229,7 +229,7 @@ function describeTelephonySaveError(error: { code?: string; message?: string; de
 
 
 export const saveTelephonyConfig = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireApprovedStandard])
   .inputValidator((data) => configSchema.parse(data))
   .handler(async ({ data, context }) => {
     const { error } = await context.supabase.from("telephony_configs").upsert(
@@ -340,7 +340,7 @@ export const saveTelephonyConfig = createServerFn({ method: "POST" })
   });
 
 export const resetTelephonyConfig = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireApprovedStandard])
   .handler(async ({ context }) => {
     const { error } = await context.supabase
       .from("telephony_configs")
@@ -360,7 +360,7 @@ const PREVIEW_VOICES: Record<"femme" | "homme", string> = {
 };
 
 export const previewTelephonyMessage = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireApprovedStandard])
   .inputValidator((data) =>
     z
       .object({ text: z.string().min(3).max(500), voiceGender: z.enum(["femme", "homme"]) })
@@ -406,7 +406,7 @@ export const previewTelephonyMessage = createServerFn({ method: "POST" })
   });
 
 export const deleteHoldMusic = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireApprovedStandard])
   .inputValidator((data) => z.object({ path: z.string().min(3).max(300) }).parse(data))
   .handler(async ({ data, context }) => {
     if (!data.path.startsWith(`${context.userId}/`)) {
@@ -488,7 +488,7 @@ function normalizeFrenchDisplayNumber(value: string): string {
 }
 
 export const getLineActivationState = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireApprovedStandard])
   .handler(async ({ context }): Promise<LineActivationState> => {
     const [subscriptionResult, telephonyResult] = await Promise.all([
       context.supabase
@@ -537,7 +537,7 @@ export const getLineActivationState = createServerFn({ method: "GET" })
   });
 
 export const requestLineActivation = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireApprovedStandard])
   .inputValidator((input: unknown) => lineRequestSchema.parse(input))
   .handler(async ({ data, context }) => {
     const [subscriptionResult, currentConfigResult] = await Promise.all([

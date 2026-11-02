@@ -35,5 +35,5 @@ jobs:
       # Installer selon package.json sans écrire de nouveau lockfile en CI.
       - run: npm install --no-save --package-lock=false
       - name: Standard client et catalogue - tests serveur
-        run: node --experimental-strip-types --test test/voice-standard-actions.test.mjs test/store-sync-data.test.mjs test/call-report-mail.test.mjs test/resend-inbound.test.mjs test/admin-emails.test.mjs test/quote-onboarding.test.mjs
+        run: node --experimental-strip-types --test test/voice-standard-actions.test.mjs test/store-sync-data.test.mjs test/call-report-mail.test.mjs test/resend-inbound.test.mjs test/admin-emails.test.mjs test/quote-onboarding.test.mjs test/customer-quote-access.test.mjs
       - run: npm run build

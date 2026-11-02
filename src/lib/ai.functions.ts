@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireApprovedStandard } from "@/integrations/supabase/customer-access-middleware";
 
 const PRIMARY_MODEL = "openai/gpt-6-astra";
 const FALLBACK_MODEL = "google/gemini-3.8-flash";
@@ -86,7 +86,7 @@ async function callFallback(apiKey: string, system: string, question: string) {
 }
 
 export const askAssistant = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireApprovedStandard])
   .inputValidator((input: unknown) =>
     z
       .object({

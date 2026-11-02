@@ -14,6 +14,10 @@ import {
   Headset,
 } from "lucide-react";
 import { useEffect } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { useQuery } from "@tanstack/react-query";
+import { ArrowRight, ClipboardCheck, Loader2, ShieldCheck } from "lucide-react";
+import { getCustomerAccess } from "@/lib/customer-access.functions";
 
 import { Button } from "@/components/ui/button";
 import { LogoMark } from "@/components/logo-mark";
@@ -47,7 +51,7 @@ const mainNav = [
 const secondaryNav = [
   { to: "/dashboard/telephone", label: "Téléphonie", icon: Radio, exact: false },
   { to: "/dashboard/integrations", label: "Ma boutique et mes outils", icon: Plug, exact: false },
-  { to: "/dashboard/abonnement", label: "Forfait et paiement", icon: CreditCard, exact: false },
+  { to: "/dashboard/abonnement", label: "Offre et devis", icon: CreditCard, exact: false },
   { to: "/dashboard/help", label: "Aide & contact", icon: LifeBuoy, exact: false },
 ] as const;
 
@@ -55,6 +59,14 @@ function DashboardLayout() {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const navigate = useNavigate();
   const { session, user, loading } = useAuth();
+  const loadAccess = useServerFn(getCustomerAccess);
+  const access = useQuery({
+    queryKey: ["customer-access", user?.id],
+    queryFn: () => loadAccess({}),
+    enabled: Boolean(session),
+    staleTime: 15_000,
+    refetchInterval: 30_000,
+  });
 
   useEffect(() => {
     if (!loading && !session) void navigate({ to: "/auth" });
@@ -67,6 +79,17 @@ function DashboardLayout() {
       </div>
     );
   }
+
+  // Fail closed: unapproved clients must never mount operational dashboard children.
+  if (access.isPending) return <div className="grid min-h-screen place-items-center bg-secondary/30 text-sm text-muted-foreground"><Loader2 className="mr-3 h-5 w-5 animate-spin" /> Vérification de votre dossier…</div>;
+  if (access.isError || !access.data) return (
+    <div className="grid min-h-screen place-items-center bg-secondary/30 p-6"><div className="max-w-lg rounded-2xl border bg-card p-7 text-center">
+      <h1 className="font-display text-xl font-bold">Impossible de vérifier votre accès</h1>
+      <p className="mt-3 text-sm text-muted-foreground">Par sécurité, l’espace opérationnel reste fermé pendant cette vérification.</p>
+      <Button onClick={() => void access.refetch()} className="mt-5">Réessayer</Button>
+    </div></div>
+  );
+  if (!access.data.standardEnabled) return <QuotePendingDashboard status={access.data.standardStatus} userEmail={user?.email ?? ""} onSignOut={async () => { await supabase.auth.signOut(); void navigate({ to: "/auth" }); }} />;
 
   const isActive = (item: { to: string; exact: boolean }) =>
     item.exact ? pathname === item.to : pathname.startsWith(item.to);
@@ -100,7 +123,7 @@ function DashboardLayout() {
         </nav>
 
         <div className="mt-2 shrink-0 rounded-[18px] border border-sidebar-border bg-background p-3.5 shadow-sm xl:p-4">
-          <span className="text-sm font-semibold text-sidebar-foreground">Mode découverte</span>
+          <span className="text-sm font-semibold text-sidebar-foreground">Compte activé</span>
           <p className="mt-1 truncate text-xs text-muted-foreground">
             {user?.email ?? "Mon compte"}
           </p>
@@ -108,7 +131,7 @@ function DashboardLayout() {
             to="/dashboard/abonnement"
             className="mt-2 inline-flex items-center text-xs font-semibold text-primary underline-offset-4 hover:underline"
           >
-            Choisir un plan
+            Mon devis
           </Link>
           <Button
             variant="ghost"
@@ -134,7 +157,7 @@ function DashboardLayout() {
             <Link
               to="/dashboard/abonnement"
               className="grid h-9 w-9 place-items-center rounded-xl border bg-card"
-              aria-label="Forfait et paiement"
+              aria-label="Offre et devis"
             >
               <CreditCard className="h-4 w-4" />
             </Link>
@@ -243,5 +266,62 @@ function NavLink({
       <Icon className="h-[18px] w-[18px] shrink-0" strokeWidth={1.9} />
       <span>{item.label}</span>
     </Link>
+  );
+}
+
+const quoteStatusText: Record<string, { title: string; message: string }> = {
+  new: { title: "Votre demande de devis est reçue", message: "Notre équipe étudie votre besoin. Vous recevrez une proposition personnalisée après qualification." },
+  reviewing: { title: "Votre demande est à l’étude", message: "Nous préparons votre proposition en tenant compte de votre activité et des services souhaités." },
+  quoted: { title: "Votre proposition est en cours de validation", message: "Votre projet est à l’étape du devis. L’espace opérationnel sera ouvert après acceptation par notre équipe." },
+  closed: { title: "Votre dossier est clôturé", message: "Vous pouvez nous transmettre une nouvelle demande ou modifier les informations de votre entreprise." },
+};
+
+function QuotePendingDashboard({ status, userEmail, onSignOut }: {
+  status: string | null; userEmail: string; onSignOut: () => Promise<void>;
+}) {
+  const content = status ? quoteStatusText[status] ?? quoteStatusText["new"]! : null;
+  return (
+    <div className="min-h-screen bg-secondary/30">
+      <header className="border-b bg-card">
+        <div className="mx-auto flex max-w-5xl items-center justify-between px-5 py-4">
+          <Link to="/" className="flex items-center gap-3 font-display text-lg font-bold">
+            <LogoMark className="h-9 w-9" /> AlloClient
+          </Link>
+          <Button variant="ghost" size="sm" onClick={() => void onSignOut()}>
+            <LogOut className="mr-2 h-4 w-4" /> Déconnexion
+          </Button>
+        </div>
+      </header>
+      <main className="mx-auto max-w-3xl px-5 py-10 sm:py-16">
+        <div className="rounded-3xl border bg-card p-7 shadow-sm sm:p-10">
+          <span className="inline-flex items-center gap-2 rounded-full bg-primary/10 px-3 py-2 text-xs font-semibold text-primary">
+            <ClipboardCheck className="h-4 w-4" /> {status ? "Dossier commercial" : "Première étape"}
+          </span>
+          <h1 className="mt-6 font-display text-3xl font-bold tracking-tight sm:text-4xl">
+            {content?.title ?? "Bienvenue chez AlloClient"}
+          </h1>
+          <p className="mt-4 max-w-xl text-sm leading-7 text-muted-foreground sm:text-base">
+            {content?.message ?? "Pour démarrer, décrivez votre entreprise et personnalisez votre accueil téléphonique. Nous vous préparerons un devis sans engagement."}
+          </p>
+          <div className="mt-7 flex flex-wrap gap-3">
+            <Button asChild size="lg"><Link to="/onboarding">
+              {status ? "Voir ou modifier ma demande" : "Demander mon devis"} <ArrowRight className="ml-2 h-4 w-4" />
+            </Link></Button>
+          </div>
+          <div className="mt-8 flex items-start gap-3 rounded-2xl border bg-secondary/30 p-4">
+            <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
+            <div>
+              <p className="text-sm font-semibold">Votre espace est réservé jusqu’à validation</p>
+              <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                Après validation du devis, vous accéderez au tableau de bord complet : appels,
+                configuration du conseiller, ligne téléphonique, intégrations et suivi. Aucun
+                service n’est présenté comme actif avant sa mise en service réelle.
+              </p>
+            </div>
+          </div>
+        </div>
+        <p className="mt-5 text-center text-xs text-muted-foreground">{userEmail}</p>
+      </main>
+    </div>
   );
 }
