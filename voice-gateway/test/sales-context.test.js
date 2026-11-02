@@ -7,7 +7,7 @@ import { buildAgentSettings, PUBLIC_PROSPECTING_PROMPT, COLD_PROSPECTING_PROMPT,
 const fixture = {
   ok: true,
   version: 2,
-  pricing: { mode: "personalized_quote", from_monthly_eur: 9.99, final_price_requires_quote: true },
+  pricing: { mode: "personalized_quote", from_monthly_eur: null, final_price_requires_quote: true },
   editorial: {
     product_summary: "Un standard intelligent",
     features: "Accueil des appels",
@@ -19,10 +19,10 @@ const fixture = {
 const config = { sales_context: fixture, prospect_context: { companyName: "Entreprise test" } };
 const commercialPurposes = ["public_prospecting", "cold_prospecting"];
 
-test("Olivia reçoit uniquement le prix d'appel et le positionnement sur devis", () => {
+test("Olivia ne reçoit aucun prix d’appel et reste sur le devis personnalisé", () => {
   for (const purpose of commercialPurposes) {
     const prompt = buildAgentSettings(config, purpose).agent.think.prompt;
-    assert.match(prompt, /à partir de 9,99 € par mois/i);
+    assert.doesNotMatch(prompt, /à partir de|9,99|19,99|39,99|69,99|euros par mois/i);
     assert.match(prompt, /TARIFICATION SUR DEVIS/i);
     assert.match(prompt, /petit (?:commerce|commerçant)/i);
     assert.match(prompt, /Entreprise test|Un standard intelligent/);
@@ -41,7 +41,7 @@ test("même une ancienne grille reçue du réseau ne peut fuiter dans le prompt"
   for (const purpose of commercialPurposes) {
     const prompt = buildAgentSettings({ sales_context: old }, purpose).agent.think.prompt;
     assert.match(prompt, /TARIFS INDISPONIBLES/);
-    assert.match(prompt, /9,99 €/);
+    assert.doesNotMatch(prompt, /9,99 €|39,99 €|79,20 €/);
     assert.doesNotMatch(prompt, /39[.,]99|79[.,]2|OVH/i);
   }
 });
@@ -63,7 +63,7 @@ test("en absence d'API, aucun ancien prix mais la promesse marketing reste dispo
   for (const purpose of commercialPurposes) {
     const prompt = buildAgentSettings({ sales_context: null }, purpose).agent.think.prompt;
     assert.match(prompt, /TARIFS INDISPONIBLES/);
-    assert.match(prompt, /9,99 € par mois/);
+    assert.doesNotMatch(prompt, /9,99 € par mois|à partir de/);
     assert.doesNotMatch(prompt, /19[.,]99|39[.,]99|69[.,]99/);
   }
 });
@@ -86,7 +86,7 @@ test("la passerelle authentifie et rafraîchit le contexte de devis à chaque ap
   try {
     const cfg = { alloClientUrl: "https://alloclient.fr", gatewaySecret: "test-secret" };
     assert.equal((await fetchSalesContext(cfg)).pricing.mode, "personalized_quote");
-    assert.equal((await fetchSalesContext(cfg)).pricing.from_monthly_eur, 9.99);
+    assert.equal((await fetchSalesContext(cfg)).pricing.from_monthly_eur, null);
     assert.equal(calls, 2, "aucun cache : relecture par appel");
   } finally { globalThis.fetch = previous; }
 });
@@ -105,8 +105,8 @@ test("l'API ne transmet plus de catalogue tarifaire, l'accroche site passe sur d
   assert.match(route, /version: 2/);
   assert.match(route, /pricing: oliviaQuotePricing\(\)/);
   assert.doesNotMatch(route, /plans: oliviaSalesPlans\(\)/);
-  assert.match(pricing, /À partir de/);
-  assert.match(pricing, /9,99 €/);
+  assert.doesNotMatch(pricing, /À partir de/);
+  assert.doesNotMatch(pricing, /9,99 €|19,99 €|39,99 €|69,99 €/);
   assert.match(pricing, /devis/i);
   assert.doesNotMatch(pricing, /plans\.map|annuel · 2 mois offerts/i);
 });

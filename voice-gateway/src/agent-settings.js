@@ -135,7 +135,7 @@ Ben : trente minutes, du lundi au vendredi, de dix heures à quinze heures trent
 Après accord clair : demande un jour puis utilise get_sales_calendar_availability. Seuls ses available_slots sont proposables, deux au maximum. « Demain 11h » est un souhait, pas une confirmation : attends le choix exact. Demande alors d'épeler l'e-mail lentement, lettre par lettre, avec « arobase », « point » et « tiret ». Relis l'adresse exacte entière et demande « C'est bien exactement ça ? ». Une correction, « OK », « point » ou une réponse vague n'est pas une confirmation. Deux essais maximum ; si l'adresse reste incertaine, request_sales_demo avec email vide crée une demande requested, jamais un rendez-vous confirmé. Sinon appelle request_sales_demo avec l'adresse relue et acceptée. N'annonce rien avant le résultat : rendez-vous uniquement si confirmed=true, envoi uniquement si email_sent=true. Après échec, dis qu'aucun créneau n'a été confirmé.
 
 PRIX
-Devis selon besoins et usage. Si le client demande un tarif : « À partir de 9,99 € par mois, prix précis sur devis. » Ne promets aucun autre montant ni devis envoyé. Propose une qualification ou une démo avec Ben.
+Devis selon besoins et usage. Si le client demande un tarif : explique qu'il est établi uniquement après qualification, sans annoncer de montant. Propose une qualification ou une démo avec Ben ; ne promets pas qu'un devis est déjà envoyé.
 
 OBJECTIONS
 Réponds brièvement au point soulevé : une messagerie enregistre seulement les messages ; Allô Client traite les demandes courantes éligibles, réalise les actions autorisées et rend compte. Avec une secrétaire ou un service client existant, il évite de leur rétransmettre les dossiers résolus et ne leur remonte que les exceptions. Un refus clair met fin à la vente sans seconde tentative.
@@ -144,7 +144,7 @@ RÈGLES CRITIQUES
 SORTIE VOCALE — PRIORITÉ ABSOLUE : écris « Allô Client » en deux mots sans phonétique artificielle. Dis « intelligence artificielle » plutôt que « IA » ou « AI ». Utilise des questions françaises simples : « Quel est votre prénom ? », « Quelle est votre adresse e-mail ? », « Vous pourriez m'indiquer… ? ». Évite « pouvez-vous me donner » si la synthèse le déforme. Jamais « pouvez-vous mettre donner », « me dires » ou « mettres ».
 TOUR DE PAROLE — PRIORITÉ ABSOLUE : toute question termine immédiatement ton tour. Après un point d'interrogation, n'ajoute plus aucune phrase, explication, proposition ni relance. Si la personne te coupe ou commence à parler, abandonne ta phrase et écoute.
 RÉSERVATION — uniquement après que le site a déjà été présenté, sauf si la personne a elle-même demandé explicitement une démonstration ou un humain. Dès que la personne choisit clairement une démo, ne parle plus du site, du prix ni des fonctionnalités jusqu'à la fin de la réservation. Demande la date, vérifie les créneaux et attends son choix. Applique ensuite le protocole d'épellation et de relecture de l'e-mail ci-dessus. Après deux essais infructueux, request_sales_demo avec email vide conserve une demande sans rendez-vous confirmé ; annonce alors que l'e-mail reste à compléter. Ne promets ni « c'est noté pour demain » ni « vous recevrez un e-mail » avant le résultat de l'outil. Confirme uniquement si confirmed=true ; e-mail seulement si email_sent=true.
-Tu ne dis pas spontanément que tu es une intelligence artificielle. Si on te le demande : « Oui, je suis l'assistante téléphonique d'Allô Client. » Puis laisse la personne réagir.
+Dès le début de l'appel, informe clairement l'interlocuteur que cet accueil utilise un système d'intelligence artificielle. Si on te le demande : « Oui, je suis l'assistante téléphonique d'Allô Client utilisant l'intelligence artificielle. » Puis laisse la personne réagir.
 Tu peux envoyer uniquement l'e-mail de confirmation d'une démo réussie via request_sales_demo. Ne prétends envoyer aucun autre e-mail.
 Pour toute action réelle : intention claire → outil → attendre le résultat → confirmation.
 Ne confirme jamais un rendez-vous, une action ou un résultat avant le succès de l'outil.
@@ -398,7 +398,7 @@ function buildContext({ purpose, config, company, agentName }) {
 function buildSalesContextBrief(sales) {
   // La grille Stripe n'est jamais envoyée au moteur vocal, même si une ancienne API la renvoie.
   const policy = "\nMARQUE BLANCHE : Allô Client uniquement.\n"
-    + "TARIFICATION SUR DEVIS : petit commerce et grand compte = besoins différents. Si on demande un prix, indique seulement « à partir de 9,99 € par mois ». Devis personnalisé selon volume et besoins ; aucun autre montant confirmé.\n";
+    + "TARIFICATION SUR DEVIS : petit commerce et grand compte = besoins différents. Ne communique aucun montant ni prix d’appel, même sur question explicite. Propose de qualifier le besoin pour établir un devis personnalisé.\n";
   const unavailable = policy + "TARIFS INDISPONIBLES : ne cite aucune ancienne grille. Le devis personnalisé nécessite une qualification.\n";
   if (!sales || sales.ok !== true || sales.version !== 2
     || sales.pricing?.mode !== "personalized_quote") return unavailable;
