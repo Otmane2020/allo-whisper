@@ -273,6 +273,8 @@ function NavLink({
 const quoteStatusText: Record<string, { title: string; message: string }> = {
   new: { title: "Votre demande de devis est reçue", message: "Notre équipe étudie votre besoin. Vous recevrez une proposition personnalisée après qualification." },
   reviewing: { title: "Votre demande est à l’étude", message: "Nous préparons votre proposition en tenant compte de votre activité et des services souhaités." },
+  approved: { title: "Votre dossier a été approuvé", message: "Notre équipe prépare votre offre Stripe personnalisée. Aucun paiement ne vous est demandé tant qu'elle n'est pas disponible." },
+  quoted: { title: "Votre offre personnalisée est disponible", message: "Retrouvez ci-dessous les conditions de votre proposition, puis réglez-la sur Stripe si vous souhaitez activer votre espace." },
   quoted: { title: "Votre proposition est en cours de validation", message: "Votre projet est à l’étape du devis. L’espace opérationnel sera ouvert après acceptation par notre équipe." },
   closed: { title: "Votre dossier est clôturé", message: "Vous pouvez nous transmettre une nouvelle demande ou modifier les informations de votre entreprise." },
 };

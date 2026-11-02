@@ -157,7 +157,7 @@ export const createCustomQuoteCheckout = createServerFn({ method: "POST" })
       const session = await stripe.stripeRequest<import("@/lib/stripe.server").StripeCheckoutSession>("/checkout/sessions", {
         method: "POST", idempotencyKey: "allo-custom-quote-" + offer.id, params,
       });
-      if (!session.id || !session.url || !/^https:\/\/checkout\.stripe\.com\//.test(session.url)) {
+      if (!session.id || !session.url || new URL(session.url).protocol !== "https:") {
         throw new Error("stripe_checkout_url_unavailable");
       }
       const { error: updateError } = await db.from("custom_quote_offers").update({

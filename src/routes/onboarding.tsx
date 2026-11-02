@@ -87,6 +87,7 @@ function OnboardingForm({ userEmail }: { userEmail: string }) {
   const [step, setStep] = useState<Step>("boutique");
   const [restoring, setRestoring] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [lockedQuote, setLockedQuote] = useState(false);
   const [url, setUrl] = useState("");
   const [noSite, setNoSite] = useState(false);
   const [company, setCompany] = useState("");
@@ -107,6 +108,7 @@ function OnboardingForm({ userEmail }: { userEmail: string }) {
         if (progress.siteProfile) setProfile(normalizeProfile(progress.siteProfile));
         if (quoteState.ok && quoteState.quote) {
           const q = quoteState.quote;
+          setLockedQuote(["quoted", "accepted"].includes(q.status));
           setQuote({
             contactName: q.contact_name ?? "",
             contactEmail: q.contact_email ?? userEmail,
@@ -409,7 +411,7 @@ function OnboardingForm({ userEmail }: { userEmail: string }) {
             <h1 className="mt-6 font-display text-3xl font-bold">Votre demande de devis est reçue</h1>
             <p className="mt-3 text-sm leading-relaxed text-muted-foreground">Notre équipe va étudier votre configuration et vous contacter avec une proposition adaptée. Aucun paiement n'a été effectué.</p>
             <div className="mt-7 flex flex-wrap justify-center gap-3">
-              <Button onClick={() => setStep("devis")} variant="outline"><ClipboardList className="mr-2 h-4 w-4" /> Modifier ma demande</Button>
+              {!lockedQuote && <Button onClick={() => setStep("devis")} variant="outline"><ClipboardList className="mr-2 h-4 w-4" /> Modifier ma demande</Button>}
               <Button asChild><Link to="/dashboard"><ArrowRight className="mr-2 h-4 w-4" /> Mon espace</Link></Button>
             </div>
           </div>
